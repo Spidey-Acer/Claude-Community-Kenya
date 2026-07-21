@@ -118,7 +118,7 @@ export function KaribuAbout({
             </div>
             <div>
               <div className="mb-2.5 font-inter text-xs font-semibold uppercase tracking-[0.18em] text-clay-light">
-                Official Anthropic tie
+                Supported by Anthropic
               </div>
               <p className="max-w-[660px] font-newsreader text-[21px] leading-[1.4] text-paper sm:text-[23px]">
                 CCK is backed by Kenya&apos;s{" "}
