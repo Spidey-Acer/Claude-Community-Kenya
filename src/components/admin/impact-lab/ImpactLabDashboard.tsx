@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Users, Network, Save, FileText, UserCheck, Trophy, Gavel, ListChecks } from "lucide-react"
+import { Users, Network, Save, FileText, UserCheck, Trophy, Gavel, ListChecks, Mail } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { ParticipantsTab } from "./ParticipantsTab"
 import { MatchingTab } from "./MatchingTab"
@@ -11,6 +11,7 @@ import { CheckInTab } from "./CheckInTab"
 import { LeaderboardTab } from "./LeaderboardTab"
 import { JudgesTab } from "./JudgesTab"
 import { ResultsTab } from "./ResultsTab"
+import { TeamEmailTab } from "./TeamEmailTab"
 
 type Tab =
   | "participants"
@@ -21,6 +22,7 @@ type Tab =
   | "leaderboard"
   | "judges"
   | "results"
+  | "team-email"
 
 const TABS: { key: Tab; label: string; icon: typeof Users }[] = [
   { key: "participants", label: "Participants", icon: Users },
@@ -31,6 +33,9 @@ const TABS: { key: Tab; label: string; icon: typeof Users }[] = [
   { key: "leaderboard", label: "Leaderboard", icon: Trophy },
   { key: "judges", label: "Judges", icon: Gavel },
   { key: "results", label: "Results", icon: ListChecks },
+  // Its own tab rather than a section of Results: everything under Results
+  // acts on the whole cohort, and this one deliberately cannot.
+  { key: "team-email", label: "Team email", icon: Mail },
 ]
 
 export function ImpactLabDashboard({ cohort }: { cohort: string }) {
@@ -73,6 +78,7 @@ export function ImpactLabDashboard({ cohort }: { cohort: string }) {
       {tab === "leaderboard" && <LeaderboardTab cohort={cohort} />}
       {tab === "judges" && <JudgesTab cohort={cohort} />}
       {tab === "results" && <ResultsTab cohort={cohort} />}
+      {tab === "team-email" && <TeamEmailTab cohort={cohort} />}
     </div>
   )
 }
