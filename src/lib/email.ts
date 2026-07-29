@@ -527,6 +527,40 @@ export function impactLabAccountEmail(data: {
   return { to: data.to, subject: "Impact Lab: meet your team", html }
 }
 
+/**
+ * Impact Lab: an organiser's own message to the members of one team.
+ *
+ * Unlike every other template in this file the words are typed by the
+ * organiser at send time — a correction, a follow-up, an apology — so the
+ * only thing this function decides is the frame around them. The subject is
+ * passed through verbatim (it is what the organiser typed and what they were
+ * shown before confirming) and the body is escaped, then newlines become
+ * `<br>`: plain text in, plain text out, with no way for a paste from a
+ * document to inject markup into 8 people's inboxes.
+ *
+ * Rendered per recipient rather than once for the whole team, so the greeting
+ * is a name and not "team" — and so a single `to:` per message means nobody
+ * can see who else was written to.
+ */
+export function impactLabTeamMessageEmail(data: {
+  to: string
+  fullName: string
+  subject: string
+  body: string
+}): BatchEmailItem {
+  const paragraphs = esc(data.body).replace(/\r\n/g, "\n").replace(/\n/g, "<br>")
+  const greeting = data.fullName.trim() === "" ? "Hi," : `Hi ${esc(data.fullName.trim())},`
+  const html = `
+    <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
+      <h2 style="color:#00ff41;margin:0 0 16px;">${esc(data.subject)}</h2>
+      <p style="margin:0 0 16px;">${greeting}</p>
+      <p style="line-height:1.7;margin:0 0 16px;">${paragraphs}</p>
+      <p style="color:#8a8a8a;font-size:12px;margin:24px 0 0;">Claude Community Kenya · ${APP_URL}</p>
+    </div>
+  `
+  return { to: data.to, subject: data.subject, html }
+}
+
 /** Matches the ordinal shown on the dashboard's results page (ResultsView.tsx) exactly. */
 const RESULTS_ORDINALS: Record<number, string> = { 1: "1st", 2: "2nd", 3: "3rd" }
 function resultsOrdinal(rank: number): string {

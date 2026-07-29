@@ -18,6 +18,7 @@
     "verify:judging": "tsx scripts/verify-judging.ts",
     "verify:results": "tsx scripts/verify-results.ts",
     "verify:reviews": "tsx scripts/verify-reviews.ts",
+    "verify:team-email": "tsx scripts/verify-team-email.ts",
     "import:manual-teams": "tsx scripts/import-manual-teams.ts",
     "backfill:gallery": "tsx scripts/backfill-gallery-r2.ts",
     "purge:closed-cohorts": "tsx scripts/purge-closed-cohorts.ts"
