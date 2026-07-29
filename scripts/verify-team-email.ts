@@ -10,6 +10,7 @@
  * Run with: npm run verify:team-email
  */
 
+import { hasPermission } from "../src/lib/rbac"
 import {
   confirmTeamName,
   listTeamsForEmail,
@@ -72,6 +73,22 @@ function plan(overrides: Partial<Parameters<typeof planTeamEmail>[0]> = {}) {
     ...overrides,
   })
 }
+
+// ─── Who may send ────────────────────────────────────────────────────────────
+//
+// The route gates on `checkApiPermission("impact-lab", "edit")`, which needs a
+// session and cannot run here. `hasPermission` is the pure table underneath it,
+// so the part that actually decides — which role holds "edit" — is asserted.
+
+console.log("\nPermission to send")
+
+assert(
+  !hasPermission("MODERATOR", "impact-lab", "edit"),
+  "MODERATOR (the judge sign-in role) does not hold edit on impact-lab, so the route refuses it"
+)
+assert(!hasPermission("MEMBER", "impact-lab", "edit"), "MEMBER does not hold edit on impact-lab")
+assert(hasPermission("ADMIN", "impact-lab", "edit"), "ADMIN holds edit on impact-lab")
+assert(hasPermission("SUPER_ADMIN", "impact-lab", "edit"), "SUPER_ADMIN holds edit on impact-lab")
 
 // ─── Selecting a team ────────────────────────────────────────────────────────
 
