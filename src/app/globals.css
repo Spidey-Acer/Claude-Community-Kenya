@@ -372,6 +372,23 @@ body {
   overflow-x: hidden;
 }
 
+/* ─── iOS zoom-on-focus fix ───────────────────────────────────────────────
+ * Safari on iOS zooms the viewport when a focused form control computes to
+ * <16px. Karibu inputs use text-sm (14px), which trips it on every form:
+ * login, signup, /join, and all five submission forms. Scoped to the mobile
+ * viewport (not a blanket override) so desktop and Terminal Noir admin
+ * inputs keep their existing sizes — this file's rules after the Tailwind
+ * import are unlayered, so an unscoped rule here would have beaten every
+ * text-sm utility site-wide, including admin surfaces out of scope for this
+ * fix. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 /* ─── Typography ─── */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-mono);
