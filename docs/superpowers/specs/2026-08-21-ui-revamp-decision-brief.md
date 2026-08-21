@@ -263,3 +263,29 @@ Both design systems have a real, working accessibility baseline (skip-nav + main
 - src/components/layout/ConditionalLayout.tsx:73-80 — skip-nav link + single <main id="main-content"> landmark is the right baseline pattern; it just needs to also cover /admin routes, which currently bypass ConditionalLayout entirely.
 - The CSRF-token + field-level JSON error contract (fetch /api/csrf-token, POST with x-csrf-token header, `json.details` mapped into per-field errors) is consistent across every Karibu submission form — the forms-accessibility fixes can be layered onto this shared contract without touching the submission logic.
 - Karibu's adaptive dark-mode token architecture (system-preference media query + explicit data-theme override, each redefining only --paper/--ink/--clay/--sand) is the right shape for token-based theming — the ink-faint gap is a copy-paste omission in an otherwise sound structure, not a structural flaw.
+
+---
+
+## Founder decisions — settled 2026-08-21
+
+1. **Launch moment: SPLIT.** Ship Phase 1a and 1b quietly so the volunteer organizers
+   get a working admin on their phones first. Then bank Phase 3 (section-coherent chrome
+   unification) and Phase 4 (primitives + token sweep) into a single dated relaunch post.
+   Ordering is therefore unchanged from the recommendation.
+
+2. **Terminal Noir: KEPT as the admin identity.** The hex sweep re-points call sites onto
+   Terminal Noir's existing tokens rather than moving admin to Karibu dark. The undocumented
+   gray ladder gets promoted to real, documented tokens with AA-passing values. Terminal Noir
+   still leaves every PUBLIC route (Phase 3) — this decision is scoped to /admin.
+
+3. **Dev/Pro skin duality: MEASURE FIRST.** Do not retire or keep on taste. Instrument or
+   query skin selection before deciding. Umami is already running on the VPS
+   (container `umami`, admin.spideylabs.tech) — check whether skin selection is captured as
+   an event; if it is not, add the event and revisit once there is data. Until then the
+   duality stays and auth-funnel fixes are done twice. Threshold to be named by Peter.
+
+4. **Admin lists on phones: CARD-TRIAGE at base, full table at md+.** This overrides the
+   winning direction's own proposal (overflow-x-auto plus column-priority hiding), adopting
+   the answer both losing directions argued for. Phase 1b therefore ships the tables wrapped
+   in overflow-x-auto as the immediate fix, and Phase 4's DataList primitive lands the card
+   model — 1b is not thrown away, it is the intermediate state.
