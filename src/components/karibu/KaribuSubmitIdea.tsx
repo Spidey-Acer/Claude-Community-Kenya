@@ -12,6 +12,7 @@ import { useState, useEffect, useTransition } from "react";
 import { Send, CheckCircle, AlertTriangle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { Reveal } from "@/components/karibu/motion/Reveal";
+import { Field, FieldError } from "@/components/karibu/KaribuField";
 
 const WRAP = "mx-auto max-w-[880px] px-6 md:px-10";
 const KICKER = "font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay";
@@ -171,21 +172,27 @@ export function KaribuSubmitIdea() {
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
               <h2 className="mb-5 font-newsreader text-[20px] text-ink">Project details</h2>
               <div className="space-y-4">
-                <Field label="Project name *" error={fieldErrors.title}>
+                <Field id="idea-title" label="Project name *" error={fieldErrors.title}>
                   <input
+                    id="idea-title"
                     name="title"
                     type="text"
                     required
+                    aria-invalid={!!fieldErrors.title}
+                    aria-describedby={fieldErrors.title ? "idea-title-error" : undefined}
                     className={inputCls(fieldErrors.title)}
                     placeholder="Your project or startup name"
                   />
                 </Field>
 
-                <Field label="Description * (min 50 chars)" error={fieldErrors.description}>
+                <Field id="idea-description" label="Description * (min 50 chars)" error={fieldErrors.description}>
                   <textarea
+                    id="idea-description"
                     name="description"
                     required
                     rows={4}
+                    aria-invalid={!!fieldErrors.description}
+                    aria-describedby={fieldErrors.description ? "idea-description-error" : undefined}
                     className={`${inputCls(fieldErrors.description)} resize-none`}
                     placeholder="What does your project do? What problem does it solve? Who is it for?"
                   />
@@ -211,8 +218,9 @@ export function KaribuSubmitIdea() {
                   </div>
                 </div>
 
-                <Field label="Target timeline (optional)">
+                <Field id="idea-timeline" label="Target timeline (optional)">
                   <input
+                    id="idea-timeline"
                     name="timeline"
                     type="text"
                     className={inputCls()}
@@ -285,21 +293,39 @@ export function KaribuSubmitIdea() {
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
               <h2 className="mb-4 font-newsreader text-[20px] text-ink">Contact info</h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Name *" error={fieldErrors.contactName}>
-                  <input name="contactName" type="text" required className={inputCls(fieldErrors.contactName)} placeholder="Your name" />
+                <Field id="idea-contactName" label="Name *" error={fieldErrors.contactName}>
+                  <input
+                    id="idea-contactName"
+                    name="contactName"
+                    type="text"
+                    required
+                    aria-invalid={!!fieldErrors.contactName}
+                    aria-describedby={fieldErrors.contactName ? "idea-contactName-error" : undefined}
+                    className={inputCls(fieldErrors.contactName)}
+                    placeholder="Your name"
+                  />
                 </Field>
-                <Field label="Email *" error={fieldErrors.contactEmail}>
-                  <input name="contactEmail" type="email" required className={inputCls(fieldErrors.contactEmail)} placeholder="you@example.com" />
+                <Field id="idea-contactEmail" label="Email *" error={fieldErrors.contactEmail}>
+                  <input
+                    id="idea-contactEmail"
+                    name="contactEmail"
+                    type="email"
+                    required
+                    aria-invalid={!!fieldErrors.contactEmail}
+                    aria-describedby={fieldErrors.contactEmail ? "idea-contactEmail-error" : undefined}
+                    className={inputCls(fieldErrors.contactEmail)}
+                    placeholder="you@example.com"
+                  />
                 </Field>
-                <Field label="LinkedIn (optional)">
-                  <input name="linkedIn" type="url" className={inputCls()} placeholder="https://linkedin.com/in/..." />
+                <Field id="idea-linkedIn" label="LinkedIn (optional)">
+                  <input id="idea-linkedIn" name="linkedIn" type="url" className={inputCls()} placeholder="https://linkedin.com/in/..." />
                 </Field>
-                <Field label="GitHub (optional)">
-                  <input name="github" type="url" className={inputCls()} placeholder="https://github.com/..." />
+                <Field id="idea-github" label="GitHub (optional)">
+                  <input id="idea-github" name="github" type="url" className={inputCls()} placeholder="https://github.com/..." />
                 </Field>
                 <div className="sm:col-span-2">
-                  <Field label="Website (optional)">
-                    <input name="website" type="url" className={inputCls()} placeholder="https://..." />
+                  <Field id="idea-website" label="Website (optional)">
+                    <input id="idea-website" name="website" type="url" className={inputCls()} placeholder="https://..." />
                   </Field>
                 </div>
               </div>
@@ -335,28 +361,4 @@ export function KaribuSubmitIdea() {
       </section>
     </>
   );
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block font-inter text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-        {label}
-      </label>
-      {children}
-      {error && <FieldError msg={error} />}
-    </div>
-  );
-}
-
-function FieldError({ msg }: { msg: string }) {
-  return <p className="mt-1 font-inter text-[11px] text-red-600">{msg}</p>;
 }

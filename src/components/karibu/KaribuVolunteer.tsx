@@ -16,6 +16,7 @@ import Link from "next/link";
 import { Send, Loader2, CheckCircle, AlertTriangle } from "lucide-react";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { KaribuSelect } from "@/components/karibu/KaribuSelect";
+import { Field, FieldError } from "@/components/karibu/KaribuField";
 import {
   VOLUNTEER_ROLES,
   VOLUNTEER_CITIES,
@@ -32,39 +33,6 @@ const inputCls = (hasError?: string) =>
   `w-full rounded-lg border ${
     hasError ? "border-red-500/60" : "border-sand-2"
   } bg-paper px-3 py-2.5 font-inter text-sm text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20`;
-
-function Field({
-  id,
-  label,
-  error,
-  helper,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  helper?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className={GROUP_LABEL}>
-        {label}
-      </label>
-      {helper && <p className="mb-1.5 font-inter text-[12px] text-ink-soft">{helper}</p>}
-      {children}
-      {error && <FieldError id={`${id}-error`} msg={error} />}
-    </div>
-  );
-}
-
-function FieldError({ id, msg }: { id?: string; msg: string }) {
-  return (
-    <p id={id} role="alert" className="mt-1 font-inter text-[11px] text-red-600">
-      {msg}
-    </p>
-  );
-}
 
 function CharCount({ value, max }: { value: string; max: number }) {
   const nearLimit = value.length > max * 0.9;

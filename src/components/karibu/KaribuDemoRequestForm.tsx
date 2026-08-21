@@ -11,6 +11,7 @@
 import { useState, useEffect, useTransition } from "react";
 import { Send, CheckCircle, AlertTriangle, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { Field, FieldError } from "@/components/karibu/KaribuField";
 
 const TIME_OPTIONS = [
   { value: "5", label: "5 min — Lightning" },
@@ -99,26 +100,56 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="rounded-2xl border border-sand bg-paper-card p-6">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Full name *" error={fieldErrors.name}>
-            <input name="name" type="text" required className={inputCls(fieldErrors.name)} placeholder="Your full name" />
+          <Field id="demo-name" label="Full name *" error={fieldErrors.name}>
+            <input
+              id="demo-name"
+              name="name"
+              type="text"
+              required
+              aria-invalid={!!fieldErrors.name}
+              aria-describedby={fieldErrors.name ? "demo-name-error" : undefined}
+              className={inputCls(fieldErrors.name)}
+              placeholder="Your full name"
+            />
           </Field>
-          <Field label="Email *" error={fieldErrors.email}>
-            <input name="email" type="email" required className={inputCls(fieldErrors.email)} placeholder="you@example.com" />
+          <Field id="demo-email" label="Email *" error={fieldErrors.email}>
+            <input
+              id="demo-email"
+              name="email"
+              type="email"
+              required
+              aria-invalid={!!fieldErrors.email}
+              aria-describedby={fieldErrors.email ? "demo-email-error" : undefined}
+              className={inputCls(fieldErrors.email)}
+              placeholder="you@example.com"
+            />
           </Field>
         </div>
 
         <div className="mt-4">
-          <Field label="Project / demo title *" error={fieldErrors.projectTitle}>
-            <input name="projectTitle" type="text" required className={inputCls(fieldErrors.projectTitle)} placeholder="e.g. M-Pesa transaction analyzer" />
+          <Field id="demo-projectTitle" label="Project / demo title *" error={fieldErrors.projectTitle}>
+            <input
+              id="demo-projectTitle"
+              name="projectTitle"
+              type="text"
+              required
+              aria-invalid={!!fieldErrors.projectTitle}
+              aria-describedby={fieldErrors.projectTitle ? "demo-projectTitle-error" : undefined}
+              className={inputCls(fieldErrors.projectTitle)}
+              placeholder="e.g. M-Pesa transaction analyzer"
+            />
           </Field>
         </div>
 
         <div className="mt-4">
-          <Field label="What will you demo? * (min 20 chars)" error={fieldErrors.description}>
+          <Field id="demo-description" label="What will you demo? * (min 20 chars)" error={fieldErrors.description}>
             <textarea
+              id="demo-description"
               name="description"
               required
               rows={3}
+              aria-invalid={!!fieldErrors.description}
+              aria-describedby={fieldErrors.description ? "demo-description-error" : undefined}
               className={`${inputCls(fieldErrors.description)} resize-none`}
               placeholder="The problem it solves, what makes it interesting, and what the audience will see..."
             />
@@ -144,11 +175,11 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Live URL (optional)">
-            <input name="demoUrl" type="url" className={inputCls()} placeholder="https://your-demo.vercel.app" />
+          <Field id="demo-demoUrl" label="Live URL (optional)">
+            <input id="demo-demoUrl" name="demoUrl" type="url" className={inputCls()} placeholder="https://your-demo.vercel.app" />
           </Field>
-          <Field label="Repository (optional)">
-            <input name="repoUrl" type="url" className={inputCls()} placeholder="https://github.com/..." />
+          <Field id="demo-repoUrl" label="Repository (optional)">
+            <input id="demo-repoUrl" name="repoUrl" type="url" className={inputCls()} placeholder="https://github.com/..." />
           </Field>
         </div>
       </div>
@@ -179,28 +210,4 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
       </p>
     </form>
   );
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block font-inter text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-        {label}
-      </label>
-      {children}
-      {error && <FieldError msg={error} />}
-    </div>
-  );
-}
-
-function FieldError({ msg }: { msg: string }) {
-  return <p className="mt-1 font-inter text-[11px] text-red-600">{msg}</p>;
 }

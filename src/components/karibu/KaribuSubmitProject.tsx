@@ -12,6 +12,7 @@ import { useState, useEffect, useTransition } from "react";
 import { Send, CheckCircle, AlertTriangle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { Reveal } from "@/components/karibu/motion/Reveal";
+import { Field, FieldError } from "@/components/karibu/KaribuField";
 
 const WRAP = "mx-auto max-w-[880px] px-6 md:px-10";
 const KICKER = "font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay";
@@ -155,29 +156,38 @@ export function KaribuSubmitProject() {
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
               <h2 className="mb-5 font-newsreader text-[22px] text-ink">Project details</h2>
               <div className="space-y-4">
-                <Field label="Project name *" error={fieldErrors.name}>
+                <Field id="project-name" label="Project name *" error={fieldErrors.name}>
                   <input
+                    id="project-name"
                     name="name"
                     type="text"
                     required
+                    aria-invalid={!!fieldErrors.name}
+                    aria-describedby={fieldErrors.name ? "project-name-error" : undefined}
                     className={inputCls(fieldErrors.name)}
                     placeholder="e.g. Claude Kenya Theme"
                   />
                 </Field>
-                <Field label="Builder / team *" error={fieldErrors.builder}>
+                <Field id="project-builder" label="Builder / team *" error={fieldErrors.builder}>
                   <input
+                    id="project-builder"
                     name="builder"
                     type="text"
                     required
+                    aria-invalid={!!fieldErrors.builder}
+                    aria-describedby={fieldErrors.builder ? "project-builder-error" : undefined}
                     className={inputCls(fieldErrors.builder)}
                     placeholder="e.g. Claude Community Kenya"
                   />
                 </Field>
-                <Field label="Description * (min 30 chars)" error={fieldErrors.description}>
+                <Field id="project-description" label="Description * (min 30 chars)" error={fieldErrors.description}>
                   <textarea
+                    id="project-description"
                     name="description"
                     required
                     rows={4}
+                    aria-invalid={!!fieldErrors.description}
+                    aria-describedby={fieldErrors.description ? "project-description-error" : undefined}
                     className={`${inputCls(fieldErrors.description)} resize-none`}
                     placeholder="What does your project do? What problem does it solve?"
                   />
@@ -243,11 +253,11 @@ export function KaribuSubmitProject() {
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
               <h2 className="mb-4 font-newsreader text-[22px] text-ink">Project links</h2>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Demo / live URL (optional)">
-                  <input name="demoUrl" type="url" className={inputCls()} placeholder="https://your-project.com" />
+                <Field id="project-demoUrl" label="Demo / live URL (optional)">
+                  <input id="project-demoUrl" name="demoUrl" type="url" className={inputCls()} placeholder="https://your-project.com" />
                 </Field>
-                <Field label="Repository URL (optional)">
-                  <input name="repoUrl" type="url" className={inputCls()} placeholder="https://github.com/..." />
+                <Field id="project-repoUrl" label="Repository URL (optional)">
+                  <input id="project-repoUrl" name="repoUrl" type="url" className={inputCls()} placeholder="https://github.com/..." />
                 </Field>
               </div>
             </div>
@@ -256,20 +266,26 @@ export function KaribuSubmitProject() {
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
               <h2 className="mb-4 font-newsreader text-[22px] text-ink">Your contact info</h2>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Name *" error={fieldErrors.contactName}>
+                <Field id="project-contactName" label="Name *" error={fieldErrors.contactName}>
                   <input
+                    id="project-contactName"
                     name="contactName"
                     type="text"
                     required
+                    aria-invalid={!!fieldErrors.contactName}
+                    aria-describedby={fieldErrors.contactName ? "project-contactName-error" : undefined}
                     className={inputCls(fieldErrors.contactName)}
                     placeholder="Your name"
                   />
                 </Field>
-                <Field label="Email *" error={fieldErrors.contactEmail}>
+                <Field id="project-contactEmail" label="Email *" error={fieldErrors.contactEmail}>
                   <input
+                    id="project-contactEmail"
                     name="contactEmail"
                     type="email"
                     required
+                    aria-invalid={!!fieldErrors.contactEmail}
+                    aria-describedby={fieldErrors.contactEmail ? "project-contactEmail-error" : undefined}
                     className={inputCls(fieldErrors.contactEmail)}
                     placeholder="you@example.com"
                   />
@@ -308,28 +324,4 @@ export function KaribuSubmitProject() {
       </section>
     </>
   );
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block font-inter text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-        {label}
-      </label>
-      {children}
-      {error && <FieldError msg={error} />}
-    </div>
-  );
-}
-
-function FieldError({ msg }: { msg: string }) {
-  return <p className="mt-1 font-inter text-[11px] text-red-600">{msg}</p>;
 }
