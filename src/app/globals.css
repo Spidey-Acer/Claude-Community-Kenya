@@ -897,6 +897,10 @@ body::before {
   --ink: #F4EEE3;
   --ink-soft: #C7BEB0;
   --ink-muted: #9a9082;
+  /* Was missing from this block too (see the prefers-color-scheme block
+   * above) — kept its light-mode value while the paper around it went dark.
+   * 4.91:1 on --paper. */
+  --ink-faint: #8f8574;
   --clay: #d2704a;
   --clay-dark: #A84E2D;
   --clay-light: #E6906F;
