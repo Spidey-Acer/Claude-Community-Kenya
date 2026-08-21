@@ -16,7 +16,6 @@ import { AudienceProvider, type AudienceState } from "@/contexts/AudienceContext
 import { SocialLinksProvider } from "@/contexts/SocialLinksContext";
 import type { SocialLinks } from "@/lib/social-links-schema";
 import { KaribuBanner } from "@/components/karibu/KaribuBanner";
-import { StickyMobileCTA } from "@/components/layout/StickyMobileCTA";
 
 const KaribuModal = dynamic(
   () => import("@/components/karibu/KaribuModal").then((m) => m.KaribuModal),
@@ -83,7 +82,13 @@ export function ConditionalLayout({
             <EasterEggs />
             <ChatWidget />
             <KaribuBanner />
-            {!isDashboard && !isKaribu && <StickyMobileCTA />}
+            {/* StickyMobileCTA is parked, not removed: its scroll target
+             * (#hero-email) only renders on Karibu routes, and this slot
+             * only mounts on !isKaribu routes — the two conditions never
+             * overlap, so its tap always fell through to scrollTo(top)
+             * instead of focusing the capture form. Delete the component
+             * outright once legacyPrefixes above empties in Phase 3 and
+             * this render slot has nowhere left to point. */}
             {showKaribu && <KaribuModal />}
           </SocialLinksProvider>
         </AudienceProvider>
