@@ -243,8 +243,8 @@ export default async function KaribuAdminPage() {
           <div className="space-y-1">
             {/* Header row */}
             <div className="flex items-center gap-2 px-2 pb-1 border-b border-[#1e1e1e]">
-              <span className="flex-1 text-[10px] font-mono text-[#444] uppercase tracking-wider">Date</span>
-              <span className="w-16 text-right text-[10px] font-mono text-[#444] uppercase tracking-wider">Started</span>
+              <span className="flex-1 text-[10px] font-mono text-text-dim uppercase tracking-wider">Date</span>
+              <span className="w-16 text-right text-[10px] font-mono text-text-dim uppercase tracking-wider">Started</span>
               <span className="w-16 text-right text-[10px] font-mono text-[#00ff41]/50 uppercase tracking-wider">Done</span>
               <span className="w-16 text-right text-[10px] font-mono text-[#ff3333]/50 uppercase tracking-wider">Skipped</span>
             </div>
@@ -272,18 +272,18 @@ export default async function KaribuAdminPage() {
           </div>
           {recentCompletions.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="text-sm font-mono text-[#444]">No completions yet</p>
+              <p className="text-sm font-mono text-text-dim">No completions yet</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#1a1a1a]">
-                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">When</th>
-                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Audience</th>
-                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Intent</th>
-                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">City</th>
-                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Linked?</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-text-dim uppercase tracking-wider">When</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-text-dim uppercase tracking-wider">Audience</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-text-dim uppercase tracking-wider">Intent</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-text-dim uppercase tracking-wider">City</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-text-dim uppercase tracking-wider">Linked?</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#141414]">
@@ -309,7 +309,7 @@ export default async function KaribuAdminPage() {
                               {AUDIENCE_LABELS[aud]}
                             </span>
                           ) : (
-                            <span className="text-[11px] font-mono text-[#444]">—</span>
+                            <span className="text-[11px] font-mono text-text-dim">—</span>
                           )}
                         </td>
                         <td className="px-4 py-2.5 text-[11px] font-mono text-[#777]">
