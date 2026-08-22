@@ -38,11 +38,11 @@ export default async function TeamAdminPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#1e1e1e]">
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Name</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Order</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Active</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"></th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Name</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Order</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Active</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1a1a1a]">

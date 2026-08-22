@@ -279,11 +279,11 @@ export default async function KaribuAdminPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#1a1a1a]">
-                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">When</th>
-                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Audience</th>
-                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Intent</th>
-                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">City</th>
-                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Linked?</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">When</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Audience</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Intent</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">City</th>
+                    <th scope="col" className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Linked?</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#141414]">

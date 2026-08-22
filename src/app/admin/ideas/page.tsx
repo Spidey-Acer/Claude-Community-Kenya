@@ -55,12 +55,12 @@ export default async function IdeasPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#1e1e1e]">
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Project</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Stage</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Contact</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
-                    <th className="px-4 py-3 w-8" />
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Project</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Stage</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Contact</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
+                    <th scope="col" className="px-4 py-3 w-8" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#141414]">

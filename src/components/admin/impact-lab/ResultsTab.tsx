@@ -646,6 +646,7 @@ function PublishPanel({
                   {["Position", "Project", "Track"].map((h) => (
                     <th
                       key={h}
+                      scope="col"
                       className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
                     >
                       {h}

@@ -196,6 +196,7 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
                   (h) => (
                     <th
                       key={h}
+                      scope="col"
                       className="whitespace-nowrap px-4 py-3 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
                     >
                       {h}

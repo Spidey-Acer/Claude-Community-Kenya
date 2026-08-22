@@ -237,6 +237,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                         ].map((h) => (
                           <th
                             key={h}
+                            scope="col"
                             className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
                           >
                             {h}
@@ -349,6 +350,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                         (h) => (
                           <th
                             key={h}
+                            scope="col"
                             className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
                           >
                             {h}
