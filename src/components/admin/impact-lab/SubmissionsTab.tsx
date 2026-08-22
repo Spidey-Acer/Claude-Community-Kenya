@@ -225,7 +225,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                     <th
                       key={h}
                       scope="col"
-                      className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"
+                      className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider"
                     >
                       {h}
                     </th>

@@ -238,7 +238,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                           <th
                             key={h}
                             scope="col"
-                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-text-dim"
                           >
                             {h}
                           </th>
@@ -351,7 +351,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                           <th
                             key={h}
                             scope="col"
-                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-text-dim"
                           >
                             {h}
                           </th>

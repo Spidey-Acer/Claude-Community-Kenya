@@ -472,7 +472,7 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
               <thead>
                 <tr className="border-b border-[#1e1e1e]">
                   {["Name", "Role", "Level", "Track", "Skills", "Teammates", "Consent", ""].map((h) => (
-                    <th key={h} scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">{h}</th>
+                    <th key={h} scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
               </thead>

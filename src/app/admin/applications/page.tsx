@@ -50,11 +50,11 @@ export default async function ApplicationsPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#1e1e1e]">
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Applicant</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">GitHub</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Heard From</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Applicant</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">GitHub</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Heard From</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Status</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Date</th>
                     <th scope="col" className="px-4 py-3 w-8" />
                   </tr>
                 </thead>

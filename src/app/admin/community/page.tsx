@@ -51,13 +51,13 @@ export default async function CommunityAdminPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#1e1e1e]">
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Title</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Type</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Submitter</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Upvotes</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Comments</th>
-                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Title</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Type</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Submitter</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Status</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Upvotes</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Comments</th>
+                    <th scope="col" className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-text-dim uppercase tracking-wider">Date</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#141414]">

@@ -381,7 +381,7 @@ export function EventsTab() {
                     <th
                       key={h}
                       scope="col"
-                      className="px-4 py-3 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                      className="px-4 py-3 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-text-dim"
                     >
                       {h}
                     </th>
