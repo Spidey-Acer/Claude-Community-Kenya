@@ -47,56 +47,58 @@ export default async function BlogAdminPage() {
               <p className="text-xs font-mono text-[#333] mt-1">Run the seed script to populate blog posts</p>
             </div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Title</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Author</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Views</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Published</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Featured</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#141414]">
-                {posts.map((post) => {
-                  const tags = Array.isArray(post.tags) ? (post.tags as string[]) : []
-                  return (
-                    <tr key={post.id} className="hover:bg-[#111] transition-colors group">
-                      <td className="px-4 py-3">
-                        <Link href={`/admin/blog/${post.id}`} className="block text-sm font-mono text-[#e0e0e0] group-hover:text-[#00ff41] transition-colors">{post.title}</Link>
-                        <div className="flex gap-1 mt-1">
-                          {tags.slice(0, 3).map((tag) => (
-                            <span key={tag} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#1a1a1a] border border-[#222] text-[#555]">
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-[11px] font-mono text-[#666]">{post.author}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={post.status} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-[11px] font-mono text-[#666]">{post.views}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-[11px] font-mono text-[#444]">
-                          {post.publishedAt ? formatDate(post.publishedAt.toISOString()) : "—"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-[11px] font-mono ${post.featured ? "text-[#00ff41]" : "text-[#333]"}`}>
-                          {post.featured ? "Yes" : "—"}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#1e1e1e]">
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Title</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Author</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Views</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Published</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Featured</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#141414]">
+                  {posts.map((post) => {
+                    const tags = Array.isArray(post.tags) ? (post.tags as string[]) : []
+                    return (
+                      <tr key={post.id} className="hover:bg-[#111] transition-colors group">
+                        <td className="px-4 py-3">
+                          <Link href={`/admin/blog/${post.id}`} className="block text-sm font-mono text-[#e0e0e0] group-hover:text-[#00ff41] transition-colors">{post.title}</Link>
+                          <div className="flex gap-1 mt-1">
+                            {tags.slice(0, 3).map((tag) => (
+                              <span key={tag} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#1a1a1a] border border-[#222] text-[#555]">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-[11px] font-mono text-[#666]">{post.author}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge status={post.status} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-[11px] font-mono text-[#666]">{post.views}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-[11px] font-mono text-[#444]">
+                            {post.publishedAt ? formatDate(post.publishedAt.toISOString()) : "—"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`text-[11px] font-mono ${post.featured ? "text-[#00ff41]" : "text-[#333]"}`}>
+                            {post.featured ? "Yes" : "—"}
+                          </span>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

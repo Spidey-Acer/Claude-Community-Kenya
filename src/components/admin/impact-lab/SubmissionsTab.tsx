@@ -217,90 +217,92 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
             No submissions yet
           </p>
         ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-[#1e1e1e]">
-                {["Team", "Project", "Track", "Links", "Status", "Updated", ""].map((h) => (
-                  <th
-                    key={h}
-                    className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#141414]">
-              {data.submissions.map((s) => (
-                <tr key={s.id} className="hover:bg-[#111] align-top">
-                  <td className="px-4 py-3 text-[11px] font-mono text-[#e0e0e0]">
-                    {s.teamName}
-                    {s.isStale && (
-                      <span className="ml-1.5 text-[9px] uppercase text-[#ffb000]">stale</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-[11px] font-mono text-[#e0e0e0]">{s.projectName}</div>
-                    <div className="text-[10px] font-mono text-[#666]">{s.pitch}</div>
-                  </td>
-                  <td className="px-4 py-3 text-[10px] font-mono text-[#888]">{s.track}</td>
-                  <td className="px-4 py-3 space-y-0.5">
-                    {[
-                      ["repo", s.repoUrl],
-                      ["demo", s.demoUrl],
-                      ["video", s.videoUrl],
-                      ["slides", s.slidesUrl],
-                    ]
-                      .filter(([, url]) => Boolean(url))
-                      .map(([label, url]) => (
-                        <a
-                          key={label}
-                          href={url as string}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[10px] font-mono text-[#00d4ff] hover:underline"
-                        >
-                          {label} <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
-                      ))}
-                  </td>
-                  <td className="px-4 py-3">
-                    <select
-                      aria-label={`Status for ${s.teamName}`}
-                      value={s.status}
-                      disabled={busy || s.isStale}
-                      onChange={(e) => setStatus(s.id, e.target.value)}
-                      className="bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-1 text-[10px] font-mono text-[#e0e0e0] disabled:opacity-40"
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-[#1e1e1e]">
+                  {["Team", "Project", "Track", "Links", "Status", "Updated", ""].map((h) => (
+                    <th
+                      key={h}
+                      className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"
                     >
-                      {["PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"].map((v) => (
-                        <option key={v} value={v}>
-                          {v.toLowerCase().replace("_", " ")}
-                        </option>
-                      ))}
-                    </select>
-                    {s.isStale && (
-                      <p className="mt-1 text-[9px] font-mono text-[#ffb000]">
-                        excluded from CSV
-                      </p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-[10px] font-mono text-[#555]">
-                    {new Date(s.updatedAt).toLocaleString()}
-                    <div className="text-[9px] text-[#444]">{s.lastEditedByEmail}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => setExpanded(expanded === s.id ? null : s.id)}
-                      aria-expanded={expanded === s.id}
-                      className="text-[10px] font-mono text-[#666] hover:text-[#999]"
-                    >
-                      {expanded === s.id ? "hide" : "detail"}
-                    </button>
-                  </td>
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[#141414]">
+                {data.submissions.map((s) => (
+                  <tr key={s.id} className="hover:bg-[#111] align-top">
+                    <td className="px-4 py-3 text-[11px] font-mono text-[#e0e0e0]">
+                      {s.teamName}
+                      {s.isStale && (
+                        <span className="ml-1.5 text-[9px] uppercase text-[#ffb000]">stale</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="text-[11px] font-mono text-[#e0e0e0]">{s.projectName}</div>
+                      <div className="text-[10px] font-mono text-[#666]">{s.pitch}</div>
+                    </td>
+                    <td className="px-4 py-3 text-[10px] font-mono text-[#888]">{s.track}</td>
+                    <td className="px-4 py-3 space-y-0.5">
+                      {[
+                        ["repo", s.repoUrl],
+                        ["demo", s.demoUrl],
+                        ["video", s.videoUrl],
+                        ["slides", s.slidesUrl],
+                      ]
+                        .filter(([, url]) => Boolean(url))
+                        .map(([label, url]) => (
+                          <a
+                            key={label}
+                            href={url as string}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-[10px] font-mono text-[#00d4ff] hover:underline"
+                          >
+                            {label} <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        ))}
+                    </td>
+                    <td className="px-4 py-3">
+                      <select
+                        aria-label={`Status for ${s.teamName}`}
+                        value={s.status}
+                        disabled={busy || s.isStale}
+                        onChange={(e) => setStatus(s.id, e.target.value)}
+                        className="bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-1 text-[10px] font-mono text-[#e0e0e0] disabled:opacity-40"
+                      >
+                        {["PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"].map((v) => (
+                          <option key={v} value={v}>
+                            {v.toLowerCase().replace("_", " ")}
+                          </option>
+                        ))}
+                      </select>
+                      {s.isStale && (
+                        <p className="mt-1 text-[9px] font-mono text-[#ffb000]">
+                          excluded from CSV
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-[10px] font-mono text-[#555]">
+                      {new Date(s.updatedAt).toLocaleString()}
+                      <div className="text-[9px] text-[#444]">{s.lastEditedByEmail}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => setExpanded(expanded === s.id ? null : s.id)}
+                        aria-expanded={expanded === s.id}
+                        className="text-[10px] font-mono text-[#666] hover:text-[#999]"
+                      >
+                        {expanded === s.id ? "hide" : "detail"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

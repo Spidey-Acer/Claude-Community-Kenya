@@ -47,55 +47,57 @@ export default async function CommunityAdminPage() {
               <p className="text-xs font-mono text-[#333] mt-1">Community submissions will appear here</p>
             </div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Title</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Type</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Submitter</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Upvotes</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Comments</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#141414]">
-                {submissions.map((submission) => (
-                  <tr key={submission.id} className="hover:bg-[#111] transition-colors cursor-pointer group">
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/community/${submission.id}`} className="block">
-                        <div className="text-sm font-mono text-[#e0e0e0] group-hover:text-[#00ff41] transition-colors">{decodeHtmlEntities(submission.title)}</div>
-                        <div className="text-[11px] font-mono text-[#444] truncate max-w-xs">{decodeHtmlEntities(submission.shortDescription)}</div>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/community/${submission.id}`} className="block">
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#1a1a1a] border border-[#222] text-[#888]">
-                          {TYPE_LABELS[submission.type] ?? submission.type}
-                        </span>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/community/${submission.id}`} className="block text-[11px] font-mono text-[#666]">{submission.submitterName ? decodeHtmlEntities(submission.submitterName) : submission.submitterName}</Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/community/${submission.id}`} className="block">
-                        <StatusBadge status={submission.status} />
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/community/${submission.id}`} className="block text-[11px] font-mono text-[#666]">{submission.upvoteCount}</Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/community/${submission.id}`} className="block text-[11px] font-mono text-[#666]">{submission._count.comments}</Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/community/${submission.id}`} className="block text-[11px] font-mono text-[#444]">{formatDate(submission.createdAt.toISOString())}</Link>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#1e1e1e]">
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Title</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Type</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Submitter</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Upvotes</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Comments</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#141414]">
+                  {submissions.map((submission) => (
+                    <tr key={submission.id} className="hover:bg-[#111] transition-colors cursor-pointer group">
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/community/${submission.id}`} className="block">
+                          <div className="text-sm font-mono text-[#e0e0e0] group-hover:text-[#00ff41] transition-colors">{decodeHtmlEntities(submission.title)}</div>
+                          <div className="text-[11px] font-mono text-[#444] truncate max-w-xs">{decodeHtmlEntities(submission.shortDescription)}</div>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/community/${submission.id}`} className="block">
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#1a1a1a] border border-[#222] text-[#888]">
+                            {TYPE_LABELS[submission.type] ?? submission.type}
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/community/${submission.id}`} className="block text-[11px] font-mono text-[#666]">{submission.submitterName ? decodeHtmlEntities(submission.submitterName) : submission.submitterName}</Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/community/${submission.id}`} className="block">
+                          <StatusBadge status={submission.status} />
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/community/${submission.id}`} className="block text-[11px] font-mono text-[#666]">{submission.upvoteCount}</Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/community/${submission.id}`} className="block text-[11px] font-mono text-[#666]">{submission._count.comments}</Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/community/${submission.id}`} className="block text-[11px] font-mono text-[#444]">{formatDate(submission.createdAt.toISOString())}</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

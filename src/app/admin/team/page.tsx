@@ -34,50 +34,52 @@ export default async function TeamAdminPage() {
               <p className="text-xs font-mono text-[#333] mt-1">Add your first team member to get started.</p>
             </div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Name</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Order</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Active</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1a1a1a]">
-                {members.map((m) => (
-                  <tr key={m.id} className="hover:bg-[#111] transition-colors">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        {m.avatar ? (
-                          <img src={m.avatar} alt={m.name} className="h-7 w-7 rounded-full object-cover bg-[#1a1a1a]" />
-                        ) : (
-                          <div className="h-7 w-7 rounded-full bg-[#1a1a1a] flex items-center justify-center text-[10px] font-mono text-[#555]">
-                            {m.name[0]}
-                          </div>
-                        )}
-                        <span className="text-sm font-mono text-[#ccc]">{m.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-xs font-mono text-[#888]">{m.role}</td>
-                    <td className="px-4 py-3 text-xs font-mono text-[#555]">{m.order}</td>
-                    <td className="px-4 py-3">
-                      {m.active
-                        ? <CheckCircle2 className="w-4 h-4 text-[#00ff41]" />
-                        : <XCircle className="w-4 h-4 text-[#555]" />}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/admin/team/${m.id}`}
-                        className="text-[11px] font-mono text-[#00ff41] hover:underline"
-                      >
-                        Edit →
-                      </Link>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#1e1e1e]">
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Name</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Order</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Active</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#1a1a1a]">
+                  {members.map((m) => (
+                    <tr key={m.id} className="hover:bg-[#111] transition-colors">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5">
+                          {m.avatar ? (
+                            <img src={m.avatar} alt={m.name} className="h-7 w-7 rounded-full object-cover bg-[#1a1a1a]" />
+                          ) : (
+                            <div className="h-7 w-7 rounded-full bg-[#1a1a1a] flex items-center justify-center text-[10px] font-mono text-[#555]">
+                              {m.name[0]}
+                            </div>
+                          )}
+                          <span className="text-sm font-mono text-[#ccc]">{m.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs font-mono text-[#888]">{m.role}</td>
+                      <td className="px-4 py-3 text-xs font-mono text-[#555]">{m.order}</td>
+                      <td className="px-4 py-3">
+                        {m.active
+                          ? <CheckCircle2 className="w-4 h-4 text-[#00ff41]" />
+                          : <XCircle className="w-4 h-4 text-[#555]" />}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          href={`/admin/team/${m.id}`}
+                          className="text-[11px] font-mono text-[#00ff41] hover:underline"
+                        >
+                          Edit →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

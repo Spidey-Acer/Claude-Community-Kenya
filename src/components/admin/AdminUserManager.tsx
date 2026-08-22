@@ -285,125 +285,127 @@ export function AdminUserManager({
 
       {/* Users Table */}
       <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-hidden">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-[#1e1e1e]">
-              <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">User</th>
-              <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
-              <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-              <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Last Login</th>
-              <th className="px-4 py-3 text-right text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#141414]">
-            {users.map((user) => (
-              <tr key={user.id} className="hover:bg-[#111] transition-colors group">
-                <td className="px-4 py-3">
-                  <div className="text-sm font-mono text-[#e0e0e0]">
-                    {user.firstName} {user.lastName}
-                    {user.id === currentUserId && (
-                      <span className="ml-2 text-[9px] text-[#00ff41] border border-[#00ff41]/30 px-1 py-0.5 rounded">YOU</span>
-                    )}
-                  </div>
-                  <div className="text-[11px] font-mono text-[#444]">{user.email}</div>
-                </td>
-                <td className="px-4 py-3">
-                  {editingRole === user.id ? (
-                    <div className="flex items-center gap-1">
-                      <select
-                        defaultValue={user.role}
-                        onChange={(e) => handleChangeRole(user.id, e.target.value)}
-                        className="bg-[#0a0a0a] border border-[#00ff41]/30 rounded px-2 py-1 text-[11px] font-mono text-[#e0e0e0] focus:outline-none"
-                      >
-                        <option value="SUPER_ADMIN">Super Admin</option>
-                        {ASSIGNABLE_ROLES.map((r) => (
-                          <option key={r} value={r}>{ROLE_LABELS[r]}</option>
-                        ))}
-                      </select>
-                      <button onClick={() => setEditingRole(null)} className="text-[#555] hover:text-[#888]">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ) : (
-                    <span className={`text-[11px] font-mono font-semibold ${ROLE_COLORS[user.role] ?? "text-[#888]"}`}>
-                      {ROLE_LABELS[user.role] ?? user.role}
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
-                    user.active
-                      ? "text-[#00ff41] bg-[#00ff41]/5 border-[#00ff41]/20"
-                      : "text-[#ff3333] bg-[#ff3333]/5 border-[#ff3333]/20"
-                  }`}>
-                    {user.active ? "Active" : "Inactive"}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="text-[11px] font-mono text-[#444]">
-                    {user.lastLogin ? formatDate(user.lastLogin) : "Never"}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  {user.id !== currentUserId ? (
-                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick={() => setEditingRole(editingRole === user.id ? null : user.id)}
-                        title="Change role"
-                        className="p-1.5 rounded text-[#555] hover:text-[#ffb000] hover:bg-[#ffb000]/10 transition-colors"
-                      >
-                        <Shield className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => {
-                          setResetPasswordFor(resetPasswordFor === user.id ? null : user.id)
-                          setNewPassword("")
-                        }}
-                        title="Reset password"
-                        className="p-1.5 rounded text-[#555] hover:text-[#00d4ff] hover:bg-[#00d4ff]/10 transition-colors"
-                      >
-                        <KeyRound className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleToggleActive(user.id, user.active)}
-                        title={user.active ? "Deactivate" : "Activate"}
-                        disabled={isPending}
-                        className={`p-1.5 rounded transition-colors ${
-                          user.active
-                            ? "text-[#555] hover:text-[#ff3333] hover:bg-[#ff3333]/10"
-                            : "text-[#555] hover:text-[#00ff41] hover:bg-[#00ff41]/10"
-                        }`}
-                      >
-                        <Power className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="text-[10px] font-mono text-[#333]">—</span>
-                  )}
-                  {/* Reset Password Inline */}
-                  {resetPasswordFor === user.id && (
-                    <div className="mt-2 flex items-center gap-2">
-                      <input
-                        type="password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="New password (min 8)"
-                        className="bg-[#0a0a0a] border border-[#222] rounded px-2 py-1 text-[11px] font-mono text-[#e0e0e0] w-40 focus:border-[#00d4ff]/50 focus:outline-none"
-                      />
-                      <button
-                        onClick={() => handleResetPassword(user.id)}
-                        disabled={isPending || newPassword.length < 8}
-                        className="px-2 py-1 bg-[#00d4ff]/10 border border-[#00d4ff]/30 text-[#00d4ff] rounded text-[10px] font-mono hover:bg-[#00d4ff]/20 disabled:opacity-40 transition-all"
-                      >
-                        {isPending ? "..." : "Reset"}
-                      </button>
-                    </div>
-                  )}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-[#1e1e1e]">
+                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">User</th>
+                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
+                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
+                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Last Login</th>
+                <th className="px-4 py-3 text-right text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-[#141414]">
+              {users.map((user) => (
+                <tr key={user.id} className="hover:bg-[#111] transition-colors group">
+                  <td className="px-4 py-3">
+                    <div className="text-sm font-mono text-[#e0e0e0]">
+                      {user.firstName} {user.lastName}
+                      {user.id === currentUserId && (
+                        <span className="ml-2 text-[9px] text-[#00ff41] border border-[#00ff41]/30 px-1 py-0.5 rounded">YOU</span>
+                      )}
+                    </div>
+                    <div className="text-[11px] font-mono text-[#444]">{user.email}</div>
+                  </td>
+                  <td className="px-4 py-3">
+                    {editingRole === user.id ? (
+                      <div className="flex items-center gap-1">
+                        <select
+                          defaultValue={user.role}
+                          onChange={(e) => handleChangeRole(user.id, e.target.value)}
+                          className="bg-[#0a0a0a] border border-[#00ff41]/30 rounded px-2 py-1 text-[11px] font-mono text-[#e0e0e0] focus:outline-none"
+                        >
+                          <option value="SUPER_ADMIN">Super Admin</option>
+                          {ASSIGNABLE_ROLES.map((r) => (
+                            <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                          ))}
+                        </select>
+                        <button onClick={() => setEditingRole(null)} className="text-[#555] hover:text-[#888]">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className={`text-[11px] font-mono font-semibold ${ROLE_COLORS[user.role] ?? "text-[#888]"}`}>
+                        {ROLE_LABELS[user.role] ?? user.role}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
+                      user.active
+                        ? "text-[#00ff41] bg-[#00ff41]/5 border-[#00ff41]/20"
+                        : "text-[#ff3333] bg-[#ff3333]/5 border-[#ff3333]/20"
+                    }`}>
+                      {user.active ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="text-[11px] font-mono text-[#444]">
+                      {user.lastLogin ? formatDate(user.lastLogin) : "Never"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {user.id !== currentUserId ? (
+                      <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => setEditingRole(editingRole === user.id ? null : user.id)}
+                          title="Change role"
+                          className="p-1.5 rounded text-[#555] hover:text-[#ffb000] hover:bg-[#ffb000]/10 transition-colors"
+                        >
+                          <Shield className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            setResetPasswordFor(resetPasswordFor === user.id ? null : user.id)
+                            setNewPassword("")
+                          }}
+                          title="Reset password"
+                          className="p-1.5 rounded text-[#555] hover:text-[#00d4ff] hover:bg-[#00d4ff]/10 transition-colors"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleToggleActive(user.id, user.active)}
+                          title={user.active ? "Deactivate" : "Activate"}
+                          disabled={isPending}
+                          className={`p-1.5 rounded transition-colors ${
+                            user.active
+                              ? "text-[#555] hover:text-[#ff3333] hover:bg-[#ff3333]/10"
+                              : "text-[#555] hover:text-[#00ff41] hover:bg-[#00ff41]/10"
+                          }`}
+                        >
+                          <Power className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-[10px] font-mono text-[#333]">—</span>
+                    )}
+                    {/* Reset Password Inline */}
+                    {resetPasswordFor === user.id && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <input
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="New password (min 8)"
+                          className="bg-[#0a0a0a] border border-[#222] rounded px-2 py-1 text-[11px] font-mono text-[#e0e0e0] w-40 focus:border-[#00d4ff]/50 focus:outline-none"
+                        />
+                        <button
+                          onClick={() => handleResetPassword(user.id)}
+                          disabled={isPending || newPassword.length < 8}
+                          className="px-2 py-1 bg-[#00d4ff]/10 border border-[#00d4ff]/30 text-[#00d4ff] rounded text-[10px] font-mono hover:bg-[#00d4ff]/20 disabled:opacity-40 transition-all"
+                        >
+                          {isPending ? "..." : "Reset"}
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )

@@ -51,54 +51,56 @@ export default async function VolunteersPage() {
               <p className="text-xs font-mono text-[#333] mt-1">Applications submitted via /volunteer will appear here</p>
             </div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Applicant</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Availability</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
-                  <th className="px-4 py-3 w-8" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#141414]">
-                {applications.map((app) => (
-                  <tr key={app.id} className="hover:bg-[#111] transition-colors group">
-                    <td className="px-4 py-3">
-                      <div className="text-sm font-mono text-[#e0e0e0]">{app.name}</div>
-                      <div className="text-[11px] font-mono text-[#444]">{app.email}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded"
-                        style={{
-                          color: ROLE_COLORS[app.role] ?? "#888",
-                          backgroundColor: `${ROLE_COLORS[app.role] ?? "#888"}15`,
-                          border: `1px solid ${ROLE_COLORS[app.role] ?? "#888"}30`,
-                        }}
-                      >
-                        {ROLE_LABELS[app.role] ?? app.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="text-[11px] font-mono text-[#666]">{app.availability}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={app.status} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="text-[11px] font-mono text-[#444]">{formatDate(app.createdAt.toISOString())}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/volunteers/${app.id}`} className="text-[#444] hover:text-[#00ff41] transition-colors group-hover:text-[#00ff41]">
-                        <ChevronRight className="w-4 h-4" />
-                      </Link>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#1e1e1e]">
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Applicant</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Availability</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
+                    <th className="px-4 py-3 w-8" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#141414]">
+                  {applications.map((app) => (
+                    <tr key={app.id} className="hover:bg-[#111] transition-colors group">
+                      <td className="px-4 py-3">
+                        <div className="text-sm font-mono text-[#e0e0e0]">{app.name}</div>
+                        <div className="text-[11px] font-mono text-[#444]">{app.email}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded"
+                          style={{
+                            color: ROLE_COLORS[app.role] ?? "#888",
+                            backgroundColor: `${ROLE_COLORS[app.role] ?? "#888"}15`,
+                            border: `1px solid ${ROLE_COLORS[app.role] ?? "#888"}30`,
+                          }}
+                        >
+                          {ROLE_LABELS[app.role] ?? app.role}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-[11px] font-mono text-[#666]">{app.availability}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={app.status} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-[11px] font-mono text-[#444]">{formatDate(app.createdAt.toISOString())}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/volunteers/${app.id}`} className="text-[#444] hover:text-[#00ff41] transition-colors group-hover:text-[#00ff41]">
+                          <ChevronRight className="w-4 h-4" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

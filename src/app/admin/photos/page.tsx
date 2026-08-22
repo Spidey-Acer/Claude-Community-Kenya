@@ -92,60 +92,62 @@ export default async function PhotosAdminPage({
               <p className="text-xs font-mono text-[#333] mt-1">Upload photos from community meetups.</p>
             </div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Photo</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Event</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Caption</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Photographer</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Featured</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Order</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1a1a1a]">
-                {filtered.map((photo) => {
-                  const resolved = resolvePhotoUrls(photo)
-                  return (
-                  <tr key={photo.id} className="hover:bg-[#111] transition-colors">
-                    <td className="px-4 py-3">
-                      <img
-                        src={resolved.thumbnailUrl ?? resolved.url}
-                        alt={photo.alt ?? ""}
-                        className="h-[60px] w-[60px] object-cover rounded bg-[#1a1a1a]"
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-xs font-mono text-[#888]">
-                      {photo.event ? photo.event.title : <span className="text-[#444]">— general —</span>}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-mono text-[#888] max-w-[200px]">
-                      {photo.caption ? (
-                        <span className="truncate block" title={photo.caption}>{photo.caption.slice(0, 60)}{photo.caption.length > 60 ? "…" : ""}</span>
-                      ) : (
-                        <span className="text-[#444]">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-mono text-[#888]">
-                      {photo.photographer ?? <span className="text-[#444]">—</span>}
-                    </td>
-                    <td className="px-4 py-3">
-                      {photo.featured && <CheckCircle2 className="w-4 h-4 text-[#00ff41]" />}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-mono text-[#555]">{photo.order}</td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/admin/photos/${photo.id}`}
-                        className="text-[11px] font-mono text-[#00ff41] hover:underline"
-                      >
-                        Edit →
-                      </Link>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#1e1e1e]">
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Photo</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Event</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Caption</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Photographer</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Featured</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Order</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"></th>
                   </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#1a1a1a]">
+                  {filtered.map((photo) => {
+                    const resolved = resolvePhotoUrls(photo)
+                    return (
+                    <tr key={photo.id} className="hover:bg-[#111] transition-colors">
+                      <td className="px-4 py-3">
+                        <img
+                          src={resolved.thumbnailUrl ?? resolved.url}
+                          alt={photo.alt ?? ""}
+                          className="h-[60px] w-[60px] object-cover rounded bg-[#1a1a1a]"
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-xs font-mono text-[#888]">
+                        {photo.event ? photo.event.title : <span className="text-[#444]">— general —</span>}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-mono text-[#888] max-w-[200px]">
+                        {photo.caption ? (
+                          <span className="truncate block" title={photo.caption}>{photo.caption.slice(0, 60)}{photo.caption.length > 60 ? "…" : ""}</span>
+                        ) : (
+                          <span className="text-[#444]">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-mono text-[#888]">
+                        {photo.photographer ?? <span className="text-[#444]">—</span>}
+                      </td>
+                      <td className="px-4 py-3">
+                        {photo.featured && <CheckCircle2 className="w-4 h-4 text-[#00ff41]" />}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-mono text-[#555]">{photo.order}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          href={`/admin/photos/${photo.id}`}
+                          className="text-[11px] font-mono text-[#00ff41] hover:underline"
+                        >
+                          Edit →
+                        </Link>
+                      </td>
+                    </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

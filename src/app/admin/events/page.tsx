@@ -43,51 +43,53 @@ export default async function EventsAdminPage() {
               <p className="text-xs font-mono text-[#333] mt-1">Run the seed script to populate events</p>
             </div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Event</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Type</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">City</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Featured</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#141414]">
-                {events.map((event) => (
-                  <tr key={event.id} className="hover:bg-[#111] transition-colors cursor-pointer group">
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/events/${event.id}`} className="block">
-                        <div className="text-sm font-mono text-[#e0e0e0] group-hover:text-[#00ff41] transition-colors">{event.title}</div>
-                        <div className="text-[11px] font-mono text-[#444]">/events/{event.slug}</div>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/events/${event.id}`} className="block text-[11px] font-mono text-[#666]">{TYPE_LABELS[event.type] ?? event.type}</Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/events/${event.id}`} className="block text-[11px] font-mono text-[#666]">{event.city}</Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/events/${event.id}`} className="block">
-                        <StatusBadge status={event.status} />
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/events/${event.id}`} className="block text-[11px] font-mono text-[#444]">{formatDate(event.date.toISOString())}</Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/events/${event.id}`} className="block">
-                        <span className={`text-[11px] font-mono ${event.featured ? "text-[#00ff41]" : "text-[#333]"}`}>
-                          {event.featured ? "Yes" : "\u2014"}
-                        </span>
-                      </Link>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#1e1e1e]">
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Event</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Type</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">City</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
+                    <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Featured</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#141414]">
+                  {events.map((event) => (
+                    <tr key={event.id} className="hover:bg-[#111] transition-colors cursor-pointer group">
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/events/${event.id}`} className="block">
+                          <div className="text-sm font-mono text-[#e0e0e0] group-hover:text-[#00ff41] transition-colors">{event.title}</div>
+                          <div className="text-[11px] font-mono text-[#444]">/events/{event.slug}</div>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/events/${event.id}`} className="block text-[11px] font-mono text-[#666]">{TYPE_LABELS[event.type] ?? event.type}</Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/events/${event.id}`} className="block text-[11px] font-mono text-[#666]">{event.city}</Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/events/${event.id}`} className="block">
+                          <StatusBadge status={event.status} />
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/events/${event.id}`} className="block text-[11px] font-mono text-[#444]">{formatDate(event.date.toISOString())}</Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/events/${event.id}`} className="block">
+                          <span className={`text-[11px] font-mono ${event.featured ? "text-[#00ff41]" : "text-[#333]"}`}>
+                            {event.featured ? "Yes" : "\u2014"}
+                          </span>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

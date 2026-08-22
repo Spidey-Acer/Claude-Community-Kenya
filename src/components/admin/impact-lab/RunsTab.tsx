@@ -123,120 +123,122 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
         ) : runs.length === 0 ? (
           <div className="p-8 text-center text-sm font-mono text-[#555]">No saved runs yet — generate and save from the Matching tab.</div>
         ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-[#1e1e1e]">
-                {["Name", "Teams", "Avg", "Unassigned", "Status", ""].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#141414]">
-              {runs.map((run) => {
-                const isExpanded = expanded.has(run.id)
-                return (
-                  <Fragment key={run.id}>
-                    <tr className="hover:bg-[#111]">
-                      <td className="px-4 py-3">
-                        <div className="flex items-start gap-2">
-                          <button
-                            onClick={() => toggleExpand(run.id)}
-                            aria-expanded={isExpanded}
-                            aria-label={isExpanded ? `Collapse ${run.name}` : `Expand ${run.name}`}
-                            className="mt-0.5 text-[#555] hover:text-[#888] flex-shrink-0"
-                          >
-                            {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                          </button>
-                          <div className="min-w-0 flex-1">
-                            {editingNameId === run.id ? (
-                              <div className="flex items-center gap-1">
-                                <input
-                                  aria-label={`Rename ${run.name}`}
-                                  value={nameDraft}
-                                  onChange={(e) => setNameDraft(e.target.value)}
-                                  className="bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-0.5 text-sm font-mono text-[#e0e0e0] w-40"
-                                />
-                                <button onClick={() => saveName(run.id)} disabled={busy || !nameDraft.trim()} title="Save name" aria-label="Save name" className="text-[#00ff41]/70 hover:text-[#00ff41] disabled:opacity-40">
-                                  <Save className="w-3.5 h-3.5" />
-                                </button>
-                                <button onClick={() => setEditingNameId(null)} title="Cancel" aria-label="Cancel rename" className="text-[#555] hover:text-[#888]">
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-sm font-mono text-[#e0e0e0]">{run.name}</span>
-                                <button
-                                  onClick={() => { setEditingNameId(run.id); setNameDraft(run.name) }}
-                                  title="Rename"
-                                  aria-label={`Rename ${run.name}`}
-                                  className="text-[#555] hover:text-[#888]"
-                                >
-                                  <Pencil className="w-3 h-3" />
-                                </button>
-                              </div>
-                            )}
-
-                            {editingNotesId === run.id ? (
-                              <div className="mt-1 space-y-1">
-                                <textarea
-                                  aria-label={`Notes for ${run.name}`}
-                                  value={notesDraft}
-                                  onChange={(e) => setNotesDraft(e.target.value)}
-                                  rows={2}
-                                  className="w-full bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-1 text-[11px] font-mono text-[#e0e0e0]"
-                                />
-                                <div className="flex items-center gap-2">
-                                  <button onClick={() => saveNotes(run.id)} disabled={busy} className="text-[10px] font-mono text-[#00ff41] hover:underline disabled:opacity-40">Save notes</button>
-                                  <button onClick={() => setEditingNotesId(null)} className="text-[10px] font-mono text-[#555] hover:underline">Cancel</button>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-[#1e1e1e]">
+                  {["Name", "Teams", "Avg", "Unassigned", "Status", ""].map((h) => (
+                    <th key={h} className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#141414]">
+                {runs.map((run) => {
+                  const isExpanded = expanded.has(run.id)
+                  return (
+                    <Fragment key={run.id}>
+                      <tr className="hover:bg-[#111]">
+                        <td className="px-4 py-3">
+                          <div className="flex items-start gap-2">
+                            <button
+                              onClick={() => toggleExpand(run.id)}
+                              aria-expanded={isExpanded}
+                              aria-label={isExpanded ? `Collapse ${run.name}` : `Expand ${run.name}`}
+                              className="mt-0.5 text-[#555] hover:text-[#888] flex-shrink-0"
+                            >
+                              {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                            </button>
+                            <div className="min-w-0 flex-1">
+                              {editingNameId === run.id ? (
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    aria-label={`Rename ${run.name}`}
+                                    value={nameDraft}
+                                    onChange={(e) => setNameDraft(e.target.value)}
+                                    className="bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-0.5 text-sm font-mono text-[#e0e0e0] w-40"
+                                  />
+                                  <button onClick={() => saveName(run.id)} disabled={busy || !nameDraft.trim()} title="Save name" aria-label="Save name" className="text-[#00ff41]/70 hover:text-[#00ff41] disabled:opacity-40">
+                                    <Save className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button onClick={() => setEditingNameId(null)} title="Cancel" aria-label="Cancel rename" className="text-[#555] hover:text-[#888]">
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
                                 </div>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => { setEditingNotesId(run.id); setNotesDraft(run.notes ?? "") }}
-                                className="mt-0.5 block text-[11px] font-mono text-[#444] hover:text-[#666] text-left"
-                              >
-                                {run.notes || "+ add notes"}
-                              </button>
-                            )}
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm font-mono text-[#e0e0e0]">{run.name}</span>
+                                  <button
+                                    onClick={() => { setEditingNameId(run.id); setNameDraft(run.name) }}
+                                    title="Rename"
+                                    aria-label={`Rename ${run.name}`}
+                                    className="text-[#555] hover:text-[#888]"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              )}
+
+                              {editingNotesId === run.id ? (
+                                <div className="mt-1 space-y-1">
+                                  <textarea
+                                    aria-label={`Notes for ${run.name}`}
+                                    value={notesDraft}
+                                    onChange={(e) => setNotesDraft(e.target.value)}
+                                    rows={2}
+                                    className="w-full bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-1 text-[11px] font-mono text-[#e0e0e0]"
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <button onClick={() => saveNotes(run.id)} disabled={busy} className="text-[10px] font-mono text-[#00ff41] hover:underline disabled:opacity-40">Save notes</button>
+                                    <button onClick={() => setEditingNotesId(null)} className="text-[10px] font-mono text-[#555] hover:underline">Cancel</button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => { setEditingNotesId(run.id); setNotesDraft(run.notes ?? "") }}
+                                  className="mt-0.5 block text-[11px] font-mono text-[#444] hover:text-[#666] text-left"
+                                >
+                                  {run.notes || "+ add notes"}
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#888]">{run.teamCount}</td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#00ff41]">{run.averageScore}</td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#888]">{run.unassignedCount}</td>
-                      <td className="px-4 py-3">
-                        {run.isFinal ? (
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41] w-fit">FINAL</span>
-                            <span className="text-[10px] font-mono text-[#00ff41]">LIVE on participant dashboards</span>
-                          </div>
-                        ) : (
-                          <span className="text-[10px] font-mono text-[#555]">draft</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          {!run.isFinal && (
-                            <button onClick={() => markFinal(run.id)} disabled={busy} title="Mark final" className="text-[#00ff41]/70 hover:text-[#00ff41] disabled:opacity-40"><CheckCircle2 className="w-3.5 h-3.5" /></button>
+                        </td>
+                        <td className="px-4 py-3 text-[11px] font-mono text-[#888]">{run.teamCount}</td>
+                        <td className="px-4 py-3 text-[11px] font-mono text-[#00ff41]">{run.averageScore}</td>
+                        <td className="px-4 py-3 text-[11px] font-mono text-[#888]">{run.unassignedCount}</td>
+                        <td className="px-4 py-3">
+                          {run.isFinal ? (
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41] w-fit">FINAL</span>
+                              <span className="text-[10px] font-mono text-[#00ff41]">LIVE on participant dashboards</span>
+                            </div>
+                          ) : (
+                            <span className="text-[10px] font-mono text-[#555]">draft</span>
                           )}
-                          <a href={`/api/admin/impact-lab/runs/${run.id}/export`} title="Export teams CSV" className="text-[#00d4ff]/70 hover:text-[#00d4ff]"><Download className="w-3.5 h-3.5" /></a>
-                          <button onClick={() => remove(run.id)} disabled={busy} title="Delete" className="text-[#ff3333]/70 hover:text-[#ff3333] disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
-                        </div>
-                      </td>
-                    </tr>
-                    {isExpanded && (
-                      <tr>
-                        <td colSpan={6} className="p-0">
-                          <RunDetail runId={run.id} directory={directory ?? new Map()} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-2">
+                            {!run.isFinal && (
+                              <button onClick={() => markFinal(run.id)} disabled={busy} title="Mark final" className="text-[#00ff41]/70 hover:text-[#00ff41] disabled:opacity-40"><CheckCircle2 className="w-3.5 h-3.5" /></button>
+                            )}
+                            <a href={`/api/admin/impact-lab/runs/${run.id}/export`} title="Export teams CSV" className="text-[#00d4ff]/70 hover:text-[#00d4ff]"><Download className="w-3.5 h-3.5" /></a>
+                            <button onClick={() => remove(run.id)} disabled={busy} title="Delete" className="text-[#ff3333]/70 hover:text-[#ff3333] disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
+                      {isExpanded && (
+                        <tr>
+                          <td colSpan={6} className="p-0">
+                            <RunDetail runId={run.id} directory={directory ?? new Map()} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

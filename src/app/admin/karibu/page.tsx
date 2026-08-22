@@ -275,60 +275,62 @@ export default async function KaribuAdminPage() {
               <p className="text-sm font-mono text-[#444]">No completions yet</p>
             </div>
           ) : (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#1a1a1a]">
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">When</th>
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Audience</th>
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Intent</th>
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">City</th>
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Linked?</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#141414]">
-                {recentCompletions.map((s) => {
-                  const aud = s.audience as Audience | null
-                  const c = aud ? AUDIENCE_COLORS[aud] : null
-                  const isLinked = linkedSet.has(s.id)
-                  return (
-                    <tr key={s.id} className="hover:bg-[#111] transition-colors">
-                      <td className="px-4 py-2.5 text-[11px] font-mono text-[#666]">
-                        {relativeTime(s.completedAt)}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {aud && c ? (
-                          <span
-                            className="text-[11px] font-mono px-2 py-0.5 rounded border"
-                            style={{
-                              color: c.text,
-                              borderColor: `${c.border}30`,
-                              backgroundColor: `${c.bg}08`,
-                            }}
-                          >
-                            {AUDIENCE_LABELS[aud]}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] font-mono text-[#444]">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-[11px] font-mono text-[#777]">
-                        {s.intent ? INTENT_LABELS[s.intent as Intent] : "—"}
-                      </td>
-                      <td className="px-4 py-2.5 text-[11px] font-mono text-[#666]">
-                        {s.city ?? "—"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {isLinked ? (
-                          <span className="text-[#00ff41] text-sm">✓</span>
-                        ) : (
-                          <span className="text-[#333] text-sm">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#1a1a1a]">
+                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">When</th>
+                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Audience</th>
+                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Intent</th>
+                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">City</th>
+                    <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Linked?</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#141414]">
+                  {recentCompletions.map((s) => {
+                    const aud = s.audience as Audience | null
+                    const c = aud ? AUDIENCE_COLORS[aud] : null
+                    const isLinked = linkedSet.has(s.id)
+                    return (
+                      <tr key={s.id} className="hover:bg-[#111] transition-colors">
+                        <td className="px-4 py-2.5 text-[11px] font-mono text-[#666]">
+                          {relativeTime(s.completedAt)}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          {aud && c ? (
+                            <span
+                              className="text-[11px] font-mono px-2 py-0.5 rounded border"
+                              style={{
+                                color: c.text,
+                                borderColor: `${c.border}30`,
+                                backgroundColor: `${c.bg}08`,
+                              }}
+                            >
+                              {AUDIENCE_LABELS[aud]}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-mono text-[#444]">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-[11px] font-mono text-[#777]">
+                          {s.intent ? INTENT_LABELS[s.intent as Intent] : "—"}
+                        </td>
+                        <td className="px-4 py-2.5 text-[11px] font-mono text-[#666]">
+                          {s.city ?? "—"}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          {isLinked ? (
+                            <span className="text-[#00ff41] text-sm">✓</span>
+                          ) : (
+                            <span className="text-[#333] text-sm">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 
