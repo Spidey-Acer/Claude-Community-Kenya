@@ -69,13 +69,20 @@ export async function sendEmail({
   }
 
   try {
-    await getResend().emails.send({
+    // The Resend SDK does not throw on API rejections (unverified domain, bad
+    // payload, quota) — it resolves with an `error` field. Ignoring it made
+    // failed sends report success with nothing in the logs.
+    const { error } = await getResend().emails.send({
       from: `${EMAIL_FROM_NAME} <${EMAIL_FROM}>`,
       to: Array.isArray(to) ? to : [to],
       subject,
       html,
       text: text || stripHtml(html),
     })
+    if (error) {
+      console.error("[EMAIL] Resend rejected the send:", error)
+      return false
+    }
     return true
   } catch (error) {
     console.error("[EMAIL] Failed to send email:", error)
