@@ -116,7 +116,7 @@ export function ShowcaseFeed({
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2",
                   on
                     ? "bg-ink text-paper-card"
-                    : "border border-sand-2 bg-paper-card font-medium text-ink-soft hover:border-ink",
+                    : "border border-sand-2 bg-paper-card font-medium text-ink-muted hover:border-ink",
                 )}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />

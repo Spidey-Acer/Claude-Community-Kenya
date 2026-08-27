@@ -16,18 +16,7 @@
  * component just renders whichever state it's told.
  */
 
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useTransition,
-  type FormEvent,
-  type ReactElement,
-} from "react"
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Send, Loader2, Plus, X, AlertTriangle, CheckCircle2, LogIn, Mail } from "lucide-react"
@@ -333,8 +322,9 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
               <h2 className="mb-5 font-newsreader text-[22px] text-ink">The basics</h2>
               <div className="space-y-4">
-                <Field label="Title *" error={fieldErrors.title}>
+                <Field label="Title *" error={fieldErrors.title} id="composer-title">
                   <input
+                    id="composer-title"
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -345,8 +335,13 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                     className={inputCls(fieldErrors.title)}
                   />
                 </Field>
-                <Field label="Short description * (20–300 characters)" error={fieldErrors.shortDescription}>
+                <Field
+                  label="Short description * (20–300 characters)"
+                  error={fieldErrors.shortDescription}
+                  id="composer-short-description"
+                >
                   <textarea
+                    id="composer-short-description"
                     value={shortDescription}
                     onChange={(e) => setShortDescription(e.target.value)}
                     rows={2}
@@ -361,7 +356,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
                     <label
-                      htmlFor="showcase-full-description"
+                      htmlFor="composer-full-description"
                       className="block font-inter text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted"
                     >
                       Full description * (50–5000 characters)
@@ -371,7 +366,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                     </div>
                   </div>
                   <textarea
-                    id="showcase-full-description"
+                    id="composer-full-description"
                     ref={descriptionRef}
                     value={fullDescription}
                     onChange={(e) => setFullDescription(e.target.value)}
@@ -414,9 +409,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                         type="button"
                         onClick={() => setCoverImageUrl(m.url)}
                         aria-pressed={effectiveCoverImageUrl === m.url}
-                        aria-label={`Use as cover image${m.alt ? `: ${m.alt}` : ""}${
-                          effectiveCoverImageUrl === m.url ? " (selected)" : ""
-                        }`}
+                        aria-label={m.alt ? `Use "${m.alt}" as cover image` : "Use this image as cover image"}
                         className={`overflow-hidden rounded-lg border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${
                           effectiveCoverImageUrl === m.url ? "border-clay" : "border-transparent"
                         }`}
@@ -434,8 +427,9 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
               <h2 className="mb-4 font-newsreader text-[22px] text-ink">Links &amp; event</h2>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Project URL" error={fieldErrors.url}>
+                <Field label="Project URL" error={fieldErrors.url} id="composer-project-url">
                   <input
+                    id="composer-project-url"
                     type="url"
                     value={projectUrl}
                     onChange={(e) => setProjectUrl(e.target.value)}
@@ -443,8 +437,9 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                     className={inputCls(fieldErrors.url)}
                   />
                 </Field>
-                <Field label="Repository URL" error={fieldErrors.repoUrl}>
+                <Field label="Repository URL" error={fieldErrors.repoUrl} id="composer-repo-url">
                   <input
+                    id="composer-repo-url"
                     type="url"
                     value={repoUrl}
                     onChange={(e) => setRepoUrl(e.target.value)}
@@ -470,7 +465,13 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
 
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
               <h2 className="mb-4 font-newsreader text-[22px] text-ink">Tags</h2>
-              <TagInputField list={tags} placeholder="e.g. nextjs, mcp, agriculture" maxLength={30} error={fieldErrors.tags} />
+              <TagInputField
+                list={tags}
+                placeholder="e.g. nextjs, mcp, agriculture"
+                maxLength={30}
+                error={fieldErrors.tags}
+                label="Tags"
+              />
             </div>
 
             <div className="rounded-2xl border border-sand bg-paper-card p-6">
@@ -498,17 +499,36 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
               <h2 className="mb-1 font-newsreader text-[22px] text-ink">Built with</h2>
               <p className="mb-4 font-inter text-xs text-ink-muted">Optional — the models, skills and MCPs behind it.</p>
               <div className="space-y-4">
-                <Field label="Models">
-                  <TagInputField list={models} placeholder="e.g. Opus 5, Sonnet 5" maxLength={60} />
+                <Field label="Models" id="composer-models">
+                  <TagInputField
+                    id="composer-models"
+                    list={models}
+                    placeholder="e.g. Opus 5, Sonnet 5"
+                    maxLength={60}
+                    label="Models"
+                  />
                 </Field>
-                <Field label="Skills">
-                  <TagInputField list={skills} placeholder="e.g. message-drafter" maxLength={60} />
+                <Field label="Skills" id="composer-skills">
+                  <TagInputField
+                    id="composer-skills"
+                    list={skills}
+                    placeholder="e.g. message-drafter"
+                    maxLength={60}
+                    label="Skills"
+                  />
                 </Field>
-                <Field label="MCPs">
-                  <TagInputField list={mcps} placeholder="e.g. Notion, Gmail" maxLength={60} />
+                <Field label="MCPs" id="composer-mcps">
+                  <TagInputField
+                    id="composer-mcps"
+                    list={mcps}
+                    placeholder="e.g. Notion, Gmail"
+                    maxLength={60}
+                    label="MCPs"
+                  />
                 </Field>
-                <Field label="Tokens per run (optional)">
+                <Field label="Tokens per run (optional)" id="composer-tokens-per-run">
                   <input
+                    id="composer-tokens-per-run"
                     type="number"
                     min={1}
                     value={tokensPerRun}
@@ -566,17 +586,15 @@ function TagInputField({
   placeholder,
   maxLength,
   error,
+  label,
   id,
-  "aria-invalid": ariaInvalid,
-  "aria-describedby": ariaDescribedby,
 }: {
   list: TagListState
   placeholder: string
   maxLength: number
   error?: string
+  label: string
   id?: string
-  "aria-invalid"?: boolean
-  "aria-describedby"?: string
 }) {
   return (
     <div className="space-y-2">
@@ -609,8 +627,7 @@ function TagInputField({
           onKeyDown={list.onKeyDown}
           maxLength={maxLength}
           placeholder={placeholder}
-          aria-invalid={ariaInvalid}
-          aria-describedby={ariaDescribedby}
+          aria-label={label}
           className={inputCls(error)}
         />
         <button
@@ -626,20 +643,17 @@ function TagInputField({
   )
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  const id = useId()
-  const errorId = useId()
-  // Wire the label to its control and the error to the control's description.
-  // The single child is always an input/textarea or TagInputField, all of
-  // which accept these props.
-  const child = Children.only(children)
-  const wired = isValidElement(child)
-    ? cloneElement(child as ReactElement<Record<string, unknown>>, {
-        id,
-        "aria-invalid": error ? true : undefined,
-        "aria-describedby": error ? errorId : undefined,
-      })
-    : child
+function Field({
+  label,
+  error,
+  id,
+  children,
+}: {
+  label: string
+  error?: string
+  id?: string
+  children: React.ReactNode
+}) {
   return (
     <div>
       <label
@@ -648,15 +662,15 @@ function Field({ label, error, children }: { label: string; error?: string; chil
       >
         {label}
       </label>
-      {wired}
-      {error && <FieldError id={errorId} msg={error} />}
+      {children}
+      {error && <FieldError msg={error} />}
     </div>
   )
 }
 
-function FieldError({ msg, id }: { msg: string; id?: string }) {
+function FieldError({ msg }: { msg: string }) {
   return (
-    <p id={id} role="alert" className="mt-1 font-inter text-[11px] text-error">
+    <p role="alert" className="mt-1 font-inter text-[11px] text-error">
       {msg}
     </p>
   )

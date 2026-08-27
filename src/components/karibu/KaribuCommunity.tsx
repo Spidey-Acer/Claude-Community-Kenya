@@ -113,7 +113,7 @@ export function KaribuCommunity({
                   className={`shrink-0 rounded-full px-4 py-2 font-inter text-[13.5px] font-semibold transition-colors ${
                     on
                       ? "bg-ink text-paper-card"
-                      : "border border-sand-2 bg-paper-card font-medium text-ink-soft hover:border-ink"
+                      : "border border-sand-2 bg-paper-card font-medium text-ink-muted hover:border-ink"
                   }`}
                 >
                   {t.label}
