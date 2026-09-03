@@ -4,6 +4,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge"
 import { formatDate } from "@/lib/utils"
 import { FileText, Plus } from "lucide-react"
 import Link from "next/link"
+import { PublishBlogButton } from "@/components/admin/PublishBlogButton"
 
 export const dynamic = "force-dynamic"
 
@@ -47,7 +48,7 @@ export default async function BlogAdminPage() {
               <p className="text-xs font-mono text-[#333] mt-1">Run the seed script to populate blog posts</p>
             </div>
           ) : (
-            <table className="w-full min-w-[640px]">
+            <table className="w-full min-w-[760px]">
               <thead>
                 <tr className="border-b border-[#1e1e1e]">
                   <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Title</th>
@@ -56,6 +57,7 @@ export default async function BlogAdminPage() {
                   <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Views</th>
                   <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Published</th>
                   <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Featured</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#141414]">
@@ -91,6 +93,9 @@ export default async function BlogAdminPage() {
                         <span className={`text-[11px] font-mono ${post.featured ? "text-[#00ff41]" : "text-[#333]"}`}>
                           {post.featured ? "Yes" : "—"}
                         </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <PublishBlogButton id={post.id} title={post.title} status={post.status} />
                       </td>
                     </tr>
                   )

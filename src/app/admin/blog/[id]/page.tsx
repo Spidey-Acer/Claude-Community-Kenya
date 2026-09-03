@@ -4,8 +4,9 @@ import { AdminHeader } from "@/components/admin/AdminHeader"
 import { StatusBadge } from "@/components/admin/StatusBadge"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
-import { ArrowLeft, Edit, Trash2, Eye, Clock, Star, Tag, User, Calendar } from "lucide-react"
+import { ArrowLeft, Edit, Eye, Clock, Star, Tag, User, Calendar } from "lucide-react"
 import { DeleteBlogButton } from "./DeleteBlogButton"
+import { PublishBlogButton } from "@/components/admin/PublishBlogButton"
 
 export const dynamic = "force-dynamic"
 
@@ -34,6 +35,7 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
               <Edit className="w-3 h-3" />
               Edit
             </Link>
+            <PublishBlogButton id={post.id} title={post.title} status={post.status} />
             <DeleteBlogButton id={post.id} title={post.title} />
           </div>
         </div>
