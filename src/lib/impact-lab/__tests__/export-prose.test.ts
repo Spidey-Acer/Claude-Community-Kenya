@@ -202,6 +202,8 @@ describe("exporter source files carry no em dash (U+2014)", () => {
     "export-pdf-charts.ts",
     "export-pdf.ts",
     "export-theme.ts",
+    "public-report-data.ts",
+    "public-report-pdf.ts",
   ]
 
   for (const file of files) {
