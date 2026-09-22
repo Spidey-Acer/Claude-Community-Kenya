@@ -159,7 +159,10 @@ export async function findPublicEventResults(cohortInput: string): Promise<Event
   const secret = resultCardSecret()
   const cardPathFor = (teamId: string) =>
     secret ? resultCardPath(resultCardSlug(run.id, teamId, secret)) : null
-  return buildEventResults(run.resultsSnapshot, impactLabEvent?.name ?? cohort, cardPathFor)
+  return {
+    ...buildEventResults(run.resultsSnapshot, impactLabEvent?.name ?? cohort, cardPathFor),
+    reportHref: `/impact-lab/${cohort}/report.pdf`,
+  }
 }
 
 /** Every cohort with a published recap, for the `/reports` index — newest first. */

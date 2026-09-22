@@ -31,6 +31,16 @@ export interface EventResults {
   commendations: EventCommendation[]
   /** "20 September 2026", the day the results email went out (Nairobi time). */
   emailedOn: string
+  /**
+   * The public event report PDF for this cohort, or null.
+   *
+   * `buildEventResults` always sets this to `null` - it has no cohort slug to
+   * build the path from. `findPublicEventResults` (public-recap-store.ts),
+   * which does have the cohort, overwrites it with
+   * `/impact-lab/<cohort>/report.pdf` once it has built the rest of this
+   * object.
+   */
+  reportHref: string | null
 }
 
 /** ISO publish instant as a Nairobi calendar date, "20 September 2026". Falls back to the raw string. */
@@ -80,5 +90,6 @@ export function buildEventResults(
     tracks: cards.tracks.map(withHref),
     commendations: eventCommendations(snapshot),
     emailedOn: publishDateLine(snapshot.publishedAt),
+    reportHref: null,
   }
 }

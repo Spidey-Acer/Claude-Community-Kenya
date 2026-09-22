@@ -20,7 +20,7 @@ import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/event-resul
 const HEADING = "font-newsreader text-[24px] font-medium text-ink";
 
 export function KaribuWinnersSection({ results }: { results: EventResults }) {
-  const { podium, tracks, commendations, emailedOn } = results;
+  const { podium, tracks, commendations, emailedOn, reportHref } = results;
   if (podium.length === 0 && tracks.length === 0) return null;
 
   return (
@@ -50,6 +50,15 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
       <p className="mt-5 font-inter text-[14px] leading-[1.6] text-ink-muted">
         Every team&apos;s card is on their dashboard; results were emailed on {emailedOn}.
       </p>
+
+      {reportHref && (
+        <Link
+          href={reportHref}
+          className="mt-3 inline-block font-inter text-[14px] font-semibold text-clay hover:underline"
+        >
+          Download the event report (PDF)
+        </Link>
+      )}
     </section>
   );
 }
