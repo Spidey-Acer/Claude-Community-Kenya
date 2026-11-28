@@ -130,7 +130,7 @@ describe("POST /api/impact-lab/team/join-request/[id]/accept", () => {
     expect(written.joinRequests[0].decidedAt).toBeTruthy()
   })
 
-  it("still accepts onto a team of five, with the not-eligible-to-win warning", async () => {
+  it("refuses to accept onto a team already at five (TEAM_FULL)", async () => {
     lockedRunIs({
       teams: [team("team-1", ["me", "a", "b", "c", "d"], "health")],
       unassignedIds: ["asker"],
@@ -140,9 +140,8 @@ describe("POST /api/impact-lab/team/join-request/[id]/accept", () => {
     const res = await accept()
     const json = await res.json()
 
-    expect(res.status).toBe(200)
-    expect(json.warning).toBe("Teams over five are not eligible to win")
-    expect(writtenResult().teams[0].memberIds).toContain("asker")
+    expect(res.status).toBe(400)
+    expect(json.code).toBe("TEAM_FULL")
   })
 
   it("409s ALREADY_PLACED when another team already accepted them", async () => {

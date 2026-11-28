@@ -25,9 +25,9 @@ import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run
  * what an organiser at the desk would have arranged by hand — so it goes
  * through, while the ordinary add/drop route stays refused.
  *
- * The hard team-size cap (8) still applies, and a team already at or over
- * `maxTeamSize` is allowed through with the same "not eligible to win"
- * warning the roster add shows. That is the team's call to make, not ours.
+ * A team already at `maxTeamSize` is refused (TEAM_FULL): members cannot push
+ * a team past the event's max (organiser's rule, 2026-11-28: groups of at
+ * most 5). Organisers can still place over the max from admin.
  */
 
 type AcceptOutcome =
@@ -81,7 +81,8 @@ async function acceptRequest(
       myTeam.id,
       maxTeamSize
     )
-    if (placement.status !== "ok") return { status: "too_large" }
+    // `warning` means this accept would take the team past maxTeamSize.
+    if (placement.status !== "ok" || placement.warning) return { status: "too_large" }
 
     const decided: JoinRequest = {
       ...asker,
