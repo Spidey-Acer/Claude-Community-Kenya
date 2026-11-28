@@ -284,7 +284,9 @@ export function ImpactLabClient({
           projectIdeas: null,
           preferredTeammates: [],
           blockedTeammates: [],
-          consentToMatch: false,
+          // Matched by default: newcomers untick to choose their own team
+          // instead (organiser's rule, 2026-11-28).
+          consentToMatch: true,
           consentToShareContact: false,
         }}
         onSaved={() => {
@@ -520,12 +522,12 @@ export function ImpactLabClient({
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="font-mono text-base font-bold text-text-primary">
-                  Teams are finalized
+                  You&apos;re not on a team yet
                 </h2>
                 <p className="mt-2 text-sm text-text-secondary leading-relaxed">
                   {profile.consentToMatch
-                    ? "You weren't placed on a team this round. That's on us, not you. Find an organizer at the venue, or reach out on "
-                    : "Your matching profile wasn't completed before the deadline, so the matcher couldn't include you this round. Find an organizer at the venue, or reach out on "}
+                    ? "The organizers will place you on a team shortly. To pick one yourself, ask to join a team below. You can also find an organizer at the venue, or reach out on "
+                    : "You chose to pick your own team: ask to join one below. To be placed by the organizers instead, tick \"Place me on a team\" in your profile. You can also find an organizer at the venue, or reach out on "}
                   <a
                     href={SOCIAL_LINKS.discord}
                     target="_blank"
