@@ -378,8 +378,8 @@ const IMPACT_LAB_COPY: Record<
     description: "Meet your teammates and see your suggested project direction.",
   },
   unassigned: {
-    title: "Teams are finalized",
-    description: "You weren't placed on a team — contact the organizers.",
+    title: "Not on a team yet",
+    description: "Open Impact Lab to ask to join a team, or wait to be placed.",
   },
   archived: {
     title: "Your Impact Lab record",

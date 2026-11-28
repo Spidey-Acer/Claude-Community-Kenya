@@ -371,7 +371,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
             <span className="font-mono font-semibold text-text-primary">
               Place me on a team.
             </span>{" "}
-            Required. We only match participants who opt in.
+            Untick if you&apos;d rather choose your own team.
           </span>
         </label>
         <label className="flex items-start gap-2.5 cursor-pointer">
@@ -408,7 +408,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
       {!consentToMatch && (
         <div className="mt-3 flex items-center gap-2 rounded border border-amber/30 bg-amber/10 p-2 text-[11px] font-mono text-amber">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-          Tick &quot;Place me on a team&quot; to enter the matching pool.
+          You&apos;ll choose your own team: ask to join one once teams are out.
         </div>
       )}
 
