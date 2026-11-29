@@ -225,7 +225,9 @@ async function addToTeam(
     const unassignedIds = extractUnassignedIds(fresh?.result)
     const placement = placeParticipant({ teams, unassignedIds }, target.id, myTeamId, maxTeamSize)
 
-    if (placement.status === "too_large") return { status: "too_large" }
+    // Members cannot push a team past maxTeamSize (organiser's rule,
+    // 2026-11-28); organisers can still override from admin.
+    if (placement.status === "too_large" || placement.warning) return { status: "too_large" }
 
     await writeRunResult(tx, runId, {
       ...(fresh?.result as object),
