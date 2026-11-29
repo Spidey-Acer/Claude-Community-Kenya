@@ -110,15 +110,27 @@ export async function GET(
  * participant within a run's roster, from the admin desk. Works on any run,
  * not just the final one — an organiser fixing a draft run before it goes
  * final needs this too, and `placeParticipant` already keeps `teams` and
- * `unassignedIds` consistent regardless of `isFinal`.
+ * `unassignedIds` consistent regardless of `isFinal`. Refused with 409 once
+ * results are published, like `handleAddTeam`.
  */
 async function handleMove(
   request: NextRequest,
   runId: string,
   cohort: string,
   move: z.infer<typeof moveSchema>,
+  resultsPublished: boolean,
   user: { id: string; name: string; email: string }
 ): Promise<NextResponse> {
+  // Checked before anything else (including the lock): the published snapshot
+  // is immutable, so a roster edit after it would silently diverge from what
+  // members were told. Same refusal as `handleAddTeam`.
+  if (resultsPublished) {
+    return NextResponse.json(
+      { success: false, error: "Results are published — teams can no longer change." },
+      { status: 409 }
+    )
+  }
+
   const { participantId, toTeamId } = move
 
   const participant = await prisma.impactLabParticipant.findFirst({
@@ -1087,7 +1099,14 @@ export async function PATCH(
   if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
   if (validation.data.move) {
-    return handleMove(request, id, existing.cohort, validation.data.move, check.user)
+    return handleMove(
+      request,
+      id,
+      existing.cohort,
+      validation.data.move,
+      existing.resultsPublishedAt !== null,
+      check.user
+    )
   }
   if (validation.data.addTeam) {
     return handleAddTeam(

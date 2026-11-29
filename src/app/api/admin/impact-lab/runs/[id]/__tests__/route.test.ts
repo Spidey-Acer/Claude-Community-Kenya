@@ -99,7 +99,7 @@ beforeEach(() => {
 describe("PATCH /api/admin/impact-lab/runs/[id] — move between teams", () => {
   it("moves a participant from one team to another and audits fromTeamId/toTeamId", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never) // `existing`
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never) // `existing`
     vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValueOnce({ id: "p1" } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"]), team("team-2", ["p2"])], unassignedIds: [] },
@@ -125,7 +125,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — move between teams", () => {
 
   it("allows the move on a non-final (draft) run", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: false } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: false, resultsPublishedAt: null } as never)
     vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValueOnce({ id: "p1" } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"]), team("team-2", [])], unassignedIds: [] },
@@ -138,10 +138,50 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — move between teams", () => {
   })
 })
 
+describe("PATCH /api/admin/impact-lab/runs/[id] — move after publish", () => {
+  it("409s a move once results are published and writes nothing", async () => {
+    vi.mocked(prisma.impactLabMatchRun.findUnique).mockResolvedValueOnce({
+      id: "run-1",
+      cohort: "test-cohort",
+      isFinal: true,
+      resultsPublishedAt: new Date("2026-09-02T20:00:00.000Z"),
+    } as never)
+
+    const res = await PATCH(patchRequest({ move: { participantId: "p1", toTeamId: "team-2" } }), { params })
+    const json = await res.json()
+
+    expect(res.status).toBe(409)
+    expect(json.error).toMatch(/published/i)
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+    expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
+    expect(logAudit).not.toHaveBeenCalled()
+  })
+
+  it("still moves on an unpublished run", async () => {
+    vi.mocked(prisma.impactLabMatchRun.findUnique).mockResolvedValueOnce({
+      id: "run-1",
+      cohort: "test-cohort",
+      isFinal: true,
+      resultsPublishedAt: null,
+    } as never)
+    vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValueOnce({ id: "p1" } as never)
+    mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
+      result: { teams: [team("team-1", ["p1"]), team("team-2", [])], unassignedIds: [] },
+      settings: { maxTeamSize: 5 },
+    })
+    vi.mocked(prisma.impactLabMatchRun.findUnique).mockResolvedValueOnce({ id: "run-1", result: {} } as never)
+
+    const res = await PATCH(patchRequest({ move: { participantId: "p1", toTeamId: "team-2" } }), { params })
+
+    expect(res.status).toBe(200)
+    expect(mockTx.impactLabMatchRun.update).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("PATCH /api/admin/impact-lab/runs/[id] — unassign", () => {
   it("removes a participant from their team and lists them as unassigned", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValueOnce({ id: "p1" } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"])], unassignedIds: [] },
@@ -160,7 +200,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — unassign", () => {
 describe("PATCH /api/admin/impact-lab/runs/[id] — add an unassigned participant", () => {
   it("places a free agent onto a team, clearing unassignedIds", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValueOnce({ id: "p1" } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", [])], unassignedIds: ["p1"] },
@@ -179,7 +219,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — add an unassigned participan
 describe("PATCH /api/admin/impact-lab/runs/[id] — set table", () => {
   it("sets a team's table number", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never) // `existing`
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never) // `existing`
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"])], unassignedIds: [] },
       settings: { maxTeamSize: 5 },
@@ -199,7 +239,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — set table", () => {
 
   it("clears a team's table number when set to null", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"], { table: 3 })], unassignedIds: [] },
       settings: { maxTeamSize: 5 },
@@ -216,7 +256,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — set table", () => {
 
   it("400s when the team does not belong to this run", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"])], unassignedIds: [] },
       settings: { maxTeamSize: 5 },
@@ -233,7 +273,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — setTeamTracks", () => {
 
   it("corrects several teams' trackKey in one audited write", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: {
         teams: [
@@ -276,7 +316,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — setTeamTracks", () => {
 
   it("400s on an unknown teamId and writes nothing", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"])], unassignedIds: [] },
       settings: EVENT_TRACKS,
@@ -292,7 +332,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — setTeamTracks", () => {
 
   it("400s on a trackKey this run was not matched on and writes nothing", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"])], unassignedIds: [] },
       settings: EVENT_TRACKS,
@@ -308,7 +348,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — setTeamTracks", () => {
 
   it("does not rename the team — only trackKey changes", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [{ ...team("team-1", ["p1"]), trackKey: "kazi" }], unassignedIds: [] },
       settings: EVENT_TRACKS,
@@ -476,7 +516,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — checkedInRecorded", () => {
 describe("PATCH /api/admin/impact-lab/runs/[id] — number tables", () => {
   it("fills in missing table numbers, leaving already-numbered teams alone", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: {
         teams: [team("team-1", ["p1"], { table: 5 }), team("team-2", ["p2"])],
@@ -500,7 +540,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — number tables", () => {
 describe("PATCH /api/admin/impact-lab/runs/[id] — renameTeamsByTable", () => {
   it('with "table-only", drops the track suffix and audits tableOnly: true', async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never) // `existing`
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never) // `existing`
     vi.mocked(getEventByCohort).mockResolvedValueOnce({
       tracks: [{ key: "elimu", label: "Elimu", aliases: [], rules: [] }],
     } as never)
@@ -524,7 +564,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — renameTeamsByTable", () => {
 
   it("with the boolean form, keeps the track suffix and audits tableOnly: false", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     vi.mocked(getEventByCohort).mockResolvedValueOnce({
       tracks: [{ key: "elimu", label: "Elimu", aliases: [], rules: [] }],
     } as never)
@@ -550,7 +590,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — renameTeamsByTable", () => {
 describe("PATCH /api/admin/impact-lab/runs/[id] — lockRoster (Finalize teams)", () => {
   it("locks the roster, writing rosterLocked: true into the run's result JSON", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never) // `existing`
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never) // `existing`
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"])], unassignedIds: [] },
       settings: {},
@@ -573,7 +613,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — lockRoster (Finalize teams)"
 
   it("unlocks the roster — lockRoster: false is a meaningful value, not a no-op", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [], unassignedIds: [], rosterLocked: true },
       settings: {},
@@ -592,7 +632,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — lockRoster (Finalize teams)"
 
   it("404s if the run is gone by the time the lock is acquired", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce(null)
 
     const res = await PATCH(patchRequest({ lockRoster: true }), { params })
@@ -605,7 +645,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — lockRoster (Finalize teams)"
 describe("PATCH /api/admin/impact-lab/runs/[id] — error cases", () => {
   it("404s on an unknown participant", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValueOnce(null)
 
     const res = await PATCH(patchRequest({ move: { participantId: "ghost", toTeamId: "team-1" } }), { params })
@@ -615,7 +655,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — error cases", () => {
 
   it("400s when toTeamId does not belong to this run", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValueOnce({ id: "p1" } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"])], unassignedIds: [] },
@@ -640,7 +680,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — judges", () => {
   /** `existing` lookup, the locked read, then the post-write re-fetch. */
   function mockRunWith(result: unknown) {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({ result, settings: {} })
     vi.mocked(prisma.impactLabMatchRun.findUnique)
       .mockResolvedValueOnce({ id: "run-1", result } as never)
@@ -697,7 +737,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — judges", () => {
 
   it("400s on an http photo URL and writes nothing", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
 
     const res = await PATCH(
       patchRequest({ judges: [judgeBody("j1", 1, { photoUrl: "http://x.test/a.jpg" })] }),
@@ -710,7 +750,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — judges", () => {
 
   it("400s on an over-long bio and writes nothing", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
 
     const res = await PATCH(
       patchRequest({ judges: [judgeBody("j1", 1, { bio: "x".repeat(JUDGE_BIO_MAX + 1) })] }),
@@ -723,7 +763,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — judges", () => {
 
   it("404s when the run row disappears between the two reads", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce(null)
 
     const res = await PATCH(patchRequest({ judges: [judgeBody("j1", 1)] }), { params })
@@ -736,7 +776,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — judges", () => {
 describe("PATCH /api/admin/impact-lab/runs/[id] — onStage", () => {
   it("puts a team on stage, stamping `since` server-side", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"]), team("team-2", ["p2"])], unassignedIds: [] },
       settings: {},
@@ -759,7 +799,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — onStage", () => {
 
   it("clears the stage without needing readable teams", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { onStage: { teamId: "team-2", since: "2026-09-02T14:00:00.000Z" } },
       settings: {},
@@ -779,7 +819,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — onStage", () => {
 
   it("400s on a team that does not belong to this run", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
       result: { teams: [team("team-1", ["p1"])], unassignedIds: [] },
       settings: {},
@@ -794,7 +834,7 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — onStage", () => {
 
   it("404s if the run is gone by the time the lock is acquired", async () => {
     vi.mocked(prisma.impactLabMatchRun.findUnique)
-      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true } as never)
+      .mockResolvedValueOnce({ id: "run-1", cohort: "test-cohort", isFinal: true, resultsPublishedAt: null } as never)
     mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce(null)
 
     const res = await PATCH(patchRequest({ onStage: { teamId: "team-1" } }), { params })
