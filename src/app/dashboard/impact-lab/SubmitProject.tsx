@@ -14,7 +14,16 @@ import { csrfHeaders } from "@/lib/csrf-client";
 import type { SubmissionInput, SubmissionView } from "@/lib/impact-lab/submission-schema";
 import type { SubmissionRequirementsView } from "@/lib/impact-lab/submission-requirements";
 import type { Track } from "@/lib/impact-lab/tracks";
-import { SUBMISSIONS_CLOSED_EVENT } from "./DeadlineCountdown";
+import {
+  SUBMISSIONS_CLOSED_EVENT,
+  SUBMISSIONS_WINDOW_EVENT,
+  type SubmissionsWindowDetail,
+} from "./DeadlineCountdown";
+import {
+  UNSAVED_AT_CLOSE_NOTICE,
+  shouldApplyServerForm,
+  showUnsavedAtCloseNotice,
+} from "./submission-load-policy";
 
 type Status = "no_team" | "open" | "closed";
 
@@ -123,6 +132,19 @@ export function SubmitProject({
   const [loadError, setLoadError] = useState<string | null>(null);
   /** The save-outcome banner, scrolled into view so a result is never missed. */
   const statusRef = useRef<HTMLDivElement>(null);
+  /** True once the user edited a field since the last successful load or save.
+   *  A ref so `load` reads the live value; the state copy drives rendering. */
+  const dirtyRef = useRef(false);
+  const [dirty, setDirtyState] = useState(false);
+  /** The live form, so a save can tell whether typing continued while it ran. */
+  const formRef = useRef<FormState>(EMPTY);
+  /** The current status, readable from the window-event listener. */
+  const currentStatusRef = useRef<Status | null>(null);
+
+  function setDirty(next: boolean) {
+    dirtyRef.current = next;
+    setDirtyState(next);
+  }
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -133,15 +155,22 @@ export function SubmitProject({
         setLoadError(json.error ?? "Could not load your submission.");
         return;
       }
-      setStatus(json.status ?? "no_team");
+      const nextStatus = json.status ?? "no_team";
+      currentStatusRef.current = nextStatus;
+      setStatus(nextStatus);
       setEventCohort(json.eventCohort ?? null);
       setCloseAt(json.closeAt ?? null);
       setRequirements(json.requirements ?? null);
       setTracks(json.tracks ?? []);
-      const nextForm = json.submission ? fromView(json.submission) : { ...EMPTY };
-      // Never overwrite a track a teammate already chose — only fill a blank.
-      if (!nextForm.track && teamTrackKey) nextForm.track = teamTrackKey;
-      setForm(nextForm);
+      // Typed-but-unsaved text is the only copy: a reload never replaces it.
+      if (shouldApplyServerForm(dirtyRef.current)) {
+        const nextForm = json.submission ? fromView(json.submission) : { ...EMPTY };
+        // Never overwrite a track a teammate already chose — only fill a blank.
+        if (!nextForm.track && teamTrackKey) nextForm.track = teamTrackKey;
+        formRef.current = nextForm;
+        setForm(nextForm);
+        setDirty(false);
+      }
       if (json.submission) {
         setLastEditedBy(json.submission.lastEditedByName);
       }
@@ -164,16 +193,32 @@ export function SubmitProject({
     return () => window.removeEventListener(SUBMISSIONS_CLOSED_EVENT, onClosed);
   }, [load]);
 
+  // The countdown re-reads the server window every minute and broadcasts it.
+  // Follow it: a moved deadline updates the badge, and a status flip (closed to
+  // open or the reverse) re-runs the load, which keeps any dirty text.
+  useEffect(() => {
+    const onWindow = (event: Event) => {
+      const detail = (event as CustomEvent<SubmissionsWindowDetail>).detail;
+      if (!detail) return;
+      setCloseAt(detail.closeAt);
+      const known = currentStatusRef.current;
+      if (known && known !== "no_team" && detail.status !== known) void load();
+    };
+    window.addEventListener(SUBMISSIONS_WINDOW_EVENT, onWindow);
+    return () => window.removeEventListener(SUBMISSIONS_WINDOW_EVENT, onWindow);
+  }, [load]);
+
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError(null);
     setSaved(false);
+    const submitted = formRef.current;
     try {
       const res = await fetch(`/api/impact-lab/submission${cohortQuery}`, {
         method: "PUT",
         headers: await csrfHeaders(),
-        body: JSON.stringify(form),
+        body: JSON.stringify(submitted),
       });
       const json: {
         success: boolean;
@@ -191,6 +236,8 @@ export function SubmitProject({
       }
       if (json.submission) setLastEditedBy(json.submission.lastEditedByName);
       setSaved(true);
+      // Clean only if nothing was typed while the save was in flight.
+      if (formRef.current === submitted) setDirty(false);
     } catch {
       setError("Could not save your submission.");
     } finally {
@@ -239,7 +286,10 @@ export function SubmitProject({
   // while someone keeps typing reads as a promise that the new text is
   // already stored, which it isn't.
   function updateField(key: keyof FormState, value: string) {
-    setForm((f) => ({ ...f, [key]: value }));
+    const next = { ...formRef.current, [key]: value };
+    formRef.current = next;
+    setForm(next);
+    setDirty(true);
     setSaved(false);
   }
 
@@ -349,6 +399,15 @@ export function SubmitProject({
             </span>
           )}
         </div>
+
+        {showUnsavedAtCloseNotice(dirty, status) && (
+          <p
+            role="alert"
+            className="mb-4 rounded border border-red/40 bg-red/10 px-3 py-2 font-mono text-xs text-red"
+          >
+            {UNSAVED_AT_CLOSE_NOTICE}
+          </p>
+        )}
 
         {lastEditedBy && (
           <p className="mb-4 font-mono text-[11px] text-text-dim">
