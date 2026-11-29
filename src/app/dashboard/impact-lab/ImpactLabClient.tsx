@@ -526,7 +526,7 @@ export function ImpactLabClient({
                 </h2>
                 <p className="mt-2 text-sm text-text-secondary leading-relaxed">
                   {profile.consentToMatch
-                    ? "The organizers will place you on a team shortly. To pick one yourself, ask to join a team below. You can also find an organizer at the venue, or reach out on "
+                    ? "Ask to join a team below to get on one now. The organizers are also placing everyone still without a team. You can also find an organizer at the venue, or reach out on "
                     : "You chose to pick your own team: ask to join one below. To be placed by the organizers instead, tick \"Place me on a team\" in your profile. You can also find an organizer at the venue, or reach out on "}
                   <a
                     href={SOCIAL_LINKS.discord}
