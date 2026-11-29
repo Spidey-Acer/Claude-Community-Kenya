@@ -69,14 +69,19 @@ export function PlaceUnassignedPanel({ cohort, onApplied }: PlaceUnassignedPanel
 
   async function apply() {
     if (!preview) return
-    const placedCount = preview.moves.length
     setBusy(true)
     setError(null)
     setSuccess(null)
     try {
-      await request(true)
+      // The write recomputes from the rosters at write time, so report its
+      // own count rather than the preview's.
+      const applied = await request(true)
       setPreview(null)
-      setSuccess(`Placed ${placedCount} people.`)
+      setSuccess(
+        `Placed ${applied.moves.length} people` +
+          (applied.newTeams.length ? `, ${applied.newTeams.length} new team(s)` : "") +
+          `. ${applied.stillUnassigned} still without a team.`
+      )
       onApplied()
     } catch (e) {
       setPreview(null)
