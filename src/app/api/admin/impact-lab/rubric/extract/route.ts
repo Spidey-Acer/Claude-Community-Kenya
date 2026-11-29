@@ -135,6 +135,7 @@ export async function POST(request: NextRequest) {
   if (!check.authorized) return check.response
 
   const rl = await rateLimit(request, {
+    name: "impact-lab-rubric-extract",
     maxRequests: 20,
     windowInSeconds: 300,
     identifier: () => `impact-lab-rubric-extract:${check.user.id}`,

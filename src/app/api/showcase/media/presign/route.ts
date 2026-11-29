@@ -5,7 +5,7 @@ import { randomUUID } from "crypto"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { perMember, rateLimit, RateLimits } from "@/lib/rate-limit"
 import { getSessionUserId } from "@/lib/auth-helpers"
 import { r2Bucket, r2Client } from "@/lib/gallery/r2"
 import {
@@ -50,19 +50,21 @@ export async function POST(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
-  const rateLimitResult = await rateLimit(request, RateLimits.FORM)
-  if (!rateLimitResult.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many uploads. Please try again shortly." },
-      { status: 429, headers: rateLimitResult.headers },
-    )
-  }
-
   const userId = await getSessionUserId()
   if (!userId) {
     return NextResponse.json(
       { success: false, error: "Sign in to upload media." },
       { status: 401 },
+    )
+  }
+
+  // Per member and off FORM: one 5-file post used to spend the whole venue
+  // IP's minute, and judge sign-in shares FORM.
+  const rateLimitResult = await rateLimit(request, perMember(RateLimits.SHOWCASE_UPLOAD, userId))
+  if (!rateLimitResult.success) {
+    return NextResponse.json(
+      { success: false, error: "Too many uploads. Please try again shortly." },
+      { status: 429, headers: rateLimitResult.headers },
     )
   }
 

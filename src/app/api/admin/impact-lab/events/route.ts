@@ -141,6 +141,7 @@ async function handlePost(request: NextRequest) {
   if (!check.authorized) return check.response
 
   const rl = await rateLimit(request, {
+    name: "impact-lab-events",
     maxRequests: 40,
     windowInSeconds: 300,
     identifier: () => `impact-lab-events:${check.user.id}`,
@@ -258,6 +259,7 @@ async function handlePatch(request: NextRequest) {
   }
 
   const rl = await rateLimit(request, {
+    name: "impact-lab-events",
     maxRequests: 40,
     windowInSeconds: 300,
     identifier: () => `impact-lab-events:${access.user.id}`,

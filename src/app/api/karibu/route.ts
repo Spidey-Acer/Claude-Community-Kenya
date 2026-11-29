@@ -24,7 +24,7 @@ export const maxDuration = 30;
 
 const anthropic = createAnthropic();
 
-const KARIBU_RATE_LIMIT = { maxRequests: 5, windowInSeconds: 3600 };
+const KARIBU_RATE_LIMIT = { name: "KARIBU_CHAT", maxRequests: 5, windowInSeconds: 3600 };
 
 const MAX_MESSAGES = 8;
 const MAX_MESSAGE_CHARS = 300;

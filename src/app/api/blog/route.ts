@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 })
   }
 
-  const limited = await rateLimit(request, RateLimits.COMMUNITY_SUBMIT)
+  const limited = await rateLimit(request, RateLimits.BLOG_DRAFT)
   if (!limited.success) {
     return NextResponse.json(
       { success: false, error: "Too many drafts. Try again later." },

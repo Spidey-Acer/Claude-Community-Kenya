@@ -147,6 +147,7 @@ export async function POST(request: NextRequest) {
 
   // Key by user id, not IP — organisers share a venue NAT on event day.
   const limit = await rateLimit(request, {
+    name: "impact-lab-import",
     maxRequests: 6,
     windowInSeconds: 60,
     identifier: () => `impact-lab-import:${check.user.id}`,
