@@ -214,7 +214,7 @@ describe("POST /api/admin/impact-lab/rematch (default mode)", () => {
 // The engine is real here (only computeRematch is mocked). team-1 holds three
 // people; one consenting and one opted-out person are on no team.
 
-function participantRow(id: string, consentToMatch: boolean) {
+function participantRow(id: string, consentToMatch: boolean, checkedIn = true) {
   return {
     id,
     cohort: "impact-lab-02",
@@ -229,7 +229,7 @@ function participantRow(id: string, consentToMatch: boolean) {
     preferredTeammates: [],
     blockedTeammates: [],
     consentToMatch,
-    checkedInAt: null,
+    checkedInAt: checkedIn ? new Date("2026-11-28T10:00:00Z") : null,
   }
 }
 
@@ -240,16 +240,27 @@ const PLACE_RESULT = {
   onStage: { teamId: "team-1" },
 }
 
-function givenPlacementRoster() {
-  givenRun(PLACE_RESULT)
+function givenPlacementRoster(
+  result: Record<string, unknown> = PLACE_RESULT,
+  extraRows: ReturnType<typeof participantRow>[] = []
+) {
+  givenRun(result)
   vi.mocked(prisma.impactLabParticipant.findMany).mockResolvedValue([
     participantRow("p1", true),
     participantRow("p2", true),
     participantRow("p3", true),
     participantRow("new1", true),
     participantRow("optout", false),
+    ...extraRows,
   ] as never)
-  mockTx.impactLabMatchRun.findUnique.mockResolvedValue({ result: PLACE_RESULT, settings: {} })
+  mockTx.impactLabMatchRun.findUnique.mockResolvedValue({ result, settings: {} })
+}
+
+function writtenResult(): { autoPlacedIds: string[]; unassignedIds: string[]; onStage: unknown } {
+  const args = mockTx.impactLabMatchRun.update.mock.calls[0][0] as unknown as {
+    data: { result: { autoPlacedIds: string[]; unassignedIds: string[]; onStage: unknown } }
+  }
+  return args.data.result
 }
 
 describe("POST /api/admin/impact-lab/rematch (mode: place-unassigned)", () => {
@@ -314,5 +325,61 @@ describe("POST /api/admin/impact-lab/rematch (mode: place-unassigned)", () => {
     const res = await POST(request({ mode: "place-unassigned", write: true }))
     expect(res.status).toBe(409)
     expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /api/admin/impact-lab/rematch (placement safety)", () => {
+  it("onlyCheckedIn defaults to true: a person not in the room is skipped and stays unassigned", async () => {
+    givenPlacementRoster(PLACE_RESULT, [participantRow("noshow", true, false)])
+    const res = await POST(request({ mode: "place-unassigned", maxTeamSize: 5 }))
+    const json = await res.json()
+    expect(json.data.moves.map((m: { participantId: string }) => m.participantId)).toEqual(["new1"])
+    expect(json.data.skipped).toEqual({ notCheckedIn: 1, placedBefore: 0 })
+    expect(json.data.stillUnassigned).toBe(2)
+  })
+
+  it("onlyCheckedIn: false places people who are not checked in", async () => {
+    givenPlacementRoster(PLACE_RESULT, [participantRow("noshow", true, false)])
+    const res = await POST(request({ mode: "place-unassigned", onlyCheckedIn: false }))
+    const json = await res.json()
+    expect(json.data.moves.map((m: { participantId: string }) => m.participantId).sort()).toEqual([
+      "new1",
+      "noshow",
+    ])
+    expect(json.data.skipped).toEqual({ notCheckedIn: 0, placedBefore: 0 })
+  })
+
+  it("write records autoPlacedIds and keeps the other result keys", async () => {
+    givenPlacementRoster()
+    await POST(request({ mode: "place-unassigned", write: true }))
+    const written = writtenResult()
+    expect(written.autoPlacedIds).toEqual(["new1"])
+    expect(written.onStage).toEqual({ teamId: "team-1" })
+  })
+
+  it("write merges with an existing autoPlacedIds list, de-duplicated and sorted", async () => {
+    givenPlacementRoster({ ...PLACE_RESULT, autoPlacedIds: ["zz9", "aa1", "aa1"] })
+    await POST(request({ mode: "place-unassigned", write: true }))
+    expect(writtenResult().autoPlacedIds).toEqual(["aa1", "new1", "zz9"])
+  })
+
+  it("a person placed before who is off a team now is skipped, even with onlyCheckedIn false", async () => {
+    givenPlacementRoster({ ...PLACE_RESULT, autoPlacedIds: ["new1"] })
+    const res = await POST(request({ mode: "place-unassigned", write: true, onlyCheckedIn: false }))
+    const json = await res.json()
+    expect(json.data.moves).toEqual([])
+    expect(json.data.skipped).toEqual({ notCheckedIn: 0, placedBefore: 1 })
+    expect(json.data.stillUnassigned).toBe(2)
+    expect(writtenResult().autoPlacedIds).toEqual(["new1"])
+    expect(writtenResult().unassignedIds).toEqual(["new1", "optout"])
+  })
+
+  it("a person who fails both rules counts under placedBefore only", async () => {
+    givenPlacementRoster({ ...PLACE_RESULT, autoPlacedIds: ["noshow"] }, [
+      participantRow("noshow", true, false),
+    ])
+    const res = await POST(request({ mode: "place-unassigned", maxTeamSize: 5 }))
+    const json = await res.json()
+    expect(json.data.skipped).toEqual({ notCheckedIn: 0, placedBefore: 1 })
   })
 })
