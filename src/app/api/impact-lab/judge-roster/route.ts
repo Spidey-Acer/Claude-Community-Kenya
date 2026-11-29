@@ -27,7 +27,7 @@ interface RosterCohort {
 }
 
 export async function GET(request: NextRequest) {
-  const rl = await rateLimit(request, RateLimits.READ)
+  const rl = await rateLimit(request, RateLimits.JUDGE_READ)
   if (!rl.success) {
     return NextResponse.json(
       { success: false, error: "Too many requests. Wait a moment and try again." },

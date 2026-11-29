@@ -35,6 +35,7 @@ type AcceptOutcome =
   | { status: "no_team" }
   | { status: "not_found" }
   | { status: "already_placed" }
+  | { status: "asker_on_a_team" }
   | { status: "too_large" }
 
 function noTeam(): NextResponse {
@@ -74,6 +75,23 @@ async function acceptRequest(
     if (requests[index].status !== "open") return { status: "already_placed" }
 
     const asker = requests[index]
+
+    // The asker may have been seated some other way since they asked
+    // (organiser placement, a roster add). Accepting would silently pull them
+    // off that team, so close the request instead and leave them where they are.
+    if (teams.some((t) => t.memberIds.includes(asker.participantId))) {
+      const withdrawn: JoinRequest = {
+        ...asker,
+        status: "withdrawn",
+        decidedAt: new Date().toISOString(),
+      }
+      await writeRunResult(tx, runId, {
+        ...(fresh?.result as object),
+        joinRequests: requests.map((r, i) => (i === index ? withdrawn : r)),
+      })
+      return { status: "asker_on_a_team" }
+    }
+
     const maxTeamSize = readMaxTeamSize(fresh?.settings)
     const placement = placeParticipant(
       { teams, unassignedIds: extractUnassignedIds(fresh?.result) },
@@ -156,6 +174,12 @@ export async function POST(
         error: "Another team already took them. Their request is closed.",
         code: "ALREADY_PLACED",
       },
+      { status: 409 }
+    )
+  }
+  if (outcome.status === "asker_on_a_team") {
+    return NextResponse.json(
+      { success: false, error: "They are already on a team.", code: "ALREADY_PLACED" },
       { status: 409 }
     )
   }

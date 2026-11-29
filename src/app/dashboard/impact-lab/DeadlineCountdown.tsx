@@ -32,6 +32,19 @@ const PULSE_WINDOW_MS = 60_000;
  */
 export const SUBMISSIONS_CLOSED_EVENT = "cck:submissions-closed";
 
+/**
+ * Fired after every successful window refetch, carrying the server's current
+ * close time and status. `SubmitProject` follows it, so a moved deadline reaches
+ * an open form without a second polling loop.
+ */
+export const SUBMISSIONS_WINDOW_EVENT = "cck:submissions-window";
+
+/** Payload of `SUBMISSIONS_WINDOW_EVENT`. */
+export interface SubmissionsWindowDetail {
+  closeAt: string;
+  status: "no_team" | "open" | "closed";
+}
+
 interface WindowResponse {
   success?: boolean;
   status?: "no_team" | "open" | "closed";
@@ -89,6 +102,11 @@ export function DeadlineCountdown({
       setCloseAt(json.closeAt);
       setServerClosed(json.status === "closed");
       setOffsetMs(json.serverNow ? Date.parse(json.serverNow) - Date.now() : 0);
+      window.dispatchEvent(
+        new CustomEvent<SubmissionsWindowDetail>(SUBMISSIONS_WINDOW_EVENT, {
+          detail: { closeAt: json.closeAt, status: json.status ?? "open" },
+        })
+      );
     } catch {
       // Same reason: stay on the last known deadline rather than disappear.
     }

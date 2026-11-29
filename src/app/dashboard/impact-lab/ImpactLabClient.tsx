@@ -151,7 +151,7 @@ export function ImpactLabClient({
       fetch(`/api/impact-lab/profile${cohortQuery}`),
       fetch(`/api/impact-lab/team${cohortQuery}`),
       // Caught here, not left to reject Promise.all: the results endpoint is
-      // rate-limited per client IP (100/60s), and hackathon venues put dozens
+      // rate-limited per client IP (RESULTS_READ), and hackathon venues put dozens
       // of participants behind one NAT address. A burst right after the
       // results email goes out can 429 this single fetch — that must not
       // black out profile/team, which have nothing to do with results.
@@ -526,7 +526,7 @@ export function ImpactLabClient({
                 </h2>
                 <p className="mt-2 text-sm text-text-secondary leading-relaxed">
                   {profile.consentToMatch
-                    ? "Ask to join a team below to get on one now. The organizers are also placing everyone still without a team. You can also find an organizer at the venue, or reach out on "
+                    ? "Ask to join a team below to get on one now. The organizers can also place you on a team once they have checked you in at the desk. You can also reach out on "
                     : "You chose to pick your own team: ask to join one below. To be placed by the organizers instead, tick \"Place me on a team\" in your profile. You can also find an organizer at the venue, or reach out on "}
                   <a
                     href={SOCIAL_LINKS.discord}

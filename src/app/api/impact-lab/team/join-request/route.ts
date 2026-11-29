@@ -107,10 +107,15 @@ function toMineView(request: JoinRequest): JoinRequestView {
   }
 }
 
-/** How many teams still have room and would see a request on `trackKey`. */
+/**
+ * How many teams still have room and would see a request on `trackKey`.
+ * An empty team is not counted: nobody is there to accept, so a request sent
+ * to it would never be answered.
+ */
 function teamsWithRoom(teams: Team[], trackKey: string | null, maxTeamSize: number): number {
   return teams.filter(
     (t) =>
+      t.memberIds.length > 0 &&
       t.memberIds.length < maxTeamSize &&
       joinRequestReachesTeam(trackKey, t.trackKey ?? null)
   ).length
@@ -320,7 +325,12 @@ export async function GET(request: NextRequest) {
   const context = await loadContext(memberEvent)
   if (!context) return noRun()
 
-  const open = context.joinRequests.filter((r) => r.status === "open")
+  // A request whose asker has since been seated on a team (organiser
+  // placement, a roster add) is stale: leave it out of every inbox.
+  const seatedIds = new Set(context.teams.flatMap((t) => t.memberIds))
+  const open = context.joinRequests.filter(
+    (r) => r.status === "open" && !seatedIds.has(r.participantId)
+  )
 
   if (!context.myTeam) {
     const mine = open.find((r) => r.participantId === memberEvent.participantId) ?? null

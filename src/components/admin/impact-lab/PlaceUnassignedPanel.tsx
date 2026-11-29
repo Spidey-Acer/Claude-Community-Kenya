@@ -24,6 +24,7 @@ interface PlacementPreview {
   moves: PlacementMove[]
   newTeams: { id: string; name: string; size: number }[]
   stillUnassigned: number
+  skipped: { notCheckedIn: number; placedBefore: number }
   warnings: string[]
 }
 
@@ -44,12 +45,14 @@ export function PlaceUnassignedPanel({ cohort, onApplied }: PlaceUnassignedPanel
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [onlyCheckedIn, setOnlyCheckedIn] = useState(true)
 
   const request = (write: boolean) =>
     apiSend<PlacementPreview>(REMATCH_URL, "POST", {
       cohort,
       mode: "place-unassigned",
       maxTeamSize: MAX_TEAM_SIZE,
+      onlyCheckedIn,
       ...(write ? { write: true } : {}),
     })
 
@@ -106,9 +109,22 @@ export function PlaceUnassignedPanel({ cohort, onApplied }: PlaceUnassignedPanel
       <div>
         <h3 className="text-sm font-mono font-semibold text-[#00ff41]">Place people without a team</h3>
         <p className="mt-1 text-[11px] font-mono text-[#555]">
-          Fills free seats first, then makes new teams of 3-5 by track. Nobody already on a team moves. Max 5.
+          Fills free seats first, then makes new teams of 3-5 by track. Nobody already on a team moves. Max 5. People placed once are never placed again.
         </p>
       </div>
+
+      <label className="flex items-center gap-2 text-[11px] font-mono text-[#aaa]">
+        <input
+          type="checkbox"
+          checked={onlyCheckedIn}
+          disabled={busy}
+          onChange={(e) => {
+            setOnlyCheckedIn(e.target.checked)
+            setPreview(null)
+          }}
+        />
+        Only people checked in on the site
+      </label>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => void runPreview()} disabled={busy} className={buttonClass}>
@@ -136,6 +152,14 @@ export function PlaceUnassignedPanel({ cohort, onApplied }: PlaceUnassignedPanel
               <li><strong className="text-[#00ff41]">{intoExisting}</strong> into existing teams</li>
               <li><strong className="text-[#00ff41]">{preview.newTeams.length}</strong> new teams</li>
               <li><strong className="text-[#00ff41]">{preview.stillUnassigned}</strong> still without a team</li>
+              {preview.skipped.notCheckedIn > 0 && (
+                <li><strong className="text-[#ffb000]">{preview.skipped.notCheckedIn}</strong> skipped: not checked in</li>
+              )}
+              {preview.skipped.placedBefore > 0 && (
+                <li>
+                  <strong className="text-[#ffb000]">{preview.skipped.placedBefore}</strong> skipped: placed before, then came off a team (seat by hand)
+                </li>
+              )}
             </ul>
             {preview.newTeams.length > 0 && (
               <ul className="text-[#777]">
