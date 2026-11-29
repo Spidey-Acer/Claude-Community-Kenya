@@ -232,9 +232,9 @@ export const RateLimits = {
   READ: { maxRequests: 100, windowInSeconds: 60 },
   // Judges get their own counters: the Upstash prefix is built from
   // max + window, so sharing a pair with the room's presets shares one per-IP
-  // count, and the whole venue is one IP. JUDGE_ACCESS is 31, not 30, because
-  // 30/60 is already ADMIN's pair. JUDGE_READ 300/60 matches no other preset.
-  JUDGE_ACCESS: { maxRequests: 31, windowInSeconds: 60 },
+  // count, and the whole venue is one IP. JUDGE_ACCESS guards an access code,
+  // so it stays below FORM's 10 a minute. 9/60 and 300/60 match no other preset.
+  JUDGE_ACCESS: { maxRequests: 9, windowInSeconds: 60 },
   JUDGE_READ: { maxRequests: 300, windowInSeconds: 60 },
   // CCK-specific
   SPEAKER_APPLY: { maxRequests: 3, windowInSeconds: 86400 },  // 3/day

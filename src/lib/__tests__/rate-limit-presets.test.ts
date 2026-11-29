@@ -16,3 +16,12 @@ describe("judge rate-limit presets", () => {
     }
   });
 });
+
+// JUDGE_ACCESS guards a shared access code. It has its own counter so the room
+// cannot lock judges out, but it must never allow more guesses than FORM did.
+describe("judge sign-in cap", () => {
+  it("is no looser than the shared form limit it replaced", () => {
+    expect(RateLimits.JUDGE_ACCESS.windowInSeconds).toBe(RateLimits.FORM.windowInSeconds);
+    expect(RateLimits.JUDGE_ACCESS.maxRequests).toBeLessThan(RateLimits.FORM.maxRequests);
+  });
+});
