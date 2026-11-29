@@ -12,6 +12,7 @@ import { TeamRoster } from "./TeamRoster";
 import { JoinRequestsInbox } from "./JoinRequestsInbox";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 import { useOwnTrack } from "./useOwnTrack";
+import { teamMembershipChanged } from "./team-membership-changed";
 import { trackTone } from "@/lib/impact-lab/track-tone";
 
 interface TeamResponse {
@@ -87,6 +88,15 @@ export function TeamReveal({
     onStageChangeRef.current = onOnStageChange;
   }, [onOnStageChange]);
 
+  // Refs so the 30s interval always sees the latest members and callback
+  // without being torn down and restarted on every render.
+  const membersRef = useRef(team.members);
+  const onTeamChangedRef = useRef(onTeamChanged);
+  useEffect(() => {
+    membersRef.current = team.members;
+    onTeamChangedRef.current = onTeamChanged;
+  }, [team.members, onTeamChanged]);
+
   const [checkingIn, setCheckingIn] = useState(false);
   const [checkInError, setCheckInError] = useState<string | null>(null);
 
@@ -112,7 +122,16 @@ export function TeamReveal({
       fetch(`/api/impact-lab/team${cohortQuery}`)
         .then((res) => (res.ok ? (res.json() as Promise<TeamResponse>) : null))
         .then((json) => {
-          if (!json?.success || !json.team) return; // keep showing current data, retry next tick
+          // Failed or errored answer: keep showing current data, retry next tick.
+          if (!json?.success) return;
+          // The server answered fine but this person is no longer on the team
+          // shown (removed or moved): have the parent re-fetch so the stale
+          // card, roster and submission form go away. Compared against the
+          // members prop the parent refreshes, so it cannot loop.
+          if (teamMembershipChanged(json.team, membersRef.current)) {
+            onTeamChangedRef.current?.();
+          }
+          if (!json.team) return;
           // The stage rides on the response this poll already makes — no extra
           // request for a value that changes once per pitch.
           onStageChangeRef.current?.(json.onStage ?? null);
