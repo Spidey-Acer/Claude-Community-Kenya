@@ -230,6 +230,12 @@ export const RateLimits = {
   // ~4/min per person at 140 people; the session is the real identity gate.
   MEMBER_ACTION: { maxRequests: 600, windowInSeconds: 60 },
   READ: { maxRequests: 100, windowInSeconds: 60 },
+  // Judges get their own counters: the Upstash prefix is built from
+  // max + window, so sharing a pair with the room's presets shares one per-IP
+  // count, and the whole venue is one IP. JUDGE_ACCESS guards an access code,
+  // so it stays below FORM's 10 a minute. 9/60 and 300/60 match no other preset.
+  JUDGE_ACCESS: { maxRequests: 9, windowInSeconds: 60 },
+  JUDGE_READ: { maxRequests: 300, windowInSeconds: 60 },
   // CCK-specific
   SPEAKER_APPLY: { maxRequests: 3, windowInSeconds: 86400 },  // 3/day
   DEMO_REQUEST: { maxRequests: 3, windowInSeconds: 86400 },   // 3/day
