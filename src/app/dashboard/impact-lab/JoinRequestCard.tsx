@@ -155,6 +155,11 @@ export function JoinRequestCard({
             </p>
           ) : myRequest ? (
             <div className="mt-2 space-y-3">
+              {teamsWithRoom === 0 ? (
+                <p className="break-words text-sm leading-relaxed text-amber" role="status">
+                  No team in your track has room right now. Please see an organizer at the desk.
+                </p>
+              ) : (
               <p className="break-words text-sm leading-relaxed text-text-secondary">
                 Your request is with every team{" "}
                 {trackLabel && (
@@ -166,6 +171,7 @@ export function JoinRequestCard({
                 {teamsWithRoom === 1 ? "team" : "teams"}). You will see your team here when
                 one accepts.
               </p>
+              )}
               {myRequest.note && (
                 <p className="break-words rounded border border-border-default bg-bg-card px-3 py-2 font-mono text-xs text-text-dim">
                   {myRequest.note}
@@ -188,6 +194,13 @@ export function JoinRequestCard({
                   role="status"
                 >
                   Pick your track above first so the right teams see you
+                </p>
+              ) : teamsWithRoom === 0 ? (
+                <p
+                  className="break-words rounded border border-amber/30 bg-amber/10 px-3 py-2 text-sm text-amber"
+                  role="status"
+                >
+                  No team in your track has room right now. Please see an organizer at the desk.
                 </p>
               ) : (
                 <p className="break-words text-sm leading-relaxed text-text-secondary">
