@@ -19,7 +19,7 @@ import { hmacEmail, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { guestUploadSchema, normalizeApprovalStatus } from "@/lib/attending/guest-upload-schema"
 
 /** Starting value from the spec; Peter set no number. Per user, per route. */
-const ADMIN_LIMIT = { maxRequests: 10, windowInSeconds: 3600 } as const
+const ADMIN_LIMIT = { name: "ADMIN_EVENT_GUESTS", maxRequests: 10, windowInSeconds: 3600 } as const
 
 type RouteContext = { params: Promise<{ id: string }> }
 type Admin = { id: string; name: string; email: string }

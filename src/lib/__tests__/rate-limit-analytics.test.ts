@@ -33,13 +33,13 @@ afterEach(() => vi.unstubAllEnvs())
 describe("rateLimit analytics option", () => {
   it("keeps analytics on for a caller that does not say (existing callers unchanged)", async () => {
     const { rateLimit } = await import("../rate-limit")
-    await rateLimit(request, { maxRequests: 5, windowInSeconds: 60 })
+    await rateLimit(request, { name: "TEST", maxRequests: 5, windowInSeconds: 60 })
     expect(constructed.options[0].analytics).toBe(true)
   })
 
   it("turns analytics off when the caller passes analytics: false", async () => {
     const { rateLimit } = await import("../rate-limit")
-    await rateLimit(request, { maxRequests: 5, windowInSeconds: 60, analytics: false })
+    await rateLimit(request, { name: "TEST", maxRequests: 5, windowInSeconds: 60, analytics: false })
     expect(constructed.options[0].analytics).toBe(false)
   })
 })

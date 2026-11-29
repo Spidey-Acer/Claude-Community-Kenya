@@ -25,7 +25,7 @@ export const runtime = "nodejs";
  * receive a fake-success response with no DB write.
  */
 export async function POST(req: NextRequest) {
-  const limit = await rateLimit(req, { maxRequests: 10, windowInSeconds: 600 });
+  const limit = await rateLimit(req, { name: "KARIBU_SKIP", maxRequests: 10, windowInSeconds: 600 });
   if (!limit.success) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: limit.headers });
   }

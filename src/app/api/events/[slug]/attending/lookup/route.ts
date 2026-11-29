@@ -21,7 +21,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { SITE_CONFIG } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
-import { getRedisClient, rateLimit } from "@/lib/rate-limit"
+import { getRedisClient, rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
 import { startOfTodayEAT } from "@/lib/event-dates"
 import { hmacEmail, MAX_EMAIL_LENGTH, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { warnBudgetExhaustedOnce } from "@/lib/attending/warn-once"
@@ -29,8 +29,8 @@ import { ipBucketKey, UNKNOWN_BUCKET } from "@/lib/attending/ip-bucket"
 import { APPROVED_STATUS } from "@/lib/attending/parse-guest-csv"
 
 // analytics:false keeps client addresses out of Upstash analytics storage.
-const IP_LIMIT = { maxRequests: 20, windowInSeconds: 3600, analytics: false } as const
-const EVENT_LIMIT = { maxRequests: 600, windowInSeconds: 3600, analytics: false } as const
+const IP_LIMIT = { name: "ATTENDING_LOOKUP_IP", maxRequests: 20, windowInSeconds: 3600, analytics: false } as const
+const EVENT_LIMIT = { name: "ATTENDING_LOOKUP_EVENT", maxRequests: 600, windowInSeconds: 3600, analytics: false } as const
 const RETRY_AFTER_SECONDS = "3600"
 const UPCOMING_STATUSES = ["UPCOMING", "REGISTRATION_OPEN"]
 /** Event slugs are lowercase letters, digits and hyphens, 1 to 120 characters. */
@@ -107,7 +107,7 @@ function limitSpentResponse() {
 /** One atomic consume. True when the unit was granted. */
 async function consume(
   request: NextRequest,
-  limit: { maxRequests: number; windowInSeconds: number },
+  limit: Omit<RateLimitConfig, "identifier">,
   identifier: string,
 ): Promise<boolean> {
   const result = await rateLimit(request, { ...limit, identifier: () => identifier })

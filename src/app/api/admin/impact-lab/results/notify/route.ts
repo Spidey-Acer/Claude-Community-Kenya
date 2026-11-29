@@ -181,6 +181,7 @@ export async function POST(request: NextRequest) {
   // plus test sends — generous enough for that, tight enough to stop a
   // double-click storm from hammering Resend.
   const rl = await rateLimit(request, {
+    name: "impact-lab-notify",
     maxRequests: 15,
     windowInSeconds: 300,
     identifier: () => `impact-lab-notify:${check.user.id}`,

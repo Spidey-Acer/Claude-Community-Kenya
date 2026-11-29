@@ -34,11 +34,28 @@ if (UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN) {
 const requestCounts = new Map<string, { count: number; resetTime: number }>()
 
 export interface RateLimitConfig {
+  /**
+   * Names the counter. Configs with the same name share one count per
+   * identifier; different names never do, even when their numbers match.
+   * Presets get their key as their name (see RateLimits).
+   */
+  name: string
   maxRequests: number
   windowInSeconds: number
   identifier?: (request: NextRequest) => string
   /** Upstash analytics (keeps identifiers, e.g. IPs). Defaults to true; set false for privacy-sensitive limits. */
   analytics?: boolean
+}
+
+/**
+ * The key a config's counter lives under, in Redis and in memory. It used to
+ * be the numbers alone, so every preset with matching numbers silently shared
+ * one count: showcase posts, blog drafts and six forms drained a single
+ * 3-a-day allowance per venue IP (incident 2026-11-29). The name keeps limits
+ * apart; the numbers still start a fresh count whenever a limit is retuned.
+ */
+function counterKey(config: RateLimitConfig): string {
+  return `${config.name}:${config.maxRequests}-${config.windowInSeconds}`
 }
 
 export interface RateLimitResult {
@@ -68,10 +85,10 @@ function inMemoryRateLimit(
 ): RateLimitResult {
   const now = Date.now()
   const windowMs = config.windowInSeconds * 1000
-  // Scope the bucket to the preset: two routes with different limits on the
-  // same IP must not share one counter, or the loosest route's traffic
-  // exhausts the strictest route's allowance (venue-IP judge sign-in, 2 Sep).
-  const bucket = `${identifier}:${config.maxRequests}-${config.windowInSeconds}`
+  // Scope the bucket to the named limit: two limits on the same IP must not
+  // share one counter, or the loosest route's traffic exhausts the strictest
+  // route's allowance (venue-IP judge sign-in, 2 Sep).
+  const bucket = `${counterKey(config)}:${identifier}`
   const existing = requestCounts.get(bucket)
 
   if (!existing || now > existing.resetTime) {
@@ -117,9 +134,9 @@ async function redisRateLimit(
         `${config.windowInSeconds}s`
       ),
       analytics: config.analytics ?? true,
-      // Per-preset prefix: Upstash keys by prefix + identifier + window, so
-      // presets sharing a window length would otherwise share one counter.
-      prefix: `cck:rl:${config.maxRequests}-${config.windowInSeconds}`,
+      // Upstash keys by prefix + identifier + window, so the prefix is what
+      // keeps one named limit's count apart from every other's.
+      prefix: `cck:rl:${counterKey(config)}`,
     })
 
     const { success, remaining, limit, reset } =
@@ -173,6 +190,19 @@ export async function rateLimit(
   return { ...result, headers }
 }
 
+/**
+ * Keys a limit to one signed-in member instead of the request's IP. Use it on
+ * routes that already require a session: venue Wi-Fi and carrier NAT put a
+ * whole room behind one IP, and the session is the real identity there.
+ *
+ * @param config - the preset (its name still scopes the counter)
+ * @param userId - the session's user id
+ * @returns the same config, counted per member
+ */
+export function perMember(config: RateLimitConfig, userId: string): RateLimitConfig {
+  return { ...config, identifier: () => `user:${userId}` }
+}
+
 export function withRateLimit(
   handler: (request: NextRequest, context?: unknown) => Promise<NextResponse>,
   config: RateLimitConfig
@@ -199,7 +229,10 @@ export function withRateLimit(
   }
 }
 
-export const RateLimits = {
+/** A preset is a config minus its name (the key supplies it) and identifier. */
+type RateLimitPreset = Omit<RateLimitConfig, "name" | "identifier">
+
+const PRESETS = {
   CONTACT: { maxRequests: 5, windowInSeconds: 3600 },
   // Per-IP, and venue WiFi / Kenyan carrier CGNAT put a whole room behind one
   // IP: 5/15min locked a workshop out of sign-in (incident 2026-09-02). 60/15min
@@ -249,6 +282,14 @@ export const RateLimits = {
   VOLUNTEER_APPLY: { maxRequests: 3, windowInSeconds: 86400 }, // 3/day
   PROJECT_SUBMIT: { maxRequests: 3, windowInSeconds: 86400 },    // 3/day
   COMMUNITY_SUBMIT: { maxRequests: 3, windowInSeconds: 86400 },  // 3/day
+  BLOG_DRAFT: { maxRequests: 3, windowInSeconds: 86400 },        // 3/day
+  // Showcase posting is signed-in, so these are keyed per member (identifier
+  // = user), never per IP: 3/day per IP blocked a whole Impact Lab room from
+  // posting (incident 2026-11-29). The post cap counts attempts (it runs
+  // before validation), so it leaves room for a few rejected tries.
+  SHOWCASE_POST: { maxRequests: 10, windowInSeconds: 86400 },
+  // Presign + finalize share this budget; a 5-file post costs 10 hits.
+  SHOWCASE_UPLOAD: { maxRequests: 30, windowInSeconds: 60 },
   COMMUNITY_COMMENT: { maxRequests: 5, windowInSeconds: 3600 },  // 5/hr
   COMMUNITY_UPVOTE: { maxRequests: 20, windowInSeconds: 3600 },  // 20/hr
   // Conversations Live — public event participation (no account required).
@@ -257,7 +298,17 @@ export const RateLimits = {
   // stops floods (sec-review finding 1, 2026-08-28).
   QUESTION_SUBMIT: { maxRequests: 100, windowInSeconds: 86400 },
   CONTRIBUTION_SUBMIT: { maxRequests: 100, windowInSeconds: 86400 },
-} as const
+} as const satisfies Record<string, RateLimitPreset>
+
+/**
+ * Every preset, named after its own key, so each keeps its own counter and two
+ * presets can never merge by having equal numbers. Routes that use the SAME
+ * preset do share a count: give a route its own preset when another route's
+ * traffic must not starve it.
+ */
+export const RateLimits = Object.fromEntries(
+  Object.entries(PRESETS).map(([name, preset]) => [name, { ...preset, name }]),
+) as { readonly [K in keyof typeof PRESETS]: (typeof PRESETS)[K] & { readonly name: K } }
 
 export function getRedisClient(): Redis | null {
   return redis
