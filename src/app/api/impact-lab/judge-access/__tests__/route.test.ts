@@ -26,7 +26,7 @@ vi.mock("@/lib/prisma", () => ({
 // The real limiter would 429 the third POST from the same test client.
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: new Headers() })),
-  RateLimits: { FORM: {}, READ: {} },
+  RateLimits: { FORM: {}, READ: {}, JUDGE_ACCESS: {}, JUDGE_READ: {}, MEMBER_ACTION: {} },
 }))
 
 // judge-access.ts reads it at module load; nothing here exercises the cookie jar.

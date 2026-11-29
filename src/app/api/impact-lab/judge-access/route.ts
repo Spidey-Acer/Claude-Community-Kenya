@@ -83,7 +83,7 @@ function grant(session: JudgeSession): NextResponse {
 }
 
 export async function POST(request: NextRequest) {
-  const rl = await rateLimit(request, RateLimits.FORM)
+  const rl = await rateLimit(request, RateLimits.JUDGE_ACCESS)
   if (!rl.success) {
     return NextResponse.json(
       { success: false, error: "Too many attempts. Wait a moment and try again." },
