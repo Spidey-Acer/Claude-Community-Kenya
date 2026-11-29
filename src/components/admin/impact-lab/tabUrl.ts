@@ -8,6 +8,7 @@ export type Tab =
   | "participants"
   | "matching"
   | "runs"
+  | "teams"
   | "submissions"
   | "checkin"
   | "rubric"
@@ -24,6 +25,7 @@ const TAB_KEYS: readonly Tab[] = [
   "participants",
   "matching",
   "runs",
+  "teams",
   "submissions",
   "checkin",
   "rubric",
