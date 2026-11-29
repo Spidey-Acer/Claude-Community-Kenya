@@ -11,7 +11,8 @@
  *       locked flag, and the same members in the same order. Nobody already on
  *       a team is removed or moved. Check-in state is ignored completely.
  *   R2. Candidates are exactly the participants passed in (the route picks:
- *       in the cohort, on no team, consentToMatch). A candidate without
+ *       in the cohort, on no team, consentToMatch, checked in, never placed
+ *       before). A candidate without
  *       consent is never placed — defence in depth, the route filters too.
  *   R3. Candidates are placed one at a time in id order into an existing team
  *       that has room (< maxTeamSize), is not locked, and has no block conflict
@@ -69,16 +70,60 @@ export interface PlaceUnassignedOutcome {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────
 
+/** Rules for who may be auto-placed, beyond being on no team and consenting. */
+export interface PlacementCandidateOptions {
+  /** Only people with `checkedInAt` set (in the room). Defaults to true. */
+  onlyCheckedIn?: boolean
+  /** People an earlier placement already seated: never auto-placed again. */
+  placedBeforeIds?: ReadonlySet<string>
+}
+
+/** Off-team, consenting people the filters above kept out. A person failing both counts as placedBefore only. */
+export interface SkippedCounts {
+  notCheckedIn: number
+  placedBefore: number
+}
+
+type PlacementPerson = { id: string; consentToMatch: boolean; checkedInAt?: Date | null }
+
 /**
  * R2 selection, shared with the API route: a candidate is on no team in the
- * final run AND has consented to automatic matching. People who opted out are
- * never auto-placed — they choose a team themselves via join requests.
+ * final run, has consented to automatic matching, is checked in (unless the
+ * caller turns that off) and was never auto-placed before. People who opted out
+ * are never auto-placed (they choose a team themselves via join requests). A
+ * person already auto-placed once who is off a team now was taken off by a
+ * human, so a human must seat them.
  */
-export function selectPlacementCandidates<T extends { id: string; consentToMatch: boolean }>(
+export function selectPlacementCandidates<T extends PlacementPerson>(
   participants: T[],
-  onTeamIds: Set<string>
+  onTeamIds: Set<string>,
+  options: PlacementCandidateOptions = {}
 ): T[] {
-  return participants.filter((p) => !onTeamIds.has(p.id) && p.consentToMatch === true)
+  const onlyCheckedIn = options.onlyCheckedIn ?? true
+  const placedBefore = options.placedBeforeIds
+  return participants.filter(
+    (p) =>
+      !onTeamIds.has(p.id) &&
+      p.consentToMatch === true &&
+      !placedBefore?.has(p.id) &&
+      (!onlyCheckedIn || Boolean(p.checkedInAt))
+  )
+}
+
+/** Counts of off-team, consenting people that selectPlacementCandidates skipped, and why. */
+export function countSkippedCandidates<T extends PlacementPerson>(
+  participants: T[],
+  onTeamIds: Set<string>,
+  options: PlacementCandidateOptions = {}
+): SkippedCounts {
+  const onlyCheckedIn = options.onlyCheckedIn ?? true
+  const counts: SkippedCounts = { notCheckedIn: 0, placedBefore: 0 }
+  for (const p of participants) {
+    if (onTeamIds.has(p.id) || p.consentToMatch !== true) continue
+    if (options.placedBeforeIds?.has(p.id)) counts.placedBefore++
+    else if (onlyCheckedIn && !p.checkedInAt) counts.notCheckedIn++
+  }
+  return counts
 }
 
 /** Smallest unused "<base> <k>" name, so a new team never shares a name with another. */

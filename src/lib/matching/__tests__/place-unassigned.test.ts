@@ -6,6 +6,7 @@ import { describe, it, expect } from "vitest"
 import { DEFAULT_SETTINGS } from "../constants"
 import {
   computePlaceUnassigned,
+  countSkippedCandidates,
   selectPlacementCandidates,
 } from "../place-unassigned"
 import type { MatchParticipant, MatchSettings, Team } from "../types"
@@ -106,7 +107,8 @@ describe("computePlaceUnassigned", () => {
     const optedOut = person("zz", { consentToMatch: false })
     const everyone = [...people("c", 1), optedOut]
 
-    expect(selectPlacementCandidates(everyone, new Set(["m01"])).map((p) => p.id)).toEqual(["c01"])
+    const noRules = { onlyCheckedIn: false }
+    expect(selectPlacementCandidates(everyone, new Set(["m01"]), noRules).map((p) => p.id)).toEqual(["c01"])
     // Defence in depth: even if one slips through, the engine does not seat them.
     const out = computePlaceUnassigned(frozen, members, everyone, settings())
     expect(out.moves.map((m) => m.participantId)).toEqual(["c01"])
@@ -189,5 +191,48 @@ describe("computePlaceUnassigned", () => {
     const first = computePlaceUnassigned(frozen, members, candidates, s)
     const second = computePlaceUnassigned(frozen, members, [...candidates].reverse(), s)
     expect(JSON.stringify(second)).toBe(JSON.stringify(first))
+  })
+})
+
+describe("selectPlacementCandidates: check-in and placed-before rules", () => {
+  const checkedIn = new Date("2026-11-28T10:00:00Z")
+  const people = [
+    { id: "in", consentToMatch: true, checkedInAt: checkedIn },
+    { id: "out", consentToMatch: true, checkedInAt: null },
+    { id: "before-in", consentToMatch: true, checkedInAt: checkedIn },
+    { id: "before-out", consentToMatch: true, checkedInAt: null },
+    { id: "nocons", consentToMatch: false, checkedInAt: checkedIn },
+  ]
+  const onTeam = new Set<string>()
+  const placedBeforeIds = new Set(["before-in", "before-out"])
+  const ids = (list: { id: string }[]) => list.map((p) => p.id)
+
+  it("defaults to checked-in only", () => {
+    expect(ids(selectPlacementCandidates(people, onTeam))).toEqual(["in", "before-in"])
+  })
+
+  it("onlyCheckedIn skips people who are not in the room", () => {
+    const picked = selectPlacementCandidates(people, onTeam, { onlyCheckedIn: true })
+    expect(ids(picked)).toEqual(["in", "before-in"])
+  })
+
+  it("placed-before people are never candidates, checked in or not", () => {
+    const picked = selectPlacementCandidates(people, onTeam, { onlyCheckedIn: false, placedBeforeIds })
+    expect(ids(picked)).toEqual(["in", "out"])
+  })
+
+  it("both rules together", () => {
+    const picked = selectPlacementCandidates(people, onTeam, { onlyCheckedIn: true, placedBeforeIds })
+    expect(ids(picked)).toEqual(["in"])
+  })
+
+  it("onlyCheckedIn false keeps everyone consenting and not placed before", () => {
+    const picked = selectPlacementCandidates(people, onTeam, { onlyCheckedIn: false })
+    expect(ids(picked)).toEqual(["in", "out", "before-in", "before-out"])
+  })
+
+  it("counts a person failing both rules under placedBefore only", () => {
+    const counts = countSkippedCandidates(people, onTeam, { onlyCheckedIn: true, placedBeforeIds })
+    expect(counts).toEqual({ notCheckedIn: 1, placedBefore: 2 })
   })
 })

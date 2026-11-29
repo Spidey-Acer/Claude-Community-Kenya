@@ -8,6 +8,7 @@ import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { computeRematch, type MatchResult } from "@/lib/matching"
 import {
   computePlaceUnassigned,
+  countSkippedCandidates,
   selectPlacementCandidates,
 } from "@/lib/matching/place-unassigned"
 import type { MatchSettings, Team } from "@/lib/matching"
@@ -30,6 +31,9 @@ const rematchSchema = z.object({
   // place-unassigned only (ignored otherwise): lowers the team-size cap for
   // this placement below the run's own maxTeamSize, never raises it.
   maxTeamSize: z.number().int().min(2).max(10).optional(),
+  // place-unassigned only: only people checked in on the site are placed.
+  // Treated as true when absent, so a stale client can't seat no-shows.
+  onlyCheckedIn: z.boolean().optional(),
 })
 
 /**
@@ -138,6 +142,8 @@ export async function POST(request: NextRequest) {
       frozenTeams,
       settings,
       maxTeamSizeOverride: validation.data.maxTeamSize,
+      onlyCheckedIn: validation.data.onlyCheckedIn ?? true,
+      placedBeforeIds: readAutoPlacedIds(run.result),
     })
   }
 
@@ -239,6 +245,15 @@ interface PlaceUnassignedArgs {
   frozenTeams: Team[]
   settings: MatchSettings
   maxTeamSizeOverride: number | undefined
+  onlyCheckedIn: boolean
+  /** Ids an earlier placement seated (result.autoPlacedIds). */
+  placedBeforeIds: string[]
+}
+
+/** Read `autoPlacedIds` from a run's result JSON; anything malformed counts as empty. */
+function readAutoPlacedIds(result: unknown): string[] {
+  const raw = (result as { autoPlacedIds?: unknown } | null)?.autoPlacedIds
+  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : []
 }
 
 /** Sorted, comma-joined member ids of every team — a cheap "did rosters change?" fingerprint. */
@@ -262,7 +277,7 @@ function averageTeamScore(teams: Team[]): number {
  * preserves every other key of `result`.
  */
 async function handlePlaceUnassigned(args: PlaceUnassignedArgs): Promise<NextResponse> {
-  const { request, run, cohort, write, frozenTeams, maxTeamSizeOverride } = args
+  const { request, run, cohort, write, frozenTeams, maxTeamSizeOverride, onlyCheckedIn } = args
   const event = await getEventByCohort(cohort)
   const maxTeamSize = Math.min(args.settings.maxTeamSize, maxTeamSizeOverride ?? Infinity)
   const settings: MatchSettings = {
@@ -273,17 +288,20 @@ async function handlePlaceUnassigned(args: PlaceUnassignedArgs): Promise<NextRes
 
   const everyone = await prisma.impactLabParticipant.findMany({ where: { cohort } })
   const onTeamIds = new Set(frozenTeams.flatMap((t) => t.memberIds))
-  const candidates = selectPlacementCandidates(everyone, onTeamIds).map(toMatchParticipant)
+  const rules = { onlyCheckedIn, placedBeforeIds: new Set(args.placedBeforeIds) }
+  const candidates = selectPlacementCandidates(everyone, onTeamIds, rules).map(toMatchParticipant)
+  const skipped = countSkippedCandidates(everyone, onTeamIds, rules)
   const teamMembers = everyone.filter((p) => onTeamIds.has(p.id)).map(toMatchParticipant)
 
   const outcome = computePlaceUnassigned(frozenTeams, teamMembers, candidates, settings)
 
-  // People who opted out of matching and are on no team stay unassigned.
+  // Everyone on no team who was not placed stays unassigned: opted-out people,
+  // people not checked in, and people placed before who then came off a team.
   const placedIds = new Set(outcome.moves.map((m) => m.participantId))
-  const optedOutIds = everyone
-    .filter((p) => !onTeamIds.has(p.id) && !p.consentToMatch && !placedIds.has(p.id))
+  const leftOutIds = everyone
+    .filter((p) => !onTeamIds.has(p.id) && !placedIds.has(p.id))
     .map((p) => p.id)
-  const unassignedIds = [...new Set([...outcome.stillUnassignedIds, ...optedOutIds])].sort()
+  const unassignedIds = [...new Set([...outcome.stillUnassignedIds, ...leftOutIds])].sort()
 
   const newTeamIds = new Set(outcome.newTeamIds)
   const responseData = {
@@ -302,6 +320,7 @@ async function handlePlaceUnassigned(args: PlaceUnassignedArgs): Promise<NextRes
       .filter((t) => newTeamIds.has(t.id))
       .map((t) => ({ id: t.id, name: t.name, size: t.memberIds.length })),
     stillUnassigned: unassignedIds.length,
+    skipped,
     warnings: outcome.warnings,
   }
 
@@ -326,6 +345,9 @@ async function handlePlaceUnassigned(args: PlaceUnassignedArgs): Promise<NextRes
             ...(fresh.result as object),
             teams: outcome.teams,
             unassignedIds,
+            autoPlacedIds: [
+              ...new Set([...readAutoPlacedIds(fresh.result), ...placedIds]),
+            ].sort(),
             warnings: outcome.warnings,
             averageScore: averageTeamScore(outcome.teams),
           })
