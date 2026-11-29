@@ -19,6 +19,7 @@ describe("tabFromQuery", () => {
       "participants",
       "matching",
       "runs",
+      "teams",
       "submissions",
       "checkin",
       "rubric",
