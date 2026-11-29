@@ -159,6 +159,27 @@ describe("POST /api/impact-lab/team/join-request/[id]/accept", () => {
     expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
   })
 
+  it("withdraws the request and leaves the asker where they are when they are already on a team", async () => {
+    lockedRunIs({
+      teams: [team("team-1", ["me"], "health"), team("team-2", ["asker", "x"], "health")],
+      unassignedIds: [],
+      joinRequests: [openRequest],
+    })
+
+    const res = await accept()
+    const json = await res.json()
+
+    expect(res.status).toBe(409)
+    expect(json.code).toBe("ALREADY_PLACED")
+    expect(json.error).toBe("They are already on a team.")
+
+    const written = writtenResult()
+    expect(written.teams[0].memberIds).toEqual(["me"])
+    expect(written.teams[1].memberIds).toEqual(["asker", "x"])
+    expect(written.joinRequests[0].status).toBe("withdrawn")
+    expect(written.joinRequests[0].decidedAt).toBeTruthy()
+  })
+
   it("refuses at the hard cap of eight members", async () => {
     lockedRunIs({
       teams: [team("team-1", ["me", "a", "b", "c", "d", "e", "f", "g"], "health")],
