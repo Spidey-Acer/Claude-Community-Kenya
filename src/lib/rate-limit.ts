@@ -236,6 +236,11 @@ export const RateLimits = {
   // so it stays below FORM's 10 a minute. 9/60 and 300/60 match no other preset.
   JUDGE_ACCESS: { maxRequests: 9, windowInSeconds: 60 },
   JUDGE_READ: { maxRequests: 300, windowInSeconds: 60 },
+  // Published results get their own counter as well. When results go out the
+  // whole room reloads at once: on READ (100 a minute) that burst ran out, and
+  // on MEMBER_ACTION it would spend the budget that profile, submissions and
+  // the pitch timer share. 900/60 matches no other preset.
+  RESULTS_READ: { maxRequests: 900, windowInSeconds: 60 },
   // CCK-specific
   SPEAKER_APPLY: { maxRequests: 3, windowInSeconds: 86400 },  // 3/day
   DEMO_REQUEST: { maxRequests: 3, windowInSeconds: 86400 },   // 3/day

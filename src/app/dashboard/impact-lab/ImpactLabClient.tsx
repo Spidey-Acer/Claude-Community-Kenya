@@ -151,7 +151,7 @@ export function ImpactLabClient({
       fetch(`/api/impact-lab/profile${cohortQuery}`),
       fetch(`/api/impact-lab/team${cohortQuery}`),
       // Caught here, not left to reject Promise.all: the results endpoint is
-      // rate-limited per client IP (100/60s), and hackathon venues put dozens
+      // rate-limited per client IP (RESULTS_READ), and hackathon venues put dozens
       // of participants behind one NAT address. A burst right after the
       // results email goes out can 429 this single fetch — that must not
       // black out profile/team, which have nothing to do with results.

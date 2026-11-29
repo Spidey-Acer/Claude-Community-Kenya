@@ -41,7 +41,7 @@ import { presentableJudgeNote, publishableReview } from "@/lib/impact-lab/review
  * behaviour for someone with no resolvable team.
  */
 export async function GET(request: NextRequest) {
-  const rl = await rateLimit(request, RateLimits.MEMBER_ACTION)
+  const rl = await rateLimit(request, RateLimits.RESULTS_READ)
   if (!rl.success) {
     return NextResponse.json(
       { success: false, error: "Too many requests. Please try again later." },
