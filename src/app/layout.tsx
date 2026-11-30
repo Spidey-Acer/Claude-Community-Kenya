@@ -54,9 +54,13 @@ const inter = Inter({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#141413",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F4EEE3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1714" },
+  ],
 };
 
 export const metadata: Metadata = {

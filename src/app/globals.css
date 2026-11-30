@@ -195,6 +195,38 @@
 
   --font-newsreader: var(--font-newsreader-stack);
   --font-inter: var(--font-inter-stack);
+  /* Fraunces, loaded in layout.tsx as the --font-display variable. */
+  --font-display: var(--font-display), Georgia, serif;
+
+  /* ─── Karibu rebuilt: shared size scale (phone first) ───
+   * Utilities: text-display|title|subtitle|body|small|caption (+ -sm / -lg
+   * steps), rounded-ctl|card|panel, h-ctl|h-header|h-tabs. Nothing under 13px. */
+  --text-display: 34px;
+  --text-display--line-height: 1.08;
+  --text-display-sm: 44px;
+  --text-display-sm--line-height: 1.06;
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 1.04;
+  --text-title: 26px;
+  --text-title--line-height: 1.15;
+  --text-title-sm: 32px;
+  --text-title-sm--line-height: 1.12;
+  --text-subtitle: 19px;
+  --text-subtitle--line-height: 1.3;
+  --text-body: 16px;
+  --text-body--line-height: 1.55;
+  --text-small: 14px;
+  --text-small--line-height: 1.45;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.4;
+
+  --radius-ctl: 8px;
+  --radius-card: 12px;
+  --radius-panel: 20px;
+
+  --spacing-ctl: 52px;
+  --spacing-header: 56px;
+  --spacing-tabs: 62px;
 }
 
 /* ─── Pro Theme (Anthropic Brand) ─── */
@@ -398,6 +430,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+/* Karibu routes: the page itself is paper, so overscroll is never black. */
+body:has(.karibu) {
+  background: var(--paper);
 }
 
 /* ─── iOS zoom-on-focus fix ───────────────────────────────────────────────
