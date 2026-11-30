@@ -299,7 +299,7 @@ function HowToJoin() {
           </li>
         ))}
       </ol>
-      <Button variant="quiet" href="/join" className="w-full bg-paper text-ink hover:bg-paper-card">
+      <Button variant="onBand" href="/join" className="w-full">
         Join on WhatsApp
       </Button>
     </section>

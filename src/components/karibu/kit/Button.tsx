@@ -11,16 +11,20 @@ import { useId } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { NewTabNote } from "./NewTabNote";
-import { BTN_ON_DARK, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET } from "./tokens";
+import { BTN_ON_BAND, BTN_ON_DARK, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET } from "./tokens";
 
-/** `onDark` is the outline look for a button sitting on a `PANEL_DARK` slab. */
-export type ButtonVariant = "primary" | "outline" | "quiet" | "onDark";
+/**
+ * `onDark` is the outline look for a button sitting on a `PANEL_DARK` slab;
+ * `onBand` is the paper button for the clay join band.
+ */
+export type ButtonVariant = "primary" | "outline" | "quiet" | "onDark" | "onBand";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary: BTN_PRIMARY,
   outline: BTN_OUTLINE,
   quiet: BTN_QUIET,
   onDark: BTN_ON_DARK,
+  onBand: BTN_ON_BAND,
 };
 
 const DISABLED_CLASS = "pointer-events-none opacity-60";

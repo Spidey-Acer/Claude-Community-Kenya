@@ -125,15 +125,17 @@ export async function loadHomeData(): Promise<HomeData> {
 
   const today = todayInNairobi()
   const { held, ahead } = seasonProgress(seasonEvents, today)
+  const seasonLive = isSeasonLive(season)
+  // Home ignores `lastEvent` during a live season, so skip the fallback read then.
   const lastEvent =
     lastFinishedEvent(seasonEvents, today) ??
-    (await softRead("latest past event", getLatestPastEvent, null as Event | null))
+    (seasonLive ? null : await softRead("latest past event", getLatestPastEvent, null as Event | null))
 
   return {
     nextEvent,
     season,
-    seasonLive: isSeasonLive(season),
-    seasonDates: ahead.slice(0, HOME_SEASON_DATES),
+    seasonLive,
+    seasonDates: ahead.filter((event) => event.slug !== nextEvent?.slug).slice(0, HOME_SEASON_DATES),
     seasonHeld: held.slice(0, HOME_SEASON_HELD),
     lastEvent,
     featured,

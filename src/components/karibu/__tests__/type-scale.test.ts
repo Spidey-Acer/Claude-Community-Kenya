@@ -23,7 +23,7 @@ describe("type scale", () => {
   });
 
   it("buttons and inputs are 52px tall", () => {
-    for (const name of ["BTN_PRIMARY", "BTN_OUTLINE", "BTN_QUIET", "BTN_ON_DARK", "INPUT"] as const) {
+    for (const name of ["BTN_PRIMARY", "BTN_OUTLINE", "BTN_QUIET", "BTN_ON_DARK", "BTN_ON_BAND", "INPUT"] as const) {
       expect(tokens[name]).toMatch(/\b(min-h|h)-ctl\b/);
     }
   });
