@@ -108,20 +108,23 @@ export function KaribuMenuSheet({ open, onClose, returnFocusRef }: KaribuMenuShe
             <p className="font-inter text-caption font-semibold text-ink-muted">Appearance</p>
             <KaribuThemeToggle variant="segmented" />
           </div>
-          <div className="flex flex-wrap gap-2">
+          {/* Social links share a row; account links get their own row so no label wraps at 360px. */}
+          <div className="grid grid-cols-2 gap-2">
             {whatsapp && (
-              <Button variant="outline" href={whatsapp} external className="flex-1">
+              <Button variant="outline" href={whatsapp} external>
                 WhatsApp
               </Button>
             )}
             {discord && (
-              <Button variant="outline" href={discord} external className="flex-1">
+              <Button variant="outline" href={discord} external>
                 Discord
               </Button>
             )}
+          </div>
+          <div className={`grid gap-2 ${accountLinks.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {accountLinks.map((link) =>
               link.href ? (
-                <Button key={link.label} variant="outline" href={link.href} className="flex-1">
+                <Button key={link.label} variant="outline" href={link.href}>
                   {link.label}
                 </Button>
               ) : (
@@ -129,7 +132,7 @@ export function KaribuMenuSheet({ open, onClose, returnFocusRef }: KaribuMenuShe
                   key={link.label}
                   type="button"
                   onClick={() => signOut({ callbackUrl: "/" })}
-                  className={`${BTN_OUTLINE} flex-1`}
+                  className={BTN_OUTLINE}
                 >
                   {link.label}
                 </button>
