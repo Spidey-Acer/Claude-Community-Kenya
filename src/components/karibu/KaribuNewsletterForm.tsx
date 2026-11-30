@@ -4,15 +4,15 @@
  * KaribuNewsletterForm: the footer's email sign-up. Posts to the existing
  * `/api/newsletter` route exactly as the legacy footer does (CSRF token from
  * `/api/csrf-token` in the `x-csrf-token` header, JSON `{ email }`), restyled
- * for the always-dark footer. Server validation and rate limiting are unchanged.
+ * for the light footer (52px field and button on one row). Server validation and rate limiting are unchanged.
  */
 
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { AlertCircle } from "lucide-react";
+import { Button, INPUT } from "@/components/karibu/kit";
 
 type Status = "idle" | "success" | "error";
 
-const HINT_ID = "footer-newsletter-hint";
 const ERROR_ID = "footer-newsletter-error";
 
 export function KaribuNewsletterForm() {
@@ -58,13 +58,10 @@ export function KaribuNewsletterForm() {
 
   return (
     <form onSubmit={handleSubmit} aria-label="Newsletter sign-up">
-      <label htmlFor="footer-newsletter-email" className="mb-2 block font-inter text-[14.5px] text-footer-text-soft">
+      <label htmlFor="footer-newsletter-email" className="mb-2 block font-inter text-small text-ink">
         Community updates by email
       </label>
-      <p id={HINT_ID} className="mb-2 font-inter text-[13px] text-footer-text-muted">
-        Enter the email address you want updates sent to.
-      </p>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex gap-2">
         <input
           id="footer-newsletter-email"
           type="email"
@@ -72,29 +69,25 @@ export function KaribuNewsletterForm() {
           required
           autoComplete="email"
           aria-invalid={status === "error"}
-          aria-describedby={status === "error" ? `${HINT_ID} ${ERROR_ID}` : HINT_ID}
+          aria-describedby={status === "error" ? ERROR_ID : undefined}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@example.com"
-          className="min-h-11 w-full rounded-full border border-footer-border bg-transparent px-4 font-inter text-sm text-footer-text placeholder:text-footer-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-footer-accent sm:max-w-[320px]"
+          className={`${INPUT} min-w-0 flex-1`}
         />
-        <button
-          type="submit"
-          disabled={isPending}
-          className="min-h-11 rounded-full bg-footer-accent-bg px-6 font-inter text-sm font-semibold text-footer-cta-text transition-colors hover:bg-footer-accent-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-footer-accent disabled:opacity-60"
-        >
-          {isPending ? "Subscribing..." : "Subscribe"}
-        </button>
+        <Button type="submit" variant="outline" loading={isPending} className="shrink-0">
+          Subscribe
+        </Button>
       </div>
-      <p id={ERROR_ID} role="alert" className="mt-2 flex min-h-5 items-start gap-1.5 font-inter text-[13px] font-semibold text-footer-text">
+      <p id={ERROR_ID} role="alert" className="font-inter text-caption font-semibold text-error">
         {status === "error" && (
-          <>
+          <span className="mt-2 flex items-start gap-1.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{message} Please try again.</span>
-          </>
+          </span>
         )}
       </p>
-      <p role="status" className="font-inter text-[13px] text-footer-text-soft">
+      <p role="status" className="font-inter text-caption text-ink-soft">
         {status === "success" ? message : ""}
       </p>
     </form>
