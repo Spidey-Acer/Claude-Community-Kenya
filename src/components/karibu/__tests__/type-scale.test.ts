@@ -23,8 +23,13 @@ describe("type scale", () => {
   });
 
   it("buttons and inputs are 52px tall", () => {
-    for (const name of ["BTN_PRIMARY", "BTN_OUTLINE", "BTN_QUIET", "INPUT"] as const) {
+    for (const name of ["BTN_PRIMARY", "BTN_OUTLINE", "BTN_QUIET", "BTN_ON_DARK", "INPUT"] as const) {
       expect(tokens[name]).toMatch(/\b(min-h|h)-ctl\b/);
     }
+  });
+
+  it("INPUT sets a minimum height, not a fixed one, so textareas keep their rows", () => {
+    expect(tokens.INPUT).toMatch(/\bmin-h-ctl\b/);
+    expect(tokens.INPUT).not.toMatch(/(^|\s)h-ctl\b/);
   });
 });

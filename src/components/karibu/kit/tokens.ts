@@ -35,9 +35,15 @@ export const BTN_PRIMARY = `${BTN_BASE} bg-band-bg text-on-band hover:bg-band-bg
 export const BTN_OUTLINE = `${BTN_BASE} border border-sand-2 bg-paper-card text-ink hover:border-ink active:bg-paper-alt`;
 /** No border, no fill: for the third action on a screen. */
 export const BTN_QUIET = `${BTN_BASE} text-ink hover:bg-paper-alt active:bg-paper-alt`;
-/** Text input / select / textarea. 52px tall, 16px text so iOS does not zoom on focus. */
+/** Outline button for a `PANEL_DARK` slab: light text and border that stay readable in both themes. */
+export const BTN_ON_DARK = `${BTN_BASE} border border-on-panel-dark-muted text-on-panel-dark hover:border-on-panel-dark hover:bg-on-panel-dark/10 active:bg-on-panel-dark/10 focus-visible:ring-offset-panel-dark`;
+/**
+ * Text input / select / textarea. At least 52px tall (a minimum, not a fixed
+ * height, so a textarea keeps the height its `rows` give it), 16px text so iOS
+ * does not zoom on focus.
+ */
 export const INPUT =
-  "h-ctl w-full rounded-ctl border border-sand-2 bg-paper px-3 font-inter text-body text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20";
+  "min-h-ctl w-full rounded-ctl border border-sand-2 bg-paper px-3 py-3 font-inter text-body text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20";
 /** Add after INPUT: a control whose Field reports an error gets a red border (aria-invalid is set by Field). */
 export const INPUT_INVALID = "aria-invalid:border-error/60";
 /** Dark slab that stays dark in both themes (never `bg-ink`; see CLAUDE.md). */

@@ -10,14 +10,17 @@ import type { ReactNode } from "react";
 import { useId } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
-import { BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET } from "./tokens";
+import { NewTabNote } from "./NewTabNote";
+import { BTN_ON_DARK, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET } from "./tokens";
 
-export type ButtonVariant = "primary" | "outline" | "quiet";
+/** `onDark` is the outline look for a button sitting on a `PANEL_DARK` slab. */
+export type ButtonVariant = "primary" | "outline" | "quiet" | "onDark";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary: BTN_PRIMARY,
   outline: BTN_OUTLINE,
   quiet: BTN_QUIET,
+  onDark: BTN_ON_DARK,
 };
 
 const DISABLED_CLASS = "pointer-events-none opacity-60";
@@ -26,6 +29,8 @@ interface ButtonProps {
   variant?: ButtonVariant;
   /** When set (and the button is not disabled) the button is a link. */
   href?: string;
+  /** With `href`: open in a new tab (plain `a`, `rel="noopener noreferrer"`, screen-reader note). */
+  external?: boolean;
   type?: "button" | "submit" | "reset";
   loading?: boolean;
   disabled?: boolean;
@@ -38,6 +43,7 @@ interface ButtonProps {
 export function Button({
   variant = "primary",
   href,
+  external = false,
   type = "button",
   loading = false,
   disabled = false,
@@ -57,7 +63,12 @@ export function Button({
   );
 
   const control =
-    href && !isInert ? (
+    href && !isInert && external ? (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
+        {content}
+        <NewTabNote />
+      </a>
+    ) : href && !isInert ? (
       <Link href={href} className={classes}>
         {content}
       </Link>
