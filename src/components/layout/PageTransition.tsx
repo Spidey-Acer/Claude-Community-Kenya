@@ -24,7 +24,7 @@ export function PageTransition({ children }: PageTransitionProps) {
   return (
     <motion.div
       variants={prefersReducedMotion ? reducedVariants : variants}
-      initial="hidden"
+      initial={false}
       animate="enter"
       transition={{ duration: 0.3, ease: "easeInOut" }}
     >
