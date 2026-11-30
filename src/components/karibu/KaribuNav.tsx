@@ -1,56 +1,143 @@
 "use client";
 
 /**
- * KaribuNav — sticky top navigation for the warm-light "Karibu" identity.
+ * KaribuNav: sticky top navigation for the warm-light "Karibu" identity.
  *
- * Mirrors the full information architecture of the Terminal Noir <Navbar />
- * (dropdown menus, Ctrl+K command palette, auth-aware Sign in / Join) but in
- * the warm-light skin. Rendered only on converted routes by ConditionalLayout.
+ * Spec S1: Events, Learn, Showcase, Reports, About plus a Join button on
+ * desktop; the same doors in the mobile sheet; a Home / Events / Learn /
+ * Showcase / Join bottom bar on phones. Links come from `nav-links.ts`.
+ * Link lists are real <ul>/<li>, the active page carries aria-current="page".
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Search, Menu, X, ChevronDown, LayoutDashboard } from "lucide-react";
-import { NAV_LINKS, type NavLink } from "@/lib/constants";
+import {
+  Menu,
+  X,
+  LayoutDashboard,
+  Home as HomeIcon,
+  CalendarDays,
+  BookOpen,
+  Sparkles,
+  Plus,
+} from "lucide-react";
+import { BOTTOM_BAR_NAV, JOIN_NAV, PRIMARY_NAV, isNavActive, type NavItem } from "@/components/karibu/nav-links";
+import { BTN_OUTLINE, BTN_PRIMARY, NewTabNote } from "@/components/karibu/kit";
 import { KaribuThemeToggle } from "@/components/karibu/KaribuThemeToggle";
+import { useSocialLinks } from "@/contexts/SocialLinksContext";
 
-const CommandPalette = dynamic(
-  () => import("@/components/terminal/CommandPalette").then((m) => ({ default: m.CommandPalette })),
-  { ssr: false },
-);
-
-function openCommandPalette() {
-  document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
-}
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function KaribuNav() {
   const pathname = usePathname();
   const { status } = useSession();
+  const { whatsapp, discord } = useSocialLinks();
   const isAuthed = status === "authenticated";
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isMac, setIsMac] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  // True once the sheet has actually been opened, so the close branch of the
+  // focus trap only fires on a real close — not on first mount, where it would
+  // steal focus to the hamburger on every page load.
+  const sheetWasOpenRef = useRef(false);
 
+  // Shrink + firm up the bar once the visitor scrolls past the band above
+  // this nav; otherwise the nav "firms up" before the band has even scrolled
+  // away. The band's height depends on its sentence (one line on desktop,
+  // two on a phone), so it is measured rather than assumed.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsMac(navigator.platform.toUpperCase().includes("MAC"));
-  }, []);
-
-  // Shrink + firm up the bar once the visitor scrolls past the hero band.
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      const band = document.querySelector<HTMLElement>("[data-marquee]");
+      setScrolled(window.scrollY > (band?.offsetHeight ?? 40));
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Pinned bottom bar (mobile only) shows once the hero has scrolled out of
+  // view. Home's Hero renders a `[data-hero-sentinel]` marker right after
+  // itself; pages with no hero (nothing built with PageBanner yet — Phase 3)
+  // fall back to a fixed scroll distance so the bar still has a sane trigger.
+  useEffect(() => {
+    const sentinel = document.querySelector("[data-hero-sentinel]");
+    if (!sentinel) {
+      const onScroll = () => setPastHero(window.scrollY > window.innerHeight * 0.7);
+      onScroll();
+      window.addEventListener("scroll", onScroll, { passive: true });
+      return () => window.removeEventListener("scroll", onScroll);
+    }
+    // Direction matters: a sentinel that has not been reached yet is also
+    // "not intersecting", so testing that alone showed the bar at the top of
+    // the page. Only a sentinel that has scrolled ABOVE the viewport means
+    // the hero is behind us.
+    const observer = new IntersectionObserver(
+      ([entry]) => setPastHero(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { rootMargin: "-56px 0px 0px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  // Body scroll lock + Escape-to-close while the sheet is open.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
+
+  // Focus trap: move focus into the sheet on open, cycle Tab/Shift+Tab within
+  // it, and hand focus back to the toggle button on close.
+  useEffect(() => {
+    if (!mobileOpen) {
+      if (sheetWasOpenRef.current) {
+        sheetWasOpenRef.current = false;
+        menuButtonRef.current?.focus();
+      }
+      return;
+    }
+    sheetWasOpenRef.current = true;
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    const focusables = Array.from(sheet.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+    focusables[0]?.focus();
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Tab" || focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    sheet.addEventListener("keydown", onKeyDown);
+    return () => sheet.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
+  const closeMenu = useCallback(() => setMobileOpen(false), []);
+
   return (
     <>
       <nav
+        aria-label="Primary"
         className={`sticky top-0 z-50 border-b border-sand backdrop-blur-md transition-[background-color,box-shadow] duration-200 ${
           scrolled
             ? "bg-paper/[0.96] shadow-[0_2px_20px_-10px_rgba(35,32,27,0.35)]"
@@ -87,201 +174,242 @@ export function KaribuNav() {
 
           {/* Desktop nav */}
           <div className="hidden items-center gap-1 lg:flex">
-            {NAV_LINKS.map((link) =>
-              link.children?.length ? (
-                <NavDropdown key={link.label} item={link} pathname={pathname} />
-              ) : (
-                <TopLink key={link.href} href={link.href} active={pathname === link.href}>
-                  {link.label}
-                </TopLink>
-              ),
-            )}
-
-            {/* Search */}
-            <button
-              type="button"
-              onClick={openCommandPalette}
-              className="ml-1 flex items-center gap-1.5 rounded-full px-2.5 py-1.5 font-inter text-[13px] text-ink-muted transition-colors hover:text-ink"
-              aria-label="Open command palette"
-            >
-              <Search size={15} />
-              <kbd className="rounded border border-sand-2 px-1 text-[10px] leading-4">
-                {isMac ? "⌘" : "Ctrl+"}K
-              </kbd>
-            </button>
+            <ul className="flex items-center gap-1">
+              {PRIMARY_NAV.map((item) => (
+                <li key={item.href}>
+                  <TopLink item={item} pathname={pathname} />
+                </li>
+              ))}
+            </ul>
 
             <KaribuThemeToggle />
 
-            {/* Auth-aware CTA */}
             {isAuthed ? (
               <Link
                 href="/dashboard"
-                className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-clay px-4 py-2 font-inter text-sm font-semibold text-paper-card transition-colors hover:bg-clay-dark"
+                className="ml-2 inline-flex items-center gap-1.5 rounded-full border border-sand-2 px-4 py-2 font-inter text-sm font-semibold text-ink transition-colors hover:border-ink"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
                 Dashboard
               </Link>
             ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="ml-1 px-3 py-2 font-inter text-sm font-medium text-ink-soft transition-colors hover:text-ink"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/signup"
-                  className="rounded-full bg-clay px-4 py-2 font-inter text-sm font-semibold text-paper-card transition-[background-color,transform] duration-150 ease-[var(--ease-reversible)] hover:scale-[1.03] hover:bg-clay-dark"
-                >
-                  Join
-                </Link>
-              </>
+              <Link
+                href="/login"
+                className="ml-1 px-3 py-2 font-inter text-sm font-medium text-ink-soft transition-colors hover:text-ink"
+              >
+                Sign in
+              </Link>
             )}
+            <Link
+              href={JOIN_NAV.href}
+              aria-current={isNavActive(pathname, JOIN_NAV) ? "page" : undefined}
+              className="rounded-full bg-band-bg px-4 py-2 font-inter text-sm font-semibold text-on-band transition-[background-color,transform] duration-150 ease-[var(--ease-reversible)] hover:scale-[1.03] hover:bg-band-bg-hover"
+            >
+              Join on WhatsApp
+            </Link>
           </div>
 
           {/* Mobile controls */}
           <div className="flex items-center gap-1 lg:hidden">
-            <button
-              type="button"
-              onClick={openCommandPalette}
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-ink-soft"
-              aria-label="Search"
-            >
-              <Search size={18} />
-            </button>
             <KaribuThemeToggle />
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               className="flex h-11 w-11 items-center justify-center rounded-lg border border-sand-2 text-ink"
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
+              aria-controls="karibu-mobile-sheet"
             >
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
+      </nav>
 
-        {/* Mobile menu */}
-        {mobileOpen && (
-          <div className="border-t border-sand bg-paper px-5 pb-5 pt-2 lg:hidden">
-            {NAV_LINKS.map((link) => (
-              <div key={link.label} className="border-b border-sand/70 py-1">
-                <Link
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-2.5 font-inter text-base font-semibold text-ink"
+      {/* Full-screen mobile sheet (ports MobileNavOpen.dc.html) */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[60] lg:hidden">
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={closeMenu}
+            className="absolute inset-0 bg-paper/88 backdrop-blur-xl"
+          />
+          <div
+            ref={sheetRef}
+            id="karibu-mobile-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            className="absolute inset-0 flex flex-col bg-paper"
+          >
+            <div className="flex h-14 flex-shrink-0 items-center justify-between border-b border-sand pl-5 pr-2">
+              <Link
+                href="/"
+                onClick={closeMenu}
+                className="flex items-center gap-2"
+                aria-label="Claude Community Kenya — home"
+              >
+                <Image
+                  src="/images/cck-logo.webp"
+                  alt=""
+                  width={30}
+                  height={30}
+                  className="h-[30px] w-[30px] rounded-full"
+                />
+                <span className="whitespace-nowrap font-newsreader text-[15px] font-medium tracking-[-0.01em] text-ink">
+                  Claude Community Kenya
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={closeMenu}
+                aria-label="Close menu"
+                className="flex h-11 w-11 items-center justify-center text-ink"
+              >
+                <X size={22} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 pt-1">
+              <ul>
+                {[...PRIMARY_NAV, JOIN_NAV].map((item) => (
+                  <li key={item.href} className="flex items-baseline justify-between border-b border-sand">
+                    <Link
+                      href={item.href}
+                      onClick={closeMenu}
+                      aria-current={isNavActive(pathname, item) ? "page" : undefined}
+                      className={`flex min-h-11 flex-1 items-center py-3.5 font-newsreader text-[28px] leading-tight tracking-[-0.015em] ${
+                        isNavActive(pathname, item) ? "text-clay" : "text-ink"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex flex-shrink-0 flex-col gap-2.5 border-t border-sand bg-paper-card/95 px-5 py-3.5">
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={closeMenu}
+                  className={`${BTN_PRIMARY} min-h-12`}
                 >
-                  {link.label}
-                </Link>
-                {link.children?.length ? (
-                  <div className="mb-2 flex flex-col gap-1 pl-3">
-                    {link.children.map((c) => (
-                      <Link
-                        key={c.href}
-                        href={c.href}
-                        onClick={() => setMobileOpen(false)}
-                        className="py-1.5 font-inter text-sm text-ink-soft"
-                      >
-                        {c.label}
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ))}
-            <div className="mt-4 flex items-center gap-3">
+                  Join on WhatsApp
+                  <NewTabNote />
+                </a>
+              )}
+              {discord && (
+                <a
+                  href={discord}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={closeMenu}
+                  className={`${BTN_OUTLINE} min-h-12`}
+                >
+                  Join Discord
+                  <NewTabNote />
+                </a>
+              )}
               {isAuthed ? (
                 <Link
                   href="/dashboard"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-full bg-clay px-5 py-3 text-center font-inter text-sm font-semibold text-paper-card"
+                  onClick={closeMenu}
+                  className="inline-flex min-h-11 items-center gap-1.5 self-center px-3 py-2 font-inter text-sm font-semibold text-ink-soft"
                 >
+                  <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
                   Dashboard
                 </Link>
               ) : (
-                <>
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex-1 rounded-full border border-sand-2 px-5 py-3 text-center font-inter text-sm font-semibold text-ink"
-                  >
-                    Sign in
-                  </Link>
-                  <Link
-                    href="/signup"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex-1 rounded-full bg-clay px-5 py-3 text-center font-inter text-sm font-semibold text-paper-card"
-                  >
-                    Join
-                  </Link>
-                </>
+                <Link
+                  href="/login"
+                  onClick={closeMenu}
+                  className="inline-flex min-h-11 items-center self-center px-3 py-2 font-inter text-sm font-semibold text-ink-soft"
+                >
+                  Sign in
+                </Link>
               )}
             </div>
           </div>
-        )}
-      </nav>
+        </div>
+      )}
 
-      <CommandPalette />
+      {/* Pinned mobile bottom bar: appears once the hero has scrolled out
+       * of view. Hidden on lg+ (desktop nav covers this) and while the sheet
+       * is open (it would sit under the backdrop anyway). */}
+      {pastHero && !mobileOpen && (
+        <nav
+          aria-label="Quick navigation"
+          className="fixed inset-x-0 bottom-0 z-40 h-16 border-t border-sand bg-paper/95 shadow-[0_-8px_24px_-16px_rgba(35,32,27,0.35)] backdrop-blur-md lg:hidden"
+        >
+          <ul className="grid h-full grid-cols-5 items-center">
+            {BOTTOM_BAR_NAV.map((item) => (
+              <li key={item.href} className="h-full">
+                <BottomBarLink item={item} pathname={pathname} />
+              </li>
+            ))}
+            <li className="h-full">
+              <Link
+                href={JOIN_NAV.href}
+                aria-current={isNavActive(pathname, JOIN_NAV) ? "page" : undefined}
+                className="flex h-full min-h-11 flex-col items-center justify-center gap-1 font-inter text-[10.5px] font-semibold text-clay"
+              >
+                <span className="flex h-8 w-[52px] items-center justify-center rounded-full bg-band-bg text-on-band">
+                  <Plus size={18} aria-hidden="true" />
+                </span>
+                {JOIN_NAV.label}
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
     </>
+  );
+}
+
+const BOTTOM_BAR_ICONS: Record<string, typeof HomeIcon> = {
+  "/": HomeIcon,
+  "/events": CalendarDays,
+  "/resources": BookOpen,
+  "/showcase": Sparkles,
+};
+
+function BottomBarLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const Icon = BOTTOM_BAR_ICONS[item.href] ?? HomeIcon;
+  const active = isNavActive(pathname, item);
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={`flex h-full min-h-11 flex-col items-center justify-center gap-1 font-inter text-[10.5px] font-semibold ${
+        active ? "text-clay" : "text-ink-muted"
+      }`}
+    >
+      <Icon size={20} aria-hidden="true" />
+      {item.label}
+    </Link>
   );
 }
 
 /* ─────────────────────────── bits ─────────────────────────── */
 
-function TopLink({
-  href,
-  active,
-  children,
-}: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
-}) {
+function TopLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const active = isNavActive(pathname, item);
   return (
     <Link
-      href={href}
+      href={item.href}
+      aria-current={active ? "page" : undefined}
       className={`relative px-3 py-2 font-inter text-[14.5px] transition-colors ${
         active ? "text-ink" : "text-ink-soft hover:text-clay"
       }`}
     >
-      {children}
+      {item.label}
       {active && <span className="absolute inset-x-3 bottom-1 h-px bg-clay" />}
     </Link>
-  );
-}
-
-function NavDropdown({ item, pathname }: { item: NavLink; pathname: string }) {
-  const active = pathname === item.href || item.children?.some((c) => c.href === pathname);
-  return (
-    <div className="group relative">
-      <Link
-        href={item.href}
-        className={`flex items-center gap-1 px-3 py-2 font-inter text-[14.5px] transition-colors ${
-          active ? "text-ink" : "text-ink-soft group-hover:text-clay"
-        }`}
-      >
-        {item.label}
-        <ChevronDown size={14} className="transition-transform duration-200 group-hover:rotate-180" />
-      </Link>
-      <div className="invisible absolute left-0 top-full z-50 w-72 translate-y-1 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-        <div className="overflow-hidden rounded-2xl border border-sand bg-paper-card p-2 shadow-[0_12px_40px_-12px_rgba(35,32,27,0.25)]">
-          {item.children!.map((c) => (
-            <Link
-              key={c.href}
-              href={c.href}
-              className="block rounded-xl px-3 py-2.5 transition-colors hover:bg-paper-alt"
-            >
-              <div className="font-inter text-[14px] font-semibold text-ink">{c.label}</div>
-              {c.description && (
-                <div className="mt-0.5 font-inter text-[12.5px] leading-snug text-ink-muted">
-                  {c.description}
-                </div>
-              )}
-            </Link>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }

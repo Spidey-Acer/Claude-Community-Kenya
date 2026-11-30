@@ -32,6 +32,19 @@ const PULSE_WINDOW_MS = 60_000;
  */
 export const SUBMISSIONS_CLOSED_EVENT = "cck:submissions-closed";
 
+/**
+ * Fired after every successful window refetch, carrying the server's current
+ * close time and status. `SubmitProject` follows it, so a moved deadline reaches
+ * an open form without a second polling loop.
+ */
+export const SUBMISSIONS_WINDOW_EVENT = "cck:submissions-window";
+
+/** Payload of `SUBMISSIONS_WINDOW_EVENT`. */
+export interface SubmissionsWindowDetail {
+  closeAt: string;
+  status: "no_team" | "open" | "closed";
+}
+
 interface WindowResponse {
   success?: boolean;
   status?: "no_team" | "open" | "closed";
@@ -54,7 +67,19 @@ function localCloseTime(closeAt: string): string {
     .toLowerCase();
 }
 
-export function DeadlineCountdown({ cohort }: { cohort?: string }) {
+export function DeadlineCountdown({
+  cohort,
+  compact = false,
+}: {
+  cohort?: string;
+  /**
+   * Stacked layout with smaller digits, for the 20rem side rail on the
+   * revealed-phase dashboard. The default keeps the full-width card, whose
+   * `sm:` breakpoints are viewport-based and would put the digits beside the
+   * label inside a rail that has no room for it.
+   */
+  compact?: boolean;
+}) {
   const cohortQuery = cohort ? `?cohort=${encodeURIComponent(cohort)}` : "";
   const [closeAt, setCloseAt] = useState<string | null>(null);
   /** Server time minus local time, so a wrong device clock cancels out. */
@@ -77,6 +102,11 @@ export function DeadlineCountdown({ cohort }: { cohort?: string }) {
       setCloseAt(json.closeAt);
       setServerClosed(json.status === "closed");
       setOffsetMs(json.serverNow ? Date.parse(json.serverNow) - Date.now() : 0);
+      window.dispatchEvent(
+        new CustomEvent<SubmissionsWindowDetail>(SUBMISSIONS_WINDOW_EVENT, {
+          detail: { closeAt: json.closeAt, status: json.status ?? "open" },
+        })
+      );
     } catch {
       // Same reason: stay on the last known deadline rather than disappear.
     }
@@ -133,7 +163,13 @@ export function DeadlineCountdown({ cohort }: { cohort?: string }) {
       aria-label="Submission deadline"
       className={`w-full rounded-lg border bg-bg-secondary p-4 sm:p-5 ${styles.card}`}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-x-6">
+      <div
+        className={
+          compact
+            ? "flex flex-col gap-3"
+            : "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-x-6"
+        }
+      >
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[11px] uppercase tracking-wider text-text-dim">
             {"// ./submission-window"}
@@ -148,7 +184,9 @@ export function DeadlineCountdown({ cohort }: { cohort?: string }) {
         <div className="min-w-0">
           <p
             aria-hidden="true"
-            className={`font-mono tabular-nums text-4xl font-bold leading-none break-normal sm:text-5xl ${styles.digits} ${
+            className={`font-mono tabular-nums font-bold leading-none break-normal ${
+              compact ? "text-4xl" : "text-4xl sm:text-5xl"
+            } ${styles.digits} ${
               pulsing ? "motion-safe:animate-pulse" : ""
             }`}
           >

@@ -6,6 +6,8 @@ import { extractFrozenTeams } from "@/lib/impact-lab/member"
 import { buildResultsInputFromRun, loadTeamFeedback } from "@/lib/impact-lab/results-input"
 import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "@/lib/impact-lab/results"
 import {
+  isChampion,
+  overallRunnersUp,
   placementFor,
   placementTitle,
   placingsFollowScores,
@@ -28,7 +30,7 @@ import { APP_URL, impactLabResultsEmail, resultsOrdinal } from "@/lib/email"
  * (`placementFor`/`placementTitle`), so this sentence and the email an
  * organiser is being warned about can never disagree with each other.
  */
-export function announcementHeadline(
+function announcementHeadline(
   placement: Placement | null,
   mode: "podium" | "tracks" | "champion"
 ): string {
@@ -265,9 +267,12 @@ export async function GET(request: NextRequest) {
     fullName: "there",
     projectName: rankingRow.projectName,
     teamName,
+    teamId,
     table,
     eventName: event?.name ?? "Impact Lab",
+    eventDates: event?.dates ?? "",
     placement,
+    champion: isChampion(snapshot, teamId),
     announcementMode: effectiveMode,
     panelOverrodeScores: !placingsFollowScores(snapshot),
     // The real card URL, so the organiser can click through from the preview.
@@ -275,12 +280,14 @@ export async function GET(request: NextRequest) {
     // is still the one the send will carry.
     shareUrl: resultCardUrl(APP_URL, run.id, teamId),
     rank: card.rank,
+    rankedCount: snapshot.ranking.length,
     criterionAverages: card.criterionAverages,
     low: card.low,
     high: card.high,
     basis: card.basis,
     overall: snapshot.overall,
     trackWinners: snapshot.trackWinners,
+    overallRunnersUp: overallRunnersUp(snapshot),
     dashboardUrl,
     judgeNotes: feedback?.judgeNotes ?? [],
     communityReview: feedback?.review ?? null,

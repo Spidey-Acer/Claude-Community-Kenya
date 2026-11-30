@@ -31,12 +31,17 @@ import { buildExportArtefact, ExportError } from "@/lib/impact-lab/export-pipeli
  * organiser-facing behaviour is unchanged; ignored for `format=pdf`, which
  * never carried contact details to begin with.
  *
- * `checkedIn=<positive integer>` records an organiser's own count (e.g. read
- * off Luma at the door) alongside the system's own, when the two disagree —
- * see `ExportSummary.participantsCheckedInRecorded`. Must be a whole number
- * no greater than the number of registered participants; anything else is a
+ * `checkedIn=<positive integer>` overrides — for this one export only — an
+ * organiser's own door count (e.g. read off Luma), recorded alongside the
+ * system's own when the two disagree — see
+ * `ExportSummary.participantsCheckedInRecorded`. Must be a whole number no
+ * greater than the number of registered participants; anything else is a
  * 400, not a silently ignored or clamped value, because this figure ends up
- * printed on the cover of a document built to be read by Anthropic.
+ * printed on the cover of a document built to be read by Anthropic. Absent
+ * the query parameter, the run's own `checkedInRecorded` column — set from
+ * the export panel's "Checked in at the door (Luma)" field — is used
+ * instead, so a recorded door count survives across every future export of
+ * the same cohort without having to be re-typed into the URL each time.
  *
  * Gated on `edit` (not `view`): the file is built to leave the building —
  * sponsors, community — so producing it is treated as an organiser action,

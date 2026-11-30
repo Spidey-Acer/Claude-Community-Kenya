@@ -1,53 +1,39 @@
 /**
- * Marquee — scrolling clay band under the nav for the Karibu identity.
+ * Marquee: the clay band that sits above the nav on every Karibu page.
  *
- * Dumb/presentational: caller supplies the item strings (built from real
- * community stats). The track is duplicated for a seamless CSS loop; the
- * global reduced-motion reset pauses it for users who opt out. Separators use
- * the official Claude mark.
+ * Static, despite the name (kept so the import site does not churn). It used
+ * to scroll on an infinite CSS loop; Peter's ruling on 2026-09-06 was that a
+ * moving strip reads as amateur, so the band holds still. It now carries one
+ * live sentence in the display italic (see `band-copy.ts` for the three
+ * states) instead of a row of caps-and-separators phrases.
+ *
+ * The Claude mark sits once at the left as a decorative signature; it carries
+ * its own aria-hidden. The link, when there is one, is plain at rest and
+ * underlines on hover and keyboard focus. The `.karibu :focus-visible` ring is
+ * clay on clay here, so the band overrides it with its own darker token.
  */
 
+import Link from "next/link";
 import { ClaudeMark } from "@/components/karibu/ClaudeMark";
+import type { BandCopy } from "@/components/karibu/band-copy";
 
-interface MarqueeProps {
-  /** Ordered list of short phrases to scroll. Built from live data by caller. */
-  items: string[];
-}
-
-// Repeats of the phrase set per half. The track is two identical halves and
-// the animation translates by exactly one half (-50%), so the loop is seamless
-// ONLY if one half is at least as wide as the viewport. Repeating the set a few
-// times per half guarantees that even on ultra-wide screens (no visible gap).
-const REPEATS_PER_HALF = 3;
-
-export function Marquee({ items }: MarqueeProps) {
-  const Half = () => (
-    <div className="flex items-center gap-[26px] py-[11px] font-inter text-[13px] font-semibold uppercase tracking-[0.12em] text-[#FBF0E8] whitespace-nowrap">
-      {Array.from({ length: REPEATS_PER_HALF }).flatMap((_, r) =>
-        items.map((item, i) => (
-          <span key={`${r}-${i}`} className="flex items-center gap-[26px]">
-            <span>{item}</span>
-            <ClaudeMark className="h-3 w-3 text-[#F0B49B]" />
-          </span>
-        )),
-      )}
-    </div>
-  );
-
+export function Marquee({ text, href, linkText }: BandCopy) {
   return (
-    <div
-      data-marquee
-      className="overflow-hidden border-b border-clay-dark bg-clay"
-      aria-hidden="true"
-    >
-      <div
-        data-mq-track
-        className="flex w-max"
-        style={{ animation: "karibu-marquee 26s linear infinite" }}
-      >
-        <Half />
-        <Half />
-      </div>
+    <div data-marquee className="border-b border-band-bg-hover bg-band-bg">
+      <p className="mx-auto flex max-w-[1180px] items-center justify-center gap-2.5 px-4 py-[7px] text-center font-serif text-[15px] font-light italic leading-[1.35] text-on-band sm:px-6 sm:text-[17px] md:px-10">
+        <ClaudeMark className="h-3.5 w-3.5 shrink-0" />
+        <span>
+          {text}
+          {href && linkText && (
+            <Link
+              href={href}
+              className="text-on-band underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-band-bg-hover!"
+            >
+              {linkText}
+            </Link>
+          )}
+        </span>
+      </p>
     </div>
   );
 }

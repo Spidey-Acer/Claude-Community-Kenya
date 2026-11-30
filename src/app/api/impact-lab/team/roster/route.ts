@@ -114,7 +114,7 @@ async function dropFromTeam(
   runId: string,
   myTeamId: string,
   participantId: string
-): Promise<"ok" | "no_team"> {
+): Promise<"ok" | "no_team" | "checked_in"> {
   return withRunLock(runId, async (tx) => {
     const fresh = await readLockedRun(tx, runId)
     const teams = extractFrozenTeams(fresh?.result)
@@ -123,6 +123,14 @@ async function dropFromTeam(
     const mine = teams.find((t) => t.id === myTeamId)
     if (!mine) return "no_team"
     if (!mine.memberIds.includes(participantId)) return "ok" // already gone — idempotent
+
+    // Members may only remove a no-show. Read inside the same lock as the
+    // write so a check-in cannot slip in between the check and the removal.
+    const target = await tx.impactLabParticipant.findUnique({
+      where: { id: participantId },
+      select: { checkedInAt: true },
+    })
+    if (target?.checkedInAt) return "checked_in"
 
     const maxTeamSize = readMaxTeamSize(fresh?.settings)
     const unassignedIds = extractUnassignedIds(fresh?.result)
@@ -225,7 +233,9 @@ async function addToTeam(
     const unassignedIds = extractUnassignedIds(fresh?.result)
     const placement = placeParticipant({ teams, unassignedIds }, target.id, myTeamId, maxTeamSize)
 
-    if (placement.status === "too_large") return { status: "too_large" }
+    // Members cannot push a team past maxTeamSize (organiser's rule,
+    // 2026-11-28); organisers can still override from admin.
+    if (placement.status === "too_large" || placement.warning) return { status: "too_large" }
 
     await writeRunResult(tx, runId, {
       ...(fresh?.result as object),
@@ -359,6 +369,16 @@ export async function DELETE(request: NextRequest) {
 
   const outcome = await dropFromTeam(me.runId, myTeamId, parsed.data.participantId)
   if (outcome === "no_team") return noTeam()
+  if (outcome === "checked_in") {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "They have checked in, so only an organizer can remove them.",
+        code: "CHECKED_IN",
+      },
+      { status: 403 }
+    )
+  }
 
   return NextResponse.json({ success: true, message: "Removed from your team." })
 }

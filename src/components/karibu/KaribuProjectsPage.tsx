@@ -11,9 +11,10 @@ import Link from "next/link";
 import { ExternalLink, Github, Plus } from "lucide-react";
 import type { ProjectView } from "@/lib/data";
 import { Reveal } from "@/components/karibu/motion/Reveal";
+import { PageBanner } from "@/components/karibu/PageBanner";
+import { CtaBand } from "@/components/karibu/CtaBand";
 
 const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10";
-const KICKER = "font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay";
 
 function statusLabel(status: string): string {
   return status
@@ -24,21 +25,16 @@ function statusLabel(status: string): string {
 export function KaribuProjectsPage({ projects }: { projects: ProjectView[] }) {
   return (
     <>
-      <section className={`${WRAP} pb-6 pt-16`} aria-label="Projects header">
-        <Reveal>
-          <div className={`${KICKER} mb-4`}>Projects</div>
-          <h1 className="mb-4 font-newsreader text-[44px] font-normal leading-[1.03] tracking-[-0.02em] text-ink sm:text-[52px]">
-            Built with Claude, in Kenya.
-          </h1>
-          <p className="max-w-[600px] font-inter text-[17px] leading-[1.6] text-ink-soft">
-            Real projects shipped by community members — tools, bots, apps and
-            experiments. See what&apos;s possible with AI-assisted development.
-          </p>
-        </Reveal>
-      </section>
+      <PageBanner
+        image="/images/community/audience.webp"
+        imageAlt="An engaged audience at a CCK meetup"
+        crumbs={["Home", "Projects"]}
+        title="Built with Claude, in Kenya."
+        subtitle="Real projects shipped by community members — tools, bots, apps and experiments. See what's possible with AI-assisted development."
+      />
 
       {/* Submit CTA */}
-      <section className={`${WRAP} py-4`}>
+      <section className={`${WRAP} pb-4 pt-10`}>
         <Reveal>
           <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-clay/30 bg-paper-card p-7 text-center sm:flex-row sm:text-left">
             <div>
@@ -46,7 +42,7 @@ export function KaribuProjectsPage({ projects }: { projects: ProjectView[] }) {
               <p className="font-inter text-[14.5px] text-ink-soft">Add it to the showcase — we love seeing what you build.</p>
             </div>
             <Link
-              href="/submit-project"
+              href="/showcase/submit"
               className="inline-flex shrink-0 items-center gap-2 rounded-full bg-clay px-6 py-3 font-inter text-sm font-semibold text-paper-card transition-colors hover:bg-clay-dark"
             >
               <Plus className="h-4 w-4" /> Submit a project
@@ -99,11 +95,15 @@ export function KaribuProjectsPage({ projects }: { projects: ProjectView[] }) {
         ) : (
           <div className="rounded-2xl border border-sand bg-paper-card p-10 text-center">
             <p className="mb-4 font-newsreader text-[24px] text-ink">No projects yet.</p>
-            <Link href="/submit-project" className="inline-flex rounded-full bg-clay px-6 py-3 font-inter text-sm font-semibold text-paper-card transition-colors hover:bg-clay-dark">
+            <Link href="/showcase/submit" className="inline-flex rounded-full bg-clay px-6 py-3 font-inter text-sm font-semibold text-paper-card transition-colors hover:bg-clay-dark">
               Submit the first one
             </Link>
           </div>
         )}
+      </section>
+
+      <section className={`${WRAP} pb-16`} aria-label="Join CTA">
+        <CtaBand />
       </section>
     </>
   );

@@ -130,7 +130,7 @@ describe("POST /api/impact-lab/team/join-request/[id]/accept", () => {
     expect(written.joinRequests[0].decidedAt).toBeTruthy()
   })
 
-  it("still accepts onto a team of five, with the not-eligible-to-win warning", async () => {
+  it("refuses to accept onto a team already at five (TEAM_FULL)", async () => {
     lockedRunIs({
       teams: [team("team-1", ["me", "a", "b", "c", "d"], "health")],
       unassignedIds: ["asker"],
@@ -140,9 +140,8 @@ describe("POST /api/impact-lab/team/join-request/[id]/accept", () => {
     const res = await accept()
     const json = await res.json()
 
-    expect(res.status).toBe(200)
-    expect(json.warning).toBe("Teams over five are not eligible to win")
-    expect(writtenResult().teams[0].memberIds).toContain("asker")
+    expect(res.status).toBe(400)
+    expect(json.code).toBe("TEAM_FULL")
   })
 
   it("409s ALREADY_PLACED when another team already accepted them", async () => {
@@ -158,6 +157,27 @@ describe("POST /api/impact-lab/team/join-request/[id]/accept", () => {
     expect(res.status).toBe(409)
     expect(json.code).toBe("ALREADY_PLACED")
     expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
+  })
+
+  it("withdraws the request and leaves the asker where they are when they are already on a team", async () => {
+    lockedRunIs({
+      teams: [team("team-1", ["me"], "health"), team("team-2", ["asker", "x"], "health")],
+      unassignedIds: [],
+      joinRequests: [openRequest],
+    })
+
+    const res = await accept()
+    const json = await res.json()
+
+    expect(res.status).toBe(409)
+    expect(json.code).toBe("ALREADY_PLACED")
+    expect(json.error).toBe("They are already on a team.")
+
+    const written = writtenResult()
+    expect(written.teams[0].memberIds).toEqual(["me"])
+    expect(written.teams[1].memberIds).toEqual(["asker", "x"])
+    expect(written.joinRequests[0].status).toBe("withdrawn")
+    expect(written.joinRequests[0].decidedAt).toBeTruthy()
   })
 
   it("refuses at the hard cap of eight members", async () => {

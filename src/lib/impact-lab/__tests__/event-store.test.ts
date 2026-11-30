@@ -1,11 +1,11 @@
 // Tests for the public-event to cohort resolver in event-store.ts.
 //
-// The subject is the third fallback: on the night of the event neither the
-// explicit link nor the slug match, because the public slug is long-form
-// (`nairobi-claude-impact-lab-ai-mashinani-02-…`) while the cohort is short
-// (`impact-lab-2026-09`), and the explicit link points at the morning
-// Conversations session. Resolving to the single LIVE cohort is what puts the
-// judge panel on the page — and it must decline when there is more than one.
+// The subject is what a public page is allowed to believe about which cohort
+// it is showing. Until 2026-09-21 the resolver ended in "whichever cohort is
+// LIVE", and the AI Mashinani 02 page (2 September, no link of its own)
+// published the LIVE Build Day cohort's winners and judges as its own. The
+// guess is gone: only a link an organiser set resolves, and `publicEventId`
+// is the link that says so directly.
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
@@ -16,48 +16,95 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { prisma } from "@/lib/prisma"
-import { cohortForPublicEvent, singleLiveCohort } from "../event-store"
+import { linkedCohortForPublicEvent, singleLiveCohort } from "../event-store"
 
-const PUBLIC_ID = "evt_1"
-const PUBLIC_SLUG = "nairobi-claude-impact-lab-ai-mashinani-02-mt2jpq2a"
+describe("linkedCohortForPublicEvent", () => {
+  const MASHINANI_ID = "evt_mashinani"
+  const MASHINANI_SLUG = "nairobi-claude-impact-lab-ai-mashinani-02-mt2jpq2a"
+  const MASHINANI_TITLE = "Nairobi | Claude Impact Lab - AI Mashinani 02"
+  const BUILD_DAY_TITLE = "Nairobi | Fable 5.1 Build Day"
 
-describe("cohortForPublicEvent", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    // Neither of the first two links holds for tonight's page.
     vi.mocked(prisma.impactLabEvent.findFirst).mockResolvedValue(null as never)
     vi.mocked(prisma.impactLabEvent.findUnique).mockResolvedValue(null as never)
-  })
-
-  it("falls back to the one LIVE cohort when the link and the slug both miss", async () => {
+    // Build Day is LIVE. Nothing here may borrow it.
     vi.mocked(prisma.impactLabEvent.findMany).mockResolvedValue([
-      { cohort: "impact-lab-2026-09" },
+      { cohort: "build-day-2026-09" },
     ] as never)
-
-    await expect(cohortForPublicEvent(PUBLIC_ID, PUBLIC_SLUG)).resolves.toBe("impact-lab-2026-09")
   })
 
-  it("declines rather than guess when two events are LIVE", async () => {
-    vi.mocked(prisma.impactLabEvent.findMany).mockResolvedValue([
-      { cohort: "impact-lab-2026-09" },
-      { cohort: "impact-lab-2026-10" },
-    ] as never)
-
-    await expect(cohortForPublicEvent(PUBLIC_ID, PUBLIC_SLUG)).resolves.toBeNull()
-  })
-
-  it("still prefers the explicit link over the LIVE fallback", async () => {
-    vi.mocked(prisma.impactLabEvent.findFirst).mockResolvedValue({
-      cohort: "impact-lab-linked",
-    } as never)
-
-    await expect(cohortForPublicEvent(PUBLIC_ID, PUBLIC_SLUG)).resolves.toBe("impact-lab-linked")
+  it("refuses a past event with no link, even while a cohort is LIVE", async () => {
+    await expect(
+      linkedCohortForPublicEvent(MASHINANI_ID, MASHINANI_SLUG, MASHINANI_TITLE)
+    ).resolves.toBeNull()
+    // The LIVE query is never even asked: no page may inherit a cohort.
     expect(prisma.impactLabEvent.findMany).not.toHaveBeenCalled()
+  })
+
+  it("resolves by title, and never lets a LIVE cohort stand in for a miss", async () => {
+    // Every link misses for this event, and Build Day is LIVE.
+    await expect(
+      linkedCohortForPublicEvent(MASHINANI_ID, MASHINANI_SLUG, "An event nobody linked")
+    ).resolves.toBeNull()
+
+    // The same call resolves once a title matches a cohort's name.
+    vi.mocked(prisma.impactLabEvent.findFirst)
+      .mockResolvedValueOnce(null as never)
+      .mockResolvedValueOnce(null as never)
+      .mockResolvedValueOnce({ cohort: "build-day-2026-09" } as never)
+    await expect(
+      linkedCohortForPublicEvent("evt_build_day", "nairobi-fable-51-build-day-mubldmlo", `  ${BUILD_DAY_TITLE}  `)
+    ).resolves.toBe("build-day-2026-09")
+    expect(prisma.impactLabEvent.findFirst).toHaveBeenLastCalledWith({
+      where: { name: { equals: BUILD_DAY_TITLE, mode: "insensitive" } },
+      select: { cohort: true },
+    })
+    expect(prisma.impactLabEvent.findMany).not.toHaveBeenCalled()
+  })
+
+  it("skips the title query when no title is offered, or it is blank", async () => {
+    await expect(linkedCohortForPublicEvent(MASHINANI_ID, MASHINANI_SLUG)).resolves.toBeNull()
+    await expect(linkedCohortForPublicEvent(MASHINANI_ID, MASHINANI_SLUG, "   ")).resolves.toBeNull()
+    // publicEventId and conversationsEventId per call, and no title query.
+    expect(prisma.impactLabEvent.findFirst).toHaveBeenCalledTimes(4)
+  })
+
+  it("takes publicEventId ahead of every other link", async () => {
+    // First findFirst is the publicEventId query. If it answers, the
+    // conversations/slug/title queries must not run at all.
+    vi.mocked(prisma.impactLabEvent.findFirst).mockResolvedValueOnce({
+      cohort: "impact-lab-2026-09",
+    } as never)
+    vi.mocked(prisma.impactLabEvent.findUnique).mockResolvedValue({ cohort: "by-slug" } as never)
+
+    await expect(
+      linkedCohortForPublicEvent(MASHINANI_ID, MASHINANI_SLUG, MASHINANI_TITLE)
+    ).resolves.toBe("impact-lab-2026-09")
+    expect(prisma.impactLabEvent.findFirst).toHaveBeenCalledTimes(1)
+    expect(prisma.impactLabEvent.findFirst).toHaveBeenCalledWith({
+      where: { publicEventId: MASHINANI_ID },
+      select: { cohort: true },
+    })
+    expect(prisma.impactLabEvent.findUnique).not.toHaveBeenCalled()
+  })
+
+  it("resolves the explicit link and the slug link", async () => {
+    // publicEventId misses, conversationsEventId answers.
+    vi.mocked(prisma.impactLabEvent.findFirst)
+      .mockResolvedValueOnce(null as never)
+      .mockResolvedValueOnce({ cohort: "linked" } as never)
+    await expect(linkedCohortForPublicEvent(MASHINANI_ID, MASHINANI_SLUG)).resolves.toBe("linked")
+
+    vi.mocked(prisma.impactLabEvent.findFirst).mockResolvedValue(null as never)
+    vi.mocked(prisma.impactLabEvent.findUnique).mockResolvedValue({ cohort: "by-slug" } as never)
+    await expect(linkedCohortForPublicEvent(MASHINANI_ID, "by-slug")).resolves.toBe("by-slug")
   })
 })
 
-// Extracted so judge-access's roster-mode check can reuse the exact same
-// "which run applies right now" answer for a sign-in that names no cohort.
+// Still live, but only for judge sign-in that names no cohort: the visitor
+// has authenticated against a roster, so "the run happening now" is an
+// answer about them rather than a public claim about an event page.
 describe("singleLiveCohort", () => {
   beforeEach(() => {
     vi.clearAllMocks()

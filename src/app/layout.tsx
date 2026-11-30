@@ -8,6 +8,8 @@ import { ensureVisitorId, getAudienceCookie } from "@/lib/karibu/cookies";
 import { type AudienceState } from "@/contexts/AudienceContext";
 import { prisma } from "@/lib/prisma";
 import { getSocialLinks } from "@/lib/social-links";
+import { getBandData } from "@/lib/band-data";
+import { buildBandCopy } from "@/components/karibu/band-copy";
 import "./globals.css";
 import { serializeJsonLd } from "@/lib/json-ld"
 
@@ -27,6 +29,9 @@ const ibmPlexSans = IBM_Plex_Sans({
 const fraunces = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
+  // The italic face is for the sitewide band's one sentence (Marquee). Without
+  // it the browser fakes an oblique from the upright.
+  style: ["normal", "italic"],
   axes: ["SOFT", "opsz"],
   display: "swap",
 });
@@ -158,6 +163,29 @@ const jsonLd = {
   },
 };
 
+const DEFAULT_CITIES = ["Nairobi", "Mombasa", "Kisumu"];
+
+/**
+ * SiteSettings.citiesActive is a JSON column that has been written both as a
+ * real array and as a JSON-encoded string. Anything else (null, an object,
+ * malformed text) falls back to the default list — this runs in the root
+ * layout, so a throw here would 500 every page on the site.
+ */
+function parseCities(raw: unknown): string[] {
+  const isStringArray = (v: unknown): v is string[] =>
+    Array.isArray(v) && v.every((c) => typeof c === "string");
+  if (isStringArray(raw) && raw.length > 0) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (isStringArray(parsed) && parsed.length > 0) return parsed;
+    } catch {
+      // fall through to the default
+    }
+  }
+  return DEFAULT_CITIES;
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -197,6 +225,18 @@ export default async function RootLayout({
   );
 
   const showKaribu = canaryHit && !hasCompletedKaribu && audienceCookie !== "skipped";
+
+  // ─── Sitewide band (Peter's canvas feedback, 2026-09-05: the clay strip
+  // moves above the nav on every page). It carries one live sentence, built
+  // from the latest and next events; see band-copy.ts for the three states.
+  const [tickerSettings, bandData] = await Promise.all([
+    prisma.siteSettings
+      .findUnique({ where: { id: "default" }, select: { citiesActive: true } })
+      .catch(() => null),
+    getBandData(),
+  ]);
+  const citiesActive = parseCities(tickerSettings?.citiesActive);
+  const bandCopy = buildBandCopy({ ...bandData, citiesActive });
 
   const audienceState: AudienceState = hasCompletedKaribu && session
     ? {
@@ -244,7 +284,12 @@ export default async function RootLayout({
       <body className="antialiased">
         <GoogleAnalytics />
         <WebVitals />
-        <ConditionalLayout audienceState={audienceState} showKaribu={showKaribu} socialLinks={socialLinks}>
+        <ConditionalLayout
+          audienceState={audienceState}
+          showKaribu={showKaribu}
+          socialLinks={socialLinks}
+          bandCopy={bandCopy}
+        >
           {children}
         </ConditionalLayout>
       </body>

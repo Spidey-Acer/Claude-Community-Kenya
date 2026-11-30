@@ -77,6 +77,7 @@ enum CommunityResourceType {
   TOOL
   // Added last on purpose: existing stored values keep their ordinal.
   SHOWCASE
+  PROJECT
 }
 
 enum ReportTarget {
@@ -381,9 +382,35 @@ model Event {
   /// Impact Lab events that link their matching pool's report back to this
   /// Conversations event. onDelete: SetNull on the child side — deleting the
   /// Conversations event un-links, it never takes the Impact Lab event with it.
-  impactLabEvents      ImpactLabEvent[]
+  impactLabEvents      ImpactLabEvent[] @relation("ImpactLabConversationsEvent")
+  /// Impact Lab cohorts that ran at this event (see ImpactLabEvent.publicEventId).
+  impactLabCohorts     ImpactLabEvent[] @relation("ImpactLabPublicEvent")
+  /// Luma guest list behind the "I'm attending" card (hashed emails only).
+  guests               EventGuest[]
 
   @@map("events")
+}
+
+// ─── Event guests (attending card) ───────────────────────────────────────────
+
+/// One Luma guest for one event, kept only so the "I'm attending" card page can
+/// answer "is this email on the list". Holds an HMAC of the email, never the
+/// email, name, phone or answers. Deleted 2 days after Event.date by
+/// /api/cron/purge-event-guests, or at once by the admin wipe.
+model EventGuest {
+  id             String   @id @default(cuid())
+  eventId        String
+  /// HMAC-SHA-256 (hex) of the trimmed, lowercased email, keyed by ATTENDING_HMAC_KEY.
+  emailHmac      String
+  /// "approved", or the other status text from the Luma export.
+  approvalStatus String
+  /// Time of the latest import that touched this row.
+  importedAt     DateTime @default(now())
+
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, emailHmac])
+  @@map("event_guests")
 }
 
 // ─── Meetup Photos ───────────────────────────────────────────────────────────
@@ -457,6 +484,36 @@ model BlogPost {
   updatedAt   DateTime   @updatedAt
 
   @@map("blog_posts")
+}
+
+// ─── Guides ──────────────────────────────────────────────────────────────────
+
+// A downloadable document on the /resources hub — a PDF the admin uploads once,
+// published with no code deploy per document. `audience` is a plain String
+// (not a Prisma enum) validated by a zod enum in code (see src/lib/guides.ts),
+// matching how ImpactLabRubric.scoring keeps its union in TypeScript only.
+// `eventSlug` is an optional soft link to the Event it came from — a string,
+// not a relation, the same join-by-slug idiom the Impact Lab tables use for
+// `cohort` rather than adding an FK for a rarely-queried, non-critical link.
+model Guide {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  summary     String    @db.Text
+  audience    String
+  fileUrl     String
+  fileSize    Int
+  pageCount   Int?
+  coverUrl    String?
+  eventSlug   String?
+  sortOrder   Int       @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([publishedAt])
+  @@index([sortOrder])
+  @@map("guides")
 }
 
 // ─── Projects ────────────────────────────────────────────────────────────────
@@ -647,6 +704,7 @@ model CommunitySubmission {
   submitterName       String?
   submitterContact    String?
   status              CommunityStatus       @default(PENDING)
+  featured            Boolean               @default(false)
   reviewedBy          String?
   reviewNotes         String?               @db.Text
   reviewedAt          DateTime?
@@ -1189,17 +1247,34 @@ model ImpactLabEvent {
 
   /// The Claude Conversations event whose written report this cohort's
   /// members should see on their dashboard. Null = no linked report.
+  ///
+  /// NOT a "which public page is this cohort" link: it names the event where
+  /// tracks were chosen, which is usually a different row. Use publicEventId
+  /// for the public page.
   conversationsEventId String?
+
+  /// The public `Event` this cohort ran at: the page that may publish its
+  /// winners, and the page its recap links back to.
+  ///
+  /// Added 2026-09-21 because no existing link could express it. The slug is
+  /// immutable, `name` is the masthead on the cohort's exports and emails so
+  /// it cannot be bent to match a public title, and `conversationsEventId`
+  /// means something else and was already taken. Without it, AI Mashinani 02
+  /// could only be resolved by the LIVE guess, which is how the Build Day
+  /// winners came to be published on its page.
+  publicEventId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   organisation       Organisation @relation(fields: [organisationId], references: [id])
-  conversationsEvent Event?       @relation(fields: [conversationsEventId], references: [id], onDelete: SetNull)
+  conversationsEvent Event?       @relation("ImpactLabConversationsEvent", fields: [conversationsEventId], references: [id], onDelete: SetNull)
+  publicEvent        Event?       @relation("ImpactLabPublicEvent", fields: [publicEventId], references: [id], onDelete: SetNull)
 
   @@index([organisationId])
   @@index([status])
   @@index([conversationsEventId])
+  @@index([publicEventId])
   @@map("impact_lab_events")
 }
 

@@ -12,12 +12,14 @@ import type { Event } from "@/lib/types"
 import type {
   Event as PrismaEvent,
   BlogPost as PrismaBlogPost,
+  Guide as PrismaGuide,
   Project as PrismaProject,
   TeamMember as PrismaTeamMember,
   DemoRequest as PrismaDemoRequest,
   CommunitySubmission as PrismaCommunitySubmission,
   CommunityComment as PrismaCommunityComment,
   NewsletterIssue as PrismaNewsletterIssue,
+  Prisma,
 } from "@/generated/prisma/client"
 
 // ─── Event Mappers ──────────────────────────────────────────────────────────
@@ -240,18 +242,46 @@ export async function getEventBySlug(slug: string): Promise<Event | null> {
   return row ? mapPrismaEvent(row) : null
 }
 
+// Status alone is not enough: it is set by hand in admin, so a finished event
+// left as UPCOMING advertises itself forever. Date is the fact that cannot be
+// forgotten to update.
+function upcomingWhere(): Prisma.EventWhereInput {
+  return {
+    status: { in: ["UPCOMING", "REGISTRATION_OPEN"] },
+    date: { gte: startOfTodayEAT() },
+  }
+}
+
 export async function getUpcomingEvents(): Promise<Event[]> {
-  // Status alone is not enough: it is set by hand in admin, so a finished event
-  // left as UPCOMING advertises itself forever. Date is the fact that cannot be
-  // forgotten to update.
   const rows = await prisma.event.findMany({
-    where: {
-      status: { in: ["UPCOMING", "REGISTRATION_OPEN"] },
-      date: { gte: startOfTodayEAT() },
-    },
+    where: upcomingWhere(),
     orderBy: { date: "asc" },
   })
   return rows.map(mapPrismaEvent)
+}
+
+/** The soonest upcoming event alone, for the sitewide band, which names one. */
+export async function getNextEvent(): Promise<Event | null> {
+  const row = await prisma.event.findFirst({
+    where: upcomingWhere(),
+    orderBy: { date: "asc" },
+  })
+  return row ? mapPrismaEvent(row) : null
+}
+
+/**
+ * The most recently completed event — powers the hero's "Last" chip and the
+ * home "Next up / Last event" strip's fallback state when nothing is
+ * scheduled. Same date-over-status reasoning as getUpcomingEvents: an event
+ * left marked UPCOMING past its own date is still the most recent one that
+ * actually happened.
+ */
+export async function getLatestPastEvent(): Promise<Event | null> {
+  const row = await prisma.event.findFirst({
+    where: { date: { lt: startOfTodayEAT() } },
+    orderBy: { date: "desc" },
+  })
+  return row ? mapPrismaEvent(row) : null
 }
 
 export async function getBlogPosts(): Promise<BlogPostView[]> {
@@ -270,6 +300,62 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPostView | nu
   // Increment view count (non-blocking)
   prisma.blogPost.update({ where: { slug }, data: { views: { increment: 1 } } }).catch(() => {})
   return mapPrismaBlog(row)
+}
+
+// ─── Guide Types ────────────────────────────────────────────────────────────
+
+export interface GuideView {
+  slug: string
+  title: string
+  summary: string
+  audience: string
+  fileUrl: string
+  fileSize: number
+  pageCount: number | null
+  coverUrl: string | null
+  eventSlug: string | null
+  publishedAt: string
+}
+
+function mapPrismaGuide(g: PrismaGuide): GuideView {
+  return {
+    slug: g.slug,
+    title: decodeHtmlEntities(g.title),
+    summary: decodeHtmlEntities(g.summary),
+    audience: g.audience,
+    fileUrl: g.fileUrl,
+    fileSize: g.fileSize,
+    pageCount: g.pageCount,
+    coverUrl: g.coverUrl,
+    eventSlug: g.eventSlug,
+    // Read path guarantees non-null: both queries below filter on
+    // `publishedAt: { not: null }`.
+    publishedAt: g.publishedAt!.toISOString(),
+  }
+}
+
+/** Published guides for the /resources hub, ordered for display. */
+export async function getPublishedGuides(): Promise<GuideView[]> {
+  const rows = await prisma.guide.findMany({
+    where: { publishedAt: { not: null } },
+    orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
+  })
+  return rows.map(mapPrismaGuide)
+}
+
+export async function getGuideBySlug(slug: string): Promise<GuideView | null> {
+  // Public surface: an unpublished guide must 404, not render. Admin reads go
+  // through the admin API routes, never this helper.
+  const row = await prisma.guide.findFirst({ where: { slug, publishedAt: { not: null } } })
+  return row ? mapPrismaGuide(row) : null
+}
+
+export async function getPublishedGuideSlugs(): Promise<string[]> {
+  const rows = await prisma.guide.findMany({
+    where: { publishedAt: { not: null } },
+    select: { slug: true },
+  })
+  return rows.map((r) => r.slug)
 }
 
 export async function getProjects(): Promise<ProjectView[]> {

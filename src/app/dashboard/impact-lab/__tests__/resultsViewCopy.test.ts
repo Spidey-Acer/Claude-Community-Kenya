@@ -9,20 +9,52 @@
  */
 
 import { describe, expect, it } from "vitest"
-import { decidedByNote, yourTeamOverallLabel } from "../resultsViewCopy"
+import { decidedByNote, didNotSubmitLine, resultsSubtitle, yourTeamOverallLabel, yourTeamTrackLabel } from "../resultsViewCopy"
 
-describe("yourTeamOverallLabel", () => {
-  it("says the ordinal overall placing when an overall ranking was announced", () => {
-    expect(yourTeamOverallLabel(true, true, 3)).toBe("3rd overall")
+describe("resultsSubtitle", () => {
+  it("says results are in once published, naming the viewer's ranked project", () => {
+    expect(resultsSubtitle({ cohortActive: true, published: true, projectName: "prism" })).toBe("Results are in. Here is how prism did.")
+    expect(resultsSubtitle({ cohortActive: false, published: true, projectName: "prism" })).toBe("Results are in. Here is how prism did.")
+    expect(resultsSubtitle({ cohortActive: true, published: true, projectName: null })).toBe("Results are in.")
+    expect(resultsSubtitle({ cohortActive: true, published: true, projectName: null })).not.toContain("matching profile")
   })
 
-  it("never claims an overall placing when none was announced, even though the team has a card", () => {
-    expect(yourTeamOverallLabel(true, false, 12)).toBeNull()
+  it("keeps the live prompt and the closed record line before publish", () => {
+    expect(resultsSubtitle({ cohortActive: true, published: false, projectName: null })).toBe(
+      "Complete your matching profile, then check back here for your team."
+    )
+    expect(resultsSubtitle({ cohortActive: false, published: false, projectName: null })).toBe(
+      "The event has wrapped. This is your record of it."
+    )
+  })
+})
+
+describe("didNotSubmitLine", () => {
+  it("explains an unranked team to its member, and says nothing to a member with no team", () => {
+    expect(didNotSubmitLine(true)).toBe("Your team did not submit, so it is not ranked.")
+    expect(didNotSubmitLine(false)).toBeNull()
+  })
+})
+
+describe("yourTeamTrackLabel", () => {
+  it("states the placing within the track", () => {
+    expect(yourTeamTrackLabel(2, 6, "Delight")).toBe("2nd of 6 in Delight")
+    expect(yourTeamTrackLabel(11, 12, "Everyday")).toBe("11th of 12 in Everyday")
+  })
+})
+
+describe("yourTeamOverallLabel", () => {
+  it("states the team's own position among the ranked teams", () => {
+    expect(yourTeamOverallLabel(true, 3, 19)).toBe("3rd of 19 overall")
+    expect(yourTeamOverallLabel(true, 12, 19)).toBe("12th of 19 overall")
+  })
+
+  it("never mentions a score or 'by score'", () => {
+    expect(yourTeamOverallLabel(true, 2, 19)).not.toMatch(/score/i)
   })
 
   it("says the team took part when it has no card at all", () => {
-    expect(yourTeamOverallLabel(false, true, 0)).toBe("Took part")
-    expect(yourTeamOverallLabel(false, false, 0)).toBe("Took part")
+    expect(yourTeamOverallLabel(false, 0, 19)).toBe("Took part")
   })
 })
 

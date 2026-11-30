@@ -54,6 +54,7 @@ function team(id: string, withSubmission: boolean): ExportTeam {
     isTrackWinner: false,
     isChampion: false,
     communityReview: null,
+    commendation: null,
   }
 }
 

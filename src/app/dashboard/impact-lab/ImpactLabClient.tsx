@@ -26,6 +26,7 @@ import { TrackPicker } from "./TrackPicker";
 import { TrackGuide } from "./TrackGuide";
 import { JoinRequestCard } from "./JoinRequestCard";
 import { JudgesPanel } from "./JudgesPanel";
+import { NightRail, type NightRailEvent, type NightRailRubric } from "./NightRail";
 import { ResultsView, type ResultsViewProps } from "./ResultsView";
 import { ConversationsReportCard } from "./ConversationsReportCard";
 import type { ConversationsReportView } from "@/lib/conversations/queries";
@@ -52,6 +53,7 @@ interface ResultsResponse {
   success?: boolean;
   published?: boolean;
   results?: ResultsViewProps["results"];
+  viewerHadTeam?: boolean;
   yourTeam?: ResultsViewProps["yourTeam"];
   rubric?: ResultsViewProps["rubric"];
   error?: string;
@@ -69,6 +71,9 @@ type Phase =
 interface InviteEvent {
   cohort: string;
   name: string;
+  /** The invited event's own tracks: registering into it must offer these,
+   *  never the tracks of the event the page is currently showing. */
+  tracks?: MatchProfileTrack[];
 }
 
 /**
@@ -85,6 +90,8 @@ export function ImpactLabClient({
   tracks,
   inviteEvent,
   conversationsReport,
+  eventInfo = null,
+  rubric = null,
 }: {
   sessionEmail: string;
   cohortActive: boolean;
@@ -107,6 +114,14 @@ export function ImpactLabClient({
   inviteEvent?: InviteEvent | null;
   /** The Claude Conversations report for this cohort's linked event, if any. */
   conversationsReport?: ConversationsReportView | null;
+  /**
+   * The active event's own format note, ground rules, location and dates,
+   * read off the event record for the revealed-phase side rail. Null when
+   * there is no resolvable event, in which case the rail has nothing to say.
+   */
+  eventInfo?: NightRailEvent | null;
+  /** The event's judging rubric, reduced to what a participant is shown. */
+  rubric?: NightRailRubric | null;
 }) {
   const router = useRouter();
   const cohortQuery = cohort ? `?cohort=${encodeURIComponent(cohort)}` : "";
@@ -136,7 +151,7 @@ export function ImpactLabClient({
       fetch(`/api/impact-lab/profile${cohortQuery}`),
       fetch(`/api/impact-lab/team${cohortQuery}`),
       // Caught here, not left to reject Promise.all: the results endpoint is
-      // rate-limited per client IP (100/60s), and hackathon venues put dozens
+      // rate-limited per client IP (RESULTS_READ), and hackathon venues put dozens
       // of participants behind one NAT address. A burst right after the
       // results email goes out can 429 this single fetch — that must not
       // black out profile/team, which have nothing to do with results.
@@ -177,6 +192,7 @@ export function ImpactLabClient({
         if (resultsJson.published && resultsJson.results && resultsJson.rubric) {
           setResults({
             results: resultsJson.results,
+            viewerHadTeam: resultsJson.viewerHadTeam === true,
             yourTeam: resultsJson.yourTeam,
             rubric: resultsJson.rubric,
           });
@@ -223,7 +239,7 @@ export function ImpactLabClient({
 
   if (phase === "error") {
     return (
-      <div className="rounded-lg border border-red/30 bg-red/10 p-5">
+      <div className="max-w-3xl rounded-lg border border-red/30 bg-red/10 p-5">
         <p className="flex items-center gap-2 font-mono text-sm text-red">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           Couldn&apos;t load your Impact Lab status.
@@ -249,10 +265,11 @@ export function ImpactLabClient({
   // know which one; only what happens after saving differs.
   if (registering) {
     return (
+      <div className="max-w-3xl">
       <MatchProfileForm
         isNew
-        cohort={cohort}
-        tracks={tracks}
+        cohort={typeof registering === "object" ? registering.cohort : cohort}
+        tracks={typeof registering === "object" ? (inviteEvent?.tracks ?? []) : tracks}
         profile={{
           fullName: "",
           email: sessionEmail,
@@ -267,7 +284,9 @@ export function ImpactLabClient({
           projectIdeas: null,
           preferredTeammates: [],
           blockedTeammates: [],
-          consentToMatch: false,
+          // Matched by default: newcomers untick to choose their own team
+          // instead (organiser's rule, 2026-11-28).
+          consentToMatch: true,
           consentToShareContact: false,
         }}
         onSaved={() => {
@@ -288,6 +307,7 @@ export function ImpactLabClient({
         }}
         onCancel={() => setRegistering(false)}
       />
+      </div>
     );
   }
 
@@ -298,6 +318,8 @@ export function ImpactLabClient({
       return (
         <ResultsView
           results={results.results}
+          viewerHadTeam={results.viewerHadTeam}
+          cohort={cohort}
           yourTeam={results.yourTeam}
           rubric={results.rubric}
         />
@@ -310,55 +332,78 @@ export function ImpactLabClient({
       // all the picker needs to decide between "you may move the team",
       // "ask <name>" and "nobody has claimed this team yet".
       const leader = team.members.find((m) => m.isLeader) ?? null;
+      // Two columns from lg up: the team and its actions on the left, the
+      // countdown and the event's reference notes in a sticky 20rem rail on
+      // the right. Below lg the same three grid children stack as countdown,
+      // main column, rail, so the deadline is still the first thing on a
+      // phone and nothing renders twice.
+      //
+      // The rail wrapper is `display: contents` below lg, which hands the
+      // countdown and NightRail to the outer grid as separate items whose
+      // `order-*` puts the main column between them. At lg it becomes a real
+      // block again so the two share one sticky containing block: a sticky
+      // item cannot leave its own grid row, so the countdown could never
+      // stick from a row of its own above NightRail.
       return (
-        <div className="space-y-6">
-          {cohortActive && <DeadlineCountdown cohort={cohort} />}
-          {cohortActive && hasTracks && (
-            <TrackPicker
-              cohort={cohort}
-              tracks={tracks!}
-              team={{
-                trackKey: team.trackKey,
-                table: team.table,
-                leaderName: leader?.fullName ?? null,
-                iAmLeader: leader?.isSelf ?? false,
-              }}
-              // Refetch team + profile in place. Deliberately not
-              // setPhase("loading") — that would unmount TrackPicker and take
-              // the server's confirmation message away before it is read.
-              onTeamTrackChanged={() => setReloadKey((k) => k + 1)}
-            />
-          )}
-          {/* Remount on an actual track change so `useOwnTrack` re-fetches:
-              the hook loads once per mount, and a stale own-track against the
-              team's new one would show the mismatch warning to the very
-              person who just moved the team. */}
-          <TeamReveal
-            key={team.trackKey ?? ""}
-            team={team}
-            onStage={onStage}
-            onOnStageChange={setOnStage}
-            cohortActive={cohortActive}
-            cohort={cohort}
-            tracks={tracks}
-            // Refetch in place. Dropping to "loading" first would unmount the
-            // team card and replay its entrance animation on every accept —
-            // the phase is already "revealed" and the load below sets it again.
-            onTeamChanged={() => setReloadKey((k) => k + 1)}
-          />
-          <JudgesPanel judges={judges} />
-          {hasTracks && (
-            // Keyed for the same reason as TeamReveal above: the guide seeds
-            // which cards are open once, at mount. Without a remount a moved
-            // team gets its new track sorted first but collapsed, with the
-            // old one still expanded.
-            <TrackGuide
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
+          <div className="contents lg:col-start-2 lg:row-start-1 lg:block lg:self-start lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
+            {cohortActive && (
+              <div className="order-1 lg:mb-8">
+                <DeadlineCountdown cohort={cohort} compact />
+              </div>
+            )}
+            <div className="order-3">
+              <NightRail event={eventInfo} rubric={rubric} judges={judges} />
+            </div>
+          </div>
+
+          <div className="order-2 min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
+            {/* Remount on an actual track change so `useOwnTrack` re-fetches:
+                the hook loads once per mount, and a stale own-track against the
+                team's new one would show the mismatch warning to the very
+                person who just moved the team. */}
+            <TeamReveal
               key={team.trackKey ?? ""}
+              team={team}
+              onStage={onStage}
+              onOnStageChange={setOnStage}
+              cohortActive={cohortActive}
               cohort={cohort}
-              tracks={tracks!}
-              teamTrackKey={team.trackKey}
+              tracks={tracks}
+              // Refetch in place. Dropping to "loading" first would unmount the
+              // team card and replay its entrance animation on every accept —
+              // the phase is already "revealed" and the load below sets it again.
+              onTeamChanged={() => setReloadKey((k) => k + 1)}
             />
-          )}
+            {cohortActive && hasTracks && (
+              <TrackPicker
+                cohort={cohort}
+                tracks={tracks!}
+                team={{
+                  trackKey: team.trackKey,
+                  table: team.table,
+                  leaderName: leader?.fullName ?? null,
+                  iAmLeader: leader?.isSelf ?? false,
+                }}
+                // Refetch team + profile in place. Deliberately not
+                // setPhase("loading") — that would unmount TrackPicker and take
+                // the server's confirmation message away before it is read.
+                onTeamTrackChanged={() => setReloadKey((k) => k + 1)}
+              />
+            )}
+            {hasTracks && (
+              // Keyed for the same reason as TeamReveal above: the guide seeds
+              // which cards are open once, at mount. Without a remount a moved
+              // team gets its new track sorted first but collapsed, with the
+              // old one still expanded.
+              <TrackGuide
+                key={team.trackKey ?? ""}
+                cohort={cohort}
+                tracks={tracks!}
+                teamTrackKey={team.trackKey}
+              />
+            )}
+          </div>
         </div>
       );
     }
@@ -422,11 +467,11 @@ export function ImpactLabClient({
                 <span className="break-all font-mono text-text-primary">{sessionEmail}</span>{" "}
                 for <span className="text-text-primary">{cohortLabel}</span>. If
                 you are attending that event, register here using the same email
-                you gave the organisers — that address is what links this account
+                you gave the organisers. That address is what links this account
                 to your team. Your team leader then adds you to the team.
               </p>
               <p className="mt-2 text-sm text-text-secondary leading-relaxed">
-                Not attending? Nothing to do — this card only concerns the event
+                Not attending? Nothing to do. This card only concerns the event
                 currently running.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -477,12 +522,12 @@ export function ImpactLabClient({
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="font-mono text-base font-bold text-text-primary">
-                  Teams are finalized
+                  You&apos;re not on a team yet
                 </h2>
                 <p className="mt-2 text-sm text-text-secondary leading-relaxed">
                   {profile.consentToMatch
-                    ? "You weren't placed on a team this round. That's on us, not you — find an organizer at the venue, or reach out on "
-                    : "Your matching profile wasn't completed before the deadline, so the matcher couldn't include you this round. Find an organizer at the venue, or reach out on "}
+                    ? "Ask to join a team below to get on one now. The organizers can also place you on a team once they have checked you in at the desk. You can also reach out on "
+                    : "You chose to pick your own team: ask to join one below. To be placed by the organizers instead, tick \"Place me on a team\" in your profile. You can also find an organizer at the venue, or reach out on "}
                   <a
                     href={SOCIAL_LINKS.discord}
                     target="_blank"
@@ -567,11 +612,11 @@ export function ImpactLabClient({
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="font-mono text-base font-bold text-text-primary">
-                  Profile saved — you&apos;re in the matching pool
+                  Profile saved. You&apos;re in the matching pool
                 </h2>
                 <p className="mt-1 text-sm text-text-secondary">
                   Teams drop Saturday morning, during the event. This page
-                  updates itself the moment your team is ready — no need to
+                  updates itself the moment your team is ready, no need to
                   refresh on the hour.
                 </p>
               </div>
@@ -592,7 +637,7 @@ export function ImpactLabClient({
               <li className="flex items-start gap-2.5">
                 <span className="mt-0.5 font-mono text-xs text-green-primary">1.</span>
                 <span>
-                  Organizers run the matcher against everyone&apos;s profile —
+                  Organizers run the matcher against everyone&apos;s profile:
                   roles, skills, and interests get grouped into balanced teams.
                 </span>
               </li>
@@ -626,7 +671,7 @@ export function ImpactLabClient({
               {[
                 "Laptop + charger",
                 "The AI tools you plan to use, signed in and ready",
-                "Whatever you need to demo — repo, data, hardware, deck",
+                "Whatever you need to demo: repo, data, hardware, deck",
                 "A decision on who presents",
               ].map((item) => (
                 <li
@@ -693,8 +738,11 @@ export function ImpactLabClient({
     );
   })();
 
+  // The page container is wide enough for the revealed phase's two columns;
+  // every other phase is a single column of cards and stays at the width it
+  // was designed for, left-aligned under the header.
   return (
-    <>
+    <div className={phase === "revealed" ? undefined : "max-w-3xl"}>
       {inviteEvent && (
         <section
           className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-primary/30 bg-green-primary/5 p-4"
@@ -717,6 +765,6 @@ export function ImpactLabClient({
       )}
       {conversationsReport && <ConversationsReportCard report={conversationsReport} />}
       {content}
-    </>
+    </div>
   );
 }

@@ -22,10 +22,22 @@
  */
 
 import { trackOf, type TeamStanding } from "./judging"
+import type { Placement } from "./result-card"
+import type { WinnerCards, YourTeamCards } from "./results-cards"
 import { REVIEW_SIGNATURE, type TeamJudgeNote } from "./reviews"
 
 /** How a team's placing was arrived at. */
 export type ResultBasis = "announced" | "demo" | "submission"
+
+/**
+ * Who granted a team's showcase consent, and when — the current shape of a
+ * `ResultsSnapshot.showcase` entry. See that field's own doc comment for
+ * what the consent gates and who may grant or withdraw it.
+ */
+export interface ShowcaseEntry {
+  by: "team" | "organiser"
+  at: string
+}
 
 export interface RankedTeam {
   rank: number
@@ -122,6 +134,34 @@ export interface ResultsSnapshot {
    * stored snapshot is never recomputed, so the old shape is permanent.
    */
   unranked?: UnrankedTeam[]
+  /**
+   * An organiser-written commendation per team, keyed by teamId. Optional
+   * because every snapshot published before this field existed does not
+   * carry it — a reader must treat a missing map exactly like an empty one,
+   * never as a reason to reject the snapshot (see `isResultsSnapshot` and
+   * `export-data.ts`'s `parseResultsSnapshot`, neither of which requires this
+   * key). Entering a commendation is a separate admin-UI concern; this shape
+   * only carries it through to the exports once one exists.
+   */
+  commendations?: Record<string, string>
+  /**
+   * Consent to show a team's full submission publicly: teamId to either a
+   * `ShowcaseEntry` (who granted it — the team itself, or an organiser after
+   * some other "feature me" reply — and when) or the legacy `true`, written
+   * before that attribution existed. Either the team or an organiser may
+   * grant or withdraw it at any time, including long after the event closed
+   * (see `POST /api/impact-lab/showcase`) — this is a publication
+   * preference, not part of the frozen record of what happened.
+   *
+   * Every reader must test presence via `isShowcased`, never read the value
+   * directly — `buildEventProjects` (event-projects.ts) and the admin Cards
+   * tab both do, and both then need to keep working once some entries are
+   * `true` and others are `ShowcaseEntry` objects. Optional for the same
+   * reason `commendations` is: every snapshot published before this field
+   * existed does not carry it, and a reader must treat a missing map exactly
+   * like an empty one, never as a reason to reject the snapshot.
+   */
+  showcase?: Record<string, true | ShowcaseEntry>
 }
 
 export interface ResultsInput {
@@ -351,6 +391,57 @@ export function buildTrackWinners(
 export type PublicRankedTeam = Omit<RankedTeam, "average">
 
 /**
+ * A team's placing within its track, or `null` when the snapshot does not
+ * mention the team at all (never submitted, or a stale id).
+ *
+ * Position is the team's index among the ranking rows that share its track,
+ * in ranking order — announced winners first, then by score — which is
+ * exactly how `buildTrackWinners` picks a track's winner. One deliberate
+ * extra: the entry named in `snapshot.trackWinners` is moved to the front of
+ * its track before positions are counted. For `announced`/`score` winners
+ * that is a no-op; for an `organiser`-assigned winner it is what keeps
+ * position 1 equal to the track winner every other artefact names, so no
+ * team is ever told "runner-up" under a headline that crowns it.
+ */
+export function placementFor(snapshot: ResultsSnapshot, teamId: string): Placement | null {
+  const row = snapshot.ranking.find((r) => r.teamId === teamId)
+  if (!row) {
+    const unranked = (snapshot.unranked ?? []).find((u) => u.teamId === teamId)
+    return unranked ? { kind: "participant", track: unranked.track } : null
+  }
+
+  const inTrack = snapshot.ranking.filter((r) => r.track === row.track)
+  const winnerId = snapshot.trackWinners.find((w) => w.track === row.track)?.teamId
+  const ordered =
+    winnerId && inTrack.some((r) => r.teamId === winnerId)
+      ? [...inTrack.filter((r) => r.teamId === winnerId), ...inTrack.filter((r) => r.teamId !== winnerId)]
+      : inTrack
+
+  return {
+    kind: "ranked",
+    track: row.track,
+    position: ordered.findIndex((r) => r.teamId === teamId) + 1,
+    of: ordered.length,
+    overallRank: row.rank,
+    announced: snapshot.overall.some((w) => w.teamId === teamId),
+  }
+}
+
+/**
+ * A ranking row as the member results page shows it: the public row plus
+ * the team's placing within its track, counted the way `placementFor`
+ * counts it (the named track winner first, then score order), so the
+ * "Track position" column can never contradict the winners above it. A
+ * position, not a score.
+ */
+export type MemberRankedTeam = PublicRankedTeam & {
+  /** 1-based position within `track`. */
+  trackPosition: number
+  /** How many ranked teams share `track`. */
+  trackOf: number
+}
+
+/**
  * The ranking with scores removed, for anything that crosses the wire to a
  * participant.
  *
@@ -411,10 +502,21 @@ export interface MemberResultsPayload {
     announcementMode: "podium" | "tracks" | "champion"
     overall: AnnouncedWinner[]
     trackWinners: ResultsTrackWinner[]
-    ranking: PublicRankedTeam[]
+    ranking: MemberRankedTeam[]
     /** Teams that took part but were never scored. Empty on most snapshots. */
     unranked: UnrankedTeam[]
+    /** The winners as Build Day cards. Attached by the route, which holds the card URLs. */
+    cards?: WinnerCards
+    /** The judges' commendations, teamId to text, when any were written. Public: the exports print them too. */
+    commendations?: Record<string, string>
   }
+  /**
+   * True when the viewer was on a team in the frozen run, whether or not
+   * that team is ranked — so the page can say "your team did not submit"
+   * to a member whose team never reached the ranking, and nothing to a
+   * member who had no team.
+   */
+  viewerHadTeam: boolean
   yourTeam?: {
     teamId: string
     projectName: string
@@ -431,6 +533,16 @@ export interface MemberResultsPayload {
     judgeNotes?: TeamJudgeNote[]
     /** Present only when the organiser has approved this team's review. */
     review?: TeamReviewPayload
+    /** The team's own public cards, one per honour. Attached by the route for a ranked team with a card URL. */
+    cards?: YourTeamCards
+    /**
+     * The team's own showcase consent for the public Projects tab — always
+     * present whenever `yourTeam` is, ranked or not, so the dashboard toggle
+     * always has a definite state to render rather than an absent field it
+     * would have to default itself. `by` is `null` when not showcased, or
+     * when showcased under the legacy `true` shape with no attribution.
+     */
+    showcase: { on: boolean; by: "team" | "organiser" | null }
   }
 }
 
@@ -472,9 +584,19 @@ export function buildMemberPayload(
       announcementMode: snapshot.announcementMode ?? "podium",
       overall: snapshot.overall,
       trackWinners: snapshot.trackWinners,
-      ranking: toPublicRanking(snapshot.ranking),
+      ranking: toPublicRanking(snapshot.ranking).map((row) => {
+        const placement = placementFor(snapshot, row.teamId)
+        // Every ranking row is `ranked` by construction; the fallback only
+        // keeps the type honest.
+        const inTrack = placement?.kind === "ranked" ? placement : { position: row.rank, of: snapshot.ranking.length }
+        return { ...row, trackPosition: inTrack.position, trackOf: inTrack.of }
+      }),
       unranked: snapshot.unranked ?? [],
     },
+    viewerHadTeam: viewerTeamId !== null,
+  }
+  if (snapshot.commendations && Object.keys(snapshot.commendations).length > 0 && payload.results) {
+    payload.results.commendations = snapshot.commendations
   }
 
   const card = viewerTeamId ? snapshot.perTeam[viewerTeamId] : undefined
@@ -490,12 +612,14 @@ export function buildMemberPayload(
       teamId: viewerTeamId,
       projectName: rankingRow.projectName,
       card,
+      showcase: { on: isShowcased(snapshot, viewerTeamId), by: showcaseGrantedBy(snapshot, viewerTeamId) },
     }
   } else if (viewerTeamId && unrankedRow) {
     payload.yourTeam = {
       teamId: viewerTeamId,
       projectName: unrankedRow.projectName,
       unranked: true,
+      showcase: { on: isShowcased(snapshot, viewerTeamId), by: showcaseGrantedBy(snapshot, viewerTeamId) },
     }
   }
 
@@ -533,6 +657,157 @@ export function isResultsSnapshot(value: unknown): value is ResultsSnapshot {
     typeof v.perTeam === "object" &&
     v.perTeam !== null
   )
+}
+
+/** A commendation is one to `COMMENDATION_MAX` characters once trimmed. */
+export const COMMENDATION_MAX = 400
+
+/**
+ * The judges' commendations after an organiser's edit: `patch` maps a
+ * teamId to its new text (trimmed; an empty string deletes that team's
+ * entry). Every patched teamId must be in the snapshot's ranking, or the
+ * whole patch is refused and nothing changes. Pure: the route validates the
+ * shape, this decides the outcome.
+ */
+export function mergeCommendations(
+  snapshot: Pick<ResultsSnapshot, "ranking" | "commendations">,
+  patch: Record<string, string>
+): { ok: true; commendations: Record<string, string> } | { ok: false; error: string } {
+  const ranked = new Set(snapshot.ranking.map((r) => r.teamId))
+  const unknown = Object.keys(patch).filter((teamId) => !ranked.has(teamId))
+  if (unknown.length > 0) {
+    return { ok: false, error: `Not in this run's ranking: ${unknown.join(", ")}` }
+  }
+  const next: Record<string, string> = { ...(snapshot.commendations ?? {}) }
+  for (const [teamId, raw] of Object.entries(patch)) {
+    const text = raw.trim()
+    if (text === "") {
+      delete next[teamId]
+    } else if (text.length > COMMENDATION_MAX) {
+      return { ok: false, error: `A commendation is at most ${COMMENDATION_MAX} characters (${teamId}).` }
+    } else {
+      next[teamId] = text
+    }
+  }
+  return { ok: true, commendations: next }
+}
+
+/** `true` for either shape a present `showcase` entry can hold — legacy `true`, or a `ShowcaseEntry`. */
+function hasShowcaseConsent(value: true | ShowcaseEntry | undefined): value is true | ShowcaseEntry {
+  return value === true || (typeof value === "object" && value !== null)
+}
+
+/**
+ * Whether a team is showcased — the one test every reader of
+ * `ResultsSnapshot.showcase` must use, rather than comparing the stored
+ * value directly: it reads correctly whether the entry is the legacy `true`
+ * or a `ShowcaseEntry`. `buildEventProjects` (event-projects.ts) and the
+ * admin Cards tab both call this.
+ */
+export function isShowcased(snapshot: Pick<ResultsSnapshot, "showcase">, teamId: string): boolean {
+  return hasShowcaseConsent(snapshot.showcase?.[teamId])
+}
+
+/**
+ * Who granted a team's showcase consent — `null` when the team is not
+ * showcased, or was showcased under the legacy `true` shape, which carries
+ * no attribution. Lets the admin Cards tab and the member results payload
+ * both label a row "team" or "organiser" without reaching into the raw
+ * `showcase` map themselves.
+ */
+export function showcaseGrantedBy(snapshot: Pick<ResultsSnapshot, "showcase">, teamId: string): "team" | "organiser" | null {
+  const entry = snapshot.showcase?.[teamId]
+  return entry && typeof entry === "object" ? entry.by : null
+}
+
+/**
+ * Every teamId this run's public artefacts may name — every ranked team plus
+ * every unranked participant. Showcase consent is not a claim about how a
+ * team placed, so it is offered to both: a team that submitted but was never
+ * scored still gets a row on the public Projects tab (`buildEventProjects`
+ * includes every submission, ranked or not), and must be able to opt in or
+ * out of it exactly like a ranked team can. This is deliberately WIDER than
+ * `mergeCommendations`'s own known-team check, which stays ranking-only — a
+ * commendation is a judgement about scored performance, and an unscored team
+ * has none to receive.
+ */
+function knownShowcaseTeamIds(snapshot: Pick<ResultsSnapshot, "ranking" | "unranked">): Set<string> {
+  return new Set([
+    ...snapshot.ranking.map((r) => r.teamId),
+    ...(snapshot.unranked ?? []).map((u) => u.teamId),
+  ])
+}
+
+/**
+ * The showcase consent after an edit: `patch` maps a teamId to whether its
+ * full submission — description, community review, links — should appear on
+ * the public Projects tab (see `buildEventProjects` in event-projects.ts,
+ * the only reader of the gate itself). Every patched teamId must be a team
+ * this run actually names (`knownShowcaseTeamIds`), or the whole patch is
+ * refused and nothing changes — same all-or-nothing refusal
+ * `mergeCommendations` gives for an unknown teamId. `by` records who is
+ * granting it: `"team"` from the member route, `"organiser"` from the admin
+ * Cards tab — stamped once per patch call, not per team, so a batch write
+ * carries one consistent timestamp. `false` removes that team's entry
+ * rather than storing a falsy value. Pure: the route validates the request
+ * shape, this decides the outcome.
+ */
+export function applyShowcasePatch(
+  snapshot: Pick<ResultsSnapshot, "ranking" | "unranked" | "showcase">,
+  patch: Record<string, boolean>,
+  by: "team" | "organiser"
+): { ok: true; showcase: Record<string, true | ShowcaseEntry> } | { ok: false; error: string } {
+  const known = knownShowcaseTeamIds(snapshot)
+  const unknown = Object.keys(patch).filter((teamId) => !known.has(teamId))
+  if (unknown.length > 0) {
+    return { ok: false, error: `Not in this run's results: ${unknown.join(", ")}` }
+  }
+  const next: Record<string, true | ShowcaseEntry> = { ...(snapshot.showcase ?? {}) }
+  const at = new Date().toISOString()
+  for (const [teamId, value] of Object.entries(patch)) {
+    if (value) {
+      next[teamId] = { by, at }
+    } else {
+      delete next[teamId]
+    }
+  }
+  return { ok: true, showcase: next }
+}
+
+/**
+ * A rebuilt snapshot with the previous one's commendations carried over:
+ * `buildSnapshot` knows nothing about them, so a correction that rebuilt
+ * the placings would otherwise silently drop what an organiser wrote.
+ * Only teams still in the new ranking keep theirs. The key is omitted, not
+ * set to `{}`, when there is nothing to carry, so a snapshot that never had
+ * one stays byte-for-byte as `buildSnapshot` made it.
+ */
+export function carryCommendations(previous: Pick<ResultsSnapshot, "commendations"> | null, next: ResultsSnapshot): ResultsSnapshot {
+  const ranked = new Set(next.ranking.map((r) => r.teamId))
+  const kept = Object.fromEntries(
+    Object.entries(previous?.commendations ?? {}).filter(([teamId, text]) => ranked.has(teamId) && text.trim() !== "")
+  )
+  if (Object.keys(kept).length === 0) return next
+  return { ...next, commendations: kept }
+}
+
+/**
+ * A rebuilt snapshot with the previous one's showcase consent carried over:
+ * `buildSnapshot` knows nothing about it, so a correction that rebuilt the
+ * placings would otherwise silently un-showcase every team that opted in.
+ * Only teams `knownShowcaseTeamIds` still names in the new snapshot (ranked
+ * OR unranked — see that function's own comment) keep theirs. The key is
+ * omitted, not set to `{}`, when there is nothing to carry, so a snapshot
+ * that never had one stays byte-for-byte as `buildSnapshot` made it — same
+ * convention as `carryCommendations`.
+ */
+export function carryShowcase(previous: Pick<ResultsSnapshot, "showcase"> | null, next: ResultsSnapshot): ResultsSnapshot {
+  const known = knownShowcaseTeamIds(next)
+  const kept = Object.fromEntries(
+    Object.entries(previous?.showcase ?? {}).filter(([teamId, value]) => known.has(teamId) && hasShowcaseConsent(value))
+  ) as Record<string, true | ShowcaseEntry>
+  if (Object.keys(kept).length === 0) return next
+  return { ...next, showcase: kept }
 }
 
 export function buildSnapshot(input: ResultsInput): ResultsSnapshot {

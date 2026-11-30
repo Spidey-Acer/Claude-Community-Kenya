@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import { Masthead, Section } from "@/components/karibu/kit";
+import { GuideCard } from "@/components/karibu/GuideCard";
+import { KaribuLearnGrid, type LearnCard } from "@/components/karibu/KaribuLearn";
+import { ResourceLinks } from "@/components/karibu/ResourceLinks";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { KaribuLearn, type LearnCard } from "@/components/karibu/KaribuLearn";
+import { getPublishedGuides } from "@/lib/data";
+
+export const revalidate = 600;
 
 export const metadata: Metadata = {
   title: "Resources | Claude Community Kenya",
@@ -62,20 +69,50 @@ const resourceCards: readonly LearnCard[] = [
     description:
       "Deploy Claude to production — error handling, rate limits, cost optimization, and security.",
   },
-  {
-    title: "Curated Links",
-    href: "/resources/links",
-    icon: "link",
-    description:
-      "A comprehensive directory of resources, tools, and communities.",
-  },
 ];
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
+  // DB is unreachable at build time in some environments (see sitemap.ts and
+  // blog/[slug]/page.tsx for the same guard) — an empty guides list degrades
+  // to the section's empty state rather than failing the build.
+  const guides = await getPublishedGuides().catch(() => []);
+
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Resources" }]} />
-      <KaribuLearn cards={resourceCards} />
+
+      <Masthead
+        eyebrow="Learn"
+        title="Learn Claude, from your first prompt to production."
+        lead="Notes, guides and courses from the community, free to download and share."
+        media={
+          <Image
+            src="/images/community/laptops.webp"
+            alt="Members building on their laptops at a CCK meetup"
+            fill
+            priority
+            sizes="(min-width: 1024px) 440px, 100vw"
+            className="object-cover"
+          />
+        }
+      />
+
+      {guides.length > 0 && (
+        <Section
+          id="guides"
+          eyebrow="Guides"
+          title="Guides and notes"
+          lead="Written up by the community, from a first afternoon with Claude to running it in production."
+        >
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {guides.map((guide) => (
+              <GuideCard key={guide.slug} guide={guide} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <KaribuLearnGrid cards={resourceCards} afterCards={<ResourceLinks />} />
     </>
   );
 }

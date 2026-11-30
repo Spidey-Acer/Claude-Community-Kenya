@@ -1,4 +1,8 @@
 import type { NextConfig } from "next"
+import { ATTENDING_HEADER_SOURCE, buildAttendingCsp } from "./src/lib/attending/attending-path"
+import { PUBLIC_REDIRECTS } from "./src/lib/redirects"
+
+const CARD_ASSETS = ["./public/fonts/**", "./public/images/buildday/**"]
 
 const nextConfig: NextConfig = {
   // sharp and archiver are native/stream-heavy and must not be bundled by the
@@ -15,6 +19,18 @@ const nextConfig: NextConfig = {
     "/api/showcase/media/finalize": ["./node_modules/@img/**"],
     "/api/admin/photos/finalize": ["./node_modules/@img/**"],
     "/api/admin/photos/presign": ["./node_modules/@img/**"],
+    // The Build Day share card reads the kit fonts and the pre-rendered
+    // arc+icon marks off the filesystem (`card-assets.ts`), from paths
+    // built at runtime that tracing cannot follow. Every route that calls
+    // `renderCard` gets them.
+    "/impact-lab/results/[slug]/opengraph-image": CARD_ASSETS,
+    "/impact-lab/results/[slug]/card/square": CARD_ASSETS,
+    "/impact-lab/results/[slug]/card/portrait": CARD_ASSETS,
+    "/impact-lab/results/[slug]/card/story": CARD_ASSETS,
+    "/api/admin/impact-lab/results/card": CARD_ASSETS,
+    // The migrations route reads `prisma/migrations/*/migration.sql` with a
+    // runtime readdir, which tracing cannot follow.
+    "/api/admin/db/migrations": ["./prisma/migrations/**"],
   },
   experimental: {
     optimizePackageImports: ["framer-motion", "lucide-react"],
@@ -46,6 +62,9 @@ const nextConfig: NextConfig = {
     ],
     formats: ["image/avif", "image/webp"],
   },
+  async redirects() {
+    return [...PUBLIC_REDIRECTS]
+  },
   async headers() {
     return [
       {
@@ -57,6 +76,16 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+        ],
+      },
+      {
+        // The "I'm attending" card page: photo and email never leave the site.
+        source: ATTENDING_HEADER_SOURCE,
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: buildAttendingCsp(process.env.NODE_ENV === "development"),
+          },
         ],
       },
       {

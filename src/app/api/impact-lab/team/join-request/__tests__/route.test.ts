@@ -285,6 +285,29 @@ describe("GET /api/impact-lab/team/join-request", () => {
     expect(json.requests[1].checkedIn).toBe(false)
   })
 
+  it("leaves out open requests whose asker has since been seated on a team", async () => {
+    runIs({
+      teams: [team("team-1", ["me", "a"], "health"), team("team-2", ["asker"], "health")],
+      unassignedIds: ["wanderer"],
+      joinRequests: [askerInHealth, askerNoTrack],
+    })
+    vi.mocked(prisma.impactLabParticipant.findMany).mockResolvedValue([
+      {
+        id: "wanderer",
+        fullName: "Wanderer Person",
+        experienceLevel: "INTERMEDIATE",
+        primaryRole: "Designer",
+        technicalSkills: [],
+        checkedInAt: null,
+      },
+    ] as never)
+
+    const res = await GET(request("GET"))
+    const json = await res.json()
+
+    expect(json.requests.map((r: { id: string }) => r.id)).toEqual(["req-2"])
+  })
+
   it("withholds requests from a team already at maxTeamSize but still reports the size", async () => {
     runIs({
       teams: [team("team-1", ["me", "a", "b", "c", "d"], "health")],
@@ -307,6 +330,7 @@ describe("GET /api/impact-lab/team/join-request", () => {
         team("team-1", ["a"], "health"),
         team("team-2", ["b", "c", "d", "e", "f"], "health"),
         team("team-3", ["g"], "jobs"),
+        team("team-4", [], "health"),
       ],
       unassignedIds: ["me"],
       joinRequests: [{ ...askerInHealth, participantId: "me" }],
@@ -319,7 +343,7 @@ describe("GET /api/impact-lab/team/join-request", () => {
     expect(json.onTeam).toBe(false)
     expect(json.myRequest.id).toBe("req-1")
     expect(json.myTrackKey).toBe("health")
-    // team-1 only: team-2 is full, team-3 is a different track.
+    // team-1 only: team-2 is full, team-3 is a different track, team-4 is empty.
     expect(json.teamsWithRoom).toBe(1)
   })
 })

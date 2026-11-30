@@ -12,6 +12,7 @@ import { TeamRoster } from "./TeamRoster";
 import { JoinRequestsInbox } from "./JoinRequestsInbox";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 import { useOwnTrack } from "./useOwnTrack";
+import { teamMembershipChanged } from "./team-membership-changed";
 import { trackTone } from "@/lib/impact-lab/track-tone";
 
 interface TeamResponse {
@@ -87,6 +88,15 @@ export function TeamReveal({
     onStageChangeRef.current = onOnStageChange;
   }, [onOnStageChange]);
 
+  // Refs so the 30s interval always sees the latest members and callback
+  // without being torn down and restarted on every render.
+  const membersRef = useRef(team.members);
+  const onTeamChangedRef = useRef(onTeamChanged);
+  useEffect(() => {
+    membersRef.current = team.members;
+    onTeamChangedRef.current = onTeamChanged;
+  }, [team.members, onTeamChanged]);
+
   const [checkingIn, setCheckingIn] = useState(false);
   const [checkInError, setCheckInError] = useState<string | null>(null);
 
@@ -112,7 +122,16 @@ export function TeamReveal({
       fetch(`/api/impact-lab/team${cohortQuery}`)
         .then((res) => (res.ok ? (res.json() as Promise<TeamResponse>) : null))
         .then((json) => {
-          if (!json?.success || !json.team) return; // keep showing current data, retry next tick
+          // Failed or errored answer: keep showing current data, retry next tick.
+          if (!json?.success) return;
+          // The server answered fine but this person is no longer on the team
+          // shown (removed or moved): have the parent re-fetch so the stale
+          // card, roster and submission form go away. Compared against the
+          // members prop the parent refreshes, so it cannot loop.
+          if (teamMembershipChanged(json.team, membersRef.current)) {
+            onTeamChangedRef.current?.();
+          }
+          if (!json.team) return;
           // The stage rides on the response this poll already makes — no extra
           // request for a value that changes once per pitch.
           onStageChangeRef.current?.(json.onStage ?? null);
@@ -196,15 +215,18 @@ export function TeamReveal({
             transition={{ duration: 0.8 }}
           />
         )}
+        {/* Phone-first header: below sm the icon tile goes, the eyebrow holds
+            one line, and the check-in control drops to a full row under the
+            name so the two never fight over 350px of width. */}
         <div className="relative flex flex-wrap items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-green-primary/30 bg-green-primary/10">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded border border-green-primary/30 bg-green-primary/10 sm:flex">
             <PartyPopper className="h-6 w-6 text-green-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-green-primary mb-1">
+            <p className="mb-1 whitespace-nowrap font-mono text-[11px] uppercase tracking-wider text-green-primary">
               {"// ./your-team"}
             </p>
-            <h2 className="flex flex-wrap items-center gap-2 font-mono text-xl break-words font-bold text-text-primary sm:text-3xl">
+            <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5 font-mono text-xl break-words font-bold text-text-primary sm:text-3xl">
               {team.teamName}
               {typeof team.table === "number" && (
                 <span className="rounded border border-amber/40 bg-amber/10 px-2.5 py-0.5 font-mono text-base uppercase tracking-wider text-amber">
@@ -231,7 +253,7 @@ export function TeamReveal({
               </p>
             )}
           </div>
-          <div className="shrink-0">
+          <div className="w-full empty:hidden sm:w-auto sm:shrink-0">
             {!cohortActive ? (
               checkedIn ? (
                 <span className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-card px-3 py-1.5 font-mono text-xs font-semibold text-text-dim">
@@ -252,7 +274,7 @@ export function TeamReveal({
                 className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-1.5 font-mono text-xs font-semibold text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50 sm:w-auto"
               >
                 <UserCheck className="h-3.5 w-3.5" />
-                {checkingIn ? "Checking in…" : "I'm here — check in"}
+                {checkingIn ? "Checking in…" : "I'm here, check in"}
               </button>
             )}
           </div>
@@ -384,12 +406,12 @@ export function TeamReveal({
         <ol className="space-y-2.5 rounded-lg border border-border-default bg-bg-secondary p-5 text-sm text-text-secondary">
           <li className="flex items-start gap-2.5">
             <span className="mt-0.5 font-mono text-xs text-green-primary">1.</span>
-            <span>Find your teammates in the room — say hi, sit together.</span>
+            <span>Find your teammates in the room. Say hi, sit together.</span>
           </li>
           <li className="flex items-start gap-2.5">
             <span className="mt-0.5 font-mono text-xs text-green-primary">2.</span>
             <span>
-              Agree on your track&apos;s problem — pick one angle from the
+              Agree on your track&apos;s problem. Pick one angle from the
               suggested direction above and commit to it.
             </span>
           </li>

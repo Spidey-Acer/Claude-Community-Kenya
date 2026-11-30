@@ -139,7 +139,7 @@ describe("POST /api/impact-lab/team/roster — add", () => {
     expect(written.teams[0].memberIds).toEqual(["me", "target"])
   })
 
-  it("warns but still applies a placement over maxTeamSize", async () => {
+  it("refuses a placement that would take the team over maxTeamSize", async () => {
     const full = team("team-1", ["me", "b", "c", "d", "e"])
     vi.mocked(prisma.impactLabMatchRun.findFirst).mockResolvedValue({
       id: "run-1",
@@ -154,8 +154,8 @@ describe("POST /api/impact-lab/team/roster — add", () => {
     const res = await POST(request("POST", { participantId: "target" }))
     const json = await res.json()
 
-    expect(res.status).toBe(200)
-    expect(json.warning).toBe("Teams over five are not eligible to win")
+    expect(res.status).toBe(400)
+    expect(json.error).toBe("That team is already full.")
   })
 
   it("404s when the participant is not registered for this hackathon", async () => {
@@ -218,11 +218,32 @@ describe("DELETE /api/impact-lab/team/roster — drop", () => {
       settings: { maxTeamSize: 5 },
     })
 
+    mockTx.impactLabParticipant.findUnique.mockResolvedValueOnce({ checkedInAt: null })
+
     const res = await DELETE(request("DELETE", { participantId: "noshow" }))
     expect(res.status).toBe(200)
     const written = mockTx.impactLabMatchRun.update.mock.calls[0][0].data.result
     expect(written.teams[0].memberIds).toEqual(["me"])
     expect(written.unassignedIds).toEqual(["noshow"])
+  })
+
+  it("refuses to remove a teammate who has checked in", async () => {
+    vi.mocked(prisma.impactLabMatchRun.findFirst).mockResolvedValue({
+      id: "run-1",
+      result: { teams: [team("team-1", ["me", "present"])], unassignedIds: [] },
+    } as never)
+    mockTx.impactLabMatchRun.findUnique.mockResolvedValueOnce({
+      result: { teams: [team("team-1", ["me", "present"])], unassignedIds: [] },
+      settings: { maxTeamSize: 5 },
+    })
+    mockTx.impactLabParticipant.findUnique.mockResolvedValueOnce({ checkedInAt: new Date() })
+
+    const res = await DELETE(request("DELETE", { participantId: "present" }))
+    const json = await res.json()
+    expect(res.status).toBe(403)
+    expect(json.code).toBe("CHECKED_IN")
+    expect(json.error).toBe("They have checked in, so only an organizer can remove them.")
+    expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
   })
 
   it("refuses to let the caller remove themselves", async () => {

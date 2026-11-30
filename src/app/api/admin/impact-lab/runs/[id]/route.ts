@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { randomUUID } from "node:crypto"
 import { z } from "zod"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
@@ -6,6 +7,7 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
 import {
+  addTeam,
   extractUnassignedIds,
   judgeSchema,
   JUDGE_LIST_MAX,
@@ -19,6 +21,12 @@ import {
   type OnStage,
 } from "@/lib/impact-lab/roster"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
+import {
+  applyShowcasePatch,
+  COMMENDATION_MAX,
+  isResultsSnapshot,
+  mergeCommendations,
+} from "@/lib/impact-lab/results"
 import { getEventByCohort } from "@/lib/impact-lab/event-store"
 
 const moveSchema = z.object({
@@ -29,6 +37,13 @@ const moveSchema = z.object({
 const tableSchema = z.object({
   teamId: z.string().min(1).max(40),
   table: z.number().int().min(1).max(200).nullable(),
+})
+
+/** A new team built by hand at the admin desk — see `handleAddTeam`. */
+const addTeamSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  memberIds: z.array(z.string().min(1).max(64)).min(1).max(20),
+  trackKey: z.string().min(1).max(40).optional(),
 })
 
 /** One team's corrected track, as the admin desk sends it. */
@@ -67,6 +82,13 @@ const RUN_SELECT = {
   // So the export panel can render the organiser's own door count without a
   // second round trip — see `handleSetCheckedIn`.
   checkedInRecorded: true,
+  // So the Cards tab can read (and the door-count field's own pattern shows
+  // it may) the organiser's showcase consent without a second round trip —
+  // see `handleSetShowcase`. Safe to include here, unlike
+  // `participantsSnapshot` above: this route is already gated on the `edit`
+  // permission, and `resultsSnapshot` carries no participant email or
+  // blockedTeammates data.
+  resultsSnapshot: true,
 } as const
 
 export async function GET(
@@ -159,6 +181,86 @@ async function handleMove(
 
   const updated = await prisma.impactLabMatchRun.findUnique({ where: { id: runId }, select: RUN_SELECT })
   return NextResponse.json({ success: true, data: { ...updated, warning: outcome.warning } })
+}
+
+/**
+ * Add a new team to a run for people who have no team yet — typically late
+ * registrations after "Finalize teams". Judging, the judge roster and the
+ * member dashboard all read teams from this run's `result`, so the team is
+ * judgeable the moment it is written. Refuses anyone already on a team (see
+ * `addTeam`) and, once results are published, refuses outright: the published
+ * snapshot is immutable and a team added after it could never appear in it.
+ */
+async function handleAddTeam(
+  request: NextRequest,
+  runId: string,
+  cohort: string,
+  add: z.infer<typeof addTeamSchema>,
+  resultsPublished: boolean,
+  user: { id: string; name: string; email: string }
+): Promise<NextResponse> {
+  if (resultsPublished) {
+    return NextResponse.json(
+      { success: false, error: "Results are published — teams can no longer be added." },
+      { status: 409 }
+    )
+  }
+
+  const memberIds = [...new Set(add.memberIds)]
+  const found = await prisma.impactLabParticipant.count({ where: { id: { in: memberIds }, cohort } })
+  if (found !== memberIds.length) {
+    return NextResponse.json({ success: false, error: "Participant not found" }, { status: 404 })
+  }
+
+  // Never "team-N": rematch retires those ids for good, and reusing one would
+  // reattach a stale submission or score to this team.
+  const teamId = `added-${randomUUID().slice(0, 8)}`
+
+  const outcome = await withRunLock(runId, async (tx) => {
+    const fresh = await readLockedRun(tx, runId)
+    const teams = extractFrozenTeams(fresh?.result)
+    if (!teams) return { status: "no_teams" as const }
+
+    // A tracked run judges and announces per track, so a new team must name one.
+    const tracks = readSettingsTracks(fresh?.settings)
+    if (tracks.length > 0 && !tracks.some((t) => t.key === add.trackKey)) {
+      return { status: "unknown_track" as const }
+    }
+
+    const added = addTeam(
+      { teams, unassignedIds: extractUnassignedIds(fresh?.result) },
+      { id: teamId, name: add.name, memberIds, trackKey: tracks.length > 0 ? add.trackKey : undefined }
+    )
+    if (added.status !== "ok") return { status: added.status }
+
+    await writeRunResult(tx, runId, { ...(fresh?.result as object), ...added.state })
+    return { status: "ok" as const }
+  })
+
+  const refusals: Record<string, [string, number]> = {
+    no_teams: ["This run has no frozen teams to edit", 400],
+    unknown_track: ["Pick one of this run's tracks for the new team", 400],
+    already_on_team: ["Someone you picked is already on a team — nobody is moved by adding a team", 409],
+    too_large: ["That team is over the size cap", 400],
+  }
+  if (outcome.status !== "ok") {
+    const [error, status] = refusals[outcome.status]
+    return NextResponse.json({ success: false, error }, { status })
+  }
+
+  await logAudit({
+    userId: user.id,
+    userName: user.name,
+    userEmail: user.email,
+    action: "UPDATE",
+    entity: "ImpactLabMatchRun",
+    entityId: runId,
+    changes: { addTeam: { teamId, name: add.name, memberIds, trackKey: add.trackKey ?? null } },
+    ...getRequestMetadata(request),
+  })
+
+  const updated = await prisma.impactLabMatchRun.findUnique({ where: { id: runId }, select: RUN_SELECT })
+  return NextResponse.json({ success: true, data: updated })
 }
 
 /**
@@ -701,6 +803,168 @@ async function handleSetCheckedIn(
   return NextResponse.json({ success: true, data: updated })
 }
 
+/**
+ * teamId to commendation text. Each text is trimmed and kept to one line of
+ * at most `COMMENDATION_MAX` characters; an empty string deletes that
+ * team's entry. Capped at 50 teams per request.
+ */
+const commendationsSchema = z.record(z.string().min(1).max(40), z.string().max(COMMENDATION_MAX * 2)).refine(
+  (map) => Object.keys(map).length > 0 && Object.keys(map).length <= 50,
+  { message: "Send between 1 and 50 teams." }
+)
+
+/**
+ * Write the judges' commendations onto the published results snapshot —
+ * the map `ResultsSnapshot.commendations` that the exports and the member
+ * dashboard read. Allowed after publish, since it changes no placing; it
+ * has nowhere to live before publish, so an unpublished run is a 409.
+ * Every teamId must be in the snapshot's ranking (`mergeCommendations`),
+ * which is exactly the set of teams a commendation can be shown against.
+ * Written under the run lock so it cannot interleave with a correction's
+ * snapshot rewrite (which carries commendations over, see
+ * `carryCommendations`).
+ */
+async function handleSetCommendations(
+  request: NextRequest,
+  runId: string,
+  patchMap: Record<string, string>,
+  user: { id: string; name: string; email: string }
+): Promise<NextResponse> {
+  const outcome = await withRunLock(runId, async (tx) => {
+    const fresh = await tx.impactLabMatchRun.findUnique({
+      where: { id: runId },
+      select: { resultsPublishedAt: true, resultsSnapshot: true },
+    })
+    const current: unknown = fresh?.resultsSnapshot
+    if (!fresh?.resultsPublishedAt || !isResultsSnapshot(current)) {
+      return { status: "not_published" as const }
+    }
+    const merged = mergeCommendations(current, patchMap)
+    if (!merged.ok) return { status: "invalid" as const, error: merged.error }
+    // Omit the key entirely when nothing is left, so an emptied snapshot
+    // matches one that never had a commendation.
+    const nextSnapshot: Record<string, unknown> = { ...current, commendations: merged.commendations }
+    if (Object.keys(merged.commendations).length === 0) delete nextSnapshot.commendations
+    await tx.impactLabMatchRun.update({
+      where: { id: runId },
+      data: { resultsSnapshot: JSON.parse(JSON.stringify(nextSnapshot)) },
+    })
+    return { status: "ok" as const, commendations: merged.commendations }
+  })
+
+  if (outcome.status === "not_published") {
+    return NextResponse.json(
+      { success: false, error: "Results are not published yet; a commendation is written onto the published results." },
+      { status: 409 }
+    )
+  }
+  if (outcome.status === "invalid") {
+    return NextResponse.json({ success: false, error: outcome.error }, { status: 400 })
+  }
+
+  await logAudit({
+    userId: user.id,
+    userName: user.name,
+    userEmail: user.email,
+    action: "UPDATE",
+    entity: "ImpactLabMatchRun",
+    entityId: runId,
+    changes: { commendations: patchMap },
+    ...getRequestMetadata(request),
+  })
+
+  const updated = await prisma.impactLabMatchRun.findUnique({ where: { id: runId }, select: RUN_SELECT })
+  return NextResponse.json({ success: true, data: { ...updated, commendations: outcome.commendations } })
+}
+
+/**
+ * teamId to whether that team's full submission — description, community
+ * review, links — should appear on the public Projects tab. Capped at 50
+ * teams per request, same as `commendationsSchema`.
+ */
+const showcaseSchema = z.record(z.string().min(1).max(40), z.boolean()).refine(
+  (map) => Object.keys(map).length > 0 && Object.keys(map).length <= 50,
+  { message: "Send between 1 and 50 teams." }
+)
+
+/**
+ * Write the organiser's record of showcase consent onto the published
+ * results snapshot — the map `ResultsSnapshot.showcase` that
+ * `buildEventProjects` (event-projects.ts) reads to decide whether a team's
+ * description, community review and links appear on the public Projects
+ * tab. A team's pitch, name, track, honour and members show either way —
+ * this only gates the rest, and only after the team has actually said
+ * "feature me" some other way (the desk is recording that consent here, not
+ * granting a new one). Every entry this route writes carries `by:
+ * "organiser"` (`applyShowcasePatch`'s third argument) — the team's own
+ * `POST /api/impact-lab/showcase` is the only door that writes `by: "team"`,
+ * and either side may always flip what the other set.
+ *
+ * Mostly mirrors `handleSetCommendations`: allowed after publish only (a
+ * showcase flag has nowhere to live before then, hence the same 409), and
+ * the write happens under the run lock so it cannot interleave with a
+ * correction's snapshot rewrite (which carries the flags over — see
+ * `carryShowcase`) or with the team's own write to the same map. It diverges
+ * on one point: `applyShowcasePatch` accepts any teamId this run names,
+ * ranked or unranked (`commendationsSchema`'s `mergeCommendations` stays
+ * ranking-only) — see that function's own comment for why.
+ */
+async function handleSetShowcase(
+  request: NextRequest,
+  runId: string,
+  patchMap: Record<string, boolean>,
+  user: { id: string; name: string; email: string }
+): Promise<NextResponse> {
+  const outcome = await withRunLock(runId, async (tx) => {
+    const fresh = await tx.impactLabMatchRun.findUnique({
+      where: { id: runId },
+      select: { resultsPublishedAt: true, resultsSnapshot: true },
+    })
+    const current: unknown = fresh?.resultsSnapshot
+    if (!fresh?.resultsPublishedAt || !isResultsSnapshot(current)) {
+      return { status: "not_published" as const }
+    }
+    const merged = applyShowcasePatch(current, patchMap, "organiser")
+    if (!merged.ok) return { status: "invalid" as const, error: merged.error }
+    // Omit the key entirely when nothing is left, so an emptied snapshot
+    // matches one that never had a showcased team.
+    const nextSnapshot: Record<string, unknown> = { ...current, showcase: merged.showcase }
+    if (Object.keys(merged.showcase).length === 0) delete nextSnapshot.showcase
+    await tx.impactLabMatchRun.update({
+      where: { id: runId },
+      data: { resultsSnapshot: JSON.parse(JSON.stringify(nextSnapshot)) },
+    })
+    return { status: "ok" as const, showcase: merged.showcase }
+  })
+
+  if (outcome.status === "not_published") {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Results are not published yet; showcase consent is written onto the published results.",
+      },
+      { status: 409 }
+    )
+  }
+  if (outcome.status === "invalid") {
+    return NextResponse.json({ success: false, error: outcome.error }, { status: 400 })
+  }
+
+  await logAudit({
+    userId: user.id,
+    userName: user.name,
+    userEmail: user.email,
+    action: "UPDATE",
+    entity: "ImpactLabMatchRun",
+    entityId: runId,
+    changes: { showcase: patchMap },
+    ...getRequestMetadata(request),
+  })
+
+  const updated = await prisma.impactLabMatchRun.findUnique({ where: { id: runId }, select: RUN_SELECT })
+  return NextResponse.json({ success: true, data: { ...updated, showcase: outcome.showcase } })
+}
+
 const explanationSchema = z.object({
   teamId: z.string().max(40),
   summary: z.string().max(4000),
@@ -734,6 +998,9 @@ const updateSchema = z.object({
   // move with a rename would otherwise leave one half silently unapplied if
   // the other failed partway, and the two are never edited together in the UI.
   move: moveSchema.optional(),
+  // Append a brand-new team to this run — see `handleAddTeam`. Its own branch
+  // for the same reason `move` is.
+  addTeam: addTeamSchema.optional(),
   // Set (or clear) one team's table number. Same "own branch" reasoning as
   // `move` — never combined with rename/finalize in the UI.
   table: tableSchema.optional(),
@@ -775,6 +1042,13 @@ const updateSchema = z.object({
   // is: `null` is meaningful (clear a recorded count back to "none"), so it
   // needs the explicit `!== undefined` check below.
   checkedInRecorded: z.number().int().min(0).max(100000).nullable().optional(),
+  // The judges' commendations, teamId to text, merged onto the published
+  // snapshot — see `handleSetCommendations`. Its own branch like `judges`.
+  commendations: commendationsSchema.optional(),
+  // The organiser's showcase consent, teamId to boolean, merged onto the
+  // published snapshot — see `handleSetShowcase`. Its own branch like
+  // `commendations`.
+  showcase: showcaseSchema.optional(),
 })
 
 /**
@@ -815,6 +1089,16 @@ export async function PATCH(
   if (validation.data.move) {
     return handleMove(request, id, existing.cohort, validation.data.move, check.user)
   }
+  if (validation.data.addTeam) {
+    return handleAddTeam(
+      request,
+      id,
+      existing.cohort,
+      validation.data.addTeam,
+      existing.resultsPublishedAt !== null,
+      check.user
+    )
+  }
   if (validation.data.table) {
     return handleSetTable(request, id, validation.data.table, check.user)
   }
@@ -853,6 +1137,12 @@ export async function PATCH(
       existing.resultsPublishedAt,
       check.user
     )
+  }
+  if (validation.data.commendations !== undefined) {
+    return handleSetCommendations(request, id, validation.data.commendations, check.user)
+  }
+  if (validation.data.showcase !== undefined) {
+    return handleSetShowcase(request, id, validation.data.showcase, check.user)
   }
   if (validation.data.checkedInRecorded !== undefined) {
     return handleSetCheckedIn(

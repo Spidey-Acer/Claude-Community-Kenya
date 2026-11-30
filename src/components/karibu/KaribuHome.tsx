@@ -1,738 +1,434 @@
-"use client";
-
 /**
- * KaribuHome — warm-light "Karibu" home page composition.
+ * KaribuHome: the Home page, seven sections in the order of revamp spec S2.
  *
- * First page of the page-by-page redesign. Visual language ports the approved
- * `index.dc.html` mockup; all content is wired to real data:
- *   • community stats + active cities from siteSettings (no inflated numbers)
- *   • upcoming events from the DB
- *   • Karibu personalization via the shared rank() engine
+ * hero (with next-event strip) -> season strip -> what we do -> featured work
+ * -> latest report -> how to join -> FAQ. No stats bar and no counts.
  *
- * The persona toggle is intentionally absent here — this route is a single
- * identity. Motion is gated behind prefers-reduced-motion.
+ * A server component: it takes its data as props from `src/app/page.tsx` and
+ * every join button points at `/join`, so nothing here needs the client. The
+ * parts that do (HeroMedia, Reveal, FaqAccordion) are small client components
+ * imported as-is. Each live-data section renders its empty-state line when
+ * its data is missing.
  */
 
 import Link from "next/link";
-import Image from "next/image";
 import type { Event } from "@/lib/types";
-import type { CommunityStats } from "@/components/sections/HeroTerminal";
-import type { AudienceState } from "@/contexts/AudienceContext";
-import type { ProjectView } from "@/lib/data";
-import { rank, type Recommendable } from "@/lib/recommendations";
-import { useSocialLinks } from "@/contexts/SocialLinksContext";
-import { Marquee } from "@/components/karibu/Marquee";
+import type { Season } from "@/data/seasons";
+import type { HomeData, LatestReport } from "@/lib/home/home-data";
 import { Reveal } from "@/components/karibu/motion/Reveal";
-import { CountUp } from "@/components/ui/CountUp";
-import { KaribuTestimonials } from "@/components/karibu/KaribuTestimonials";
-import { KaribuProjects } from "@/components/karibu/KaribuProjects";
-import { HERO_PHOTO, HERO_PHOTO_CREDIT, GALLERY_PHOTOS, eventCover } from "@/components/karibu/photos";
-import { EventCoverPlaceholder } from "@/components/karibu/EventCoverPlaceholder";
-
-interface KaribuHomeProps {
-  communityStats?: CommunityStats;
-  upcomingEvents: Event[];
-  audienceState: AudienceState;
-  recommendables: Recommendable[];
-  featuredProjects: ProjectView[];
-  projectOfTheWeek: ProjectView | null;
-}
+import { HeroMedia } from "@/components/karibu/HeroMedia";
+import { FaqAccordion } from "@/components/karibu/FaqAccordion";
+import { BTN_OUTLINE, BTN_PRIMARY, LINK, NewTabNote, WorkCard } from "@/components/karibu/kit";
+import { HERO_PHOTO, HERO_PHOTO_CREDIT } from "@/components/karibu/photos";
 
 const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10";
-const KICKER =
-  "font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay";
-
-const TYPE_LABEL: Record<Event["type"], string> = {
-  meetup: "Meetup",
-  workshop: "Workshop",
-  "career-talk": "Career talk",
-  hackathon: "Hackathon",
-  conversations: "Conversations",
-};
+const KICKER = "font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay";
+const H2 = "font-newsreader text-[34px] font-normal leading-[1.1] tracking-[-0.015em] text-ink sm:text-[40px]";
+const LEAD = "font-inter text-[16px] leading-[1.6] text-ink-soft sm:text-[17px]";
+const EMPTY = "font-inter text-[15.5px] leading-[1.6] text-ink-muted";
+const BTN_ON_PHOTO =
+  "inline-flex items-center justify-center gap-2 rounded-full border border-scrim-text/45 px-6 py-3 font-inter text-[14.5px] font-semibold text-scrim-text transition-colors hover:border-scrim-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-scrim-text focus-visible:ring-offset-2";
 
 /**
- * Today in Nairobi as YYYY-MM-DD — the same shape Event.date already uses, so
- * the comparison is a plain string compare with no parsing or local-timezone
- * drift. Pinning the zone on both server and client also keeps SSR and
- * hydration in agreement for a visitor sitting in another timezone.
+ * Grid classes for live data: one, two or three columns by item count, and a
+ * single card capped so it does not stretch across the page.
  */
-function todayInNairobi(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+function gridForCount(count: number): string {
+  if (count <= 1) return "grid max-w-[380px] gap-4";
+  if (count === 2) return "grid gap-4 md:max-w-[780px] md:grid-cols-2";
+  return "grid gap-4 md:grid-cols-3";
 }
 
-/**
- * Call-to-action for an event card, derived from when the event is rather than
- * what kind it is. Type was the wrong signal: it labelled every hackathon
- * "Register" for as long as the card existed, including months after the
- * hackathon had been run and judged.
- */
-function eventCta(ev: Event): string {
-  if (ev.date && ev.date < todayInNairobi()) {
-    return ev.type === "hackathon" ? "See the recap" : "View";
-  }
-  return ev.type === "hackathon" || ev.status === "registration-open"
-    ? "Register"
-    : "RSVP";
+/** "Wed 2 Sep" style short date for the strips. */
+function shortDate(date: string): string {
+  const parsed = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return parsed.toLocaleString("en-US", { weekday: "short", day: "numeric", month: "short" });
 }
 
-export function KaribuHome({
-  communityStats,
-  upcomingEvents,
-  audienceState,
-  recommendables,
-  featuredProjects,
-  projectOfTheWeek,
-}: KaribuHomeProps) {
-  const cities = communityStats?.citiesActive ?? [];
-  const memberLabel = communityStats?.totalMembers
-    ? `~${communityStats.totalMembers.toLocaleString()} members`
-    : null;
+/** "12 November 2026" style date for a report's ISO timestamp. */
+function reportDate(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Nairobi",
+  });
+}
 
-  const marqueeItems = [
-    memberLabel,
-    ...cities,
-    "Free & founder-led",
-    "Anthropic-supported via the Claude Community Ambassadors program",
-    "Everyone welcome",
-  ].filter(Boolean) as string[];
-
-  const nextEvent = upcomingEvents[0];
-
+export function KaribuHome({ nextEvent, season, seasonLive, seasonDates, featured, latestReport, faqItems }: HomeData) {
   return (
     <>
-      <Marquee items={marqueeItems} />
       <Hero nextEvent={nextEvent} />
-      <TrustBar stats={communityStats} cities={cities} />
-      <MadeForYouLight audienceState={audienceState} items={recommendables} />
+      <SeasonStrip season={season} live={seasonLive} dates={seasonDates} />
       <WhatWeDo />
-      <TwoTracks />
-      <EventsSection events={upcomingEvents.slice(0, 3)} />
-      <KaribuProjects projectOfTheWeek={projectOfTheWeek} featuredProjects={featuredProjects} />
-      <CommunityInAction />
+      <FeaturedWork posts={featured} />
+      <LatestReportSection report={latestReport} />
       <HowToJoin />
-      <SupportedBy />
+      <FaqSection items={faqItems} />
     </>
   );
 }
 
-/* ─────────────────────────── Supported by ─────────────────────────── */
+/* ─────────────────────────── 1. Hero ─────────────────────────── */
 
-function SupportedBy() {
+function Hero({ nextEvent }: { nextEvent: Event | null }) {
   return (
-    <section className={`${WRAP} pb-20 pt-4`} aria-label="Supported by">
-      <Reveal>
-        <p className="mb-8 text-center font-inter text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
-          Supported by
-        </p>
-        <div className="flex flex-col items-center gap-3">
-          <a
-            href="https://anthropic.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center rounded-2xl border border-sand bg-paper-card px-7 py-5 transition-colors hover:border-clay/50"
-          >
-            <Image
-              src="/images/anthropic-wordmark.webp"
-              alt="Anthropic"
-              width={160}
-              height={43}
-              className="anthropic-mark"
-              style={{ width: "160px", height: "auto" }}
-            />
-          </a>
-          <p className="font-inter text-[12.5px] text-ink-soft">
-            via the Claude Community Ambassadors program
-          </p>
+    <HeroMedia posterSrc={HERO_PHOTO} posterAlt="Claude Community Kenya members at a meetup">
+      {/* The hero sizes to its content, with a floor: the ticker sits above the
+       * sticky nav, and at 390px the copy stack is taller than a fixed box.
+       * `pt` reserves the ticker + nav band. */}
+      <div
+        className={`${WRAP} relative flex min-h-[560px] flex-col justify-end pb-16 pt-[124px] sm:min-h-[620px] sm:pb-20 sm:pt-28 lg:min-h-[680px] lg:pb-[92px]`}
+      >
+        <div className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-scrim-text/25 bg-scrim/35 py-1.5 pl-2.5 pr-3.5 backdrop-blur-sm">
+          <span className="h-[7px] w-[7px] rounded-full bg-clay-light" aria-hidden="true" />
+          <span className="font-inter text-[10.5px] font-semibold uppercase tracking-[0.1em] text-scrim-text sm:text-xs sm:tracking-[0.18em]">
+            Karibu · Claude Community Kenya
+          </span>
         </div>
-      </Reveal>
-    </section>
+        <h1 className="mb-6 max-w-[820px] text-balance font-newsreader text-[34px] font-normal leading-[1.05] tracking-[-0.02em] text-scrim-text sm:text-[48px] lg:text-[56px]">
+          A free, volunteer-run community for people in Kenya learning and building with Claude.
+        </h1>
+        <p className="mb-8 max-w-[580px] font-inter text-[16px] leading-[1.6] text-scrim-text-soft sm:text-[18px]">
+          Meetups, workshops and a WhatsApp room that answers questions. Beginners are welcome.
+        </p>
+        <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
+          <Link href="/join" className={BTN_PRIMARY}>
+            Join on WhatsApp
+          </Link>
+          <Link href="/events" className={BTN_ON_PHOTO}>
+            See events
+          </Link>
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-4 sm:mt-14">
+          <NextEventStrip nextEvent={nextEvent} />
+          <span className="font-inter text-[11px] font-semibold uppercase tracking-[0.14em] text-scrim-text-soft/80">
+            Photo: {HERO_PHOTO_CREDIT}
+          </span>
+        </div>
+      </div>
+      {/* Marks where the hero ends, for KaribuNav's pinned mobile bottom bar. */}
+      <div data-hero-sentinel aria-hidden="true" />
+    </HeroMedia>
   );
 }
 
-/* ─────────────────────────── Hero ─────────────────────────── */
+function NextEventStrip({ nextEvent }: { nextEvent: Event | null }) {
+  if (!nextEvent) {
+    return (
+      <p className="max-w-[420px] rounded-xl border border-scrim-text/15 bg-scrim/60 px-3.5 py-2.5 font-inter text-sm text-scrim-text-soft backdrop-blur-md">
+        No event is scheduled right now. Join the WhatsApp group and you will hear first.
+      </p>
+    );
+  }
+  return (
+    <Link
+      href={`/events/${nextEvent.slug}`}
+      className="inline-flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-scrim-text/15 bg-scrim/60 px-3.5 py-2.5 backdrop-blur-md"
+    >
+      <span className="font-inter text-[10.5px] font-semibold uppercase tracking-[0.14em] text-clay-light">
+        Next up
+      </span>
+      <span className="font-inter text-sm font-semibold text-scrim-text">
+        {nextEvent.title} · {shortDate(nextEvent.date)} · {nextEvent.city}
+      </span>
+      <span className="font-inter text-sm text-scrim-text-soft">View event</span>
+    </Link>
+  );
+}
+
+/* ─────────────────────────── Shared section shell ─────────────────────────── */
 
 /**
- * The hero is the LCP element, so nothing in it may wait for hydration.
- * Entrance runs via the CSS-only [data-hero-rise] animation in globals.css
- * (starts at first paint) instead of Framer Motion (starts after ~363KB of JS
- * has parsed and hydrated). Below-fold sections keep their motion wrappers.
+ * Kicker, h2 and optional lead for a Home section. The lead is passed only
+ * when the section has content, so it never sits above a contradicting empty line.
  */
-function Hero({ nextEvent }: { nextEvent?: Event }) {
-  const { whatsapp } = useSocialLinks();
-
+function SectionHead({
+  id,
+  kicker,
+  title,
+  lead,
+  leadSpacing = "mb-9",
+}: {
+  id: string;
+  kicker: string;
+  title: string;
+  lead?: string;
+  leadSpacing?: string;
+}) {
   return (
-    <section className={`${WRAP} pb-14 pt-[74px]`} aria-label="Hero">
-      <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
-        <div>
-          <div data-hero-rise style={{ "--i": 0 } as React.CSSProperties} className={`${KICKER} mb-6`}>
-            Karibu · Kenya&apos;s Claude Community
-          </div>
-          <h1
-            data-hero-rise
-            style={{ "--i": 1 } as React.CSSProperties}
-            className="mb-6 font-newsreader text-[44px] font-normal leading-[1.04] tracking-[-0.02em] text-ink sm:text-[54px] lg:text-[62px]"
-          >
-            A free community for Kenyans{" "}
-            <span className="italic text-clay">learning &amp; building</span> with
-            Claude.
-          </h1>
-          <p
-            data-hero-rise
-            style={{ "--i": 2 } as React.CSSProperties}
-            className="mb-9 max-w-[480px] font-inter text-[18px] leading-[1.6] text-ink-soft"
-          >
-            Founder-led, mobile-first, and open to everyone — from first-time
-            students to seasoned developers. Meet-ups, hands-on workshops, and a
-            warm community growing across Kenya.
-          </p>
-          <div
-            data-hero-rise
-            style={{ "--i": 3 } as React.CSSProperties}
-            className="flex flex-wrap items-center gap-3.5"
-          >
-            {whatsapp && (
-              <a
-                href={whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-clay px-[26px] py-[15px] font-inter text-[15.5px] font-semibold text-paper-card transition-colors hover:bg-clay-dark"
-              >
-                Join the community
-              </a>
-            )}
-            <Link
-              href="/events"
-              className="inline-flex items-center gap-2 rounded-full border border-sand-2 px-6 py-[15px] font-inter text-[15.5px] font-semibold text-ink transition-colors hover:border-ink"
-            >
-              See upcoming events →
-            </Link>
-          </div>
-        </div>
-
-        {/* Hero visual — real CCK meetup photo. Also above the fold and a
-            competing LCP candidate, so it uses the same CSS entrance. */}
-        <div
-          data-hero-rise
-          style={{ "--i": 1 } as React.CSSProperties}
-          className="frame-base frame-photo rounded-2xl border border-sand-2"
-        >
-          <Image
-            src={HERO_PHOTO}
-            alt={`Claude Community Kenya members at the ${HERO_PHOTO_CREDIT}`}
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 560px"
-            className="object-cover"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim/45 via-transparent to-transparent" />
-          {/* Photo credit. The "Coming up" chip below is an announcement
-           * overlay, not a caption — naming what the photograph actually
-           * shows is what keeps that distinction honest. */}
-          <div className="pointer-events-none absolute left-[18px] top-[18px] rounded-full border border-white/15 bg-scrim/70 px-3 py-1 backdrop-blur-md">
-            <span className="font-inter text-[10px] font-semibold uppercase tracking-[0.14em] text-scrim-text-soft">
-              {HERO_PHOTO_CREDIT}
-            </span>
-          </div>
-          {nextEvent && (
-            <div className="absolute inset-x-[18px] bottom-[18px] overflow-hidden rounded-xl border border-white/15 backdrop-blur-md">
-              {/* Gradient scrim, not a flat block — darkens the photo under
-               * the text without a hard-edged bar. Built from the fixed
-               * --scrim tokens (not --ink/--paper-card) so it stays a dark
-               * scrim with light text in every theme; those tokens flip in
-               * dark mode and would otherwise turn this into a near-white
-               * bar with illegible white-on-white text. */}
-              <div className="absolute inset-0 bg-gradient-to-t from-scrim via-scrim/85 to-scrim/60" />
-              <div className="relative px-4 py-3">
-                <div className="font-inter text-[10.5px] font-semibold uppercase tracking-[0.14em] text-clay-light">
-                  Coming up
-                </div>
-                <div className="mt-0.5 font-inter text-[14px] font-semibold leading-tight text-scrim-text">
-                  {nextEvent.title}
-                </div>
-                {typeof nextEvent.attendeeCount === "number" && (
-                  <div className="mt-0.5 font-inter text-[12px] text-scrim-text-soft">
-                    {nextEvent.attendeeCount} registered
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
+    <>
+      <div className={`${KICKER} mb-[18px]`}>{kicker}</div>
+      <h2 id={id} className={`${H2} ${lead ? "mb-4" : "mb-7"}`}>
+        {title}
+      </h2>
+      {lead && <p className={`${LEAD} ${leadSpacing} max-w-[620px]`}>{lead}</p>}
+    </>
   );
 }
 
-/* ─────────────────────────── Trust bar ─────────────────────────── */
+/* ─────────────────────────── 2. Season strip ─────────────────────────── */
 
-function TrustBar({
-  stats,
-  cities,
-}: {
-  stats?: CommunityStats;
-  cities: string[];
-}) {
-  const items: { big: React.ReactNode; small: string }[] = [
-    {
-      // Count up only the members figure — it's the one number that rewards
-      // watching it climb. City count (1–2) would read as filler animated.
-      big: stats?.totalMembers ? (
-        <CountUp target={stats.totalMembers} prefix="~" />
-      ) : (
-        "Growing"
-      ),
-      small: "members & growing",
-    },
-    {
-      big: cities.length ? `${cities.length} ${cities.length === 1 ? "city" : "cities"}` : "Kenya",
-      small: cities.length ? cities.join(" · ") : "and expanding",
-    },
-    { big: "100% free", small: "community-run, always open" },
-    { big: "Supported", small: "Claude Community Ambassadors program" },
-  ];
-
+function SeasonStrip({ season, live, dates }: { season: Season; live: boolean; dates: Event[] }) {
   return (
-    <div className="relative overflow-hidden border-y border-sand bg-paper-alt">
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(90deg, rgba(193,95,60,0.05) 0 2px, transparent 2px 16px)",
-          animation: "karibu-drift 36s linear infinite",
-        }}
-        aria-hidden="true"
-      />
-      <div className={`${WRAP} grid grid-cols-2 lg:grid-cols-4`}>
-        {items.map((it) => (
-          <div key={it.small} className="py-[26px] pr-6">
-            <div className="font-newsreader text-[30px] font-medium text-ink">
-              {it.big}
-            </div>
-            <div className="mt-0.5 font-inter text-[13.5px] text-ink-muted">
-              {it.small}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ─────────────────── Made for you (personalized) ─────────────────── */
-
-function MadeForYouLight({
-  audienceState,
-  items,
-}: {
-  audienceState: AudienceState;
-  items: Recommendable[];
-}) {
-  const ranked = rank(items, {
-    audience: audienceState.audience,
-    intent: audienceState.intent,
-    experience: audienceState.experience,
-    city: audienceState.city,
-  }).slice(0, 3);
-  if (ranked.length === 0) return null;
-
-  return (
-    <section className={`${WRAP} py-16`} aria-label="Recommended for you">
+    <section className={`${WRAP} py-16 sm:py-24`} aria-labelledby="home-season-heading">
       <Reveal>
-        <div className={`${KICKER} mb-4`}>Made for you</div>
-        <h2 className="mb-8 font-newsreader text-[40px] font-normal leading-[1.1] tracking-[-0.015em] text-ink">
-          {ranked.length >= 3 ? "Three things to start with." : "Start with these."}
-        </h2>
-      </Reveal>
-      <Reveal
-        className={`grid gap-4 ${
-          ranked.length === 1
-            ? "max-w-md"
-            : ranked.length === 2
-              ? "sm:grid-cols-2"
-              : "sm:grid-cols-3"
-        }`}
-      >
-        {ranked.map((item) => {
-          const href =
-            item.type === "event"
-              ? `/events/${item.id}`
-              : item.type === "resource"
-                ? `/blog/${item.id}`
-                : `/community/${item.id}`;
-          return (
-            <Link
-              key={`${item.type}-${item.id}`}
-              href={href}
-              className="group rounded-2xl border border-sand bg-paper-card p-5 transition-colors hover:border-clay"
-            >
-              <span className="font-inter text-[11px] font-semibold uppercase tracking-[0.1em] text-clay">
-                {item.type}
-              </span>
-              <div className="mt-1.5 line-clamp-2 font-inter text-[15px] font-semibold leading-tight text-ink">
-                {item.title}
-              </div>
-              {item.date && (
-                <div className="mt-2 font-inter text-[13px] text-ink-muted">
-                  {item.date.toISOString().slice(0, 10)}
-                  {item.city ? ` · ${item.city}` : ""}
-                </div>
-              )}
-            </Link>
-          );
-        })}
+        <SectionHead
+          id="home-season-heading"
+          kicker={`${live ? "Current season" : "Last season"} · ${season.name}`}
+          title="What is on this season"
+          lead={
+            dates.length > 0
+              ? "The next dates are below. The season page has the full calendar, recaps and photos."
+              : undefined
+          }
+          leadSpacing="mb-7"
+        />
+        {dates.length > 0 ? (
+          <ul className={`mb-7 ${gridForCount(dates.length)}`}>
+            {dates.map((ev) => (
+              <li key={ev.slug}>
+                <Link
+                  href={`/events/${ev.slug}`}
+                  className="block h-full rounded-2xl border border-sand bg-paper-card p-6 transition-colors hover:border-clay"
+                >
+                  <div className="mb-2 font-mono text-xs tracking-[0.06em] text-clay">{shortDate(ev.date)}</div>
+                  <h3 className="font-newsreader text-[22px] leading-[1.2] text-ink">{ev.title}</h3>
+                  <div className="mt-1 font-inter text-[14px] text-ink-muted">{ev.city}</div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={`${EMPTY} mb-7`}>
+            The next season is being planned. Dates will appear here once they are set.
+          </p>
+        )}
+        <Link href={`/season/${season.slug}`} className={LINK}>
+          {live ? "See the season" : "See last season"}
+        </Link>
       </Reveal>
     </section>
   );
 }
 
-/* ─────────────────────────── What we do ─────────────────────────── */
+/* ─────────────────────────── 3. What we do ─────────────────────────── */
+
+const WHAT_WE_DO = [
+  {
+    n: "01",
+    title: "Meetups",
+    body: "Meet people near you who are building with Claude.",
+    cta: "Find a meetup",
+    href: "/events?type=meetup",
+  },
+  {
+    n: "02",
+    title: "Workshops",
+    body: "Learn by building, with people beside you who have used the tool.",
+    cta: "Find a workshop",
+    href: "/events?type=workshop",
+  },
+  {
+    n: "03",
+    title: "Impact Labs",
+    body: "Make something real over a set programme and see it published.",
+    cta: "See what was built",
+    href: "/reports#impact-labs",
+  },
+  {
+    n: "04",
+    title: "Conversations",
+    body: "Talk through how Claude fits real work, then read what came out of it.",
+    cta: "Read the conversations",
+    href: "/reports#conversations",
+  },
+] as const;
 
 function WhatWeDo() {
   return (
-    <section id="what" className={`${WRAP} pb-8 pt-20`} aria-label="What we do">
+    <section className={`${WRAP} pb-16 sm:pb-24`} aria-labelledby="home-what-heading">
       <Reveal>
-        <div className={`${KICKER} mb-4`}>What we do</div>
-        <h2 className="mb-10 max-w-[620px] font-newsreader text-[40px] font-normal leading-[1.1] tracking-[-0.015em] text-ink">
-          Four ways we learn and build together.
-        </h2>
+        <SectionHead
+          id="home-what-heading"
+          kicker="What we do"
+          title="Where you can start"
+          lead="Pick whichever fits your week. Every one is free to join and run by volunteers."
+        />
       </Reveal>
-
-      {/* Each card reveals on its own staggered delay (--i, capped at 6 steps)
-       * and lifts 4px on hover. The grid-span classes live on the Reveal so it
-       * is the grid item; the article fills it with h-full. */}
-      <div className="grid gap-4 md:grid-cols-3 md:grid-rows-2">
-        {/* 01 — tall */}
-        <Reveal index={0} className="md:row-span-2">
-          <article className="flex h-full flex-col justify-between rounded-2xl border border-sand bg-paper-card p-7 transition-transform duration-150 ease-[var(--ease-reversible)] hover:-translate-y-1 active:-translate-y-0.5 active:border-clay">
-            <div className="font-mono text-xs tracking-[0.06em] text-clay">01</div>
-            <div>
-              <h3 className="mb-2.5 font-newsreader text-[27px] text-ink">
-                Events &amp; meetups
-              </h3>
-              <p className="font-inter text-[15px] leading-[1.55] text-ink-soft">
-                Regular in-person gatherings across our cities — live demos,
-                project showcases, and the hallway conversations that start real
-                projects.
-              </p>
-            </div>
-          </article>
-        </Reveal>
-
-        {/* 02 */}
-        <Reveal index={1}>
-          <article className="h-full rounded-2xl border border-sand bg-paper-card p-6 transition-transform duration-150 ease-[var(--ease-reversible)] hover:-translate-y-1 active:-translate-y-0.5 active:border-clay">
-            <div className="mb-8 font-mono text-xs tracking-[0.06em] text-clay">02</div>
-            <h3 className="mb-2 font-newsreader text-[22px] text-ink">
-              Hands-on workshops
-            </h3>
-            <p className="font-inter text-sm leading-[1.5] text-ink-soft">
-              Deep dives on Claude Code, agentic patterns and shipping real apps.
-            </p>
-          </article>
-        </Reveal>
-
-        {/* 03 — clay */}
-        <Reveal index={2}>
-          <article className="h-full rounded-2xl bg-clay p-6 text-paper-card transition-transform duration-150 ease-[var(--ease-reversible)] hover:-translate-y-1">
-            <div className="mb-8 font-mono text-xs tracking-[0.06em] text-clay-light">
-              03
-            </div>
-            <h3 className="mb-2 font-newsreader text-[22px]">Online community</h3>
-            <p className="font-inter text-sm leading-[1.5] text-[#F5E4DB]">
-              WhatsApp &amp; Discord — questions answered daily, wins shared
-              nightly.
-            </p>
-          </article>
-        </Reveal>
-
-        {/* 04 — wide */}
-        <Reveal index={3} className="md:col-span-2">
-          <article className="group flex h-full flex-col items-center gap-6 rounded-2xl border border-sand bg-paper-card p-6 transition-transform duration-150 ease-[var(--ease-reversible)] hover:-translate-y-1 active:-translate-y-0.5 active:border-clay md:flex-row">
-            <div className="flex-1">
-              <div className="mb-2.5 font-mono text-xs tracking-[0.06em] text-clay">
-                04
-              </div>
-              <h3 className="mb-2 font-newsreader text-[22px] text-ink">
-                Learn with Claude
-              </h3>
-              <p className="font-inter text-sm leading-[1.5] text-ink-soft">
-                Shared guides, prompts and starter projects pitched for every
-                level — from your first prompt to production.
-              </p>
-            </div>
-            <Link
-              href="/resources"
-              className="shrink-0 whitespace-nowrap font-inter text-sm font-semibold text-clay hover:underline"
-            >
-              Explore resources{" "}
-              <span className="inline-block transition-transform duration-150 ease-[var(--ease-reversible)] group-hover:translate-x-1">
-                →
-              </span>
+      <Reveal className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {WHAT_WE_DO.map((card) => (
+          <article key={card.n} className="flex min-h-[220px] flex-col gap-3 rounded-2xl border border-sand bg-paper-card p-7">
+            <div className="font-mono text-xs tracking-[0.06em] text-clay">{card.n}</div>
+            <h3 className="font-newsreader text-[25px] text-ink">{card.title}</h3>
+            <p className="flex-1 font-inter text-[15px] leading-[1.55] text-ink-soft">{card.body}</p>
+            <Link href={card.href} className={LINK}>
+              {card.cta}
             </Link>
           </article>
+        ))}
+      </Reveal>
+    </section>
+  );
+}
+
+/* ─────────────────────────── 4. Featured work ─────────────────────────── */
+
+function FeaturedWork({ posts }: { posts: HomeData["featured"] }) {
+  return (
+    <section className={`${WRAP} pb-16 sm:pb-24`} aria-labelledby="home-work-heading">
+      <Reveal>
+        <SectionHead
+          id="home-work-heading"
+          kicker="Featured work"
+          title="Built by members"
+          lead={posts.length > 0 ? "A few things people in the community have made with Claude." : undefined}
+        />
+        {posts.length > 0 ? (
+          <div className={`mb-7 ${gridForCount(posts.length)}`}>
+            {posts.map((post) => (
+              <WorkCard key={post.id} submission={post} compact />
+            ))}
+          </div>
+        ) : (
+          <p className={`${EMPTY} mb-7`}>
+            Nothing is featured yet. If you have built something with Claude, share it and it could be the first.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-x-7 gap-y-1">
+          <Link href="/showcase" className={LINK}>
+            See all work
+          </Link>
+          <Link href="/showcase/submit" className={LINK}>
+            Share your work
+          </Link>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ─────────────────────────── 5. Latest report ─────────────────────────── */
+
+function ReportLink({ report }: { report: LatestReport }) {
+  const label = `Read the report: ${report.title}`;
+  if (report.external) {
+    return (
+      <a href={report.href} target="_blank" rel="noopener noreferrer" aria-label={label} className={LINK}>
+        Read the report
+        <NewTabNote />
+      </a>
+    );
+  }
+  return (
+    <Link href={report.href} aria-label={label} className={LINK}>
+      Read the report
+    </Link>
+  );
+}
+
+function LatestReportSection({ report }: { report: LatestReport | null }) {
+  return (
+    <section className={`${WRAP} pb-16 sm:pb-24`} aria-labelledby="home-report-heading">
+      <Reveal>
+        <SectionHead
+          id="home-report-heading"
+          kicker="Latest report"
+          title="What happened last time"
+          lead={
+            report
+              ? "Short write-ups from our Impact Labs and Conversations, so you can see what a session is like before you come."
+              : undefined
+          }
+          leadSpacing="mb-7"
+        />
+        {report ? (
+          <div className="mb-7 rounded-2xl border border-sand bg-paper-card p-7">
+            <h3 className="font-newsreader text-[24px] leading-[1.2] text-ink">{report.title}</h3>
+            <div className="mb-2 mt-1 font-inter text-[13.5px] text-ink-muted">{reportDate(report.date)}</div>
+            <ReportLink report={report} />
+          </div>
+        ) : (
+          <p className={`${EMPTY} mb-7`}>No report has been published yet. The first one will appear here.</p>
+        )}
+        <Link href="/reports" className={LINK}>
+          All reports
+        </Link>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ─────────────────────────── 6. How to join ─────────────────────────── */
+
+const JOIN_STEPS = [
+  { n: "1", title: "Say hello on WhatsApp", body: "Read along or ask your first question." },
+  { n: "2", title: "Pick an event", body: "Come to one when it suits you." },
+  { n: "3", title: "Bring something to share", body: "A project, a question or an idea. Whenever you are ready." },
+] as const;
+
+function HowToJoin() {
+  return (
+    <section className="bg-paper-alt py-16 sm:py-24" aria-labelledby="home-join-heading">
+      <div className={WRAP}>
+        <Reveal>
+          <SectionHead
+            id="home-join-heading"
+            kicker="How to join"
+            title="Start by saying hello"
+            lead="Come as you are. Beginners are welcome."
+          />
+          <ol className="mb-9 grid gap-x-8 gap-y-6 md:grid-cols-3">
+            {JOIN_STEPS.map((step) => (
+              <li key={step.n} className="border-t border-sand pt-6">
+                <div className="mb-3 font-mono text-xs tracking-[0.06em] text-clay">Step {step.n}</div>
+                <h3 className="mb-2 font-newsreader text-[23px] text-ink">{step.title}</h3>
+                <p className="font-inter text-[15px] leading-[1.55] text-ink-soft">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-3.5">
+            <Link href="/join" className={BTN_PRIMARY}>
+              Join on WhatsApp
+            </Link>
+            <Link href="/events" className={BTN_OUTLINE}>
+              See events
+            </Link>
+          </div>
         </Reveal>
       </div>
     </section>
   );
 }
 
-/* ─────────────────────────── Two tracks ─────────────────────────── */
+/* ─────────────────────────── 7. FAQ ─────────────────────────── */
 
-function TwoTracks() {
+function FaqSection({ items }: { items: HomeData["faqItems"] }) {
   return (
-    <section className={`${WRAP} py-14`} aria-label="Two tracks">
+    <section
+      className={`${WRAP} grid gap-11 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[380px_1fr] lg:gap-[88px]`}
+      aria-labelledby="home-faq-heading"
+    >
       <Reveal>
-        <div className={`${KICKER} mb-4`}>Two tracks · one community</div>
+        <div className={`${KICKER} mb-[18px]`}>Questions</div>
+        <h2 id="home-faq-heading" className={`${H2} mb-5`}>
+          Quick answers
+        </h2>
+        <p className={`${LEAD} mb-5`}>Three short answers. The rest are on the FAQ page.</p>
+        <Link href="/faq" className={LINK}>
+          Read all questions
+        </Link>
       </Reveal>
-      <Reveal className="grid gap-4 md:grid-cols-2">
-        <TrackCard
-          title="Software engineers"
-          body="Backend, frontend, mobile, ML. Agentic patterns, multi-instance Claude Code, and hackathons that ship."
-          cta="See engineering events →"
-          href="/events"
-        />
-        <TrackCard
-          title="Builders & vibe coders"
-          body="Founders, PMs, designers, students and the AI-curious. Skip the theory — ship the thing."
-          cta="Start here →"
-          href="/join"
-        />
-      </Reveal>
-    </section>
-  );
-}
-
-function TrackCard({
-  title,
-  body,
-  cta,
-  href,
-}: {
-  title: string;
-  body: string;
-  cta: string;
-  href: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-sand bg-paper-card p-8">
-      <h3 className="mb-2.5 font-newsreader text-[26px] text-ink">{title}</h3>
-      <p className="mb-4 font-inter text-[15px] leading-[1.6] text-ink-soft">
-        {body}
-      </p>
-      <Link
-        href={href}
-        className="font-inter text-[14.5px] font-semibold text-clay hover:underline"
-      >
-        {cta}
-      </Link>
-    </div>
-  );
-}
-
-/* ─────────────────────────── Events ─────────────────────────── */
-
-function EventsSection({ events }: { events: Event[] }) {
-  if (events.length === 0) return null;
-  return (
-    <section className={`${WRAP} py-14`} aria-label="Upcoming events">
       <Reveal>
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className={`${KICKER} mb-3.5`}>Upcoming</div>
-            <h2 className="font-newsreader text-[40px] font-normal tracking-[-0.015em] text-ink">
-              Come to the next one.
-            </h2>
-          </div>
-          <Link
-            href="/events"
-            className="font-inter text-[14.5px] font-semibold text-clay hover:underline"
-          >
-            All events →
-          </Link>
-        </div>
-      </Reveal>
-
-      <Reveal className={`grid gap-4 ${events.length >= 3 ? "md:grid-cols-3" : events.length === 2 ? "md:grid-cols-2" : ""}`}>
-        {events.map((ev) => {
-          const single = events.length === 1;
-          const cover = eventCover(ev.posterUrl);
-          const cta = eventCta(ev);
-          return (
-            <Link
-              key={ev.slug}
-              href={`/events/${ev.slug}`}
-              className={`group overflow-hidden rounded-2xl border border-sand bg-paper-card transition-colors hover:border-clay active:border-clay active:-translate-y-0.5 ${
-                single ? "md:grid md:grid-cols-[minmax(0,300px)_1fr]" : "block"
-              }`}
-            >
-              <div
-                className={`frame-base border-sand ${
-                  single
-                    ? "frame-plate border-b md:border-b-0 md:border-r"
-                    : "frame-tile border-b"
-                }`}
-              >
-                {cover ? (
-                  <Image
-                    src={cover}
-                    alt={ev.title}
-                    fill
-                    sizes={
-                      single
-                        ? "(min-width: 768px) 300px, 100vw"
-                        : "(min-width: 1024px) 240px, (min-width: 768px) 33vw, 100vw"
-                    }
-                    className={single ? "object-contain" : "object-cover"}
-                  />
-                ) : (
-                  <EventCoverPlaceholder event={ev} size={single ? "lg" : "sm"} />
-                )}
-              </div>
-              <div className="p-[22px]">
-                <div className="mb-3 flex flex-wrap gap-2">
-                  {ev.city && (
-                    <span className="rounded-full bg-clay/10 px-2.5 py-1 font-inter text-xs font-semibold text-clay">
-                      {ev.city}
-                    </span>
-                  )}
-                  <span className="rounded-full bg-paper-alt px-2.5 py-1 font-inter text-xs font-semibold text-ink-muted">
-                    {TYPE_LABEL[ev.type]}
-                  </span>
-                </div>
-                <div className="mb-1.5 font-inter text-[13px] text-ink-muted">
-                  {ev.date}
-                  {ev.time ? ` · ${ev.time}` : ""}
-                </div>
-                <h3 className="mb-4 font-newsreader text-[22px] leading-[1.15] text-ink">
-                  {ev.title}
-                </h3>
-                <span className="border-b-2 border-clay pb-0.5 font-inter text-sm font-semibold text-ink">
-                  {cta}
-                </span>
-              </div>
-            </Link>
-          );
-        })}
-      </Reveal>
-    </section>
-  );
-}
-
-/* ─────────────────── Community in action (testimonials) ─────────────────── */
-
-function CommunityInAction() {
-  return (
-    <section className={`${WRAP} py-14`} aria-label="Community in action">
-      <Reveal>
-        <div className={`${KICKER} mb-4`}>Community in action</div>
-      </Reveal>
-      <Reveal className="grid items-stretch gap-6 lg:grid-cols-2">
-        {/* Real member & event photos. */}
-        <div className="grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-3">
-          <div className="relative row-span-2 overflow-hidden rounded-xl">
-            <Image src={GALLERY_PHOTOS.tall} alt="CCK members building with Claude" fill sizes="(max-width: 1024px) 50vw, 280px" className="object-cover" />
-          </div>
-          <div className="relative overflow-hidden rounded-xl">
-            <Image src={GALLERY_PHOTOS.topRight} alt="Engaged audience at a CCK meetup" fill sizes="(max-width: 1024px) 50vw, 280px" className="object-cover" />
-          </div>
-          <div className="relative overflow-hidden rounded-xl">
-            <Image src={GALLERY_PHOTOS.bottomRight} alt="CCK community group photo" fill sizes="(max-width: 1024px) 50vw, 280px" className="object-cover" />
-          </div>
-        </div>
-        <KaribuTestimonials />
-      </Reveal>
-    </section>
-  );
-}
-
-/* ─────────────────────────── How to join ─────────────────────────── */
-
-const JOIN_STEPS = [
-  {
-    n: "1",
-    title: 'Tap "Join on WhatsApp"',
-    body: "Opens the main community group instantly.",
-  },
-  {
-    n: "2",
-    title: "Introduce yourself",
-    body: "Your city and what you're building or curious about.",
-  },
-  {
-    n: "3",
-    title: "Come to an event near you",
-    body: "Meetups across Kenya — all welcome.",
-  },
-];
-
-function HowToJoin() {
-  const { whatsapp, discord } = useSocialLinks();
-  return (
-    <section id="join" className={`${WRAP} py-14`} aria-label="How to join">
-      <Reveal className="relative overflow-hidden rounded-2xl bg-panel-dark p-9 text-on-panel-dark sm:p-[54px]">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(90deg, rgba(230,144,111,0.06) 0 2px, transparent 2px 16px)",
-            animation: "karibu-drift 36s linear infinite",
-          }}
-          aria-hidden="true"
-        />
-        <div className="relative grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
-          <div>
-            <div className="mb-4 font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay-light">
-              How to join
-            </div>
-            <h2 className="mb-5 font-newsreader text-[40px] font-normal leading-[1.1] tracking-[-0.015em]">
-              Three taps and you&apos;re in.
-            </h2>
-            <p className="mb-7 font-inter text-base leading-[1.6] text-[#C7BEB0]">
-              No fees, no application. Just introduce yourself and start
-              building.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              {whatsapp && (
-                <a
-                  href={whatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-clay px-[26px] py-[15px] font-inter text-[15.5px] font-semibold text-paper-card transition-colors hover:bg-clay-dark"
-                >
-                  Join on WhatsApp
-                </a>
-              )}
-              {discord && (
-                <a
-                  href={discord}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#554E44] px-6 py-[15px] font-inter text-[15.5px] font-semibold text-on-panel-dark transition-colors hover:border-on-panel-dark"
-                >
-                  Join Discord
-                </a>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-col gap-3.5">
-            {JOIN_STEPS.map((step, i) => (
-              <div
-                key={step.n}
-                className={`flex items-start gap-[18px] ${
-                  i < JOIN_STEPS.length - 1 ? "border-b border-[#3B352D] pb-3.5" : ""
-                }`}
-              >
-                <div className="font-newsreader text-2xl text-clay-light">{step.n}</div>
-                <div>
-                  <div className="font-inter text-base font-semibold text-paper">
-                    {step.title}
-                  </div>
-                  <div className="font-inter text-sm text-[#A79E90]">{step.body}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        {items.length > 0 ? (
+          <FaqAccordion items={items} variant="rule" />
+        ) : (
+          <p className={EMPTY}>Our questions and answers are on the FAQ page.</p>
+        )}
       </Reveal>
     </section>
   );

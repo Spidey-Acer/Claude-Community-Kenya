@@ -1,11 +1,11 @@
 /**
  * Pure copy helpers for ResultsView.tsx's mode-aware sentences.
  *
- * Split out from the component (which renders under vitest's "node"
- * environment — no jsdom/testing-library in this repo, so a component-render
- * test isn't practical here) purely so the string logic itself is unit
- * testable, the same way `announcementHeadline` (preview-email/route.ts) and
- * `placingBasisLabel` (export-excel.ts) are.
+ * Split out from the component so the string logic is unit testable on its
+ * own, the same way `placingBasisLabel` (export-excel.ts) is. The component
+ * itself is rendered to static markup under vitest's "node" environment in
+ * `ResultsView.test.ts` (react-dom/server needs no DOM), which covers the
+ * layout; these tests cover the words.
  *
  * The bug both functions guard against: `results.overall` is `[]` both in
  * "tracks" mode (one winner per track, no overall podium at all) and when a
@@ -24,20 +24,54 @@ function ordinal(rank: number): string {
 }
 
 /**
- * The label shown beside a team's own project name — e.g. "3rd overall",
- * "Took part", or `null` (rendered nothing) for a scored team when no
- * overall ranking was ever announced. Never claims an overall placing that
- * was not announced; the caller still has the team's track name to show
- * alongside whatever this returns (or on its own, when this is `null`).
+ * The label shown beside a team's own project name — "2nd of 19 overall"
+ * for every scored team, or "Took part" for a team with no card.
+ *
+ * The team's own position in score order is shown to that team in every
+ * announcement mode (Build Day ruling, 2026-09-21): it is their own
+ * standing, stated as a position among the `ofRanked` scored teams, never
+ * as a score. `decidedByNote` below still says what the panel announced
+ * and what was ranked by score, so the two together stay true.
  */
-export function yourTeamOverallLabel(
-  hasCard: boolean,
-  hasAnnouncedOverall: boolean,
-  rank: number
-): string | null {
+export function yourTeamOverallLabel(hasCard: boolean, rank: number, ofRanked: number): string {
   if (!hasCard) return "Took part";
-  if (!hasAnnouncedOverall) return null;
-  return `${ordinal(rank)} overall`;
+  return `${ordinal(rank)} of ${ofRanked} overall`;
+}
+
+/** "2nd of 6 in Delight": the team's placing within its track, the same count `placementFor` makes. */
+export function yourTeamTrackLabel(position: number, of: number, track: string): string {
+  return `${ordinal(position)} of ${of} in ${track}`;
+}
+
+/**
+ * The page header's subtitle. Once results are published it says so to
+ * everyone, and names the viewer's own project when they are on a ranked
+ * team; before that, the live event's prompt or the closed event's record
+ * line as before. `projectName` is only ever a ranked team's — the caller
+ * passes `null` for an unranked or absent team, so the subtitle never
+ * promises a result the page does not show.
+ */
+export function resultsSubtitle(input: {
+  cohortActive: boolean;
+  published: boolean;
+  projectName: string | null;
+}): string {
+  if (input.published) {
+    return input.projectName ? `Results are in. Here is how ${input.projectName} did.` : "Results are in.";
+  }
+  return input.cohortActive
+    ? "Complete your matching profile, then check back here for your team."
+    : "The event has wrapped. This is your record of it.";
+}
+
+/**
+ * The one line an unranked viewer sees in place of "your team": only when
+ * they had a team (a team that never reached the ranking did not submit,
+ * or was not scored); a member with no team is told nothing, since there
+ * is nothing to explain.
+ */
+export function didNotSubmitLine(hadTeam: boolean): string | null {
+  return hadTeam ? "Your team did not submit, so it is not ranked." : null;
 }
 
 /**
@@ -59,7 +93,7 @@ export function decidedByNote(
   if (announcementMode === "champion" && hasAnnouncedOverall) {
     return (
       "The champion was decided by the judging panel after they had seen the demos and discussed " +
-      "the projects together — and so was each track's own winner, in the same conversation. " +
+      "the projects together, and so was each track's own winner, in the same conversation. " +
       "Every other team is ranked below them on score."
     );
   }
@@ -72,7 +106,7 @@ export function decidedByNote(
   }
   if (hasAnnouncedTrackWinner) {
     return (
-      "There was no overall podium at this event — the panel named a winner in some tracks after " +
+      "There was no overall podium at this event. The panel named a winner in some tracks after " +
       "seeing the demos and discussing the projects together, and those placings reflect that " +
       "conversation. Every other track's winner, and every other team, is ranked by score."
     );

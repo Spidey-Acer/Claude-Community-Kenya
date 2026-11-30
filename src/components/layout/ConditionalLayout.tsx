@@ -7,17 +7,17 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { KaribuNav } from "@/components/karibu/KaribuNav";
 import { KaribuFooter } from "@/components/karibu/KaribuFooter";
-import { LoadingBar } from "@/components/terminal/LoadingBar";
+import { Marquee } from "@/components/karibu/Marquee";
+import type { BandCopy } from "@/components/karibu/band-copy";
 import { EasterEggs } from "@/components/EasterEggs";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SkinProvider } from "@/contexts/SkinContext";
-import { ChatWidget } from "@/components/chat/ChatWidget";
 import { AudienceProvider, type AudienceState } from "@/contexts/AudienceContext";
 import { SocialLinksProvider } from "@/contexts/SocialLinksContext";
 import type { SocialLinks } from "@/lib/social-links-schema";
 import { KaribuBanner } from "@/components/karibu/KaribuBanner";
-import { StickyMobileCTA } from "@/components/layout/StickyMobileCTA";
 import { StreamingCleanup } from "@/components/layout/StreamingCleanup";
+import { shouldShowOnboarding } from "@/components/layout/onboarding-paths";
 
 const KaribuModal = dynamic(
   () => import("@/components/karibu/KaribuModal").then((m) => m.KaribuModal),
@@ -29,11 +29,14 @@ export function ConditionalLayout({
   audienceState,
   showKaribu,
   socialLinks,
+  bandCopy,
 }: {
   children: React.ReactNode;
   audienceState: AudienceState;
   showKaribu: boolean;
   socialLinks: SocialLinks;
+  /** The one live sentence for the sitewide band, built in the root layout. */
+  bandCopy: BandCopy;
 }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
@@ -46,17 +49,10 @@ export function ConditionalLayout({
   // paths (404s) fall through to Karibu so dead links stay on-brand.
   const legacyPrefixes = [
     "/account",
-    "/chat",
-    "/code-of-conduct",
     "/forgot-password",
-    "/login",
-    "/merch",
     "/reset-password",
-    "/signup",
     "/verify-email",
     "/dashboard",
-    "/resources/",
-    "/blog/",
   ];
   const isKaribu = !legacyPrefixes.some((p) => pathname.startsWith(p));
 
@@ -78,18 +74,24 @@ export function ConditionalLayout({
               <a href="#main-content" className="skip-nav">
                 Skip to main content
               </a>
+              {/* The band sits above the nav on every Karibu page (Peter's
+               * canvas feedback, 2026-09-05); previously home-only and
+               * below the nav. */}
+              {isKaribu && <Marquee {...bandCopy} />}
               {isKaribu ? <KaribuNav /> : <Navbar />}
-              <LoadingBar />
               <main id="main-content">
                 <PageTransition>{children}</PageTransition>
               </main>
               {isKaribu ? <KaribuFooter /> : !isDashboard && <Footer />}
             </div>
             <EasterEggs />
-            <ChatWidget />
             <KaribuBanner />
-            {!isDashboard && !isKaribu && <StickyMobileCTA />}
-            {showKaribu && <KaribuModal />}
+            {/* StickyMobileCTA is parked, not removed: its scroll target
+             * (#hero-email) only renders on Karibu routes, and this slot
+             * only mounted on !isKaribu routes, so its tap always fell
+             * through to scrollTo(top) instead of focusing the capture form.
+             * Delete the component once legacyPrefixes above empties. */}
+            {shouldShowOnboarding(pathname, showKaribu) && <KaribuModal />}
             <StreamingCleanup />
           </SocialLinksProvider>
         </AudienceProvider>

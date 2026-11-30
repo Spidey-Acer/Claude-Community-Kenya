@@ -71,12 +71,12 @@ export async function buildExportArtefact(
   // A whole-number string only — `Number("1e2")` and `Number(" 5 ")` both
   // pass `Number.isInteger`, and neither is what an organiser typed.
   const checkedInParam = request.nextUrl.searchParams.get("checkedIn")
-  let checkedInRecorded: number | undefined
+  let checkedInParamValue: number | undefined
   if (checkedInParam !== null) {
     if (!/^[1-9]\d*$/.test(checkedInParam)) {
       throw new ExportError("checkedIn must be a positive whole number.", 400)
     }
-    checkedInRecorded = Number(checkedInParam)
+    checkedInParamValue = Number(checkedInParam)
   }
 
   reporter.report("loading", "Loading event data", 2)
@@ -84,11 +84,22 @@ export async function buildExportArtefact(
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, resultsPublishedAt: true, resultsSnapshot: true },
+    select: {
+      id: true,
+      result: true,
+      resultsPublishedAt: true,
+      resultsSnapshot: true,
+      checkedInRecorded: true,
+    },
   })
   if (!run) {
     throw new ExportError("No final run for this cohort yet.", 404)
   }
+
+  // The query parameter overrides the run's own stored door count for a
+  // one-off; with neither given, `undefined` falls through to
+  // `buildResultsExport`'s own "no override" honesty rules.
+  const checkedInRecorded = checkedInParamValue ?? run.checkedInRecorded ?? undefined
 
   const teams = extractFrozenTeams(run.result) ?? []
 
@@ -157,6 +168,7 @@ export async function buildExportArtefact(
       leaderId: (t as { leaderId?: string | null }).leaderId ?? null,
       track: (t as { track?: string }).track,
       trackKey: (t as { trackKey?: string }).trackKey,
+      table: t.table ?? null,
     })),
     participants: participants.map((p) => ({
       id: p.id,

@@ -25,9 +25,9 @@ import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run
  * what an organiser at the desk would have arranged by hand — so it goes
  * through, while the ordinary add/drop route stays refused.
  *
- * The hard team-size cap (8) still applies, and a team already at or over
- * `maxTeamSize` is allowed through with the same "not eligible to win"
- * warning the roster add shows. That is the team's call to make, not ours.
+ * A team already at `maxTeamSize` is refused (TEAM_FULL): members cannot push
+ * a team past the event's max (organiser's rule, 2026-11-28: groups of at
+ * most 5). Organisers can still place over the max from admin.
  */
 
 type AcceptOutcome =
@@ -35,6 +35,7 @@ type AcceptOutcome =
   | { status: "no_team" }
   | { status: "not_found" }
   | { status: "already_placed" }
+  | { status: "asker_on_a_team" }
   | { status: "too_large" }
 
 function noTeam(): NextResponse {
@@ -74,6 +75,23 @@ async function acceptRequest(
     if (requests[index].status !== "open") return { status: "already_placed" }
 
     const asker = requests[index]
+
+    // The asker may have been seated some other way since they asked
+    // (organiser placement, a roster add). Accepting would silently pull them
+    // off that team, so close the request instead and leave them where they are.
+    if (teams.some((t) => t.memberIds.includes(asker.participantId))) {
+      const withdrawn: JoinRequest = {
+        ...asker,
+        status: "withdrawn",
+        decidedAt: new Date().toISOString(),
+      }
+      await writeRunResult(tx, runId, {
+        ...(fresh?.result as object),
+        joinRequests: requests.map((r, i) => (i === index ? withdrawn : r)),
+      })
+      return { status: "asker_on_a_team" }
+    }
+
     const maxTeamSize = readMaxTeamSize(fresh?.settings)
     const placement = placeParticipant(
       { teams, unassignedIds: extractUnassignedIds(fresh?.result) },
@@ -81,7 +99,8 @@ async function acceptRequest(
       myTeam.id,
       maxTeamSize
     )
-    if (placement.status !== "ok") return { status: "too_large" }
+    // `warning` means this accept would take the team past maxTeamSize.
+    if (placement.status !== "ok" || placement.warning) return { status: "too_large" }
 
     const decided: JoinRequest = {
       ...asker,
@@ -155,6 +174,12 @@ export async function POST(
         error: "Another team already took them. Their request is closed.",
         code: "ALREADY_PLACED",
       },
+      { status: 409 }
+    )
+  }
+  if (outcome.status === "asker_on_a_team") {
+    return NextResponse.json(
+      { success: false, error: "They are already on a team.", code: "ALREADY_PLACED" },
       { status: 409 }
     )
   }

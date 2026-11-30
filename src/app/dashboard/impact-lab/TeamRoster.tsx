@@ -48,6 +48,8 @@ export function TeamRoster({
   const [error, setError] = useState<string | null>(null);
   /** Teammate selected in the hand-over control. "" until the leader picks. */
   const [handoverTo, setHandoverTo] = useState("");
+  /** Teammate whose remove control is showing its "are you sure?" step. */
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   async function runSearch(value: string) {
     setQuery(value);
@@ -82,6 +84,7 @@ export function TeamRoster({
   ) {
     const busyKey = "participantId" in body ? body.participantId : body.userId;
     setBusyId(busyKey);
+    setConfirmingId(null);
     setError(null);
     setNotice(null);
     setWarning(null);
@@ -291,7 +294,7 @@ export function TeamRoster({
                         </span>
                         {hit.kind === "participant" && hit.onTeam && !already && (
                           <span className="block text-xs text-amber">
-                            Currently on {hit.onTeam} — adding moves them here
+                            Currently on {hit.onTeam}. Adding moves them here
                           </span>
                         )}
                         {hit.kind === "account" && (
@@ -356,21 +359,48 @@ export function TeamRoster({
                         <span className="ml-2 text-xs text-amber">not checked in</span>
                       )}
                     </span>
-                    <button
-                      type="button"
-                      disabled={busyId === m.id}
-                      onClick={() => mutate({ participantId: m.id }, "DELETE")}
-                      className="shrink-0 rounded-md border border-red/30 bg-red/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red transition-colors hover:bg-red/20 disabled:opacity-40"
-                    >
-                      <UserMinus className="mr-1 inline h-3 w-3" aria-hidden="true" />
-                      remove
-                    </button>
+                    {m.checkedIn ? null : confirmingId === m.id ? (
+                      <div className="flex min-w-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+                        <span className="text-xs text-text-secondary">
+                          Remove {m.fullName.trim().split(/\s+/)[0]}? They lose this team and
+                          its submission.
+                        </span>
+                        <span className="flex shrink-0 gap-2">
+                          <button
+                            type="button"
+                            disabled={busyId === m.id}
+                            onClick={() => mutate({ participantId: m.id }, "DELETE")}
+                            className="rounded-md border border-red/30 bg-red/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red transition-colors hover:bg-red/20 disabled:opacity-40"
+                          >
+                            Remove
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingId(null)}
+                            className="rounded-md border border-border-default px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyId === m.id}
+                        onClick={() => setConfirmingId(m.id)}
+                        className="shrink-0 rounded-md border border-red/30 bg-red/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red transition-colors hover:bg-red/20 disabled:opacity-40"
+                      >
+                        <UserMinus className="mr-1 inline h-3 w-3" aria-hidden="true" />
+                        remove
+                      </button>
+                    )}
                   </li>
                 ))}
             </ul>
             <p className="mt-2 text-xs text-text-dim">
-              You cannot remove yourself. If you have moved tables, ask your new
-              team to add you — that moves you across.
+              You can only remove someone who has not checked in. You cannot
+              remove yourself. If you have moved tables, ask your new team to add
+              you. That moves you across.
             </p>
           </div>
 

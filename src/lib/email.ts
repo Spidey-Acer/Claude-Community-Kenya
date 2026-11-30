@@ -13,7 +13,13 @@ import {
   type TeamJudgeNote,
 } from "@/lib/impact-lab/reviews"
 import {
-  isPodium,
+  CARD_BRONZE,
+  CARD_GOLD,
+  CARD_SILVER,
+  CARD_POSTER,
+  cardHeadline,
+  cardHonours,
+  cardPlacingLine,
   placementTitle,
   PODIUM_DEPTH,
   teamPlaceLabel,
@@ -556,40 +562,19 @@ const DARK = {
   bg: "#0B0A09",
   /** The card itself, and most content panels (header, body, scores, judge note, review). */
   card: "#16140F",
-  /** One step lighter than card — used only where a panel should visibly sit up off it (the "you built this" hero). */
-  elevated: "#1E1B15",
   /** Hairline borders and rules. */
   hairline: "#2A261E",
   /** Primary text on dark surfaces. */
   text: "#F4EEE3",
-  /** Secondary text (criterion labels, hero eyebrows on graphite/bronze). */
+  /** Secondary text (criterion labels). */
   muted: "#B8AE9C",
   /** Tertiary text (range line, footer). */
   dim: "#7C7365",
   /** Claude orange — rules, pills, the primary button, small-caps labels. */
   orange: "#D97757",
   orangeHover: "#E58A6B",
-  /** Deeper clay — used instead of the Claude orange only on the gold winner hero, where #D97757 reads low-contrast against gold. */
-  clay: "#A84E2D",
-  /** Winner hero: gold gradient, top to bottom, plus its top highlight line. */
-  goldTop: "#B8860B",
-  goldMid: "#D4AF37",
-  goldBottom: "#F0D77A",
-  goldHighlight: "#F3DFA0",
-  /** Text on the gold hero. */
+  /** Text on the orange share button. */
   ink: "#16140F",
-  /** Text on the gold hero that needs to recede (the table/team meta line). */
-  inkMuted: "rgba(22,20,15,0.62)",
-  /** Runner-up hero gradient. */
-  graphiteTop: "#2A2A2E",
-  graphiteBottom: "#3A3A40",
-  /** Third-place hero gradient. */
-  bronzeTop: "#4E2A14",
-  bronzeBottom: "#8C5A2B",
-  /** Rank colours in the overall-winners list. */
-  rankGold: "#C9A227",
-  rankSilver: "#C0C0C8",
-  rankBronze: "#B87333",
   /** Community review card's border — a gold hairline, mixed to a solid hex rather than an alpha colour so Outlook renders it too. */
   goldHairline: "#5A4A1E",
 } as const
@@ -611,8 +596,8 @@ const BODY_FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helveti
  * `placement` (see `placementFor` in @/lib/impact-lab/result-card):
  *
  * - Track winner — a gold gradient hero: "Winner", the track, the project.
- * - Runner-up — the same hero on a graphite gradient, silver pill.
- * - Third place — the same hero on a bronze gradient.
+ * - Runner-up — the same hero on a metallic silver gradient.
+ * - Third place — the same hero on a metallic copper gradient.
  * - Everyone else — an elevated dark panel with an orange left rule that
  *   reads as achievement: "You built <project> at <event>". No placing is
  *   printed in the hero; the team's own position within its track sits on
@@ -648,10 +633,25 @@ export function impactLabResultsEmail(data: {
   projectName: string
   /** The team's internal name ("Kilimo 3"), shown beside its table. */
   teamName: string
+  /**
+   * The team's id in the snapshot, so the winners strip can say "That is
+   * you." when the reader's team is on it. Optional: the test send's sample
+   * team has no id and gets no note.
+   */
+  teamId?: string
   /** The venue table the team built at, or null on runs saved before tables existed. */
   table: number | null
   /** The event's display name, e.g. "Impact Lab: AI Mashinani 02". */
   eventName: string
+  /** The event's own `dates` string, printed under the event name on the hero. Empty hides the line. */
+  eventDates?: string
+  /**
+   * True for the announced overall champion of a `"champion"`-mode run (see
+   * `isChampion` in result-card.ts). The hero then reads "CHAMPION" rather
+   * than "<TRACK> WINNER", exactly as the team's share card does. Defaults
+   * to false: the claim must be earned.
+   */
+  champion?: boolean
   /**
    * Where the team finished within its track — drives the hero variant and
    * the subject line. `null` is tolerated (renders the "built" variant) so a
@@ -660,6 +660,12 @@ export function impactLabResultsEmail(data: {
   placement: Placement | null
   /** Overall rank across all tracks — the snapshot's own `rank`. */
   rank: number
+  /**
+   * How many teams the snapshot ranks (`snapshot.ranking.length`), so the
+   * scores block can say "2nd of 19 overall". Optional for a legacy caller,
+   * which then reads "2nd overall".
+   */
+  rankedCount?: number
   /**
    * `"podium"` (an overall podium was announced), `"tracks"` (one winner per
    * track, no overall podium), or `"champion"` (one overall champion AND a
@@ -684,6 +690,14 @@ export function impactLabResultsEmail(data: {
   basis: "demo" | "submission"
   overall: AnnouncedWinner[]
   trackWinners: ResultsTrackWinner[]
+  /**
+   * The teams second and third overall in score order (`overallRunnersUp`
+   * off the snapshot), for the champion-mode winners strip: the overall
+   * podium row is champion, second, third. Ignored in the other modes,
+   * where `overall` already carries the podium. Optional for a legacy
+   * caller, which then shows the champion alone on that row.
+   */
+  overallRunnersUp?: AnnouncedWinner[]
   dashboardUrl: string
   /**
    * The team's public result card. Omitted when no signing secret is
@@ -713,9 +727,18 @@ export function impactLabResultsEmail(data: {
   rubric: JudgingRubric
 }): { subject: string; html: string } {
   const mode = data.announcementMode ?? "podium"
-  const podium = isPodium(data.placement)
   const ranked = data.placement?.kind === "ranked" ? data.placement : null
   const track = data.placement?.track ?? null
+  // Every card the team gets (see `cardHonours`): one per honour, each with
+  // its headline in words for the image's alt text.
+  const honourInput = {
+    title: placementTitle(data.placement),
+    champion: data.champion === true,
+    track: track ?? "",
+    eventName: data.eventName,
+    overallRank: ranked?.overallRank ?? null,
+  }
+  const honours = cardHonours(honourInput)
 
   // ── Subject ──────────────────────────────────────────────────────────────
   let subject: string
@@ -725,104 +748,94 @@ export function impactLabResultsEmail(data: {
   else subject = `Your ${data.eventName} results: ${data.projectName}`
 
   // ── Hero ─────────────────────────────────────────────────────────────────
+  // The team's share card, in email-safe HTML: the same surface, mark and
+  // lines `renderCard` draws (card-render.tsx), one hero for every placing.
   // "Table 36 · Kilimo 3", or "Table 36" alone when the team is named after
   // its table — see teamPlaceLabel. The middle dot is re-encoded for email.
-  const tableLine = esc(teamPlaceLabel(data.table, data.teamName)).replace(/ · /g, " &middot; ")
+  const tableLine = esc(teamPlaceLabel(data.table, data.teamName, track)).replace(/ · /g, " &middot; ")
+  const metaLine = [tableLine || null, track ? `${esc(track)} track` : null]
+    .filter((s): s is string => Boolean(s))
+    .join(" &middot; ")
 
-  let hero: string
-  if (podium && ranked) {
-    // Gold for the winner, graphite for the runner-up, bronze for third —
-    // each its own gradient with a solid fallback (Gmail drops
-    // `background-image`; Outlook renders neither and falls back to
-    // `bgcolor`). The winner's eyebrow, pill and rule use the deeper clay
-    // rather than the Claude orange — #D97757 reads low-contrast against
-    // gold. The orange stays everywhere else (dark surfaces, labels,
-    // buttons), including the rule on the two non-gold heroes.
-    const variant =
-      ranked.position === 1
+  // Surface by placing, as `surfaceFor` in card-render.tsx: gold for a
+  // winner (the champion is a winner too), silver for the runner-up,
+  // copper for third, the poster's flat clay for everyone who built. Each
+  // gradient carries a solid fallback (Gmail drops `background-image`;
+  // Outlook renders neither and falls back to `bgcolor`). Text mirrors the
+  // card: ink on every surface — and on clay
+  // the serif line is ink while the sans lines are paper, as on the poster.
+  const surface =
+    ranked && ranked.position === 1
+      ? {
+          fallback: CARD_GOLD.mid,
+          gradient: `linear-gradient(165deg, ${CARD_GOLD.from} 0%, ${CARD_GOLD.mid} 55%, ${CARD_GOLD.to} 100%)`,
+          serif: CARD_POSTER.ink,
+          sans: CARD_POSTER.ink,
+          mark: "ink",
+        }
+      : ranked && ranked.position === 2
         ? {
-            bgFallback: DARK.goldMid,
-            bgGradient: `linear-gradient(180deg, ${DARK.goldTop} 0%, ${DARK.goldMid} 55%, ${DARK.goldBottom} 100%)`,
-            highlight: DARK.goldHighlight,
-            fg: DARK.ink,
-            metaFg: DARK.inkMuted,
-            eyebrow: DARK.clay,
-            rule: DARK.clay,
-            pillBorder: DARK.clay,
-            pillText: DARK.clay,
+            fallback: CARD_SILVER.mid,
+            gradient: `linear-gradient(165deg, ${CARD_SILVER.from} 0%, ${CARD_SILVER.mid} 55%, ${CARD_SILVER.to} 100%)`,
+            serif: CARD_SILVER.ink,
+            sans: CARD_SILVER.ink,
+            mark: "ink",
           }
-        : ranked.position === 2
-        ? {
-            bgFallback: DARK.graphiteTop,
-            bgGradient: `linear-gradient(180deg, ${DARK.graphiteTop} 0%, ${DARK.graphiteBottom} 100%)`,
-            highlight: null,
-            fg: DARK.text,
-            metaFg: DARK.muted,
-            eyebrow: DARK.muted,
-            rule: DARK.orange,
-            pillBorder: DARK.rankSilver,
-            pillText: DARK.text,
-          }
-        : {
-            bgFallback: DARK.bronzeTop,
-            bgGradient: `linear-gradient(180deg, ${DARK.bronzeTop} 0%, ${DARK.bronzeBottom} 100%)`,
-            highlight: null,
-            fg: DARK.text,
-            metaFg: DARK.muted,
-            eyebrow: DARK.muted,
-            rule: DARK.orange,
-            pillBorder: DARK.rankBronze,
-            pillText: DARK.text,
-          }
-    const highlightRule = variant.highlight
-      ? `border-top:2px solid ${variant.highlight};`
+        : ranked && ranked.position === 3
+          ? {
+              fallback: CARD_BRONZE.mid,
+              gradient: `linear-gradient(165deg, ${CARD_BRONZE.from} 0%, ${CARD_BRONZE.mid} 55%, ${CARD_BRONZE.to} 100%)`,
+              serif: CARD_BRONZE.ink,
+              sans: CARD_BRONZE.ink,
+              mark: "ink",
+            }
+          : {
+              fallback: CARD_POSTER.clay,
+              gradient: "none",
+              serif: CARD_POSTER.ink,
+              sans: CARD_POSTER.paper,
+              mark: "poster",
+            }
+  const heroPlacing = cardPlacingLine({
+    title: placementTitle(data.placement),
+    champion: data.champion === true,
+    track: track ?? "",
+    eventName: data.eventName,
+  })
+  // `ranked.announced` and `data.overall` both come from the same snapshot
+  // in every real caller, but this pill is the one place in the hero that
+  // states an overall placing was announced — checking `data.overall.length`
+  // too, not `ranked.announced` alone, means a caller that ever passed the
+  // two out of sync (or an empty-overall "tracks" mode with a stale
+  // `Placement`) still cannot render an overall placing nobody announced.
+  // Not under a CHAMPION line: "1st overall" would only repeat it. A
+  // podium-mode 1st/2nd/3rd keeps the pill, since its line names the track.
+  // Second and third overall in score order get the pill in every mode
+  // (Build Day ruling, 2026-09-21: the position is an announced fact, and
+  // the champion-mode runner-up's email said nothing about it). Rank 4+
+  // gets no pill; the scores block carries the position for everyone.
+  const announcedOverall = Boolean(ranked && ranked.announced && data.overall.length > 0)
+  const pillRank = announcedOverall && ranked ? ranked.overallRank : data.rank === 2 || data.rank === 3 ? data.rank : null
+  const overallPill =
+    ranked && pillRank !== null && heroPlacing !== "CHAMPION"
+      ? `<p style="margin:12px 0 0;text-align:center;"><span style="display:inline-block;padding:4px 12px;border:1px solid ${surface.sans};border-radius:999px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1px;text-transform:uppercase;color:${surface.sans};">${esc(resultsOrdinal(pillRank))} overall</span></p>`
       : ""
-    // Its own line rather than inline with the headline: "Runner-up" plus a
-    // pill does not fit a 360px screen at 46px. Centred per Peter's note —
-    // eyebrow, placement word, rule, project name and table line all read
-    // as one centred block. The placement word itself is the longest
-    // fixed string in the template ("Runner-up", "Third place") and must
-    // never wrap mid-word on a 320px column, hence `white-space:nowrap`
-    // and a size (44px) chosen to fit that column at that constraint —
-    // there's no `<style>`/media-query in this template (email clients
-    // ignore `<style>` blocks here, see the file-level note above), so
-    // this is a single fixed size rather than a responsive one.
-    // `ranked.announced` and `data.overall` both come from the same snapshot
-    // in every real caller, but this line is the one place in the hero that
-    // states an overall placing was announced — checking `data.overall.length`
-    // too, not `ranked.announced` alone, means a caller that ever passed the
-    // two out of sync (or an empty-overall "tracks" mode with a stale
-    // `Placement`) still cannot render an overall placing nobody announced.
-    const overallPill = ranked.announced && data.overall.length > 0
-      ? `<p style="margin:14px 0 0;text-align:center;"><span style="display:inline-block;padding:4px 12px;border:1px solid ${variant.pillBorder};border-radius:999px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1px;text-transform:uppercase;color:${variant.pillText};">${esc(resultsOrdinal(ranked.overallRank))} overall</span></p>`
-      : ""
-    hero = `
+  // The placing line must never wrap mid-word on a 320px column; the longest
+  // real line ("RUNNER-UP IN BREAKTHROUGH") fits at 13px with 2px tracking.
+  // There is no `<style>`/media-query in this template (see the file-level
+  // note), so sizes are fixed rather than responsive.
+  const hero = `
         <tr>
-          <td bgcolor="${variant.bgFallback}" style="${highlightRule}background-color:${variant.bgFallback};background-image:${variant.bgGradient};padding:36px 32px 32px;border-radius:14px 14px 0 0;text-align:center;">
-            <p style="margin:0 0 14px;font-family:${BODY_FONT};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${variant.eyebrow};text-align:center;">${esc(ranked.track)}</p>
-            <p style="margin:0;font-family:${DISPLAY_FONT};font-size:44px;line-height:1.05;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;color:${variant.fg};text-align:center;">${esc(placementTitle(ranked))}</p>
+          <td bgcolor="${surface.fallback}" style="background-color:${surface.fallback};background-image:${surface.gradient};padding:32px 24px 28px;border-radius:14px 14px 0 0;text-align:center;">
+            <img src="${APP_URL}/images/buildday/mark-${surface.mark}.png" width="200" alt="" style="display:block;margin:0 auto 18px;width:200px;height:auto;border:0;" />
+            <p style="margin:0 0 10px;font-family:${DISPLAY_FONT};font-size:40px;line-height:1.05;font-weight:400;letter-spacing:-0.01em;color:${surface.serif};text-align:center;">${esc(data.projectName)}</p>
+            <p style="margin:0;font-family:${BODY_FONT};font-size:13px;line-height:1.4;font-weight:600;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;color:${surface.sans};text-align:center;">${esc(heroPlacing)}</p>
             ${overallPill}
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px auto 18px;">
-              <tr><td bgcolor="${variant.rule}" style="width:48px;height:2px;background-color:${variant.rule};font-size:0;line-height:0;">&nbsp;</td></tr>
-            </table>
-            <p style="margin:0 0 8px;font-family:${DISPLAY_FONT};font-size:26px;line-height:1.2;font-weight:500;color:${variant.fg};text-align:center;">${esc(data.projectName)}</p>
-            <p style="margin:0;font-family:${BODY_FONT};font-size:13px;line-height:1.5;color:${variant.metaFg};text-align:center;">${tableLine}</p>
+            <p style="margin:20px 0 0;font-family:${BODY_FONT};font-size:14px;line-height:1.4;font-weight:600;color:${surface.sans};text-align:center;">${esc(data.eventName)}</p>
+            ${data.eventDates ? `<p style="margin:2px 0 0;font-family:${BODY_FONT};font-size:12px;line-height:1.4;font-weight:600;color:${surface.sans};text-align:center;">${esc(data.eventDates)}</p>` : ""}
+            ${metaLine ? `<p style="margin:12px 0 0;font-family:${BODY_FONT};font-size:12px;line-height:1.5;color:${surface.sans};text-align:center;">${metaLine}</p>` : ""}
           </td>
         </tr>`
-  } else {
-    const meta = [track ? `${esc(track)} track` : null, tableLine || null]
-      .filter((s): s is string => Boolean(s))
-      .join(" &middot; ")
-    hero = `
-        <tr>
-          <td bgcolor="${DARK.elevated}" style="background-color:${DARK.elevated};padding:36px 32px 28px 28px;border-left:4px solid ${DARK.orange};border-radius:14px 14px 0 0;">
-            <p style="margin:0 0 14px;font-family:${BODY_FONT};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${DARK.orange};">You built this</p>
-            <p style="margin:0 0 10px;font-family:${DISPLAY_FONT};font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-0.02em;color:${DARK.text};">${esc(data.projectName)}</p>
-            <p style="margin:0 0 16px;font-family:${DISPLAY_FONT};font-size:18px;line-height:1.35;font-style:italic;color:${DARK.muted};">at ${esc(data.eventName)}</p>
-            ${meta ? `<p style="margin:0;font-family:${BODY_FONT};font-size:13px;line-height:1.5;color:${DARK.dim};">${meta}</p>` : ""}
-          </td>
-        </tr>`
-  }
 
   // ── Lead sentence ────────────────────────────────────────────────────────
   // Careful with attribution: a track winner may have been decided by score
@@ -845,11 +858,18 @@ export function impactLabResultsEmail(data: {
       ? contents[0]
       : `${contents.slice(0, -1).join(", ")} and ${contents[contents.length - 1]}`
 
+  // Second and third overall lead with that, then their track placing;
+  // everyone else leads with the track sentence as before.
+  const trackPhrase = ranked
+    ? ranked.position === 1
+      ? `first in the ${esc(ranked.track)} track`
+      : `${esc(resultsOrdinal(ranked.position))} of ${ranked.of} in the ${esc(ranked.track)} track`
+    : null
   let opening: string
-  if (ranked && ranked.position === 1) {
-    opening = `${esc(data.projectName)} finished first in the ${esc(ranked.track)} track.`
-  } else if (ranked && ranked.position <= PODIUM_DEPTH) {
-    opening = `${esc(data.projectName)} finished ${esc(resultsOrdinal(ranked.position))} of ${ranked.of} in the ${esc(ranked.track)} track.`
+  if (ranked && trackPhrase && (data.rank === 2 || data.rank === 3)) {
+    opening = `${esc(data.projectName)} finished ${esc(resultsOrdinal(data.rank))} overall and ${trackPhrase}.`
+  } else if (ranked && trackPhrase && ranked.position <= PODIUM_DEPTH) {
+    opening = `${esc(data.projectName)} finished ${trackPhrase}.`
   } else {
     opening = `You took ${esc(data.projectName)} from an idea to something the judges could assess in a single day.`
   }
@@ -857,59 +877,99 @@ export function impactLabResultsEmail(data: {
 
   // ── Winners ──────────────────────────────────────────────────────────────
   // Publishing with zero announced winners is a legal (if unusual) state —
-  // the publish panel warns rather than blocks it. Guard each block the same
-  // way ResultsView.tsx does, so an empty list renders nothing rather than an
-  // empty heading, and so the note below never claims a panel decision that
-  // didn't happen.
-  // Same gold/silver/bronze as the hero pills — a rank past 3rd (should the
-  // panel ever announce more) falls back to plain cream rather than an
-  // undefined colour.
-  const rankColor = (rank: number): string =>
-    rank === 1 ? DARK.rankGold : rank === 2 ? DARK.rankSilver : rank === 3 ? DARK.rankBronze : DARK.text
-
-  // A champion is one team, not a plural list with one row under it — the
-  // heading and the row both say so, with no ordinal cell (there is nothing
-  // to rank a single champion against). Podium mode keeps its plural table,
-  // ranks and all, however many winners were actually announced (a genuine
-  // 1-winner podium is still a podium, not a champion).
+  // the publish panel warns rather than blocks it. An empty list renders
+  // nothing rather than an empty heading, so the note below never claims a
+  // panel decision that didn't happen.
+  //
+  // A strip of mini cards in the share-card system, as two kinds of row:
+  // the overall podium first (champion, second overall, third overall in
+  // champion mode — the latter two in score order, the same source as the
+  // hero pill; the announced podium in podium mode), then the track
+  // winners in track order, each cell on the surface its own card gets. A
+  // team that holds two honours appears twice, once per row, as it gets
+  // two cards. Rows are explicit table rows of three fixed-width cells,
+  // so the podium row and the track row read as two rows in every client
+  // (inline-block wrapping put the fourth cell on its own line in some and
+  // stacked all of them in Outlook). Three cells of 170px plus their
+  // padding sit inside the 536px inner column.
+  type WinnerCell = { teamId: string; placing: string; projectName: string; position: 1 | 2 | 3 | 4 }
+  const podiumCells: WinnerCell[] =
+    mode === "champion"
+      ? [
+          ...data.overall.slice(0, 1).map((w) => ({ teamId: w.teamId, placing: "CHAMPION", projectName: w.projectName, position: 1 as const })),
+          ...(data.overallRunnersUp ?? [])
+            .filter((w) => w.rank === 2 || w.rank === 3)
+            .map((w) => ({
+              teamId: w.teamId,
+              placing: w.rank === 2 ? "SECOND OVERALL" : "THIRD OVERALL",
+              projectName: w.projectName,
+              position: w.rank === 2 ? (2 as const) : (3 as const),
+            })),
+        ]
+      : data.overall.map((w) => ({
+          teamId: w.teamId,
+          placing:
+            w.rank === 1 ? "WINNER" : w.rank === 2 ? "RUNNER-UP" : w.rank === 3 ? "THIRD PLACE" : `${resultsOrdinal(w.rank).toUpperCase()} OVERALL`,
+          projectName: w.projectName,
+          position: w.rank === 1 ? 1 : w.rank === 2 ? 2 : w.rank === 3 ? 3 : 4,
+        }))
+  const trackCells: WinnerCell[] = [...data.trackWinners]
+    .sort((a, b) => a.track.localeCompare(b.track))
+    .map((w) => ({ teamId: w.teamId, placing: `${w.track.toUpperCase()} WINNER`, projectName: w.projectName, position: 1 as const }))
+  const cells = [...podiumCells, ...trackCells]
+  const CELLS_PER_ROW = 3
+  const chunk = (list: WinnerCell[]): WinnerCell[][] => {
+    const rows: WinnerCell[][] = []
+    for (let i = 0; i < list.length; i += CELLS_PER_ROW) rows.push(list.slice(i, i + CELLS_PER_ROW))
+    return rows
+  }
+  const cellRows = [...chunk(podiumCells), ...chunk(trackCells)]
+  // The same surfaces as the hero, by position; a rank past third (should a
+  // panel ever announce one) sits on the card's plain dark panel.
+  const cellSurface = (position: WinnerCell["position"]) =>
+    position === 1
+      ? { fallback: CARD_GOLD.mid, gradient: `linear-gradient(165deg, ${CARD_GOLD.from} 0%, ${CARD_GOLD.mid} 55%, ${CARD_GOLD.to} 100%)`, text: CARD_POSTER.ink }
+      : position === 2
+        ? { fallback: CARD_SILVER.mid, gradient: `linear-gradient(165deg, ${CARD_SILVER.from} 0%, ${CARD_SILVER.mid} 55%, ${CARD_SILVER.to} 100%)`, text: CARD_SILVER.ink }
+        : position === 3
+          ? { fallback: CARD_BRONZE.mid, gradient: `linear-gradient(165deg, ${CARD_BRONZE.from} 0%, ${CARD_BRONZE.mid} 55%, ${CARD_BRONZE.to} 100%)`, text: CARD_BRONZE.ink }
+          : { fallback: DARK.card, gradient: "none", text: DARK.text }
+  const readerIsAWinner = data.teamId !== undefined && cells.some((c) => c.teamId === data.teamId)
   const winnersSection =
-    mode === "champion" && data.overall.length > 0
+    cells.length > 0
       ? `
-            <p style="margin:0 0 8px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${DARK.orange};">Overall champion</p>
-            <p style="margin:0 0 20px;font-family:${DISPLAY_FONT};font-size:16px;line-height:1.4;color:${DARK.text};">${esc(data.overall[0].projectName)}</p>`
-      : data.overall.length > 0
-        ? `
-            <p style="margin:0 0 8px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${DARK.orange};">Overall winners</p>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
-              ${data.overall
-                .map(
-                  (w) => `
-              <tr>
-                <td style="padding:7px 0;border-bottom:1px solid ${DARK.hairline};font-family:${DISPLAY_FONT};font-size:15px;color:${rankColor(w.rank)};white-space:nowrap;width:52px;vertical-align:top;">${esc(resultsOrdinal(w.rank))}</td>
-                <td style="padding:7px 0;border-bottom:1px solid ${DARK.hairline};font-family:${BODY_FONT};font-size:14px;line-height:1.4;color:${DARK.text};">${esc(w.projectName)}</td>
+            <p style="margin:0 0 10px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${DARK.orange};">The winners</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${readerIsAWinner ? 8 : 28}px;">
+              ${cellRows
+                .map((row) => {
+                  // Empty cells pad a short row so every cell keeps a third of the width.
+                  const fillers = Array.from({ length: CELLS_PER_ROW - row.length }, () => `<td width="33%" style="width:33%;padding:0 3px 6px;"></td>`).join("")
+                  return `<tr>
+                ${row
+                  .map((c) => {
+                    const surface = cellSurface(c.position)
+                    return `<td width="33%" valign="top" style="width:33%;padding:0 3px 6px;vertical-align:top;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td bgcolor="${surface.fallback}" style="background-color:${surface.fallback};background-image:${surface.gradient};border-radius:8px;padding:14px 10px 16px;text-align:center;vertical-align:top;">
+                        <p style="margin:0 0 6px;min-height:24px;font-family:${BODY_FONT};font-size:9px;line-height:1.3;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:${surface.text};text-align:center;">${esc(c.placing)}</p>
+                        <p style="margin:0;font-family:${DISPLAY_FONT};font-size:18px;line-height:1.2;color:${surface.text};text-align:center;">${esc(c.projectName)}</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>`
+                  })
+                  .join("")}${fillers}
               </tr>`
-                )
+                })
                 .join("")}
-            </table>`
-        : ""
-
-  const trackSection =
-    data.trackWinners.length > 0
-      ? `
-            <p style="margin:0 0 8px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${DARK.orange};">Track winners</p>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">
-              ${data.trackWinners
-                .map(
-                  (w) => `
-              <tr>
-                <td style="padding:7px 0;border-bottom:1px solid ${DARK.hairline};font-family:${BODY_FONT};font-size:12px;line-height:1.4;color:${DARK.muted};vertical-align:top;width:170px;">${esc(w.track)}</td>
-                <td style="padding:7px 0;border-bottom:1px solid ${DARK.hairline};font-family:${BODY_FONT};font-size:14px;line-height:1.4;color:${DARK.text};">${esc(w.projectName)}</td>
-              </tr>`
-                )
-                .join("")}
-            </table>`
+            </table>${
+              readerIsAWinner
+                ? `
+            <p style="margin:0 0 28px;font-family:${BODY_FONT};font-size:12px;line-height:1.5;color:${DARK.orange};text-align:center;">That is you.</p>`
+                : ""
+            }`
       : ""
-
   // Spelled out, matching the original Impact Lab copy's "same five criteria"
   // rather than switching to a numeral once a second rubric exists.
   const CRITERIA_COUNT_WORDS: Record<number, string> = {
@@ -954,22 +1014,20 @@ export function impactLabResultsEmail(data: {
       ? `<p style="margin:12px 0 0;font-family:${BODY_FONT};font-size:12px;line-height:1.5;color:${DARK.dim};">Score range across judges: ${data.low.toFixed(1)}&ndash;${data.high.toFixed(1)} / ${data.rubric.totalOutOf}</p>`
       : ""
 
-  // "Nth overall" only when an overall ranking was actually announced. In
-  // "podium" mode that means any overall winner exists (`data.overall.length
-  // > 0`) — every scored team genuinely has a place in that same ordering,
-  // even a team whose own exact position was not individually called out. In
-  // "champion" mode it means more: only the champion itself has an overall
-  // placing (`ranked.announced`, true only for the team in `data.overall`) —
-  // an announced track winner who is not the champion was never given an
-  // overall rank, only a track one, and printing "Nth overall" for them would
-  // claim a placing exactly as false as podium mode's "(by score)" ranks were
-  // before this field existed. `data.rank` is always populated (pure
-  // score-order in every mode, see buildRanking), so without this guard a
-  // tracks- or champion-mode team would read a claim about an overall placing
-  // that was never announced and does not exist as a published fact.
-  const hasOverallPlacing = mode === "champion" ? ranked?.announced === true : data.overall.length > 0
+  // The team's own position in score order, as a position among the ranked
+  // teams ("2nd of 19 overall"), in every announcement mode — Build Day
+  // ruling, 2026-09-21: a team is told its own standing, and the note
+  // above already says which placings the panel announced and which were
+  // ranked by score. `data.rank` is always populated (see buildRanking);
+  // `rankedCount` is the denominator when the caller has it.
+  const overallPart =
+    data.rank > 0
+      ? data.rankedCount
+        ? `${esc(resultsOrdinal(data.rank))} of ${data.rankedCount} overall`
+        : `${esc(resultsOrdinal(data.rank))} overall`
+      : null
   const placingLine = [
-    hasOverallPlacing ? `${esc(resultsOrdinal(data.rank))} overall` : null,
+    overallPart,
     ranked ? `${esc(resultsOrdinal(ranked.position))} of ${ranked.of} in ${esc(ranked.track)}` : null,
   ]
     .filter((s): s is string => Boolean(s))
@@ -1040,13 +1098,17 @@ export function impactLabResultsEmail(data: {
 
   // ── Calls to action ──────────────────────────────────────────────────────
   // Stacked, one table each. Two buttons in one table row cannot wrap, and
-  // together they forced the whole email past 480px on a phone.
+  // together they forced the whole email past 480px on a phone. Both cells
+  // share one fixed width and a 1px border (the orange one borders itself),
+  // so the pair lines up as two equal blocks instead of two content-sized
+  // pills of different heights.
+  const CTA_WIDTH = 240
   const shareButton = data.shareUrl
     ? `
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px;">
               <tr>
-                <td bgcolor="${DARK.orange}" style="border-radius:8px;background-color:${DARK.orange};">
-                  <a href="${esc(data.shareUrl)}" style="display:inline-block;padding:13px 22px;font-family:${BODY_FONT};font-size:14px;font-weight:600;color:${DARK.ink};text-decoration:none;">Share your result</a>
+                <td bgcolor="${DARK.orange}" width="${CTA_WIDTH}" style="width:${CTA_WIDTH}px;border-radius:8px;border:1px solid ${DARK.orange};background-color:${DARK.orange};text-align:center;">
+                  <a href="${esc(data.shareUrl)}" style="display:block;padding:12px 16px;font-family:${BODY_FONT};font-size:14px;font-weight:600;color:${DARK.ink};text-decoration:none;text-align:center;">Share your result</a>
                 </td>
               </tr>
             </table>`
@@ -1055,8 +1117,8 @@ export function impactLabResultsEmail(data: {
   const dashboardButton = `
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
               <tr>
-                <td bgcolor="${DARK.card}" style="border-radius:8px;border:1px solid ${DARK.text};background-color:${DARK.card};">
-                  <a href="${esc(data.dashboardUrl)}" style="display:inline-block;padding:12px 22px;font-family:${BODY_FONT};font-size:14px;font-weight:600;color:${DARK.text};text-decoration:none;">Open my dashboard</a>
+                <td bgcolor="${DARK.card}" width="${CTA_WIDTH}" style="width:${CTA_WIDTH}px;border-radius:8px;border:1px solid ${DARK.text};background-color:${DARK.card};text-align:center;">
+                  <a href="${esc(data.dashboardUrl)}" style="display:block;padding:12px 16px;font-family:${BODY_FONT};font-size:14px;font-weight:600;color:${DARK.text};text-decoration:none;text-align:center;">Open my dashboard</a>
                 </td>
               </tr>
             </table>`
@@ -1065,8 +1127,34 @@ export function impactLabResultsEmail(data: {
   // unbreakable 49-character URL was the one thing holding the layout wider
   // than a phone, and break-all on the paragraph would split the prose too.
   const breakable = (url: string) => `<span style="word-break:break-all;">${esc(url)}</span>`
+  // The cards themselves, under the line that describes them: the square
+  // PNG the share page serves (`card/square` beside the page URL, one per
+  // honour via `?honour=`), stacked, each in a full-width cell so it
+  // centres, at 480px so it fits the 600px column with the card body's
+  // padding. `alt` carries the headline for clients that block remote
+  // images by default. Only with a share URL: no card, no image.
+  const shareUrl = data.shareUrl
+  const shareCard = shareUrl
+    ? honours
+        .map((honour, index) => {
+          const src = index === 0 ? `${shareUrl}/card/square` : `${shareUrl}/card/square?honour=${index}`
+          const alt = cardHeadline({ ...honourInput, projectName: data.projectName }, honour)
+          return `
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 18px;">
+              <tr>
+                <td align="center" style="text-align:center;">
+                  <a href="${esc(shareUrl)}" style="display:inline-block;text-decoration:none;">
+                    <img src="${esc(src)}" width="480" alt="${esc(alt)}" style="display:block;width:100%;max-width:480px;height:auto;border:0;border-radius:12px;" />
+                  </a>
+                </td>
+              </tr>
+            </table>`
+        })
+        .join("")
+    : ""
   const shareLine = data.shareUrl
-    ? `<p style="margin:0 0 6px;font-family:${BODY_FONT};font-size:12px;line-height:1.6;color:${DARK.dim};">Your public card shows the placing, the project and your first names with a last initial, never your scores. Post it anywhere: ${breakable(data.shareUrl)}</p>`
+    ? `<p style="margin:0 0 6px;font-family:${BODY_FONT};font-size:12px;line-height:1.6;color:${DARK.dim};">Your public card shows the placing, the project and your first names with a last initial, never your scores. Post it anywhere: ${breakable(data.shareUrl)}</p>
+            ${shareCard}`
     : ""
 
   // Not wrapped in a `<head>` — this fragment has none, and email clients
@@ -1103,7 +1191,6 @@ export function impactLabResultsEmail(data: {
             <p style="margin:0 0 28px;font-family:${BODY_FONT};font-size:12px;line-height:1.7;color:${DARK.muted};">${note}</p>
 
             ${winnersSection}
-            ${trackSection}
 
             ${shareButton}
             ${dashboardButton}
