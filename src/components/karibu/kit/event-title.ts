@@ -40,3 +40,17 @@ export function eventDayMonth(date: string): { day: string; month: string } {
   const isReal = check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day;
   return isReal ? { day: String(day), month: MONTHS[month - 1] } : { day: "", month: "" };
 }
+
+/**
+ * Splits a title that carries a one-word place on either side of " | "
+ * ("Nairobi | Fable 5.1 Build Day", "Claude For Everyone | Mombasa") into the
+ * title and the place, for surfaces that do not know the city (report cards).
+ * A title without that shape comes back whole with `city: null`.
+ */
+export function splitTitleCity(raw: string): { title: string; city: string | null } {
+  const leading = /^([A-Za-z]+) \| (.+)$/.exec(raw);
+  if (leading) return { title: leading[2].trim(), city: leading[1] };
+  const trailing = /^(.+) \| ([A-Za-z]+)$/.exec(raw);
+  if (trailing) return { title: trailing[1].trim(), city: trailing[2] };
+  return { title: raw, city: null };
+}

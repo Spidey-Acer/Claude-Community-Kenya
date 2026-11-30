@@ -25,6 +25,7 @@ import {
   PANEL_DARK,
   Photo,
   SectionHeading,
+  splitTitleCity,
   WorkCard,
   WRAP,
 } from "@/components/karibu/kit";
@@ -239,6 +240,9 @@ function FeaturedWork({ posts }: { posts: HomeData["featured"] }) {
 function LatestReportPanel({ report }: { report: LatestReport }) {
   // Impact Lab recaps are internal pages; Conversations reports are off-site documents.
   const kind = report.external ? "Conversations report" : "Impact Lab recap";
+  // "Nairobi | Fable 5.1 Build Day": the place moves to the line under the title.
+  const { title, city } = splitTitleCity(report.title);
+  const meta = [kind, city, reportDate(report.date)].filter(Boolean).join(", ");
   return (
     <section aria-labelledby="home-report-heading" className={`${PANEL_DARK} space-y-4 p-5`}>
       <div className="space-y-1">
@@ -246,11 +250,9 @@ function LatestReportPanel({ report }: { report: LatestReport }) {
           id="home-report-heading"
           className="break-words font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm"
         >
-          {report.title}
+          {title}
         </h2>
-        <p className="text-small text-on-panel-dark-muted">
-          {kind}, {reportDate(report.date)}
-        </p>
+        <p className="text-small text-on-panel-dark-muted">{meta}</p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button href={report.href} external={report.external} className="w-full sm:w-auto">

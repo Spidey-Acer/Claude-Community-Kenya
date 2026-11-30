@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventDayMonth, splitEventTitle } from "../kit/event-title";
+import { eventDayMonth, splitEventTitle, splitTitleCity } from "../kit/event-title";
 
 describe("splitEventTitle", () => {
   it.each([
@@ -27,5 +27,17 @@ describe("eventDayMonth", () => {
   it("returns empty parts for a bad date", () => {
     expect(eventDayMonth("not-a-date")).toEqual({ day: "", month: "" });
     expect(eventDayMonth("2026-13-40")).toEqual({ day: "", month: "" });
+  });
+});
+
+describe("splitTitleCity", () => {
+  it.each([
+    ["Nairobi | Fable 5.1 Build Day", "Fable 5.1 Build Day", "Nairobi"],
+    ["Claude For Everyone | Mombasa", "Claude For Everyone", "Mombasa"],
+    ["Impact Lab: AI Mashinani 02", "Impact Lab: AI Mashinani 02", null],
+    ["Claude Impact Lab | AI Mashinani 02", "Claude Impact Lab | AI Mashinani 02", null],
+    ["", "", null],
+  ])("%s gives %s in %s", (raw, title, city) => {
+    expect(splitTitleCity(raw)).toEqual({ title, city });
   });
 });
