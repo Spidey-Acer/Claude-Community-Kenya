@@ -1,50 +1,37 @@
 /**
- * KaribuHome: the Home page, seven sections in the order of revamp spec S2.
+ * KaribuHome: the Home page, rebuilt phone first on the shared kit.
  *
- * hero (with next-event strip) -> season strip -> what we do -> featured work
- * -> latest report -> how to join -> FAQ. No stats bar and no counts.
+ * Order: hero (headline, next-event ticket, buttons) -> one clean photo ->
+ * season (or last event) -> what we do -> built by members -> latest report ->
+ * how to join -> questions. Sections sit in one WRAP with 48px between them.
+ * No counts, no scroll-reveal wrappers: everything is visible without JS.
  *
- * A server component: it takes its data as props from `src/app/page.tsx` and
- * every join button points at `/join`, so nothing here needs the client. The
- * parts that do (HeroMedia, Reveal, FaqAccordion) are small client components
- * imported as-is. Each live-data section renders its empty-state line when
- * its data is missing.
+ * A server component: data arrives as props from `src/app/page.tsx` and every
+ * join button points at `/join`. Only FaqAccordion is a client component.
  */
 
 import Link from "next/link";
 import type { Event } from "@/lib/types";
 import type { Season } from "@/data/seasons";
 import type { HomeData, LatestReport } from "@/lib/home/home-data";
-import { Reveal } from "@/components/karibu/motion/Reveal";
-import { HeroMedia } from "@/components/karibu/HeroMedia";
 import { FaqAccordion } from "@/components/karibu/FaqAccordion";
-import { BTN_OUTLINE, BTN_PRIMARY, LINK, NewTabNote, WorkCard } from "@/components/karibu/kit";
+import {
+  Button,
+  EventRow,
+  EventTicket,
+  H1,
+  LEAD,
+  LINK,
+  PANEL_DARK,
+  Photo,
+  SectionHeading,
+  WorkCard,
+  WRAP,
+} from "@/components/karibu/kit";
 import { HERO_PHOTO, HERO_PHOTO_CREDIT } from "@/components/karibu/photos";
 
-const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10";
-const KICKER = "font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay";
-const H2 = "font-newsreader text-[34px] font-normal leading-[1.1] tracking-[-0.015em] text-ink sm:text-[40px]";
-const LEAD = "font-inter text-[16px] leading-[1.6] text-ink-soft sm:text-[17px]";
-const EMPTY = "font-inter text-[15.5px] leading-[1.6] text-ink-muted";
-const BTN_ON_PHOTO =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-scrim-text/45 px-6 py-3 font-inter text-[14.5px] font-semibold text-scrim-text transition-colors hover:border-scrim-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-scrim-text focus-visible:ring-offset-2";
-
-/**
- * Grid classes for live data: one, two or three columns by item count, and a
- * single card capped so it does not stretch across the page.
- */
-function gridForCount(count: number): string {
-  if (count <= 1) return "grid max-w-[380px] gap-4";
-  if (count === 2) return "grid gap-4 md:max-w-[780px] md:grid-cols-2";
-  return "grid gap-4 md:grid-cols-3";
-}
-
-/** "Wed 2 Sep" style short date for the strips. */
-function shortDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return date;
-  return parsed.toLocaleString("en-US", { weekday: "short", day: "numeric", month: "short" });
-}
+const LIST = "divide-y divide-sand border-y border-sand";
+const GROUP_LABEL = "mb-1 font-inter text-small font-semibold text-ink-muted";
 
 /** "12 November 2026" style date for a report's ISO timestamp. */
 function reportDate(iso: string): string {
@@ -58,17 +45,43 @@ function reportDate(iso: string): string {
   });
 }
 
-export function KaribuHome({ nextEvent, season, seasonLive, seasonDates, featured, latestReport, faqItems }: HomeData) {
+export function KaribuHome({
+  nextEvent,
+  season,
+  seasonLive,
+  seasonDates,
+  seasonHeld,
+  lastEvent,
+  featured,
+  latestReport,
+  faqItems,
+}: HomeData) {
   return (
-    <>
+    <div className={`${WRAP} space-y-12 pb-12 pt-6`}>
       <Hero nextEvent={nextEvent} />
-      <SeasonStrip season={season} live={seasonLive} dates={seasonDates} />
+      <section aria-label="Photo from a community event">
+        <Photo
+          src={HERO_PHOTO}
+          alt="Claude Community Kenya members at a meetup"
+          caption={HERO_PHOTO_CREDIT}
+          ratio="4/3"
+          priority
+          sizes="(min-width: 1180px) 1140px, 100vw"
+        />
+      </section>
+      <SeasonSection
+        season={season}
+        live={seasonLive}
+        dates={seasonDates}
+        held={seasonHeld}
+        lastEvent={lastEvent}
+      />
       <WhatWeDo />
       <FeaturedWork posts={featured} />
-      <LatestReportSection report={latestReport} />
+      {latestReport ? <LatestReportPanel report={latestReport} /> : null}
       <HowToJoin />
       <FaqSection items={faqItems} />
-    </>
+    </div>
   );
 }
 
@@ -76,142 +89,90 @@ export function KaribuHome({ nextEvent, season, seasonLive, seasonDates, feature
 
 function Hero({ nextEvent }: { nextEvent: Event | null }) {
   return (
-    <HeroMedia posterSrc={HERO_PHOTO} posterAlt="Claude Community Kenya members at a meetup">
-      {/* The hero sizes to its content, with a floor: the ticker sits above the
-       * sticky nav, and at 390px the copy stack is taller than a fixed box.
-       * `pt` reserves the ticker + nav band. */}
-      <div
-        className={`${WRAP} relative flex min-h-[560px] flex-col justify-end pb-16 pt-[124px] sm:min-h-[620px] sm:pb-20 sm:pt-28 lg:min-h-[680px] lg:pb-[92px]`}
-      >
-        <div className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-scrim-text/25 bg-scrim/35 py-1.5 pl-2.5 pr-3.5 backdrop-blur-sm">
-          <span className="h-[7px] w-[7px] rounded-full bg-clay-light" aria-hidden="true" />
-          <span className="font-inter text-[10.5px] font-semibold uppercase tracking-[0.1em] text-scrim-text sm:text-xs sm:tracking-[0.18em]">
-            Karibu · Claude Community Kenya
-          </span>
-        </div>
-        <h1 className="mb-6 max-w-[820px] text-balance font-newsreader text-[34px] font-normal leading-[1.05] tracking-[-0.02em] text-scrim-text sm:text-[48px] lg:text-[56px]">
-          A free, volunteer-run community for people in Kenya learning and building with Claude.
-        </h1>
-        <p className="mb-8 max-w-[580px] font-inter text-[16px] leading-[1.6] text-scrim-text-soft sm:text-[18px]">
-          Meetups, workshops and a WhatsApp room that answers questions. Beginners are welcome.
-        </p>
-        <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
-          <Link href="/join" className={BTN_PRIMARY}>
-            Join on WhatsApp
-          </Link>
-          <Link href="/events" className={BTN_ON_PHOTO}>
-            See events
-          </Link>
-        </div>
-
-        <div className="mt-10 flex flex-wrap items-end justify-between gap-4 sm:mt-14">
-          <NextEventStrip nextEvent={nextEvent} />
-          <span className="font-inter text-[11px] font-semibold uppercase tracking-[0.14em] text-scrim-text-soft/80">
-            Photo: {HERO_PHOTO_CREDIT}
-          </span>
-        </div>
+    <section className="space-y-5">
+      <h1 className={H1}>Learn Claude with people near you.</h1>
+      <p className={`${LEAD} max-w-[620px]`}>
+        Free, independent and run by volunteers. Meetups, workshops and a WhatsApp room that answers questions.
+        Beginners are welcome.
+      </p>
+      {nextEvent ? (
+        <EventTicket event={nextEvent} href={`/events/${nextEvent.slug}`} actionLabel="See details" />
+      ) : null}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button href="/join" className="w-full sm:w-auto">
+          Join on WhatsApp
+        </Button>
+        <Button variant="outline" href="/events" className="w-full sm:w-auto">
+          See events
+        </Button>
       </div>
-      {/* Marks where the hero ends, for KaribuNav's pinned mobile bottom bar. */}
-      <div data-hero-sentinel aria-hidden="true" />
-    </HeroMedia>
+      {nextEvent ? null : (
+        <p className="text-small text-ink-muted">
+          No event is scheduled right now. The WhatsApp group hears first.
+        </p>
+      )}
+    </section>
   );
 }
 
-function NextEventStrip({ nextEvent }: { nextEvent: Event | null }) {
-  if (!nextEvent) {
+/* ─────────────────────────── 2. Season ─────────────────────────── */
+
+function EventGroup({ label, events }: { label: string; events: Event[] }) {
+  if (events.length === 0) return null;
+  return (
+    <div>
+      <p className={GROUP_LABEL}>{label}</p>
+      <ul className={LIST}>
+        {events.map((event) => (
+          <li key={event.slug}>
+            <EventRow event={event} href={`/events/${event.slug}`} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+interface SeasonSectionProps {
+  season: Season;
+  live: boolean;
+  dates: Event[];
+  held: Event[];
+  lastEvent: Event | null;
+}
+
+function SeasonSection({ season, live, dates, held, lastEvent }: SeasonSectionProps) {
+  if (live) {
     return (
-      <p className="max-w-[420px] rounded-xl border border-scrim-text/15 bg-scrim/60 px-3.5 py-2.5 font-inter text-sm text-scrim-text-soft backdrop-blur-md">
-        No event is scheduled right now. Join the WhatsApp group and you will hear first.
-      </p>
+      <section aria-labelledby="home-season-heading" className="space-y-4">
+        <SectionHeading
+          id="home-season-heading"
+          title={season.name}
+          action={{ label: "See the season", href: `/season/${season.slug}` }}
+        />
+        <EventGroup label="Coming up" events={dates} />
+        <EventGroup label="So far" events={held} />
+      </section>
     );
   }
   return (
-    <Link
-      href={`/events/${nextEvent.slug}`}
-      className="inline-flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-scrim-text/15 bg-scrim/60 px-3.5 py-2.5 backdrop-blur-md"
-    >
-      <span className="font-inter text-[10.5px] font-semibold uppercase tracking-[0.14em] text-clay-light">
-        Next up
-      </span>
-      <span className="font-inter text-sm font-semibold text-scrim-text">
-        {nextEvent.title} · {shortDate(nextEvent.date)} · {nextEvent.city}
-      </span>
-      <span className="font-inter text-sm text-scrim-text-soft">View event</span>
-    </Link>
-  );
-}
-
-/* ─────────────────────────── Shared section shell ─────────────────────────── */
-
-/**
- * Kicker, h2 and optional lead for a Home section. The lead is passed only
- * when the section has content, so it never sits above a contradicting empty line.
- */
-function SectionHead({
-  id,
-  kicker,
-  title,
-  lead,
-  leadSpacing = "mb-9",
-}: {
-  id: string;
-  kicker: string;
-  title: string;
-  lead?: string;
-  leadSpacing?: string;
-}) {
-  return (
-    <>
-      <div className={`${KICKER} mb-[18px]`}>{kicker}</div>
-      <h2 id={id} className={`${H2} ${lead ? "mb-4" : "mb-7"}`}>
-        {title}
-      </h2>
-      {lead && <p className={`${LEAD} ${leadSpacing} max-w-[620px]`}>{lead}</p>}
-    </>
-  );
-}
-
-/* ─────────────────────────── 2. Season strip ─────────────────────────── */
-
-function SeasonStrip({ season, live, dates }: { season: Season; live: boolean; dates: Event[] }) {
-  return (
-    <section className={`${WRAP} py-16 sm:py-24`} aria-labelledby="home-season-heading">
-      <Reveal>
-        <SectionHead
-          id="home-season-heading"
-          kicker={`${live ? "Current season" : "Last season"} · ${season.name}`}
-          title="What is on this season"
-          lead={
-            dates.length > 0
-              ? "The next dates are below. The season page has the full calendar, recaps and photos."
-              : undefined
-          }
-          leadSpacing="mb-7"
-        />
-        {dates.length > 0 ? (
-          <ul className={`mb-7 ${gridForCount(dates.length)}`}>
-            {dates.map((ev) => (
-              <li key={ev.slug}>
-                <Link
-                  href={`/events/${ev.slug}`}
-                  className="block h-full rounded-2xl border border-sand bg-paper-card p-6 transition-colors hover:border-clay"
-                >
-                  <div className="mb-2 font-mono text-xs tracking-[0.06em] text-clay">{shortDate(ev.date)}</div>
-                  <h3 className="font-newsreader text-[22px] leading-[1.2] text-ink">{ev.title}</h3>
-                  <div className="mt-1 font-inter text-[14px] text-ink-muted">{ev.city}</div>
-                </Link>
-              </li>
-            ))}
+    <section aria-label="Last event and next season" className="space-y-4">
+      {lastEvent ? (
+        <>
+          <SectionHeading title="Last event" />
+          <ul className={LIST}>
+            <li>
+              <EventRow event={lastEvent} href={`/events/${lastEvent.slug}`} />
+            </li>
           </ul>
-        ) : (
-          <p className={`${EMPTY} mb-7`}>
-            The next season is being planned. Dates will appear here once they are set.
-          </p>
-        )}
-        <Link href={`/season/${season.slug}`} className={LINK}>
-          {live ? "See the season" : "See last season"}
-        </Link>
-      </Reveal>
+          <Link href={`/events/${lastEvent.slug}`} className={LINK}>
+            See what happened
+          </Link>
+        </>
+      ) : null}
+      <p className="text-small text-ink-muted">
+        The next season is being planned. Dates will appear here once they are set.
+      </p>
     </section>
   );
 }
@@ -219,146 +180,86 @@ function SeasonStrip({ season, live, dates }: { season: Season; live: boolean; d
 /* ─────────────────────────── 3. What we do ─────────────────────────── */
 
 const WHAT_WE_DO = [
-  {
-    n: "01",
-    title: "Meetups",
-    body: "Meet people near you who are building with Claude.",
-    cta: "Find a meetup",
-    href: "/events?type=meetup",
-  },
-  {
-    n: "02",
-    title: "Workshops",
-    body: "Learn by building, with people beside you who have used the tool.",
-    cta: "Find a workshop",
-    href: "/events?type=workshop",
-  },
-  {
-    n: "03",
-    title: "Impact Labs",
-    body: "Make something real over a set programme and see it published.",
-    cta: "See what was built",
-    href: "/reports#impact-labs",
-  },
-  {
-    n: "04",
-    title: "Conversations",
-    body: "Talk through how Claude fits real work, then read what came out of it.",
-    cta: "Read the conversations",
-    href: "/reports#conversations",
-  },
+  { title: "Meetups", body: "Meet people near you who are building with Claude." },
+  { title: "Workshops", body: "Learn by building, with people beside you who have used the tool." },
+  { title: "Impact Labs", body: "Make something real over a set programme and see it published." },
+  { title: "Conversations", body: "Talk through how Claude fits real work, then read what came out of it." },
 ] as const;
 
 function WhatWeDo() {
   return (
-    <section className={`${WRAP} pb-16 sm:pb-24`} aria-labelledby="home-what-heading">
-      <Reveal>
-        <SectionHead
-          id="home-what-heading"
-          kicker="What we do"
-          title="Where you can start"
-          lead="Pick whichever fits your week. Every one is free to join and run by volunteers."
-        />
-      </Reveal>
-      <Reveal className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {WHAT_WE_DO.map((card) => (
-          <article key={card.n} className="flex min-h-[220px] flex-col gap-3 rounded-2xl border border-sand bg-paper-card p-7">
-            <div className="font-mono text-xs tracking-[0.06em] text-clay">{card.n}</div>
-            <h3 className="font-newsreader text-[25px] text-ink">{card.title}</h3>
-            <p className="flex-1 font-inter text-[15px] leading-[1.55] text-ink-soft">{card.body}</p>
-            <Link href={card.href} className={LINK}>
-              {card.cta}
-            </Link>
-          </article>
+    <section aria-labelledby="home-what-heading" className="space-y-4">
+      <SectionHeading id="home-what-heading" title="What we do" />
+      <ul className="divide-y divide-sand">
+        {WHAT_WE_DO.map((item) => (
+          <li key={item.title} className="py-3.5 first:pt-0">
+            <p className="font-inter text-subtitle font-semibold text-ink">{item.title}</p>
+            <p className="font-inter text-small text-ink-soft">{item.body}</p>
+          </li>
         ))}
-      </Reveal>
+      </ul>
     </section>
   );
 }
 
-/* ─────────────────────────── 4. Featured work ─────────────────────────── */
+/* ─────────────────────────── 4. Built by members ─────────────────────────── */
 
 function FeaturedWork({ posts }: { posts: HomeData["featured"] }) {
+  if (posts.length === 0) {
+    return (
+      <section aria-labelledby="home-work-heading" className="space-y-4">
+        <SectionHeading id="home-work-heading" title="Built by members" />
+        <p className="text-small text-ink-soft">
+          Nothing is featured yet. If you have built something with Claude, share it and it could be the first.
+        </p>
+        <Button variant="outline" href="/showcase/submit" className="w-full sm:w-auto">
+          Share your work
+        </Button>
+      </section>
+    );
+  }
   return (
-    <section className={`${WRAP} pb-16 sm:pb-24`} aria-labelledby="home-work-heading">
-      <Reveal>
-        <SectionHead
-          id="home-work-heading"
-          kicker="Featured work"
-          title="Built by members"
-          lead={posts.length > 0 ? "A few things people in the community have made with Claude." : undefined}
-        />
-        {posts.length > 0 ? (
-          <div className={`mb-7 ${gridForCount(posts.length)}`}>
-            {posts.map((post) => (
-              <WorkCard key={post.id} submission={post} compact />
-            ))}
-          </div>
-        ) : (
-          <p className={`${EMPTY} mb-7`}>
-            Nothing is featured yet. If you have built something with Claude, share it and it could be the first.
-          </p>
-        )}
-        <div className="flex flex-wrap gap-x-7 gap-y-1">
-          <Link href="/showcase" className={LINK}>
-            See all work
-          </Link>
-          <Link href="/showcase/submit" className={LINK}>
-            Share your work
-          </Link>
-        </div>
-      </Reveal>
+    <section aria-labelledby="home-work-heading" className="space-y-4">
+      <SectionHeading
+        id="home-work-heading"
+        title="Built by members"
+        action={{ label: "See all work", href: "/showcase" }}
+      />
+      <div className="grid gap-4 md:grid-cols-3">
+        {posts.slice(0, 3).map((post) => (
+          <WorkCard key={post.id} submission={post} compact />
+        ))}
+      </div>
     </section>
   );
 }
 
 /* ─────────────────────────── 5. Latest report ─────────────────────────── */
 
-function ReportLink({ report }: { report: LatestReport }) {
-  const label = `Read the report: ${report.title}`;
-  if (report.external) {
-    return (
-      <a href={report.href} target="_blank" rel="noopener noreferrer" aria-label={label} className={LINK}>
-        Read the report
-        <NewTabNote />
-      </a>
-    );
-  }
+function LatestReportPanel({ report }: { report: LatestReport }) {
+  // Impact Lab recaps are internal pages; Conversations reports are off-site documents.
+  const kind = report.external ? "Conversations report" : "Impact Lab recap";
   return (
-    <Link href={report.href} aria-label={label} className={LINK}>
-      Read the report
-    </Link>
-  );
-}
-
-function LatestReportSection({ report }: { report: LatestReport | null }) {
-  return (
-    <section className={`${WRAP} pb-16 sm:pb-24`} aria-labelledby="home-report-heading">
-      <Reveal>
-        <SectionHead
+    <section aria-labelledby="home-report-heading" className={`${PANEL_DARK} space-y-4 p-5`}>
+      <div className="space-y-1">
+        <h2
           id="home-report-heading"
-          kicker="Latest report"
-          title="What happened last time"
-          lead={
-            report
-              ? "Short write-ups from our Impact Labs and Conversations, so you can see what a session is like before you come."
-              : undefined
-          }
-          leadSpacing="mb-7"
-        />
-        {report ? (
-          <div className="mb-7 rounded-2xl border border-sand bg-paper-card p-7">
-            <h3 className="font-newsreader text-[24px] leading-[1.2] text-ink">{report.title}</h3>
-            <div className="mb-2 mt-1 font-inter text-[13.5px] text-ink-muted">{reportDate(report.date)}</div>
-            <ReportLink report={report} />
-          </div>
-        ) : (
-          <p className={`${EMPTY} mb-7`}>No report has been published yet. The first one will appear here.</p>
-        )}
-        <Link href="/reports" className={LINK}>
+          className="break-words font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm"
+        >
+          {report.title}
+        </h2>
+        <p className="text-small text-on-panel-dark-muted">
+          {kind}, {reportDate(report.date)}
+        </p>
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button href={report.href} external={report.external} className="w-full sm:w-auto">
+          Read the report
+        </Button>
+        <Button variant="onDark" href="/reports" className="w-full sm:w-auto">
           All reports
-        </Link>
-      </Reveal>
+        </Button>
+      </div>
     </section>
   );
 }
@@ -366,70 +267,54 @@ function LatestReportSection({ report }: { report: LatestReport | null }) {
 /* ─────────────────────────── 6. How to join ─────────────────────────── */
 
 const JOIN_STEPS = [
-  { n: "1", title: "Say hello on WhatsApp", body: "Read along or ask your first question." },
-  { n: "2", title: "Pick an event", body: "Come to one when it suits you." },
-  { n: "3", title: "Bring something to share", body: "A project, a question or an idea. Whenever you are ready." },
+  { title: "Say hello on WhatsApp", body: "Read along or ask your first question." },
+  { title: "Pick an event", body: "Come to one when it suits you." },
+  { title: "Bring something to share", body: "A project, a question or an idea. Whenever you are ready." },
 ] as const;
 
 function HowToJoin() {
   return (
-    <section className="bg-paper-alt py-16 sm:py-24" aria-labelledby="home-join-heading">
-      <div className={WRAP}>
-        <Reveal>
-          <SectionHead
-            id="home-join-heading"
-            kicker="How to join"
-            title="Start by saying hello"
-            lead="Come as you are. Beginners are welcome."
-          />
-          <ol className="mb-9 grid gap-x-8 gap-y-6 md:grid-cols-3">
-            {JOIN_STEPS.map((step) => (
-              <li key={step.n} className="border-t border-sand pt-6">
-                <div className="mb-3 font-mono text-xs tracking-[0.06em] text-clay">Step {step.n}</div>
-                <h3 className="mb-2 font-newsreader text-[23px] text-ink">{step.title}</h3>
-                <p className="font-inter text-[15px] leading-[1.55] text-ink-soft">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-3.5">
-            <Link href="/join" className={BTN_PRIMARY}>
-              Join on WhatsApp
-            </Link>
-            <Link href="/events" className={BTN_OUTLINE}>
-              See events
-            </Link>
-          </div>
-        </Reveal>
+    <section aria-labelledby="home-join-heading" className="space-y-4 rounded-panel bg-band-bg p-5 text-on-band">
+      <div className="space-y-1">
+        <h2 id="home-join-heading" className="font-display text-title font-medium tracking-tight sm:text-title-sm">
+          Three steps to join
+        </h2>
+        <p className="font-inter text-body">There is no application and no fee.</p>
       </div>
+      <ol className="space-y-4">
+        {JOIN_STEPS.map((step, index) => (
+          <li key={step.title} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-on-band font-inter text-small font-semibold"
+            >
+              {index + 1}
+            </span>
+            <div>
+              <p className="font-inter text-body font-semibold">{step.title}</p>
+              <p className="font-inter text-small">{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <Button variant="quiet" href="/join" className="w-full bg-paper text-ink hover:bg-paper-card">
+        Join on WhatsApp
+      </Button>
     </section>
   );
 }
 
-/* ─────────────────────────── 7. FAQ ─────────────────────────── */
+/* ─────────────────────────── 7. Questions ─────────────────────────── */
 
 function FaqSection({ items }: { items: HomeData["faqItems"] }) {
   return (
-    <section
-      className={`${WRAP} grid gap-11 pb-20 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[380px_1fr] lg:gap-[88px]`}
-      aria-labelledby="home-faq-heading"
-    >
-      <Reveal>
-        <div className={`${KICKER} mb-[18px]`}>Questions</div>
-        <h2 id="home-faq-heading" className={`${H2} mb-5`}>
-          Quick answers
-        </h2>
-        <p className={`${LEAD} mb-5`}>Three short answers. The rest are on the FAQ page.</p>
-        <Link href="/faq" className={LINK}>
-          Read all questions
-        </Link>
-      </Reveal>
-      <Reveal>
-        {items.length > 0 ? (
-          <FaqAccordion items={items} variant="rule" />
-        ) : (
-          <p className={EMPTY}>Our questions and answers are on the FAQ page.</p>
-        )}
-      </Reveal>
+    <section aria-labelledby="home-faq-heading" className="space-y-4">
+      <SectionHeading id="home-faq-heading" title="Questions" action={{ label: "All questions", href: "/faq" }} />
+      {items.length > 0 ? (
+        <FaqAccordion items={items} variant="rule" />
+      ) : (
+        <p className="text-small text-ink-soft">Our questions and answers are on the FAQ page.</p>
+      )}
     </section>
   );
 }
