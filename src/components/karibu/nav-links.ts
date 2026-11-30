@@ -51,7 +51,7 @@ export interface SheetAccountLink {
 export function sheetAccountLinks(isAuthed: boolean): SheetAccountLink[] {
   if (!isAuthed) return [{ label: "Sign in", href: "/login" }];
   return [
-    { label: "Account", href: "/account" },
+    { label: "Dashboard", href: "/dashboard" },
     { label: "Sign out", action: "signOut" },
   ];
 }

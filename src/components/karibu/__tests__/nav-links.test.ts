@@ -56,8 +56,16 @@ describe("nav-links", () => {
   it("offers sign out only to a signed-in visitor", () => {
     expect(sheetAccountLinks(false)).toEqual([{ label: "Sign in", href: "/login" }]);
     expect(sheetAccountLinks(true)).toEqual([
-      { label: "Account", href: "/account" },
+      { label: "Dashboard", href: "/dashboard" },
       { label: "Sign out", action: "signOut" },
     ]);
+  });
+
+  it.each(
+    [...sheetAccountLinks(false), ...sheetAccountLinks(true)]
+      .filter((link): link is { label: string; href: string } => Boolean(link.href))
+      .map((link) => [link.label, link.href]),
+  )("account link %s -> %s is an existing route", (_label, href) => {
+    expect(routeExists(href)).toBe(true);
   });
 });

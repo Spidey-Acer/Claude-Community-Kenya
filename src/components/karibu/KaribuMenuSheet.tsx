@@ -70,6 +70,10 @@ export function KaribuMenuSheet({ open, onClose, returnFocusRef }: KaribuMenuShe
         aria-label="Menu"
         tabIndex={-1}
         onKeyDown={(event) => sheetRef.current && handleTrapKeyDown(event, sheetRef.current)}
+        onClick={(event) => {
+          // One handler for every link in the sheet, including a link to the current page.
+          if ((event.target as HTMLElement).closest("a")) onClose();
+        }}
         initial={reduceMotion ? false : { y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}

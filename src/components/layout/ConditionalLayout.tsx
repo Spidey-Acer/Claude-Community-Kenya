@@ -85,7 +85,7 @@ export function ConditionalLayout({
               {isKaribu ? <KaribuFooter /> : !isDashboard && <Footer />}
             </div>
             <EasterEggs />
-            <KaribuBanner />
+            <KaribuBanner aboveTabs={isKaribu} />
             {/* StickyMobileCTA is parked, not removed: its scroll target
              * (#hero-email) only renders on Karibu routes, and this slot
              * only mounted on !isKaribu routes, so its tap always fell

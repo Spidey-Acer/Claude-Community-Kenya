@@ -21,7 +21,7 @@ export function KaribuHeader() {
   const isAuthed = status === "authenticated";
 
   return (
-    <header className="sticky top-0 z-50 h-header border-b border-sand bg-paper">
+    <header className="sticky top-0 z-50 h-header border-b border-sand bg-paper pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <div className={`${WRAP} flex h-full items-center gap-3`}>
         <Link
           href="/"
@@ -61,10 +61,10 @@ export function KaribuHeader() {
             })}
           </ul>
           <Link
-            href={isAuthed ? "/account" : "/login"}
+            href={isAuthed ? "/dashboard" : "/login"}
             className="inline-flex min-h-11 items-center px-3 font-inter text-small font-medium text-ink-soft transition-colors hover:text-clay"
           >
-            {isAuthed ? "Account" : "Sign in"}
+            {isAuthed ? "Dashboard" : "Sign in"}
           </Link>
           <KaribuThemeToggle />
         </nav>

@@ -8,11 +8,11 @@
  * with JavaScript the click is intercepted and the sheet opens.
  */
 
-import type { MouseEvent, Ref } from "react";
+import type { KeyboardEvent, MouseEvent, Ref } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, CalendarDays, Home, LayoutGrid, Menu, type LucideIcon } from "lucide-react";
-import { TAB_NAV, isNavActive } from "@/components/karibu/nav-links";
+import { SHEET_NAV, TAB_NAV, isNavActive } from "@/components/karibu/nav-links";
 
 const TAB_ICONS: Record<string, LucideIcon> = {
   "/": Home,
@@ -39,10 +39,20 @@ export function KaribuTabs({ menuOpen, onOpenMenu, menuTabRef }: KaribuTabsProps
     onOpenMenu();
   };
 
+  // role="button" must answer Space like a real button (Enter already follows the anchor click).
+  const handleMenuKeyDown = (event: KeyboardEvent<HTMLAnchorElement>) => {
+    if (event.key !== " ") return;
+    event.preventDefault();
+    onOpenMenu();
+  };
+
+  // Lit while the sheet is open or the current page is one of the sheet's doors.
+  const menuLit = menuOpen || SHEET_NAV.some((item) => isNavActive(pathname, item));
+
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-paper-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-paper-card pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden"
     >
       <ul className="grid grid-cols-5">
         {TAB_NAV.map((item) => {
@@ -72,9 +82,10 @@ export function KaribuTabs({ menuOpen, onOpenMenu, menuTabRef }: KaribuTabsProps
             aria-expanded={menuOpen}
             aria-controls="karibu-menu-sheet"
             onClick={handleMenuClick}
-            className={`${CELL} ${menuOpen ? "font-semibold text-clay" : "font-medium text-ink-muted"}`}
+            onKeyDown={handleMenuKeyDown}
+            className={`${CELL} ${menuLit ? "font-semibold text-clay" : "font-medium text-ink-muted"}`}
           >
-            <span className={`${WELL} ${menuOpen ? "bg-clay/10" : ""}`}>
+            <span className={`${WELL} ${menuLit ? "bg-clay/10" : ""}`}>
               <Menu size={22} aria-hidden="true" />
             </span>
             Menu

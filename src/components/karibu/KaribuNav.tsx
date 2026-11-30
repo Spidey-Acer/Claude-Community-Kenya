@@ -7,7 +7,7 @@
  * and the tabs are always there. The sheet closes whenever the route changes.
  */
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { KaribuHeader } from "@/components/karibu/KaribuHeader";
 import { KaribuTabs } from "@/components/karibu/KaribuTabs";
@@ -27,6 +27,17 @@ export function KaribuNav() {
     setMenuOpen(true);
   }, [pathname]);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+
+  // The sheet is lg:hidden; if the viewport grows to lg while open, close it so the scroll lock releases.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const query = window.matchMedia("(min-width: 1024px)");
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setMenuOpen(false);
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, [menuOpen]);
 
   return (
     <>
