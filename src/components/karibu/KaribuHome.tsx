@@ -58,30 +58,37 @@ export function KaribuHome({
   faqItems,
 }: HomeData) {
   return (
-    <div className={`${WRAP} space-y-12 pb-12 pt-6`}>
-      <Hero nextEvent={nextEvent} />
-      <section aria-label="Photo from a community event">
-        <Photo
-          src={HERO_PHOTO}
-          alt="Claude Community Kenya members at a meetup"
-          caption={HERO_PHOTO_CREDIT}
-          ratio="4/3"
-          priority
-          sizes="(min-width: 1180px) 1140px, 100vw"
+    <div className={`${WRAP} space-y-12 pb-12 pt-6 lg:pt-12`}>
+      {/* Phone and tablet: one column. Desktop: words left, photo right, so the
+       * photo never runs the full container width at 4:3. */}
+      <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
+        <Hero nextEvent={nextEvent} />
+        <section aria-label="Photo from a community event">
+          <Photo
+            src={HERO_PHOTO}
+            alt="Claude Community Kenya members at a meetup"
+            caption={HERO_PHOTO_CREDIT}
+            ratio="4/3"
+            priority
+            sizes="(min-width: 1024px) 560px, 100vw"
+          />
+        </section>
+      </div>
+      {/* Below the hero, a reading column on desktop so rows do not stretch to 1180px. */}
+      <div className="space-y-12 lg:max-w-3xl">
+        <SeasonSection
+          season={season}
+          live={seasonLive}
+          dates={seasonDates}
+          held={seasonHeld}
+          lastEvent={lastEvent}
         />
-      </section>
-      <SeasonSection
-        season={season}
-        live={seasonLive}
-        dates={seasonDates}
-        held={seasonHeld}
-        lastEvent={lastEvent}
-      />
-      <WhatWeDo />
-      <FeaturedWork posts={featured} />
-      {latestReport ? <LatestReportPanel report={latestReport} /> : null}
-      <HowToJoin />
-      <FaqSection items={faqItems} />
+        <WhatWeDo />
+        <FeaturedWork posts={featured} />
+        {latestReport ? <LatestReportPanel report={latestReport} /> : null}
+        <HowToJoin />
+        <FaqSection items={faqItems} />
+      </div>
     </div>
   );
 }
