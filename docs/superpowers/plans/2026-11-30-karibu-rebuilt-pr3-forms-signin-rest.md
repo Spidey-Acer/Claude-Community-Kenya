@@ -4,7 +4,20 @@
 
 **Goal:** Put every remaining public page on the PR 1 system. The order follows Peter's worst spots: sign-in and forms first, then Showcase, Reports, About, Join, Questions, Code of conduct, Learn, blog and the missing page. After this PR no public page paints Terminal Noir, nothing is under 13px, no tap target is under 44px, and no page scrolls sideways at 360.
 
-**Starts when:** PR 2 is merged. Cut `feat/karibu-rebuilt-pr3` from `origin/main` after that merge.
+**Starts when:** PR 2 is merged and Peter has said yes to this plan. Cut `feat/karibu-rebuilt-pr3` from `origin/main` after that merge. This plan reaches `main` inside PR 2, whose first commits cherry-pick the plan branch.
+
+## For Peter's yes (asked before any build)
+
+1. **A throwaway local account.**
+   - One account, `local-test@example.invalid`, in the local database only, plus a few labelled invented posts, a guide and a Conversations page.
+   - Used to see the signed-in pages and the four pages that have no local data.
+   - Deleted after the screenshots, with counts quoted.
+   - This goes further than "public content only". Nothing touches production.
+2. **The self-description sentence.** One sentence used in the footer, About, Join and the page description. It is proposed in the PR, and stays as today's until he says yes.
+3. **Blog posts whose body sets whole paragraphs as headings.** They are fixed in the production database, by him or on his word. This PR only lists them.
+4. **For his information, not a question:**
+   - `/dashboard` keeps the old chrome, since admin comes later;
+   - reading text stays at 16px rather than the critic's 17px, because 17px needs a shared-file token.
 
 **Size warning:** this is the largest of the three PRs, and Peter ruled three PRs, so it stays one PR. Commit per task; each task is a reviewable unit. Run the rendered proof twice:
 - after Task 5, for forms and member pages;
@@ -87,7 +100,15 @@ The local database (`cck-revamp-pg`, db `cck_local`) has 17 real blog posts and 
   
   Read `prisma/schema.prisma` for the columns; do not run migrations.
 - [ ] **Step 3. Impact Lab results.** Seed one only if a single `impact_lab_*` row is enough to render `/impact-lab/results/[slug]`. If it needs a whole cohort, skip it, and say in the PR that the page was not seen.
-- [ ] **Step 4.** `delete.sql` removes every row above, including the user, by label or email. Quote the counts before and after both runs.
+- [ ] **Step 4. Know what the form drives create.**
+  - Read each API route the Task 5 drives call: `src/app/api/{signup,forgot-password,reset-password,verify-email,resend-verification,speakers,volunteer,ideas,join,showcase,community,events}`.
+  - List every table each one writes to.
+  - `delete.sql` removes every row above and every row the drives create, by label or by the test email, the user last.
+  - Quote the counts before and after both runs, table by table.
+- [ ] **Step 5. Local services.**
+  - Leave `RESEND_API_KEY` unset. Email then prints to the dev server's console instead of sending (`src/lib/email.ts:77-81`), and the reset and verify links come from that console. That is also how `/reset-password` and `/verify-email` get rendered with a real token.
+  - Upstash is unset. Read `src/lib/rate-limit.ts:14-40` and confirm it falls back to an in-memory limiter, before the first drive.
+  - Run the dev server with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 SUPABASE_SERVICE_ROLE_KEY=local-placeholder`, or `/resources` and every Learn page that imports `src/lib/supabase.ts` returns 500.
 
 ### Task 1: Chrome switch and auth shell
 
@@ -298,3 +319,16 @@ The local database (`cck-revamp-pg`, db `cck_local`) has 17 real blog posts and 
 - **The admin, dashboard, judge and timer surfaces**, and the admin `themeColor` noted in PR 1.
 - **Editing blog posts in the production database.**
 - **A 17px reading token** (see decision 5).
+
+## Route coverage (from `find src/app -name page.tsx`, 30 Nov, staff and API routes removed)
+
+- **PR 1:** `/`.
+- **PR 2:** `/events`, `/events/[slug]`, `/events/[slug]/attending`, `/season`, `/season/[slug]`.
+- **PR 3:**
+  - sign-in and account: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify-email`, `/account/data`;
+  - forms and info pages: `/get-involved`, `/join`, `/about`, `/faq`, `/code-of-conduct`;
+  - Showcase: `/showcase`, `/showcase/[slug]`, `/showcase/submit`, plus `/projects`, which becomes a redirect;
+  - reports: `/reports`, `/impact-lab/[cohort]`, `/impact-lab/results/[slug]`, `/conversations/[slug]`;
+  - Learn: `/resources` and its seven sub-pages, including `/resources/guides/[slug]`;
+  - blog: `/blog`, `/blog/[slug]`;
+  - the missing page (`not-found.tsx`).

@@ -4,7 +4,21 @@
 
 **Goal:** Rebuild `/events`, `/events/[slug]` (and its `attending` sub-route) and `/season/[slug]` on the PR 1 system, so that at 360px they match the approved prototype's Events and Event screens. Events become dated rows. The event page puts date, time, place and cost first. The season page reads as one list of what happened.
 
-**Starts when:** PR 1 (#233) is merged. Cut `feat/karibu-rebuilt-pr2` from `origin/main` after that merge, in the `cck-revamp` worktree. Do not start on top of an unmerged PR 1.
+**Starts when:** PR 1 (#233) is merged and Peter has said yes to this plan.
+- Cut `feat/karibu-rebuilt-pr2` from `origin/main` after that merge, in the `cck-revamp` worktree.
+- Make its first commits the plan commits from branch `docs/karibu-rebuilt-pr2-pr3-plans`: `git cherry-pick 1b6d5a6..origin/docs/karibu-rebuilt-pr2-pr3-plans`. `1b6d5a6` is PR 1's head, so the range holds only the plan commits, whether PR 1 was merged or squashed. That is how the plans reach `main`.
+- Do not start on top of an unmerged PR 1.
+
+## For Peter's yes (asked before any build)
+
+1. **The event page drops the "Seats: 150 total" line.** Public copy carries no counts. Say if capacity should stay.
+2. **`/events` does not build the approved prototype's "Showing 8 events from 2026" line.** For the same reason, a filter shows a plain line only when nothing matches.
+3. **Labelled invented rows in the local database:**
+   - two upcoming events and four photos, named "Local test row - not a real event";
+   - deleted after the screenshots, with counts quoted;
+   - PR 1 did this once for Home.
+   
+   This stretches "public content only" for the local database. Nothing touches production.
 
 **Architecture:** Keep each page's data loading as it is (`getEvents`, `getEventBySlug`, `getSeasonData`). Move the decisions into small pure functions with vitest tests:
 - grouping by month;
@@ -57,6 +71,7 @@ The spec was written before PR 1 was built. Where the two disagree, these win:
 - **Commits.**
   - Check gate before every commit: `npx tsc --noEmit && npm run lint && npm run test`.
   - `npm run build` before the PR. Locally it needs `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 SUPABASE_SERVICE_ROLE_KEY=local-placeholder` in the shell.
+- Run the dev server on 3100 with the same two placeholder variables. Without them, any page that imports `src/lib/supabase.ts` (for example `/resources`) returns 500.
   - Conventional commits, scope `events`, `season` or `karibu`.
 
 ## Review focus
@@ -65,7 +80,7 @@ The spec was written before PR 1 was built. Where the two disagree, these win:
 2. **The action state is decided by date, not by the hand-set status.** An event whose status says "registration open" but whose date has passed is ended (`isEventPast`). Pinned in Task 1 (`eventAction` tests).
 3. **No upcoming event.** `/events` shows the empty state with the WhatsApp button, and the past list still renders. Pinned in Task 1 (`splitEvents` with only past events) and Task 6 (captured with no seed rows).
 4. **Filters.** A filter that matches nothing says so in a plain line. The chip row scrolls sideways and never wraps. Every chip is at least 44px. Pinned in Task 2 and Task 6 (measured).
-5. **The fixed action bar never covers content.** At 360, the last element of the event page is fully visible above the bar and the tab bar. Pinned in Task 4 (spacer) and Task 6 (screenshot of the page bottom).
+5. **The fixed action bar never covers content.** At 360, the last element of the event page is fully visible above the bar and the tab bar. Pinned in Task 4 (footer clearance) and Task 6 (screenshot of the page bottom).
 6. **Layout shift on `/events`.** The audit measured a CLS of 0.87. Target under 0.1, measured in Task 6.
 
 ---
@@ -79,7 +94,11 @@ The local database (container `cck-revamp-pg`, db `cck_local`) holds the 9 real 
 - [ ] **Step 1.** Write `insert.sql`. Every row is labelled in its title or caption: `Local test row - not a real event`.
   - Event A: `REGISTRATION_OPEN`, dated 12 December 2026, Nairobi, workshop, with a venue and time. `lumaUrl` is the real Nairobi Luma page `https://luma.com/sbsa789m`. Give it a cover from an existing local poster path.
   - Event B: `SOLD_OUT`, dated 19 December 2026, Mombasa, meetup, no cover.
-  - Photos: four `meetup_photos` rows for one real past event in the live season. Each `url` points at an image already in `public/` and listed in `src/components/karibu/photos.ts`, and each caption is labelled.
+  - Photos: four `meetup_photos` rows for one real past event in the live season.
+    - Set `storageKey` to NULL, so the reader uses `url` as-is (`src/lib/data.ts:424-426`).
+    - Each `url` is a path to an image already in `public/` and listed in `src/components/karibu/photos.ts`.
+    - Each caption is labelled.
+    - Open one in the browser before capturing, to confirm it renders.
 - [ ] **Step 2.** Write `delete.sql`. It removes exactly those rows by their label.
 - [ ] **Step 3.** Run both through `docker exec -i cck-revamp-pg psql -U postgres -d cck_local -v ON_ERROR_STOP=1` and quote the row counts before and after.
   - Insert at the start of Task 6.
@@ -93,16 +112,17 @@ The local database (container `cck-revamp-pg`, db `cck_local`) holds the 9 real 
 - Create: `src/lib/events/__tests__/event-list.test.ts`
 
 - [ ] **Step 1. Write failing tests for these functions:**
-  - `splitEvents(events, now)` returns `{ upcoming, past }`.
+  - `splitEvents(events)` returns `{ upcoming, past }`.
     - `upcoming` is sorted soonest first; `past` newest first.
     - Past is decided by `isEventPast(event.date, now)` or status `completed`, never by status alone.
   - `groupByMonth(past)` returns `{ key: "2026-10", label: "October 2026", events }[]` in order. Dates are formatted in `Africa/Nairobi`.
   - `filterEvents(events, { city, type })`. `"all"` matches everything. City is compared case-insensitively against `event.city`.
-  - `eventAction(event, now)` returns `"register" | "sold-out" | "ended" | "none"`:
+  - `eventAction(event)` returns `"register" | "sold-out" | "ended" | "none"`:
     - `"ended"` when the event is past;
     - `"sold-out"` when it is not past and the status is `sold-out`;
     - `"register"` when it is not past, the status is upcoming or registration-open, and it has `registrationUrl` or `lumaUrl`;
     - otherwise `"none"`.
+  - `isEventPast(date)` (`src/lib/event-dates.ts:46`) takes no `now` and reads today in EAT. So these helpers take no `now` either, and tests pin the clock with `vi.useFakeTimers()` and `vi.setSystemTime(...)`, restoring it in `afterEach`.
   - Cases to cover:
     - an empty list;
     - only past events;
@@ -135,7 +155,11 @@ Order at 360, following the prototype:
    - A filter that matches nothing shows "No past events match these filters." in an `aria-live="polite"` region. No count anywhere.
 5. `CtaBand` stays at the end, if it renders on the new tokens. Check its buttons measure 52px; if they do not, move them to `Button`.
 
-- [ ] **Step 1.** Remove `framer-motion` and `AnimatePresence` from this component. They are the likely source of the 0.87 CLS. Filtering re-renders the list with no animation.
+- [ ] **Step 0. Find the layout shift before changing anything.**
+  - On the current `/events` at 360, record every `layout-shift` entry with its `sources`, using a `PerformanceObserver` with `buffered: true`. Do this during load, then after one filter tap.
+  - Quote the top three sources by value.
+  - The candidates are the `loading.tsx` skeleton swap, `framer-motion`/`AnimatePresence`, and images without fixed dimensions. Fix what the evidence names, and measure again after Task 2.
+- [ ] **Step 1.** Drop `framer-motion` and `AnimatePresence` from this component, unless Step 0 shows they are not involved. Filtering then re-renders the list with no animation.
 - [ ] **Step 2.** Build the order above with `Button`, `EventTicket`, `EventRow` and `SectionHeading` from the kit.
 - [ ] **Step 3.** Update `src/app/events/loading.tsx` so it is the same shape: an `h1` bar, a chip row, four 64px row placeholders.
 - [ ] **Step 4.**
@@ -183,15 +207,21 @@ Order at 360, following the prototype:
 ### Task 4: Fixed action bar while registration is open
 
 **Files:**
-- Create: `src/components/karibu/EventActionBar.tsx` (server component)
+- Create: `src/components/karibu/EventActionBar.tsx`. A plain component with no hooks. It is rendered from the client `KaribuEventDetail`, so it runs as a client component; that is fine.
 - Modify: `KaribuEventDetail.tsx`
+- Modify: `src/components/karibu/KaribuFooter.tsx:40` (bottom padding)
 
 - [ ] **Step 1.** Render the bar only when `eventAction === "register"`. Hide it at `lg` and up, where the rail is visible.
   - Position: `fixed inset-x-0`, sitting directly above the bottom tabs: `bottom-[calc(var(--spacing-tabs)+env(safe-area-inset-bottom))]`. This is the same expression the footer uses for its bottom padding (`KaribuFooter.tsx:40`). `--spacing-tabs` is 62px, at `globals.css:229`. Add nothing to `globals.css`.
   - Look: opaque `bg-paper` with a top `border-sand`.
   - Content: the short date ("Sat 12 Dec") and the primary `Button` "Register for free" (`external`).
   - Height: 52px button plus 12px padding.
-- [ ] **Step 2.** Add a spacer at the end of the event page's main content, the bar's height, rendered only with the bar, so the last section is never hidden.
+- [ ] **Step 2. Clearance.**
+  - The footer follows `main`, so at the end of the scroll the bar would cover the footer's last lines. The clearance belongs in the footer, not in `main`.
+  - Mark the bar `data-action-bar`.
+  - In `KaribuFooter.tsx`, add an arbitrary variant that raises the bottom padding by the bar's height while the bar is on the page, for example `[body:has([data-action-bar])_&]:pb-[calc(2rem+var(--spacing-tabs)+76px+env(safe-area-inset-bottom))]`, with `lg:pb-8` unchanged.
+  - Nothing goes in `globals.css`.
+  - Prove it with a screenshot of the bottom of the event page at 360: the footer's last line sits above the bar.
 - [ ] **Step 3.** Gate, then commit: `feat(events): keep the register button in reach while registration is open`.
 
 ### Task 5: Season page
