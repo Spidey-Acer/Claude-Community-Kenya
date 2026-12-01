@@ -15,7 +15,7 @@ const AUTO_DISMISS_MS = 8000;
  * auto-dismisses after ~8s with a visible progress strip, and pauses on hover.
  * The "Change" action resets the Karibu session and reloads the page.
  */
-export function KaribuBanner() {
+export function KaribuBanner({ aboveTabs = false }: { aboveTabs?: boolean }) {
   const { audience } = useAudience();
   const { skin } = useSkin();
   const isPro = skin === "pro";
@@ -65,7 +65,7 @@ export function KaribuBanner() {
           transition={{ duration: 0.3, ease: "easeOut" }}
           onHoverStart={() => setPaused(true)}
           onHoverEnd={() => setPaused(false)}
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-40 w-[92%] sm:w-auto sm:max-w-md"
+          className={`fixed ${aboveTabs ? "bottom-[calc(var(--spacing-tabs)+env(safe-area-inset-bottom)+1rem)] lg:bottom-4" : "bottom-4"} left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-40 w-[92%] sm:w-auto sm:max-w-md`}
           role="status"
           aria-live="polite"
         >

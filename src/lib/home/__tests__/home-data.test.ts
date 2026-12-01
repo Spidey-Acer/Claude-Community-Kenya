@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest"
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 
-import { nextSeasonDates, pickLatestReport } from "../home-data"
+import { lastFinishedEvent, nextSeasonDates, pickLatestReport, seasonProgress } from "../home-data"
 import type { Event } from "@/lib/types"
 
 const event = (slug: string, date: string) => ({ slug, date }) as Event
@@ -35,5 +35,26 @@ describe("pickLatestReport", () => {
     expect(pickLatestReport([recap], [report])).toMatchObject({ title: "Impact Lab 02", href: "/impact-lab/lab-2", external: false })
     const newerReport = { ...report, eventDate: "2026-11-15T00:00:00.000Z" }
     expect(pickLatestReport([recap], [newerReport])).toMatchObject({ title: "Conversations Nairobi", external: true })
+  })
+})
+
+describe("seasonProgress", () => {
+  const ev = (date: string) => event(date, date)
+  it("splits a live season into held and ahead around today", () => {
+    const r = seasonProgress([ev("2026-10-16"), ev("2026-12-05"), ev("2026-10-24"), ev("2026-11-30")], "2026-11-30")
+    expect(r.held.map((e) => e.date)).toEqual(["2026-10-24", "2026-10-16"])
+    expect(r.ahead.map((e) => e.date)).toEqual(["2026-11-30", "2026-12-05"])
+  })
+  it("returns two empty lists for no events", () => {
+    expect(seasonProgress([], "2026-11-30")).toEqual({ held: [], ahead: [] })
+  })
+})
+
+describe("lastFinishedEvent", () => {
+  const ev = (date: string) => event(date, date)
+  it("is the newest event before today, or null", () => {
+    expect(lastFinishedEvent([ev("2026-10-16"), ev("2026-10-24")], "2026-11-30")?.date).toBe("2026-10-24")
+    expect(lastFinishedEvent([ev("2026-12-05")], "2026-11-30")).toBeNull()
+    expect(lastFinishedEvent([], "2026-11-30")).toBeNull()
   })
 })

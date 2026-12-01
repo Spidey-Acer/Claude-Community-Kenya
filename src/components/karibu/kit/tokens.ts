@@ -7,43 +7,51 @@
  * also checks each hex still appears in `globals.css`, so a token change that
  * is not mirrored here fails the test instead of drifting silently.
  *
- * Heading font: `.persona-pro h1,h2,h3` sets Fraunces and outranks the
- * `font-newsreader` utility (CLAUDE.md, Known Issues). Kit headings still carry
- * `font-newsreader` so they are correct the day that wart is fixed; non-heading
- * display text (dates, numerals) really does render Newsreader.
+ * Sizes come from the shared scale in `globals.css` (`text-display`, `text-title`,
+ * `text-subtitle`, `text-body`, `text-small`, `text-caption`; radii `rounded-ctl|card|panel`;
+ * control height `min-h-ctl` = 52px). Headings use `font-display` (Fraunces).
  */
 
-export const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10";
-export const EYEBROW = "font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay";
+export const WRAP = "mx-auto max-w-[1180px] px-5 md:px-10";
+/** Kept for pages not yet rebuilt. Plain caption-size clay text: no uppercase, no tracking. */
+export const EYEBROW = "font-inter text-caption font-semibold text-clay";
 export const H1 =
-  "font-newsreader text-[38px] font-normal leading-[1.05] tracking-[-0.02em] text-ink sm:text-[48px] lg:text-[56px]";
-export const H2 =
-  "font-newsreader text-[30px] font-normal leading-[1.1] tracking-[-0.015em] text-ink sm:text-[38px]";
+  "font-display text-display font-medium tracking-tight text-ink sm:text-display-sm lg:text-display-lg";
+export const H2 = "font-display text-title font-medium tracking-tight text-ink sm:text-title-sm";
 /** Standalone text link: 44px tall tap target, no underline, colour change on hover. */
 export const LINK =
-  "inline-flex min-h-11 items-center font-inter text-[15px] font-semibold text-clay transition-colors hover:text-clay-dark";
+  "inline-flex min-h-11 items-center font-inter text-body font-semibold text-clay transition-colors hover:text-clay-dark";
 /** Title inside an EmptyState card: sized here so the card adds no override. */
-export const EMPTY_TITLE =
-  "font-newsreader text-[26px] font-normal leading-[1.1] tracking-[-0.015em] text-ink sm:text-[30px]";
-export const SUBHEAD = "font-newsreader text-[24px] font-medium text-ink";
-export const LEAD = "font-inter text-[16px] leading-[1.6] text-ink-soft sm:text-[17px]";
-export const META = "font-inter text-[13px] text-ink-muted";
-export const BADGE = "rounded-full px-2.5 py-1 font-inter text-xs font-semibold";
+export const EMPTY_TITLE = "font-display text-title font-medium tracking-tight text-ink";
+export const SUBHEAD = "font-inter text-subtitle font-semibold text-ink";
+export const LEAD = "font-inter text-body text-ink-soft";
+export const META = "font-inter text-caption text-ink-muted";
+export const BADGE = "rounded-full px-2.5 py-1 font-inter text-caption font-semibold";
 export const BADGE_CLAY = `${BADGE} bg-paper-alt text-clay`;
 export const BADGE_SAND = `${BADGE} bg-paper-alt text-ink-muted`;
-export const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-band-bg px-6 py-3 font-inter text-[14.5px] font-semibold text-on-band transition-colors hover:bg-band-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
-export const BTN_OUTLINE =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-sand-2 px-6 py-3 font-inter text-[14.5px] font-semibold text-ink transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
-/** Text input / select / textarea. 16px base so iOS does not zoom on focus. */
+const BTN_BASE =
+  "inline-flex min-h-ctl items-center justify-center gap-2 rounded-card px-5 font-inter text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
+export const BTN_PRIMARY = `${BTN_BASE} bg-band-bg text-on-band hover:bg-band-bg-hover active:translate-y-px active:bg-band-bg-hover`;
+export const BTN_OUTLINE = `${BTN_BASE} border border-sand-2 bg-paper-card text-ink hover:border-ink active:bg-paper-alt`;
+/** No border, no fill: for the third action on a screen. */
+export const BTN_QUIET = `${BTN_BASE} text-ink hover:bg-paper-alt active:bg-paper-alt`;
+/** Outline button for a `PANEL_DARK` slab: light text and border that stay readable in both themes. */
+export const BTN_ON_DARK = `${BTN_BASE} border border-on-panel-dark-muted text-on-panel-dark hover:border-on-panel-dark hover:bg-on-panel-dark/10 active:bg-on-panel-dark/10 focus-visible:ring-offset-panel-dark`;
+/** Paper button for the clay join band. */
+export const BTN_ON_BAND = `${BTN_BASE} bg-paper text-ink hover:bg-paper-card active:bg-paper-card`;
+/**
+ * Text input / select / textarea. At least 52px tall (a minimum, not a fixed
+ * height, so a textarea keeps the height its `rows` give it), 16px text so iOS
+ * does not zoom on focus.
+ */
 export const INPUT =
-  "w-full rounded-lg border border-sand-2 bg-paper px-3 py-2.5 font-inter text-base text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20";
+  "min-h-ctl w-full rounded-ctl border border-sand-2 bg-paper px-3 py-3 font-inter text-body text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20";
 /** Add after INPUT: a control whose Field reports an error gets a red border (aria-invalid is set by Field). */
 export const INPUT_INVALID = "aria-invalid:border-error/60";
 /** Dark slab that stays dark in both themes (never `bg-ink`; see CLAUDE.md). */
-export const PANEL_DARK = "rounded-[18px] bg-panel-dark text-on-panel-dark";
+export const PANEL_DARK = "rounded-panel bg-panel-dark text-on-panel-dark";
 export const CARD =
-  "group flex h-full flex-col overflow-hidden rounded-2xl border border-sand bg-paper-card transition-[transform,border-color] duration-150 ease-[var(--ease-reversible)] hover:-translate-y-1 hover:border-clay motion-reduce:transform-none motion-reduce:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
+  "group flex h-full flex-col overflow-hidden rounded-card border border-sand bg-paper-card transition-[transform,border-color] duration-150 ease-[var(--ease-reversible)] hover:-translate-y-1 hover:border-clay motion-reduce:transform-none motion-reduce:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
 
 /**
  * Every text pair the kit paints, hex, listed for the light theme and again

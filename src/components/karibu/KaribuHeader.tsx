@@ -1,0 +1,81 @@
+"use client";
+
+/**
+ * KaribuHeader: the 56px top bar. Logo, the community name and a compact Join
+ * link on phones; from `lg` it also carries the five doors, a sign-in or
+ * account link and the theme toggle (the phone menu sheet, which holds
+ * Appearance, does not exist on desktop). Sticky, solid, never changes height.
+ */
+
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { JOIN_NAV, PRIMARY_NAV, isNavActive } from "@/components/karibu/nav-links";
+import { KaribuThemeToggle } from "@/components/karibu/KaribuThemeToggle";
+import { WRAP } from "@/components/karibu/kit";
+
+export function KaribuHeader() {
+  const pathname = usePathname();
+  const { status } = useSession();
+  const isAuthed = status === "authenticated";
+
+  return (
+    <header className="sticky top-0 z-50 h-header border-b border-sand bg-paper pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      <div className={`${WRAP} flex h-full items-center gap-3`}>
+        <Link
+          href="/"
+          aria-label="Claude Community Kenya, home"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 lg:flex-none"
+        >
+          <Image
+            src="/images/cck-logo.webp"
+            alt=""
+            width={34}
+            height={34}
+            priority
+            className="h-[34px] w-[34px] shrink-0 rounded-full"
+          />
+          <span className="min-w-0 truncate font-display text-body font-medium text-ink">
+            Claude Community Kenya
+          </span>
+        </Link>
+
+        <nav aria-label="Main" className="ml-auto hidden items-center gap-1 lg:flex">
+          <ul className="flex items-center gap-1">
+            {PRIMARY_NAV.map((item) => {
+              const active = isNavActive(pathname, item);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`inline-flex min-h-11 items-center px-3 font-inter text-small font-medium transition-colors ${
+                      active ? "text-clay" : "text-ink-soft hover:text-clay"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Link
+            href={isAuthed ? "/dashboard" : "/login"}
+            className="inline-flex min-h-11 items-center px-3 font-inter text-small font-medium text-ink-soft transition-colors hover:text-clay"
+          >
+            {isAuthed ? "Dashboard" : "Sign in"}
+          </Link>
+          <KaribuThemeToggle />
+        </nav>
+
+        <Link
+          href={JOIN_NAV.href}
+          className="inline-flex h-11 shrink-0 items-center rounded-ctl bg-band-bg px-4 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover"
+        >
+          {JOIN_NAV.label}
+        </Link>
+      </div>
+    </header>
+  );
+}

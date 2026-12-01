@@ -8,7 +8,7 @@
  */
 
 import { currentSeason, isSeasonLive, type Season } from "@/data/seasons"
-import { getNextEvent } from "@/lib/data"
+import { getLatestPastEvent, getNextEvent } from "@/lib/data"
 import { getSeasonData, type SeasonRecap } from "@/lib/seasons/queries"
 import { listFeaturedSubmissions, type ShowcasePostView } from "@/lib/showcase/queries"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
@@ -20,6 +20,7 @@ import type { Event } from "@/lib/types"
 export const HOME_SEASON_DATES = 3
 export const HOME_FEATURED_COUNT = 3
 export const HOME_FAQ_COUNT = 3
+export const HOME_SEASON_HELD = 3
 
 /** The newest published report, whichever kind it is. */
 export interface LatestReport {
@@ -37,6 +38,10 @@ export interface HomeData {
   /** False once the season has ended; Home then says "Last season". */
   seasonLive: boolean
   seasonDates: Event[]
+  /** Up to HOME_SEASON_HELD season events already held, newest first. */
+  seasonHeld: Event[]
+  /** The newest event that has already happened, or null when none has. */
+  lastEvent: Event | null
   featured: ShowcasePostView[]
   latestReport: LatestReport | null
   faqItems: FAQ[]
@@ -50,6 +55,21 @@ export function nextSeasonDates(events: Event[], today: string, limit: number): 
     .filter((event) => event.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, limit)
+}
+
+/**
+ * Splits events around `today` (YYYY-MM-DD): `held` is dated before today,
+ * newest first; `ahead` is today or later, soonest first.
+ */
+export function seasonProgress(events: Event[], today: string): { held: Event[]; ahead: Event[] } {
+  const held = events.filter((event) => event.date < today).sort((a, b) => b.date.localeCompare(a.date))
+  const ahead = events.filter((event) => event.date >= today).sort((a, b) => a.date.localeCompare(b.date))
+  return { held, ahead }
+}
+
+/** The newest event dated before `today`, or null when there is none. */
+export function lastFinishedEvent(events: Event[], today: string): Event | null {
+  return seasonProgress(events, today).held[0] ?? null
 }
 
 /** The most recent of the published Impact Lab recaps and Conversations reports. */
@@ -103,11 +123,21 @@ export async function loadHomeData(): Promise<HomeData> {
     softRead("reports", listPublishedConversationsReports, [] as PublishedConversationsReport[]),
   ])
 
+  const today = todayInNairobi()
+  const { held, ahead } = seasonProgress(seasonEvents, today)
+  const seasonLive = isSeasonLive(season)
+  // Home ignores `lastEvent` during a live season, so skip the fallback read then.
+  const lastEvent =
+    lastFinishedEvent(seasonEvents, today) ??
+    (seasonLive ? null : await softRead("latest past event", getLatestPastEvent, null as Event | null))
+
   return {
     nextEvent,
     season,
-    seasonLive: isSeasonLive(season),
-    seasonDates: nextSeasonDates(seasonEvents, todayInNairobi(), HOME_SEASON_DATES),
+    seasonLive,
+    seasonDates: ahead.filter((event) => event.slug !== nextEvent?.slug).slice(0, HOME_SEASON_DATES),
+    seasonHeld: held.slice(0, HOME_SEASON_HELD),
+    lastEvent,
     featured,
     latestReport: pickLatestReport(recaps, reports),
     faqItems: faqs.slice(0, HOME_FAQ_COUNT),

@@ -71,7 +71,7 @@ export function ConditionalLayout({
         <AudienceProvider value={audienceState}>
           <SocialLinksProvider value={socialLinks}>
             <div className={isKaribu ? "karibu" : undefined}>
-              <a href="#main-content" className="skip-nav">
+              <a href="#main-content" className="skip-nav min-h-11">
                 Skip to main content
               </a>
               {/* The band sits above the nav on every Karibu page (Peter's
@@ -85,7 +85,7 @@ export function ConditionalLayout({
               {isKaribu ? <KaribuFooter /> : !isDashboard && <Footer />}
             </div>
             <EasterEggs />
-            <KaribuBanner />
+            <KaribuBanner aboveTabs={isKaribu} />
             {/* StickyMobileCTA is parked, not removed: its scroll target
              * (#hero-email) only renders on Karibu routes, and this slot
              * only mounted on !isKaribu routes, so its tap always fell

@@ -19,7 +19,7 @@ import type { BandCopy } from "@/components/karibu/band-copy";
 
 export function Marquee({ text, href, linkText }: BandCopy) {
   return (
-    <div data-marquee className="border-b border-band-bg-hover bg-band-bg">
+    <div data-marquee className="hidden border-b border-band-bg-hover bg-band-bg lg:block">
       <p className="mx-auto flex max-w-[1180px] items-center justify-center gap-2.5 px-4 py-[7px] text-center font-serif text-[15px] font-light italic leading-[1.35] text-on-band sm:px-6 sm:text-[17px] md:px-10">
         <ClaudeMark className="h-3.5 w-3.5 shrink-0" />
         <span>
