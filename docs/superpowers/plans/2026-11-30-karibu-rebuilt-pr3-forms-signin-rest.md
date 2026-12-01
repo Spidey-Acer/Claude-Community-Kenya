@@ -6,7 +6,7 @@
 
 **Starts when:** PR 2 is merged and Peter has said yes to this plan. Cut `feat/karibu-rebuilt-pr3` from `origin/main` after that merge. This plan reaches `main` inside PR 2, whose first commits cherry-pick the plan branch.
 
-## For Peter's yes (asked before any build)
+## Peter's rulings and open questions (plan approved 1 Dec 2026, by tap; item 1 answered "yes, local only"; items 2 and 3 still open, asked in the PR)
 
 1. **A throwaway local account.**
    - One account, `local-test@example.invalid`, in the local database only, plus a few labelled invented posts, a guide and a Conversations page.

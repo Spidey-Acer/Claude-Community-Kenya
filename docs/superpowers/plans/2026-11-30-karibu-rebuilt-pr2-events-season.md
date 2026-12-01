@@ -9,7 +9,7 @@
 - Make its first commits the plan commits from branch `docs/karibu-rebuilt-pr2-pr3-plans`: `git cherry-pick 1b6d5a6..origin/docs/karibu-rebuilt-pr2-pr3-plans`. `1b6d5a6` is PR 1's head, so the range holds only the plan commits, whether PR 1 was merged or squashed. That is how the plans reach `main`.
 - Do not start on top of an unmerged PR 1.
 
-## For Peter's yes (asked before any build)
+## Peter's rulings (1 Dec 2026, by tap): plan approved; items 1 to 3 below answered "yes" as written
 
 1. **The event page drops the "Seats: 150 total" line.** Public copy carries no counts. Say if capacity should stay.
 2. **`/events` does not build the approved prototype's "Showing 8 events from 2026" line.** For the same reason, a filter shows a plain line only when nothing matches.
