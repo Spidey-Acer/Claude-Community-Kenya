@@ -19,6 +19,11 @@
    - PR 1 did this once for Home.
    
    This stretches "public content only" for the local database. Nothing touches production.
+4. **Mascot (1 Dec 2026, later, by tap).** Clawd, the Claude Code mascot, appears in friendly spots from this PR on, never beside real event photos.
+   - **Source:** Anthropic publishes no downloadable file. Peter approved an exact SVG built from the glyphs and colour (`#D77757`) that Claude Code itself draws in the terminal. Nothing is redrawn.
+   - **Files:** `C:/Projects/Claude-Community-Kenya/design/2026-11-30-references/clawd/clawd-default.svg`; how it was made is in `claude-code-clawd-source-excerpt.txt` beside it.
+   - If the Community team sends an official file, it replaces this one.
+   - Peter: "we are allowed to use as ambassadors".
 
 **Architecture:** Keep each page's data loading as it is (`getEvents`, `getEventBySlug`, `getSeasonData`). Move the decisions into small pure functions with vitest tests:
 - grouping by month;
@@ -136,6 +141,10 @@ The local database (container `cck-revamp-pg`, db `cck_local`) holds the 9 real 
 ### Task 2: `/events` page
 
 **Files:**
+- Create: `public/brand/clawd.svg` (copy of `clawd-default.svg`, unchanged) and `src/components/karibu/kit/Clawd.tsx`, exported from the kit index:
+  - `next/image` with `unoptimized`, `alt=""` and `aria-hidden`; the words beside it carry the meaning;
+  - sizes `sm` (48px wide) and `md` (72px wide);
+  - no hex colours in TSX, because the colour lives in the SVG file.
 - Modify: `src/components/karibu/KaribuEvents.tsx` (251 lines)
 - Modify: `src/app/events/page.tsx` only if the props change
 - Check: `src/app/events/loading.tsx` (its skeleton must match the new layout, so the swap does not jump)
@@ -147,7 +156,7 @@ Order at 360, following the prototype:
    - One row that scrolls sideways: city chips ("All cities", then each city present in the data, in a fixed order Nairobi, Mombasa, Kisumu, then any other) plus a type `select` styled as a chip.
    - Chips are `rounded-full`, `min-h-11`, `aria-pressed`.
    - State lives in the URL search params, as `resolveInitialFilter` does today, so a filtered view can be shared.
-3. **"Coming up."** One `EventTicket` per upcoming event. When there is none, the empty state from the prototype: a bold line, a soft line, and a primary `Button` "Get a heads-up on WhatsApp" (`external`, to the WhatsApp link from `useSocialLinks`).
+3. **"Coming up."** One `EventTicket` per upcoming event. When there is none, the empty state from the prototype: `Clawd` (`md`) above a bold line, a soft line, and a primary `Button` "Get a heads-up on WhatsApp" (`external`, to the WhatsApp link from `useSocialLinks`).
 4. **"Past events."**
    - Grouped by month. Each month has a `text-small font-semibold text-ink-muted` label and an `EventRow` list with `divide-y divide-sand border-y border-sand`, as on Home.
    - Titles go through `splitTitleCity`/`splitEventTitle`, as `EventRow` already does.
@@ -235,7 +244,7 @@ Order at 360:
 3. **Recaps and reports.** One row per item: title, kind, date. A `Button`-sized row link, not a card grid.
 4. **Photos.** A two-column grid of `Photo` (4/3), each with its caption, at most six, with "See all photos" only if a gallery route exists. Check with `ls src/app`; do not invent a route.
 5. **Posts.** Rows: date, title, one-line summary.
-6. Every section is hidden when it is empty, except "So far". When nothing has happened, it says "Nothing has happened yet this season."
+6. Every section is hidden when it is empty, except "So far". When nothing has happened, it says "Nothing has happened yet this season.", with `Clawd` (`sm`) beside it.
 
 - [ ] **Step 1.** Build it on `SectionHeading`, `EventRow`, `Photo` and `Button`.
 - [ ] **Step 2.** Gate, then commit: `feat(season): rebuild the season page as one list of what happened`.

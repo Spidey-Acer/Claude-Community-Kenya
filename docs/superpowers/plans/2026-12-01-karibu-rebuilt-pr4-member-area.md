@@ -12,11 +12,13 @@ Terminal Noir stays on admin, judge and timer only.
 
 **Starts when:** PR 3 is merged and Peter has said yes to this plan. Cut `feat/karibu-rebuilt-pr4` from `origin/main` after that merge. The plan reaches `main` with the plans branch.
 
-## Peter's rulings (1 Dec 2026, by tap)
+## Peter's rulings (1 Dec 2026, by tap): plan approved as the build order after PR 3; look is the warm site look; mascot is the exact SVG
 
 1. The member area is its own PR, after PR 3, planned first and shown to him before anything is built. This narrows the 30 Nov "admin later" ruling to staff admin, judge and timer.
 2. The Claude Code mascot appears in friendly spots: here, the dashboard welcome and the Impact Lab empty states. Never beside real event photos.
-3. A local demo account with invented, labelled Impact Lab data is allowed (asked for 1 Dec: "create a demo account to test with one locally"). It lives in the local database only. Production is never touched.
+3. **Look:** the warm Karibu look, following the phone's light or dark setting, for both the dashboard and Impact Lab. The terminal look stays on admin, judge and timer only.
+4. **Mascot source:** the exact SVG built from Claude Code's own glyphs (`Clawd` kit component from PR 2).
+5. A local demo account with invented, labelled Impact Lab data is allowed (asked for 1 Dec: "create a demo account to test with one locally"). It lives in the local database only. Production is never touched.
 
 ## Already moved by PR 3 (not in this PR)
 
@@ -107,6 +109,7 @@ Same as the PR 2 plan's "Global constraints", plus:
 - [ ] Remove `/dashboard` from `legacyPrefixes`. Update the `isLegacyChromePath` tests: nothing is legacy now.
 - [ ] Delete the legacy `Navbar` and `Footer` branch, and those components if nothing else imports them (check with `grep -rn`).
 - [ ] The menu sheet's "Dashboard" link shows as current on `/dashboard/**`.
+- [ ] Update the repo `CLAUDE.md` "Design systems" section: Terminal Noir covers `/admin/*`, `/judge` and `/timer` only.
 - [ ] Gate, then commit: `refactor(karibu): member area gets the public chrome`.
 
 ### Task 2: Dashboard

@@ -16,7 +16,7 @@
 2. **The self-description sentence.** One sentence used in the footer, About, Join and the page description. It is proposed in the PR, and stays as today's until he says yes.
 3. **Blog posts whose body sets whole paragraphs as headings.** They are fixed in the production database, by him or on his word. This PR only lists them.
 4. **For his information, not a question:**
-   - `/dashboard` keeps the old chrome, since admin comes later;
+   - `/dashboard` keeps the old chrome until PR 4, the member area (approved 1 Dec 2026, later);
    - reading text stays at 16px rather than the critic's 17px, because 17px needs a shared-file token.
 
 **Size warning:** this is the largest of the three PRs, and Peter ruled three PRs, so it stays one PR. Commit per task; each task is a reviewable unit. Run the rendered proof twice:
@@ -48,7 +48,7 @@ Learn and Showcase were not drawn. They use the same header, rows, type scale, c
 
 1. **Footer.** About 870px, light; there is no 480px target. Tab clearance is in the footer's bottom padding.
 2. **Signed-in menu link.** It is "Dashboard" (`/dashboard`).
-3. **`legacyPrefixes` does not empty.** The spec says it does, but Peter's ruling keeps `/dashboard` (and admin, judge, timer) out of scope. After this PR the list is exactly `["/dashboard"]`.
+3. **`legacyPrefixes` does not empty yet.** After this PR the list is exactly `["/dashboard"]`. PR 4 (member area, approved 1 Dec 2026) empties it. Admin, judge and timer stay out of scope.
 4. **Kit.** `Button` variants are `primary | outline | quiet | onDark | onBand`, with `external`. `INPUT` is `min-h-ctl`. `Field` wraps label, help and error.
 5. **Reading text** is `text-body` (16px/1.55). The critique asked for 17px. That needs a new token in the shared `globals.css`, so it is out of scope; the gain is small.
 6. **Fonts.**
@@ -93,6 +93,7 @@ The local database (`cck-revamp-pg`, db `cck_local`) has 17 real blog posts and 
   - Create it through the local `/signup` form, with the email `local-test@example.invalid` and a password kept only in the seed folder's `README.md`, never in git.
   - Then set its email as verified with one `UPDATE` in `insert.sql`.
   - It signs in for `/account/data` and `/showcase/submit`.
+  - For signed-in screens, the persistent local demo member also works (`design/2026-11-30-references/demo-data/README.md`). The throwaway account is still the one that drives the signup form.
 - [ ] **Step 2. Labelled rows**, each titled `Local test row - not a real post`:
   - three `community_submissions` (one with an image from `public/`, one with a long title, one plain);
   - one published `guides` row whose body has a heading, a list, a 200-character code line and a table;
@@ -139,6 +140,7 @@ The local database (`cck-revamp-pg`, db `cck_local`) has 17 real blog posts and 
   - `h1` "Sign in", lead "Welcome back.";
   - an Email field and a Password field with a Show toggle;
   - a "Forgot password?" link, a primary block `Button` "Sign in", and "New here? Create an account".
+- [ ] **Step 1b. Mascot on sign-in:** `AuthShell` takes an optional `mascot` prop. `/login` and `/signup` show `Clawd` (`sm`) above the heading; the password and email pages do not.
 - [ ] **Step 2.** Signup, forgot, reset and verify-email use `AuthShell`, `Field`, `INPUT` and `Button`. Remove from them:
   - every `bg-bg-primary`, `text-green-primary` and `font-mono`;
   - every `$ ./...` heading;
@@ -177,7 +179,7 @@ The local database (`cck-revamp-pg`, db `cck_local`) has 17 real blog posts and 
   - `h1`, lead, and one primary `Button` "Share your work";
   - filter chips in one sticky scrolling row, as on `/events`;
   - `WorkCard` in one column at 360 and three at `lg`;
-  - the empty state as on Home.
+  - the empty state as on Home, with `Clawd` (`sm`) (mascot ruling, PR 2 plan item 4).
 - [ ] **Step 2. Detail:**
   - back link, title, author line, image (`Photo`), body at a reading measure, links as outline `Button`s, then comments;
   - comment fields use `INPUT`.
@@ -294,7 +296,7 @@ The local database (`cck-revamp-pg`, db `cck_local`) has 17 real blog posts and 
   - Put every button on `Button`.
   - Use `SectionHeading` for sections.
 - [ ] **Step 2. Missing page:**
-  - plain English: `h1` "This page is not here", a lead line, and three 52px outline `Button`s (Home, Events, Learn);
+  - plain English: `Clawd` (`md`), `h1` "This page is not here", a lead line, and three 52px outline `Button`s (Home, Events, Learn);
   - "Pole sana" goes.
 - [ ] **Step 3. Fonts:**
   - `grep -rn "font-newsreader" src`. If it is empty, remove the Newsreader loader from `layout.tsx`, after telling the non-UI window.
