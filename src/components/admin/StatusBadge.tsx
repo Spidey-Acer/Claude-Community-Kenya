@@ -17,6 +17,11 @@ const statusConfig: Record<string, { label: string; classes: string }> = {
   CANCELLED: { label: "Cancelled", classes: "bg-[#ff3333]/10 text-[#ff3333] border-[#ff3333]/30" },
   DRAFT: { label: "Draft", classes: "bg-[#666]/10 text-[#888] border-[#444]/30" },
   PUBLISHED: { label: "Published", classes: "bg-[#00ff41]/10 text-[#00ff41] border-[#00ff41]/30" },
+  // Impact Lab partner applications
+  NEW: { label: "New", classes: "bg-[#ffb000]/10 text-[#ffb000] border-[#ffb000]/30" },
+  SHORTLISTED: { label: "Shortlisted", classes: "bg-[#00d4ff]/10 text-[#00d4ff] border-[#00d4ff]/30" },
+  LOCKED: { label: "Locked in", classes: "bg-[#00ff41]/10 text-[#00ff41] border-[#00ff41]/30" },
+  DECLINED: { label: "Declined", classes: "bg-[#ff3333]/10 text-[#ff3333] border-[#ff3333]/30" },
 }
 
 export function StatusBadge({ status }: { status: string }) {

@@ -251,6 +251,32 @@ export async function sendSpeakerApplicationNotification(data: {
   return adminSent
 }
 
+/**
+ * Tells the organisers a partner application arrived. Deliberately carries no
+ * contact details or problem text: those stay in the database behind the
+ * admin login, and the inbox only gets enough to know where to look.
+ */
+export async function sendPartnerApplicationNotification(data: {
+  orgName: string
+  orgTypeLabel: string
+  preferredCity: string
+}): Promise<boolean> {
+  const html = `
+    <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
+      <h2 style="color:#00ff41;">New Impact Lab partner application</h2>
+      <p><strong>Organisation:</strong> ${esc(data.orgName)}</p>
+      <p><strong>Type:</strong> ${esc(data.orgTypeLabel)}</p>
+      <p><strong>Preferred city:</strong> ${esc(data.preferredCity)}</p>
+      <p><a href="${APP_URL}/admin/partners" style="color:#00ff41;">Review in Admin Dashboard →</a></p>
+    </div>
+  `
+  return sendEmail({
+    to: EMAIL_TO_ADMIN,
+    subject: `New Impact Lab partner application: ${data.orgName.slice(0, 100)}`,
+    html,
+  })
+}
+
 export async function sendIdeaSubmissionNotification(data: {
   name: string
   email: string

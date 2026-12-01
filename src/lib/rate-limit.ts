@@ -257,6 +257,11 @@ export const RateLimits = {
   // stops floods (sec-review finding 1, 2026-08-28).
   QUESTION_SUBMIT: { maxRequests: 100, windowInSeconds: 86400 },
   CONTRIBUTION_SUBMIT: { maxRequests: 100, windowInSeconds: 86400 },
+  // Impact Lab partner applications come from an organisation's own office,
+  // not a venue room, so a tight per-IP cap is fine. 4/day matches no other
+  // preset: the counter key is max + window, so sharing the 3/day pair would
+  // let speaker or idea forms spend this allowance.
+  PARTNER_APPLY: { maxRequests: 4, windowInSeconds: 86400 },
 } as const
 
 export function getRedisClient(): Redis | null {

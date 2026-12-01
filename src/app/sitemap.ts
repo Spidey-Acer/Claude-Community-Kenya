@@ -36,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/resources/production-guide`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE_URL}/faq`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE_URL}/get-involved`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE_URL}/impact-lab/partner`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE_URL}/showcase/submit`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE_URL}/code-of-conduct`, changeFrequency: "yearly", priority: 0.4 },
     // NOTE: /login, /forgot-password, /reset-password, /verify-email,

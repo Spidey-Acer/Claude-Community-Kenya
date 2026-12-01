@@ -24,6 +24,7 @@ import {
   Sparkles,
   Camera,
   Network,
+  Building2,
   ShieldAlert,
   MessagesSquare,
   PanelLeftClose,
@@ -49,6 +50,7 @@ const navItems = [
   { href: "/admin/community", label: "Community Hub", icon: Library },
   { href: "/admin/reports", label: "Reports", icon: ShieldAlert },
   { href: "/admin/impact-lab", label: "Impact Lab", icon: Network },
+  { href: "/admin/partners", label: "Lab Partners", icon: Building2 },
   { href: "/admin/contact", label: "Contact Messages", icon: MessageSquare },
   { href: "/admin/team", label: "Team", icon: UsersRound },
   { href: "/admin/settings", label: "Settings", icon: Settings },
@@ -63,6 +65,8 @@ const COLLAPSED_KEY = "cck-admin-sidebar-collapsed"
 // / ROLE_COLORS locally for the same reason — this follows that precedent.
 // Keep in sync with rbac.ts's `reports` entry if that ever changes.
 const REPORTS_VISIBLE_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
+// Same reason; keep in sync with rbac.ts's `partners` entry (admins only).
+const PARTNERS_VISIBLE_ROLES = new Set(["SUPER_ADMIN", "ADMIN"])
 
 /**
  * Admin navigation shell.
@@ -97,9 +101,11 @@ export function AdminSidebar() {
   }, [drawerOpen])
 
   const role = (session?.user as { role?: string } | undefined)?.role
-  const visibleNavItems = navItems.filter(
-    (item) => item.href !== "/admin/reports" || REPORTS_VISIBLE_ROLES.has(role ?? "")
-  )
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.href === "/admin/reports") return REPORTS_VISIBLE_ROLES.has(role ?? "")
+    if (item.href === "/admin/partners") return PARTNERS_VISIBLE_ROLES.has(role ?? "")
+    return true
+  })
 
   function toggleCollapsed() {
     setCollapsed((prev) => {
