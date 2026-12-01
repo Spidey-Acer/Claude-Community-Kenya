@@ -89,7 +89,7 @@ What members do there, each with its API (the routes stay exactly as they are):
    | Submitting | deadline and the submit form |
    | Results | your placing |
 
-   The night rail and judges panel move below.
+   The night rail and judges panel move below. Today the page is about 6,400px at the `team` stage, eight phone screens, with the project form below the team, the join requests and the track guide.
 
 ## Global constraints
 
@@ -145,6 +145,7 @@ Files: TeamReveal, TeamRoster, JoinRequestsInbox, JoinRequestCard, TrackPicker, 
 
 - [ ] Kit fields and buttons throughout. Radios and checkboxes get 44px labels.
 - [ ] The roster becomes rows: name, role and a leader mark.
+- [ ] Fix the duplicate React key warning ("Encountered two children with the same key") seen at the `team` and `submitted` stages: find the list and key it on a stable id.
 - [ ] Destructive actions (remove a teammate, cancel a request) are quiet buttons with a confirm step that is already there or is added in markup only.
 - [ ] Gate, then commit.
 
@@ -160,6 +161,8 @@ Files: SubmitProject, DeadlineCountdown, NightRail, ShowcaseToggle and JudgesPan
 Files: ResultsView and ConversationsReportCard.
 
 - [ ] Placing first, then scores, as rows. Nothing under 13px.
+- [ ] Card images (`ResultsView.tsx:139`, `:182`) sit in a fixed aspect-ratio box with a paper-alt fill, so they never show as empty boxes. The card route renders each PNG in 0.7 to 2.3s, as measured on 1 Dec.
+- [ ] The results heading says "Impact Lab Hackathon" while the other stages show the event's name. Trace where it is set. If the source is outside the dashboard files, hand it to the non-UI window.
 - [ ] Gate, then commit.
 
 ### Task 7: Rendered proof, drives, gate and pull request (artemis, sonnet)
