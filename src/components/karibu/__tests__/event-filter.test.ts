@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { resolveInitialFilter, type EventFilter } from "../event-filter";
+import {
+  filterQuery,
+  orderCities,
+  resolveChosenFilters,
+  resolveInitialFilter,
+  type EventFilter,
+} from "../event-filter";
 
 const FILTERS: EventFilter[] = [
   { key: "all", label: "All" },
@@ -25,5 +31,44 @@ describe("resolveInitialFilter", () => {
 
   it("uses a known type when the city is unknown", () => {
     expect(resolveInitialFilter("Atlantis", "workshop", FILTERS)).toBe("type:workshop");
+  });
+});
+
+describe("orderCities", () => {
+  it("puts Nairobi, Mombasa, Kisumu first, then others A to Z, without duplicates", () => {
+    expect(orderCities(["Kisumu", "Nakuru", "Nairobi", "Eldoret", "Nairobi", "Mombasa"])).toEqual([
+      "Nairobi",
+      "Mombasa",
+      "Kisumu",
+      "Eldoret",
+      "Nakuru",
+    ]);
+  });
+
+  it("drops empty names and handles an empty list", () => {
+    expect(orderCities(["", "Mombasa"])).toEqual(["Mombasa"]);
+    expect(orderCities([])).toEqual([]);
+  });
+});
+
+describe("resolveChosenFilters", () => {
+  it("reads a known city and a known type together", () => {
+    expect(resolveChosenFilters("Nairobi", "workshop", FILTERS)).toEqual({ city: "Nairobi", type: "workshop" });
+  });
+
+  it("ignores values that name no chip", () => {
+    expect(resolveChosenFilters("Atlantis", "<script>", FILTERS)).toEqual({ city: "all", type: "all" });
+    expect(resolveChosenFilters(null, null, FILTERS)).toEqual({ city: "all", type: "all" });
+  });
+});
+
+describe("filterQuery", () => {
+  it("is empty when nothing is chosen", () => {
+    expect(filterQuery({ city: "all", type: "all" })).toBe("");
+  });
+
+  it("encodes the chosen city and type", () => {
+    expect(filterQuery({ city: "Nairobi", type: "all" })).toBe("?city=Nairobi");
+    expect(filterQuery({ city: "Nairobi", type: "career-talk" })).toBe("?city=Nairobi&type=career-talk");
   });
 });

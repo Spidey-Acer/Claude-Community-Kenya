@@ -7,6 +7,7 @@
 export { Masthead } from "./Masthead";
 export { Section } from "./Section";
 export { EventCard } from "./EventCard";
+export { Clawd, type ClawdSize } from "./Clawd";
 export { WorkCard } from "./WorkCard";
 export { PostCard } from "./PostCard";
 export { ReportCard } from "./ReportCard";
