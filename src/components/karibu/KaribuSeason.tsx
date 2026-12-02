@@ -9,11 +9,12 @@
 
 import Link from "next/link"
 import type { Season } from "@/data/seasons"
-import { buildCalendar } from "@/lib/seasons/calendar"
+import { splitEvents, eventAction } from "@/lib/events/event-list"
+import { signupUrl } from "@/lib/seasons/calendar"
 import type { SeasonData } from "@/lib/seasons/queries"
 import { formatDate } from "@/lib/utils"
 import { CtaBand } from "@/components/karibu/CtaBand"
-import { Clawd, EventRow, H1, LEAD, Photo, SectionHeading, WRAP } from "@/components/karibu/kit"
+import { Button, Clawd, EventRow, H1, LEAD, Photo, SectionHeading, WRAP } from "@/components/karibu/kit"
 
 /** Most photos shown; the site has no gallery page to send the rest to. */
 const PHOTO_MAX = 6
@@ -38,8 +39,6 @@ interface OutputRow {
 interface KaribuSeasonProps {
   season: Season
   data: SeasonData
-  /** Injected clock; defaults to now. */
-  today?: Date
 }
 
 /** "16 October to 5 December 2026" from the season's inclusive `YYYY-MM-DD` bounds. */
@@ -53,6 +52,12 @@ function seasonDateRange(season: Season): string {
     })
   const sameYear = season.start.slice(0, 4) === season.end.slice(0, 4)
   return `${format(season.start, !sameYear)} to ${format(season.end, true)}`
+}
+
+/** Epoch ms for sorting; an unparseable date ranks last (oldest). */
+function dateRank(date: string): number {
+  const parsed = Date.parse(date)
+  return Number.isNaN(parsed) ? Number.NEGATIVE_INFINITY : parsed
 }
 
 /** Recaps and reports as one dated list, newest first. */
@@ -73,13 +78,14 @@ function outputRows(data: SeasonData): OutputRow[] {
     href: report.reportUrl,
     isPage: false,
   }))
-  return [...recaps, ...reports].sort((a, b) => b.date.localeCompare(a.date))
+  return [...recaps, ...reports].sort((a, b) => dateRank(b.date) - dateRank(a.date))
 }
 
-export function KaribuSeason({ season, data, today = new Date() }: KaribuSeasonProps) {
-  const rows = buildCalendar(data.events, today)
-  const comingUp = rows.filter((row) => !row.past)
-  const soFar = rows.filter((row) => row.past).reverse()
+export function KaribuSeason({ season, data }: KaribuSeasonProps) {
+  // Same split as /events: completed status or a past Nairobi day is "So far".
+  const { upcoming: comingUp, past: soFar } = splitEvents(data.events)
+  const nextEvent = comingUp[0]
+  const nextSignup = nextEvent && eventAction(nextEvent) === "register" ? signupUrl(nextEvent) : undefined
   const outputs = outputRows(data)
   const photos = data.photos.slice(0, PHOTO_MAX)
 
@@ -95,10 +101,15 @@ export function KaribuSeason({ season, data, today = new Date() }: KaribuSeasonP
         <section aria-label="Coming up" className={SECTION_CLASS}>
           <SectionHeading title="Coming up" />
           <div className={LIST_CLASS}>
-            {comingUp.map(({ event }) => (
+            {comingUp.map((event) => (
               <EventRow key={event.slug} event={event} href={`/events/${event.slug}`} />
             ))}
           </div>
+          {nextSignup && (
+            <Button href={nextSignup} external className="mt-4 w-full sm:w-auto">
+              Register for free
+            </Button>
+          )}
         </section>
       )}
 
@@ -106,7 +117,7 @@ export function KaribuSeason({ season, data, today = new Date() }: KaribuSeasonP
         <SectionHeading title="So far" />
         {soFar.length > 0 ? (
           <div className={LIST_CLASS}>
-            {soFar.map(({ event }) => (
+            {soFar.map((event) => (
               <EventRow key={event.slug} event={event} href={`/events/${event.slug}`} />
             ))}
           </div>
