@@ -25,6 +25,7 @@ import {
   type EventFilter,
 } from "@/components/karibu/event-filter";
 import { eventAction, filterEvents, groupByMonth, splitEvents, type EventAction } from "@/lib/events/event-list";
+import { CtaBand } from "@/components/karibu/CtaBand";
 import {
   Button,
   Clawd,
@@ -85,6 +86,9 @@ export function KaribuEvents({ events }: { events: Event[] }) {
     () => splitEvents(filterEvents(events, { city: chosen.city, type: asEventType(chosen.type) })),
     [events, chosen],
   );
+  // Filters hide every upcoming event, but the full list has some: say so
+  // and offer the reset, rather than claiming nothing is planned.
+  const filtersHideUpcoming = upcoming.length === 0 && splitEvents(events).upcoming.length > 0;
   const visiblePast = showAllPast ? past : past.slice(0, PAST_VISIBLE_COUNT);
   const monthGroups = groupByMonth(visiblePast);
 
@@ -172,6 +176,13 @@ export function KaribuEvents({ events }: { events: Event[] }) {
               />
             ))}
           </div>
+        ) : filtersHideUpcoming ? (
+          <div className="flex flex-col items-start gap-2">
+            <p className="font-inter text-body text-ink-soft">Nothing coming up matches these filters.</p>
+            <Button variant="quiet" onClick={() => choose({ city: "all", type: "all" })}>
+              Show all events
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-card border border-sand bg-paper-card p-5">
             <Clawd size="md" />
@@ -188,7 +199,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
         )}
       </section>
 
-      <section className={`${WRAP} pb-16 pt-6`} aria-labelledby="past-events">
+      <section className={`${WRAP} pb-10 pt-6`} aria-labelledby="past-events">
         <SectionHeading id="past-events" title="Past events" />
         <p aria-live="polite" className="font-inter text-small text-ink-soft">
           {past.length === 0 ? "No past events match these filters." : ""}
@@ -210,6 +221,10 @@ export function KaribuEvents({ events }: { events: Event[] }) {
             Show earlier events
           </Button>
         ) : null}
+      </section>
+
+      <section className={`${WRAP} pb-16`} aria-label="Join the community">
+        <CtaBand />
       </section>
     </>
   );
