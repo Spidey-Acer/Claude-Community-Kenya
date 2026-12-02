@@ -48,7 +48,10 @@ export function resolveChosenFilters(
   typeParam: string | null,
   filters: readonly EventFilter[],
 ): ChosenFilters {
-  const city = resolveInitialFilter(cityParam, null, filters);
+  const cityChip = cityParam
+    ? filters.find((filter) => filter.key.toLowerCase() === `city:${cityParam.toLowerCase()}`)
+    : undefined;
+  const city = resolveInitialFilter(cityChip ? cityChip.key.slice("city:".length) : cityParam, null, filters);
   const type = resolveInitialFilter(null, typeParam, filters);
   return {
     city: city.startsWith("city:") ? city.slice("city:".length) : "all",

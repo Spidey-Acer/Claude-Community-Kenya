@@ -39,6 +39,11 @@ export function CtaBand({
             Join on WhatsApp
           </Button>
         )}
+        {!whatsapp && !discord && (
+          <Button variant="onBand" href="/join" className="w-full sm:w-auto">
+            Join the community
+          </Button>
+        )}
         {discord && (
           <a href={discord} target="_blank" rel="noopener noreferrer" className={DISCORD_LINK}>
             Join Discord

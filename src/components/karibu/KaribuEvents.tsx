@@ -89,6 +89,9 @@ export function KaribuEvents({ events }: { events: Event[] }) {
   // Filters hide every upcoming event, but the full list has some: say so
   // and offer the reset, rather than claiming nothing is planned.
   const filtersHideUpcoming = upcoming.length === 0 && splitEvents(events).upcoming.length > 0;
+  const filtersActive = chosen.city !== "all" || chosen.type !== "all";
+  const filtersHidePast = past.length === 0 && filtersActive && splitEvents(events).past.length > 0;
+  const showPastSection = past.length > 0 || filtersHidePast;
   const visiblePast = showAllPast ? past : past.slice(0, PAST_VISIBLE_COUNT);
   const monthGroups = groupByMonth(visiblePast);
 
@@ -199,11 +202,20 @@ export function KaribuEvents({ events }: { events: Event[] }) {
         )}
       </section>
 
+      <p aria-live="polite" className="sr-only">
+        {filtersHidePast ? "No past events match these filters." : ""}
+      </p>
+      {showPastSection && (
       <section className={`${WRAP} pb-10 pt-6`} aria-labelledby="past-events">
         <SectionHeading id="past-events" title="Past events" />
-        <p aria-live="polite" className="font-inter text-small text-ink-soft">
-          {past.length === 0 ? "No past events match these filters." : ""}
-        </p>
+        {filtersHidePast && (
+          <div className="flex flex-col items-start gap-2">
+            <p className="font-inter text-small text-ink-soft">No past events match these filters.</p>
+            <Button variant="quiet" onClick={() => choose({ city: "all", type: "all" })}>
+              Show all events
+            </Button>
+          </div>
+        )}
         {monthGroups.map((group) => (
           <div key={group.key} className="mb-6">
             <h3 className="mb-1 font-inter text-small font-semibold text-ink-muted">{group.label}</h3>
@@ -222,6 +234,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
           </Button>
         ) : null}
       </section>
+      )}
 
       <section className={`${WRAP} pb-16`} aria-label="Join the community">
         <CtaBand />

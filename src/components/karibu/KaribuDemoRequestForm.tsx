@@ -179,6 +179,7 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
         type="submit"
         loading={isPending}
         disabled={!csrfToken}
+        reason={csrfToken ? undefined : "Loading the form. Refresh the page if this stays."}
         className="w-full"
       >
         {isPending ? "Submitting" : (<><Send aria-hidden="true" className="size-5" /> Request demo slot</>)}

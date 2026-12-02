@@ -66,6 +66,14 @@ describe("event-list", () => {
       expect(splitEvents([today]).upcoming).toEqual([today])
     })
 
+    it("keeps two invalid dates in past in input order (no NaN comparator)", () => {
+      const one = makeEvent({ slug: "one", date: "bad-1" })
+      const two = makeEvent({ slug: "two", date: "bad-2" })
+      const good = makeEvent({ slug: "good", date: "2026-11-01", status: "completed" })
+      const { past } = splitEvents([one, two, good])
+      expect(past.map((e) => e.slug)).toEqual(["good", "one", "two"])
+    })
+
     it("keeps an invalid date in past without throwing", () => {
       const bad = makeEvent({ date: "not-a-date" })
       const good = makeEvent({ slug: "good", date: "2026-11-01", status: "completed" })

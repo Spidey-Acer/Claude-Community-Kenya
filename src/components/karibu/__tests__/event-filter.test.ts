@@ -23,6 +23,11 @@ describe("resolveInitialFilter", () => {
     expect(resolveInitialFilter("Nairobi", "workshop", FILTERS)).toBe("city:Nairobi");
   });
 
+  it("matches ?city= case-insensitively via resolveChosenFilters", () => {
+    expect(resolveChosenFilters("nairobi", null, FILTERS).city).toBe("Nairobi");
+    expect(resolveChosenFilters("NAIROBI", null, FILTERS).city).toBe("Nairobi");
+  });
+
   it("falls back to all for unknown values", () => {
     expect(resolveInitialFilter("Atlantis", null, FILTERS)).toBe("all");
     expect(resolveInitialFilter(null, "<script>", FILTERS)).toBe("all");

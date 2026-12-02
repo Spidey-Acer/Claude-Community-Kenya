@@ -63,10 +63,15 @@ function dayMs(event: Event): number {
   return parseDay(event.date)?.getTime() ?? Number.NEGATIVE_INFINITY
 }
 
+/** Three-way compare that returns 0 (not NaN) when both sides are -Infinity. */
+function compare(a: number, b: number): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
 /** Splits into upcoming (soonest first) and past (newest first). */
 export function splitEvents(events: readonly Event[]): { upcoming: Event[]; past: Event[] } {
-  const upcoming = events.filter((event) => !isOver(event)).sort((a, b) => dayMs(a) - dayMs(b))
-  const past = events.filter(isOver).sort((a, b) => dayMs(b) - dayMs(a))
+  const upcoming = events.filter((event) => !isOver(event)).sort((a, b) => compare(dayMs(a), dayMs(b)))
+  const past = events.filter(isOver).sort((a, b) => compare(dayMs(b), dayMs(a)))
   return { upcoming, past }
 }
 
