@@ -177,7 +177,7 @@ export function EventCoverPlaceholder({
       <div
         className={cn(
           "relative font-inter font-semibold uppercase tracking-[0.18em] text-clay",
-          size === "lg" ? "pr-16 text-[11.5px]" : "pr-10 text-[10px]",
+          size === "lg" ? "pr-16 text-caption" : "pr-10 text-[10px]",
         )}
       >
         {size === "lg"

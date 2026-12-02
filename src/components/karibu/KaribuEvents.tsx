@@ -182,7 +182,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
         ) : filtersHideUpcoming ? (
           <div className="flex flex-col items-start gap-2">
             <p className="font-inter text-body text-ink-soft">Nothing coming up matches these filters.</p>
-            <Button variant="quiet" onClick={() => choose({ city: "all", type: "all" })}>
+            <Button variant="outline" onClick={() => choose({ city: "all", type: "all" })}>
               Show all events
             </Button>
           </div>
@@ -211,7 +211,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
         {filtersHidePast && (
           <div className="flex flex-col items-start gap-2">
             <p className="font-inter text-small text-ink-soft">No past events match these filters.</p>
-            <Button variant="quiet" onClick={() => choose({ city: "all", type: "all" })}>
+            <Button variant="outline" onClick={() => choose({ city: "all", type: "all" })}>
               Show all events
             </Button>
           </div>
