@@ -19,6 +19,7 @@ import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { PhotoLightbox } from "@/components/gallery/PhotoLightbox";
 import { KaribuDemoRequestForm } from "@/components/karibu/KaribuDemoRequestForm";
 import { eventCover } from "@/components/karibu/photos";
+import { EventActionBar } from "@/components/karibu/EventActionBar";
 import { EventCoverPlaceholder } from "@/components/karibu/EventCoverPlaceholder";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import {
@@ -101,6 +102,7 @@ export function KaribuEventDetail({
   const action = eventAction(event);
   const isPast = action === "ended" || event.status === "completed" || isEventPast(event.date);
   const headline = splitTitleCity(event.title).title;
+  const shortDate = dt ? fmt(dt, { weekday: "short", day: "numeric", month: "short" }) : event.date;
   const canMakeAttendingCard =
     !isPast && (event.status === "upcoming" || event.status === "registration-open");
   const cover = eventCover(event.posterUrl);
@@ -276,6 +278,8 @@ export function KaribuEventDetail({
 
   return (
     <>
+      {action === "register" && registerUrl && <EventActionBar dateLabel={shortDate} registerUrl={registerUrl} />}
+
       {/* Back link */}
       <div className={`${WRAP} pt-4`}>
         <Link href="/events" className={`${LINK} gap-1`}>
