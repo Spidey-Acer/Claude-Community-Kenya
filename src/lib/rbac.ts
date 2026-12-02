@@ -26,6 +26,9 @@ export type AdminResource =
   | "impact-lab"
   | "reports"
   | "conversations"
+  // Impact Lab partner applications: organisations' contact details and
+  // problem statements. Admins only — MODERATOR and MEMBER get nothing.
+  | "partners"
 
 export type Action = "view" | "create" | "edit" | "delete" | "approve"
 
@@ -53,6 +56,7 @@ const rolePermissions: Record<
     "impact-lab": ["view", "create", "edit", "delete", "approve"],
     reports: ["view", "edit", "approve"],
     conversations: ["view", "create", "edit", "delete", "approve"],
+    partners: ["view", "edit", "delete"],
   },
   ADMIN: {
     dashboard: ["view"],
@@ -82,6 +86,7 @@ const rolePermissions: Record<
     // result-publish for Conversations events is organiser work, not a
     // super-admin-only privilege, matching this resource's "impact-lab" peer.
     conversations: ["view", "create", "edit", "delete", "approve"],
+    partners: ["view", "edit"],
   },
   MODERATOR: {
     dashboard: ["view"],
@@ -106,6 +111,7 @@ const rolePermissions: Record<
     // publish/clear routes require "edit" (not "approve") specifically to
     // keep that Saturday-5pm action out of MODERATOR's reach.
     conversations: ["view", "approve"],
+    partners: [],
   },
   MEMBER: {
     // "dashboard" here means the admin dashboard. MEMBER must not have access —
@@ -129,6 +135,7 @@ const rolePermissions: Record<
     "impact-lab": [],
     reports: [],
     conversations: [],
+    partners: [],
   },
 }
 

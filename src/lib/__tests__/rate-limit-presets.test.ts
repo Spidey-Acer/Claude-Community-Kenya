@@ -9,7 +9,7 @@ describe("dedicated rate-limit presets", () => {
     `${preset.maxRequests}-${preset.windowInSeconds}`;
 
   it("share no max-window pair with any other preset", () => {
-    for (const name of ["JUDGE_ACCESS", "JUDGE_READ", "RESULTS_READ"] as const) {
+    for (const name of ["JUDGE_ACCESS", "JUDGE_READ", "RESULTS_READ", "PARTNER_APPLY"] as const) {
       const others = Object.entries(RateLimits)
         .filter(([key]) => key !== name)
         .map(([, preset]) => pairOf(preset));

@@ -1371,3 +1371,51 @@ model ConversationsPage {
 
   @@map("conversations_pages")
 }
+
+// ─── Impact Lab partner applications ─────────────────────────────────────────
+
+/// Mirrors PARTNER_ORG_TYPES in src/lib/impact-lab/partner-application.ts.
+/// Only nonprofits, health facilities and local government are eligible
+/// Impact Lab partners, so there is deliberately no OTHER value.
+enum PartnerOrgType {
+  NONPROFIT
+  HOSPITAL
+  LOCAL_GOVERNMENT
+}
+
+/// Mirrors PARTNER_STATUSES. LOCKED means chosen as the partner for a Lab.
+enum PartnerApplicationStatus {
+  NEW
+  SHORTLISTED
+  LOCKED
+  DECLINED
+}
+
+/// An organisation bringing a real problem for an upcoming Impact Lab.
+/// Staff-only: never read by a public route or page. Holds the minimum
+/// contact data needed to follow up (one name, a work email, an optional
+/// phone) and no account link.
+model ImpactLabPartnerApplication {
+  id            String                   @id @default(cuid())
+  orgName       String
+  orgType       PartnerOrgType
+  contactName   String
+  email         String
+  phone         String?
+  problemTitle  String
+  problem       String                   @db.Text
+  affected      String                   @db.Text
+  dataAvailable String                   @db.Text
+  /// Nairobi, Mombasa, Kisumu or Any (validated in the app, not the DB).
+  preferredCity String
+  status        PartnerApplicationStatus @default(NEW)
+  /// Private staff notes; never shown to the applicant.
+  adminNotes    String?                  @db.Text
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@index([status, createdAt])
+  @@map("impact_lab_partner_applications")
+}
