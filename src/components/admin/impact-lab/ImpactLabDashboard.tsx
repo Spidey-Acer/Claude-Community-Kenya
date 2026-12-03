@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   CalendarDays,
   IdCard,
+  UsersRound,
   Info,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -22,6 +23,7 @@ import { useCohorts } from "./useCohorts"
 import { ParticipantsTab } from "./ParticipantsTab"
 import { MatchingTab } from "./MatchingTab"
 import { RunsTab } from "./RunsTab"
+import { TeamsTab } from "./TeamsTab"
 import { SubmissionsTab } from "./SubmissionsTab"
 import { CheckInTab } from "./CheckInTab"
 import { LeaderboardTab } from "./LeaderboardTab"
@@ -39,6 +41,7 @@ const TABS: { key: Tab; label: string; icon: typeof Users }[] = [
   { key: "participants", label: "Participants", icon: Users },
   { key: "matching", label: "Matching", icon: Network },
   { key: "runs", label: "Runs", icon: Save },
+  { key: "teams", label: "Teams", icon: UsersRound },
   { key: "submissions", label: "Submissions", icon: FileText },
   { key: "checkin", label: "Check-in", icon: UserCheck },
   // Before Leaderboard: the rubric is what the leaderboard's numbers mean, and
@@ -184,6 +187,7 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
           />
         )}
         {tab === "runs" && <RunsTab cohort={cohort} refreshKey={runsKey} />}
+        {tab === "teams" && <TeamsTab cohort={cohort} />}
         {tab === "submissions" && <SubmissionsTab cohort={cohort} />}
         {tab === "checkin" && <CheckInTab cohort={cohort} />}
         {tab === "rubric" && <RubricTab cohort={cohort} />}
