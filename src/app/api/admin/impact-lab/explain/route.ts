@@ -34,6 +34,7 @@ export async function POST(request: NextRequest) {
   // Key by user id, not IP: on event day every organiser shares the venue NAT,
   // so an IP-keyed limit would throttle the whole team to a handful of calls.
   const limit = await rateLimit(request, {
+    name: "impact-lab-explain",
     maxRequests: 20,
     windowInSeconds: 3600,
     identifier: () => `impact-lab-explain:${check.user.id}`,

@@ -6,12 +6,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest, NextResponse } from "next/server"
 
-const { create, findUser, getSessionUserId, withCsrfProtection } = vi.hoisted(() => ({
-  create: vi.fn(),
-  findUser: vi.fn(),
-  getSessionUserId: vi.fn(),
-  withCsrfProtection: vi.fn(),
-}))
+const { create, findUser, getSessionUserId, withCsrfProtection, rateLimit, perMember, SHOWCASE_POST } =
+  vi.hoisted(() => ({
+    create: vi.fn(),
+    findUser: vi.fn(),
+    getSessionUserId: vi.fn(),
+    withCsrfProtection: vi.fn(),
+    rateLimit: vi.fn(),
+    perMember: vi.fn((config: object, userId: string) => ({ ...config, member: userId })),
+    SHOWCASE_POST: { name: "SHOWCASE_POST", maxRequests: 10, windowInSeconds: 86400 },
+  }))
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -21,10 +25,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection }))
-vi.mock("@/lib/rate-limit", () => ({
-  rateLimit: vi.fn(async () => ({ success: true, headers: {} })),
-  RateLimits: { COMMUNITY_SUBMIT: {} },
-}))
+vi.mock("@/lib/rate-limit", () => ({ rateLimit, perMember, RateLimits: { SHOWCASE_POST } }))
 vi.mock("@/lib/auth-helpers", () => ({ getSessionUserId }))
 vi.mock("@/lib/gallery/r2", () => ({ publicUrl: (key: string) => `https://cdn.test/${key}` }))
 
@@ -53,6 +54,7 @@ function request(body: Record<string, unknown>): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks()
   withCsrfProtection.mockReturnValue(null)
+  rateLimit.mockResolvedValue({ success: true, headers: {} })
   getSessionUserId.mockResolvedValue("user-1")
   findUser.mockResolvedValue({ active: true, emailVerified: new Date(), firstName: "Ann", lastName: "Wanjiru" })
   create.mockResolvedValue({})
@@ -78,6 +80,22 @@ describe("POST /api/showcase, PROJECT type", () => {
     getSessionUserId.mockResolvedValue(null)
     const res = await POST(request(PROJECT_BODY))
     expect(res.status).toBe(401)
+    expect(create).not.toHaveBeenCalled()
+    // Anonymous traffic never spends anyone's allowance.
+    expect(rateLimit).not.toHaveBeenCalled()
+  })
+
+  it("limits posts per member, not per IP (a venue shares one IP)", async () => {
+    await POST(request(PROJECT_BODY))
+    expect(perMember).toHaveBeenCalledWith(SHOWCASE_POST, "user-1")
+    expect(rateLimit).toHaveBeenCalledWith(expect.anything(), perMember.mock.results[0].value)
+  })
+
+  it("answers 429 with the real limit once a member has used it", async () => {
+    rateLimit.mockResolvedValue({ success: false, headers: {} })
+    const res = await POST(request(PROJECT_BODY))
+    expect(res.status).toBe(429)
+    expect((await res.json()).error).toContain("10 posts in 24 hours")
     expect(create).not.toHaveBeenCalled()
   })
 

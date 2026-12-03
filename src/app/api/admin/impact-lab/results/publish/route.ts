@@ -122,6 +122,7 @@ export async function POST(request: NextRequest) {
   // Scoped to the caller, not the IP, so a shared office network can't share
   // one bucket across organisers.
   const rl = await rateLimit(request, {
+    name: "impact-lab-publish",
     maxRequests: 10,
     windowInSeconds: 300,
     identifier: () => `impact-lab-publish:${check.user.id}`,

@@ -13,7 +13,7 @@ export const runtime = "nodejs";
  * modal again. Used by the footer "Personalize" link.
  */
 export async function POST(req: NextRequest) {
-  const limit = await rateLimit(req, { maxRequests: 5, windowInSeconds: 3600 });
+  const limit = await rateLimit(req, { name: "KARIBU_RESET", maxRequests: 5, windowInSeconds: 3600 });
   if (!limit.success) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: limit.headers });
   }

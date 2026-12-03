@@ -388,6 +388,7 @@ async function handlePost(request: NextRequest) {
 
   // Generating 23 reviews takes ~6 batch calls; editing is many small saves.
   const rl = await rateLimit(request, {
+    name: "impact-lab-reviews",
     maxRequests: 60,
     windowInSeconds: 300,
     identifier: () => `impact-lab-reviews:${check.user.id}`,

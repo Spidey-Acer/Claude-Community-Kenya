@@ -122,6 +122,7 @@ async function handlePut(request: NextRequest) {
   if (!check.authorized) return check.response
 
   const rl = await rateLimit(request, {
+    name: "impact-lab-rubric",
     maxRequests: 40,
     windowInSeconds: 300,
     identifier: () => `impact-lab-rubric:${check.user.id}`,

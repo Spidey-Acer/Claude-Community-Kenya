@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { perMember, rateLimit, RateLimits } from "@/lib/rate-limit"
 import { getSessionUserId } from "@/lib/auth-helpers"
 import {
   zodSanitizeString,
@@ -72,19 +72,24 @@ export async function POST(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
-  const rateLimitResult = await rateLimit(request, RateLimits.COMMUNITY_SUBMIT)
-  if (!rateLimitResult.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many posts today. Please try again tomorrow." },
-      { status: 429, headers: rateLimitResult.headers },
-    )
-  }
-
   const userId = await getSessionUserId()
   if (!userId) {
     return NextResponse.json(
       { success: false, error: "Sign in to post to the showcase." },
       { status: 401 },
+    )
+  }
+
+  // Per member, after sign-in: per IP, one venue's Wi-Fi shared 3 posts a day
+  // across the whole room (incident 2026-11-29).
+  const rateLimitResult = await rateLimit(request, perMember(RateLimits.SHOWCASE_POST, userId))
+  if (!rateLimitResult.success) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `You've reached the limit of ${RateLimits.SHOWCASE_POST.maxRequests} posts in 24 hours. Please try again later.`,
+      },
+      { status: 429, headers: rateLimitResult.headers },
     )
   }
 

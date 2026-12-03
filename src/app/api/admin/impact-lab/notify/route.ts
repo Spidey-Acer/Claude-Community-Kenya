@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
 
   // Cohort-sized email blasts must not be spammable by a double-click storm.
   const limit = await rateLimit(request, {
+    name: "impact-lab-notify",
     maxRequests: 4,
     windowInSeconds: 600,
     identifier: () => `impact-lab-notify:${check.user.id}`,
