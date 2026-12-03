@@ -16,7 +16,7 @@ export const WRAP = "mx-auto max-w-[1180px] px-5 md:px-10";
 /** Kept for pages not yet rebuilt. Plain caption-size clay text: no uppercase, no tracking. */
 export const EYEBROW = "font-inter text-caption font-semibold text-clay";
 export const H1 =
-  "font-display text-display font-medium tracking-tight text-ink sm:text-display-sm lg:text-display-lg";
+  "break-words font-display text-display font-medium tracking-tight text-ink sm:text-display-sm lg:text-display-lg";
 export const H2 = "font-display text-title font-medium tracking-tight text-ink sm:text-title-sm";
 /** Standalone text link: 44px tall tap target, no underline, colour change on hover. */
 export const LINK =

@@ -36,6 +36,8 @@ interface ButtonProps {
   /** With `href`: open in a new tab (plain `a`, `rel="noopener noreferrer"`, screen-reader note). */
   external?: boolean;
   type?: "button" | "submit" | "reset";
+  /** Click handler for the button form. Ignored when `href` makes it a link. */
+  onClick?: () => void;
   loading?: boolean;
   disabled?: boolean;
   /** Plain-text reason shown under a disabled button. */
@@ -49,6 +51,7 @@ export function Button({
   href,
   external = false,
   type = "button",
+  onClick,
   loading = false,
   disabled = false,
   reason,
@@ -79,6 +82,7 @@ export function Button({
     ) : (
       <button
         type={type}
+        onClick={onClick}
         className={classes}
         disabled={isInert}
         aria-busy={loading || undefined}

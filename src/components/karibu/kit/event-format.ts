@@ -1,5 +1,5 @@
 /**
- * Event labels and date helpers shared by the kit's EventCard and the Events
+ * Event labels and date helpers shared by the kit and the Events
  * door. One copy, instead of one per file as before.
  */
 

@@ -1,148 +1,199 @@
 /**
- * KaribuSeason — the season hub body: masthead, calendar, outputs, photo
- * strip and join CTA. Server component, no state. Shows no member, attendee
- * or city counts, and only photos that exist as MeetupPhoto rows.
+ * KaribuSeason: the season hub, built for a phone as one list of what
+ * happened. Order: season name and dates, "Coming up", "So far", recaps and
+ * reports, photos, posts, then the closing band. Every section but "So far"
+ * is hidden when it has nothing in it. Server component, no state. Shows no
+ * member, attendee or city counts, and only photos that exist as MeetupPhoto
+ * rows.
  */
 
 import Link from "next/link"
 import type { Season } from "@/data/seasons"
-import { buildCalendar, signupUrl } from "@/lib/seasons/calendar"
+import { splitEvents, eventAction } from "@/lib/events/event-list"
+import { signupUrl } from "@/lib/seasons/calendar"
 import type { SeasonData } from "@/lib/seasons/queries"
 import { formatDate } from "@/lib/utils"
-import { PhotoGrid } from "./PhotoGrid"
+import { CtaBand } from "@/components/karibu/CtaBand"
+import { Button, Clawd, EventRow, H1, LEAD, Photo, SectionHeading, WRAP } from "@/components/karibu/kit"
 
-const WRAP = "mx-auto max-w-[860px] px-6 md:px-10"
-const PHOTO_STRIP_MAX = 12
-const LINK_CLASS = "font-inter text-sm font-semibold text-clay hover:underline"
-const HEADING_CLASS = "mb-4 font-inter text-xs font-bold uppercase tracking-[0.14em] text-ink-faint"
+/** Most photos shown; the site has no gallery page to send the rest to. */
+const PHOTO_MAX = 6
+const PHOTO_SIZES = "(min-width: 1024px) 380px, 50vw"
+const DEFAULT_PHOTO_CAPTION = "From a season event"
+const LIST_CLASS = "flex flex-col divide-y divide-sand"
+const OUTPUT_ROW_CLASS =
+  "flex min-h-16 flex-col justify-center gap-0.5 py-3 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+const SECTION_CLASS = `${WRAP} pb-10`
+
+/** One recap or report, ready to render as a row. */
+interface OutputRow {
+  key: string
+  title: string
+  kind: string
+  date: string
+  href: string
+  /** Recaps are pages on this site; reports are plain files. */
+  isPage: boolean
+}
 
 interface KaribuSeasonProps {
   season: Season
   data: SeasonData
-  /** Injected clock; defaults to now. */
-  today?: Date
 }
 
-export function KaribuSeason({ season, data, today = new Date() }: KaribuSeasonProps) {
-  const rows = buildCalendar(data.events, today)
-  const recapByEvent = new Map(data.recaps.map((recap) => [recap.eventSlug, recap]))
-  const photoEvents = new Set(data.photos.map((photo) => photo.event?.slug))
-  const stripPhotos = data.photos.slice(0, PHOTO_STRIP_MAX).map((photo) => ({
-    src: photo.thumbnailUrl ?? photo.url,
-    alt: photo.alt ?? photo.caption ?? "Claude Community Kenya event photo",
+/** "16 October to 5 December 2026" from the season's inclusive `YYYY-MM-DD` bounds. */
+function seasonDateRange(season: Season): string {
+  const format = (day: string, withYear: boolean) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      ...(withYear ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    })
+  const sameYear = season.start.slice(0, 4) === season.end.slice(0, 4)
+  return `${format(season.start, !sameYear)} to ${format(season.end, true)}`
+}
+
+/** Epoch ms for sorting; an unparseable date ranks last (oldest). */
+function dateRank(date: string): number {
+  const parsed = Date.parse(date)
+  return Number.isNaN(parsed) ? Number.NEGATIVE_INFINITY : parsed
+}
+
+/** Recaps and reports as one dated list, newest first. */
+function outputRows(data: SeasonData): OutputRow[] {
+  const recaps: OutputRow[] = data.recaps.map((recap) => ({
+    key: `recap-${recap.cohort}`,
+    title: recap.eventName,
+    kind: "Recap",
+    date: recap.publishedAt,
+    href: `/impact-lab/${recap.cohort}`,
+    isPage: true,
   }))
-  const hasOutputs = data.recaps.length + data.reports.length + data.posts.length > 0
+  const reports: OutputRow[] = data.reports.map((report) => ({
+    key: `report-${report.eventSlug}`,
+    title: report.eventTitle,
+    kind: "Report",
+    date: report.eventDate,
+    href: report.reportUrl,
+    isPage: false,
+  }))
+  return [...recaps, ...reports].sort((a, b) => dateRank(b.date) - dateRank(a.date))
+}
+
+export function KaribuSeason({ season, data }: KaribuSeasonProps) {
+  // Same split as /events: completed status or a past Nairobi day is "So far".
+  const { upcoming: comingUp, past: soFar } = splitEvents(data.events)
+  const nextEvent = comingUp[0]
+  const nextSignup = nextEvent && eventAction(nextEvent) === "register" ? signupUrl(nextEvent) : undefined
+  const outputs = outputRows(data)
+  const photos = data.photos.slice(0, PHOTO_MAX)
 
   return (
     <>
-      <section className={`${WRAP} pb-8 pt-16`}>
-        <div className="mb-3 font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay">
-          {season.cities.join(" and ")}
-        </div>
-        <h1 className="font-newsreader text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-ink sm:text-[46px]">
-          {season.name}
-        </h1>
-        <p className="mt-4 max-w-[620px] font-inter text-[16px] leading-[1.6] text-ink-soft">{season.intro}</p>
-      </section>
+      <div className={`${WRAP} flex flex-col gap-2 pb-6 pt-6`}>
+        <h1 className={`${H1} break-words`}>{season.name}</h1>
+        <p className={LEAD}>{seasonDateRange(season)}</p>
+        <p className="max-w-[65ch] font-inter text-body text-ink-soft">{season.intro}</p>
+      </div>
 
-      <section className={`${WRAP} pb-10`}>
-        <h2 className={HEADING_CLASS}>Calendar</h2>
-        {rows.length === 0 ? (
-          <p className="font-inter text-[15px] text-ink-soft">Dates will be announced here.</p>
+      {comingUp.length > 0 && (
+        <section aria-label="Coming up" className={SECTION_CLASS}>
+          <SectionHeading title="Coming up" />
+          <div className={LIST_CLASS}>
+            {comingUp.map((event) => (
+              <EventRow key={event.slug} event={event} href={`/events/${event.slug}`} />
+            ))}
+          </div>
+          {nextSignup && (
+            <Button href={nextSignup} external className="mt-4 w-full sm:w-auto">
+              Register for free
+            </Button>
+          )}
+        </section>
+      )}
+
+      <section aria-label="So far" className={SECTION_CLASS}>
+        <SectionHeading title="So far" />
+        {soFar.length > 0 ? (
+          <div className={LIST_CLASS}>
+            {soFar.map((event) => (
+              <EventRow key={event.slug} event={event} href={`/events/${event.slug}`} />
+            ))}
+          </div>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {rows.map(({ event, past, isNext }) => {
-              const recap = recapByEvent.get(event.slug)
-              const signup = signupUrl(event)
-              return (
-                <li
-                  key={event.slug}
-                  className={`rounded-xl border bg-paper-card p-5 ${isNext ? "border-clay" : "border-sand"}`}
-                >
-                  <div className="font-inter text-xs font-semibold uppercase tracking-[0.14em] text-ink-faint">
-                    {formatDate(event.date)} · {event.city}
-                  </div>
-                  <Link
-                    href={`/events/${event.slug}`}
-                    className="font-newsreader text-[20px] text-ink hover:text-clay"
-                  >
-                    {event.title}
-                  </Link>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                    {past && <span className="font-inter text-sm font-semibold text-ink-soft">Completed</span>}
-                    {past && recap && (
-                      <Link href={`/impact-lab/${recap.cohort}`} className={LINK_CLASS}>
-                        Recap
-                      </Link>
-                    )}
-                    {past && photoEvents.has(event.slug) && (
-                      <Link href={`/events/${event.slug}`} className={LINK_CLASS}>
-                        Photos
-                      </Link>
-                    )}
-                    {isNext && <span className="font-inter text-sm font-semibold text-clay">Next up</span>}
-                    {isNext && signup && (
-                      <a href={signup} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-                        Register
-                      </a>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+          <div className="flex items-center gap-3">
+            <Clawd size="sm" />
+            <p className="font-inter text-body text-ink-soft">Nothing has happened yet this season.</p>
+          </div>
         )}
       </section>
 
-      {hasOutputs && (
-        <section className={`${WRAP} pb-10`}>
-          <h2 className={HEADING_CLASS}>What we published</h2>
-          <ul className="flex flex-col gap-2">
-            {data.recaps.map((recap) => (
-              <li key={`recap-${recap.cohort}`}>
-                <Link href={`/impact-lab/${recap.cohort}`} className={LINK_CLASS}>
-                  {recap.eventName} recap
+      {outputs.length > 0 && (
+        <section aria-label="Recaps and reports" className={SECTION_CLASS}>
+          <SectionHeading title="Recaps and reports" />
+          <div className={LIST_CLASS}>
+            {outputs.map((output) => {
+              const content = (
+                <>
+                  <span className="break-words font-inter text-subtitle font-semibold text-ink">{output.title}</span>
+                  <span className="font-inter text-small text-ink-soft">
+                    {output.kind} · {formatDate(output.date)}
+                  </span>
+                </>
+              )
+              return output.isPage ? (
+                <Link key={output.key} href={output.href} className={OUTPUT_ROW_CLASS}>
+                  {content}
                 </Link>
-              </li>
-            ))}
-            {data.reports.map((report) => (
-              <li key={`report-${report.eventSlug}`}>
-                <a href={report.reportUrl} className={LINK_CLASS}>
-                  {report.eventTitle} report
+              ) : (
+                <a key={output.key} href={output.href} className={OUTPUT_ROW_CLASS}>
+                  {content}
                 </a>
-              </li>
-            ))}
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      {photos.length > 0 && (
+        <section aria-label="Photos" className={SECTION_CLASS}>
+          <SectionHeading title="Photos" />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {photos.map((photo) => {
+              const caption = photo.caption ?? photo.event?.title ?? DEFAULT_PHOTO_CAPTION
+              return (
+                <Photo
+                  key={photo.id}
+                  src={photo.thumbnailUrl ?? photo.url}
+                  alt={photo.alt ?? caption}
+                  caption={caption}
+                  sizes={PHOTO_SIZES}
+                />
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      {data.posts.length > 0 && (
+        <section aria-label="Posts" className={SECTION_CLASS}>
+          <SectionHeading title="Posts" />
+          <div className={LIST_CLASS}>
             {data.posts.map((post) => (
-              <li key={`post-${post.slug}`}>
-                <Link href={`/blog/${post.slug}`} className={LINK_CLASS}>
-                  {post.title}
-                </Link>
-              </li>
+              <Link key={post.slug} href={`/blog/${post.slug}`} className={OUTPUT_ROW_CLASS}>
+                <span className="font-inter text-caption text-ink-muted">{formatDate(post.date)}</span>
+                <span className="break-words font-inter text-subtitle font-semibold text-ink">{post.title}</span>
+                <span className="line-clamp-1 font-inter text-small text-ink-soft">{post.excerpt}</span>
+              </Link>
             ))}
-          </ul>
+          </div>
         </section>
       )}
 
-      {stripPhotos.length > 0 && (
-        <section className={`${WRAP} pb-10`}>
-          <h2 className={HEADING_CLASS}>From the season</h2>
-          <PhotoGrid photos={stripPhotos} columns={4} />
-        </section>
-      )}
-
-      <section className={`${WRAP} pb-16`}>
-        <div className="rounded-2xl bg-band-bg px-8 py-10 text-on-band">
-          <h2 className="mb-4 font-newsreader text-[28px] leading-[1.1] text-on-band">
-            Karibu. Come build with us.
-          </h2>
-          <Link
-            href="/join"
-            className="inline-flex rounded-full bg-paper-card px-6 py-3 font-inter text-[15px] font-semibold text-ink"
-          >
-            Join the community
-          </Link>
-        </div>
-      </section>
+      <div className={`${WRAP} pb-16`}>
+        <CtaBand />
+      </div>
     </>
   )
 }
