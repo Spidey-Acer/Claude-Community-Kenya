@@ -25,6 +25,7 @@ import { trackOf, type TeamStanding } from "./judging"
 import type { Placement } from "./result-card"
 import type { WinnerCards, YourTeamCards } from "./results-cards"
 import { REVIEW_SIGNATURE, type TeamJudgeNote } from "./reviews"
+import { compareTeamIds } from "./team-names"
 
 /** How a team's placing was arrived at. */
 export type ResultBasis = "announced" | "demo" | "submission"
@@ -274,7 +275,7 @@ export function buildRanking(input: ResultsInput): RankedTeam[] {
 
   const rest = input.standings
     .filter((s) => !(announcedFirst && announced.has(s.teamId)))
-    .sort((a, b) => b.average - a.average || a.teamId.localeCompare(b.teamId))
+    .sort((a, b) => b.average - a.average || compareTeamIds(a.teamId, b.teamId))
 
   for (const s of rest) {
     const meta = metaOf(input, s.teamId)

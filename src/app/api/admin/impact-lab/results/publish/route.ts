@@ -9,6 +9,7 @@ import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-sto
 import { buildResultsInputFromRun, looksLikePerTrackWinners } from "@/lib/impact-lab/results-input"
 import { buildSnapshot, type ResultsInput } from "@/lib/impact-lab/results"
 import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+import { checkPublishReadiness, type ReadinessReport } from "@/lib/impact-lab/publish-readiness"
 
 /**
  * Mark final. A one-way door.
@@ -40,7 +41,7 @@ const bodySchema = z.object({
    * only — ignored in every other mode. See `ResultsInput.announcedTrackWinnerIds`.
    */
   announcedTrackWinnerIds: z.array(z.string().min(1).max(64)).max(20).optional().default([]),
-  confirm: z.string(),
+  confirm: z.string().optional().default(""),
   /**
    * Overrides the `PODIUM_LOOKS_LIKE_TRACK_WINNERS` refusal below. Off by
    * default: an operator must actively say "yes, this really is an overall
@@ -60,12 +61,31 @@ const bodySchema = z.object({
    * that they were not scored.
    */
   allowUnscored: z.boolean().optional().default(false),
+  /**
+   * Run every check and return the readiness report without writing
+   * anything. Needs no typed confirmation: it is how the screen shows what
+   * would block, what the cards will print and how many people get the
+   * email, before anyone types PUBLISH.
+   */
+  dryRun: z.boolean().optional().default(false),
+  /** Publish with no announced winners. See `publish-readiness.ts` NO_WINNERS. */
+  confirmNoWinners: z.boolean().optional().default(false),
+  /** Publish with teams ranked on fewer judges than the minimum. See UNDER_JUDGED. */
+  acknowledgeUnderJudged: z.boolean().optional().default(false),
+  /** Publish with an exact score tie that decides a printed placing. See TIES. */
+  acknowledgeTies: z.boolean().optional().default(false),
 })
+
+/** The readiness report as the screen receives it — the snapshot stays server-side. */
+type ReadinessView = Omit<ReadinessReport, "snapshot" | "recipientParticipantIds"> & {
+  recipients: number
+}
 
 /** What the transaction decided — translated into a response after it commits. */
 type PublishOutcome =
   | { ok: true; publishedAt: string; recipients: number; unranked: number }
-  | { ok: false; status: number; error: string; code?: string }
+  | { ok: true; dryRun: true; readiness: ReadinessView }
+  | { ok: false; status: number; error: string; code?: string; readiness?: ReadinessView }
 
 /**
  * GET — whether this cohort's final run has already been published, so the
@@ -121,11 +141,22 @@ export async function POST(request: NextRequest) {
   // attempts this once before the real thing to see Step 4's refusal fire.
   // Scoped to the caller, not the IP, so a shared office network can't share
   // one bucket across organisers.
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json(
+      { success: false, error: "Pick the announced winners and confirm." },
+      { status: 400 }
+    )
+  }
+  const dryRun = parsed.data.dryRun
+
+  // Dry runs re-check on every selection change, so they get their own,
+  // roomier bucket and never eat into the real publish quota.
   const rl = await rateLimit(request, {
-    name: "impact-lab-publish",
-    maxRequests: 10,
+    name: dryRun ? "impact-lab-publish-check" : "impact-lab-publish",
+    maxRequests: dryRun ? 60 : 10,
     windowInSeconds: 300,
-    identifier: () => `impact-lab-publish:${check.user.id}`,
+    identifier: () => `impact-lab-publish${dryRun ? "-check" : ""}:${check.user.id}`,
   })
   if (!rl.success) {
     return NextResponse.json(
@@ -134,17 +165,9 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Pick the announced winners and confirm." },
-      { status: 400 }
-    )
-  }
-
   // A typed confirmation is cheap insurance on a one-way door — checked before
-  // any query runs, not just before the write.
-  if (parsed.data.confirm !== "PUBLISH") {
+  // any query runs, not just before the write. A dry run writes nothing.
+  if (!dryRun && parsed.data.confirm !== "PUBLISH") {
     return NextResponse.json(
       { success: false, error: 'Type PUBLISH to confirm.', code: "CONFIRM_REQUIRED" },
       { status: 400 }
@@ -202,6 +225,51 @@ export async function POST(request: NextRequest) {
     // preview-email route so the two never read the run differently.
     const { input: inputBase, teams, teamIds, submittedTeamIds, scoredTeamIds, displayName } =
       await buildResultsInputFromRun(tx, runId, run.result, rubric, event?.tracks ?? [])
+
+    // Every readiness check in one place (publish-readiness.ts), on the exact
+    // input the snapshot will be built from. Unscored teams are left out of
+    // the ranking the same way step 5 does below.
+    const announcedForReadiness = new Set([
+      ...parsed.data.announcedTeamIds,
+      ...(parsed.data.announcementMode === "champion" ? parsed.data.announcedTrackWinnerIds : []),
+    ])
+    const readinessReport = checkPublishReadiness({
+      teams,
+      submittedTeamIds,
+      scoredTeamIds,
+      results: {
+        ...inputBase,
+        publishedAt: new Date().toISOString(),
+        announcementMode: parsed.data.announcementMode,
+        announcedTeamIds: parsed.data.announcedTeamIds,
+        announcedTrackWinnerIds: parsed.data.announcedTrackWinnerIds,
+        unrankedTeamIds: parsed.data.allowUnscored
+          ? [...submittedTeamIds]
+              .filter((id) => !scoredTeamIds.has(id) && !announcedForReadiness.has(id))
+              .sort()
+          : [],
+      },
+      eventHasTracks: (event?.tracks ?? []).length > 0,
+      eventName: event?.name ?? "Impact Lab",
+      allowUnscored: parsed.data.allowUnscored,
+      acks: {
+        confirmNoWinners: parsed.data.confirmNoWinners,
+        acknowledgeUnderJudged: parsed.data.acknowledgeUnderJudged,
+        acknowledgeTies: parsed.data.acknowledgeTies,
+      },
+    })
+    // Counted exactly the way step 5 queues them (one row per participant
+    // found), so the screen and the queue can never disagree again.
+    const recipientCount = await tx.impactLabParticipant.count({
+      where: { id: { in: readinessReport.recipientParticipantIds } },
+    })
+    const readiness: ReadinessView = {
+      ready: readinessReport.ready,
+      issues: readinessReport.issues,
+      cards: readinessReport.cards,
+      recipients: recipientCount,
+    }
+    if (dryRun) return { ok: true, dryRun: true, readiness }
 
     // 3. Submitted but unscored teams. By default this is a refusal — it is
     // what stops a team nobody judged being published as a blank. With
@@ -343,6 +411,20 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // 4d. Everything publish-readiness blocks on and was not acknowledged:
+    // duplicate team names, no winners, under-judged teams, placing ties,
+    // and cards that would print the wrong thing.
+    if (!readiness.ready) {
+      const blocking = readiness.issues.filter((i) => i.level === "block" && !i.acknowledged)
+      return {
+        ok: false,
+        status: 409,
+        error: blocking.map((i) => i.message).join(" "),
+        code: "NOT_READY",
+        readiness,
+      }
+    }
+
     // 5. The rest of the ResultsInput the pure snapshot builder needs.
     //
     // An announced winner is excluded from `unranked` even if it has no score
@@ -418,9 +500,18 @@ export async function POST(request: NextRequest) {
 
   if (!outcome.ok) {
     return NextResponse.json(
-      { success: false, error: outcome.error, ...(outcome.code ? { code: outcome.code } : {}) },
+      {
+        success: false,
+        error: outcome.error,
+        ...(outcome.code ? { code: outcome.code } : {}),
+        ...(outcome.readiness ? { readiness: outcome.readiness } : {}),
+      },
       { status: outcome.status }
     )
+  }
+
+  if ("dryRun" in outcome) {
+    return NextResponse.json({ success: true, data: { dryRun: true, readiness: outcome.readiness } })
   }
 
   await logAudit({
@@ -440,6 +531,10 @@ export async function POST(request: NextRequest) {
       // decision an audit trail has to be able to answer for afterwards.
       allowUnscored: parsed.data.allowUnscored,
       unrankedTeams: outcome.unranked,
+      // Each readiness block an organiser chose to publish through.
+      confirmNoWinners: parsed.data.confirmNoWinners,
+      acknowledgeUnderJudged: parsed.data.acknowledgeUnderJudged,
+      acknowledgeTies: parsed.data.acknowledgeTies,
     },
     ...getRequestMetadata(request),
   })

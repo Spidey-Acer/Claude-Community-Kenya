@@ -21,6 +21,7 @@
 
 import { createHmac } from "node:crypto"
 import type { ResultsSnapshot } from "./results"
+import { compareTeamIds } from "./team-names"
 
 /** Track placings that get the celebratory hero. Everything below is "built". */
 export const PODIUM_DEPTH = 3
@@ -577,7 +578,7 @@ export function resultCardUrl(baseUrl: string, runId: string, teamId: string): s
 export function placingsFollowScores(snapshot: ResultsSnapshot): boolean {
   if (snapshot.trackWinners.some((w) => w.basis === "organiser")) return false
   const byScore = [...snapshot.ranking].sort(
-    (a, b) => b.average - a.average || a.teamId.localeCompare(b.teamId)
+    (a, b) => b.average - a.average || compareTeamIds(a.teamId, b.teamId)
   )
   return snapshot.overall.every((w, i) => byScore[i]?.teamId === w.teamId)
 }
