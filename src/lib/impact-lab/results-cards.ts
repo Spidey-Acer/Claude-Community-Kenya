@@ -24,7 +24,7 @@ export interface WinnerCardCell {
 }
 
 export interface WinnerCards {
-  /** Champion, second overall, third overall (champion mode); the announced podium (podium mode); empty in tracks mode. */
+  /** The champion alone (champion mode); the announced podium (podium mode); empty in tracks mode. */
   podium: WinnerCardCell[]
   /** One per track winner, in track order. */
   tracks: WinnerCardCell[]
@@ -80,9 +80,8 @@ function cell(
 }
 
 /**
- * The winners as cards. Champion mode: the champion, then second and third
- * in score order (`overallRunnersUp`, the same source as the email strip
- * and the hero pill), then the track winners. Podium mode: the announced
+ * The winners as cards. Champion mode: the champion (`overallRunnersUp` is
+ * empty there, so no second or third), then the track winners. Podium mode: the announced
  * podium as 1st/2nd/3rd, then the track winners. Tracks mode: the track
  * winners alone. A team on both rows appears twice, each time with the
  * card of that honour (the champion's track card is its second card).

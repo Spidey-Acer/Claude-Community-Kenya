@@ -199,7 +199,7 @@ export function checkPublishReadiness(input: ReadinessInput): ReadinessReport {
     if (ids.length < 2) continue
     const decidesPlacing = ids.some((id) => {
       const p = placementOf(id)
-      return p?.kind === "ranked" && (p.overallRank <= 3 || p.position <= 3)
+      return p?.kind === "ranked" && ((p.overallRank !== null && p.overallRank <= 3) || (p.position !== null && p.position <= 3))
     })
     push({
       code: "TIES",

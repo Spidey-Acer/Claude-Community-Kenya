@@ -40,8 +40,6 @@ describe("buildEventResults", () => {
     const results = buildEventResults(CHAMPION, EVENT, path)
     expect(results.podium.map((c) => [c.caption, c.projectName, c.href, c.imageUrl])).toEqual([
       ["Champion", "Gleam", path("t1"), `${path("t1")}/card/square`],
-      ["Second overall", "prism", path("t2"), `${path("t2")}/card/square`],
-      ["Third overall", "AgentrixOS", path("t3"), `${path("t3")}/card/square?honour=1`],
     ])
     expect(results.tracks.map((c) => [c.caption, c.href])).toEqual([
       ["Delight winner", path("t1")],
@@ -55,7 +53,7 @@ describe("buildEventResults", () => {
       expect(cell.href).toBeNull()
       expect(cell.imageUrl).toBeNull()
     }
-    expect(results.podium.map((c) => c.projectName)).toEqual(["Gleam", "prism", "AgentrixOS"])
+    expect(results.podium.map((c) => c.projectName)).toEqual(["Gleam"])
   })
 
   it("dates the results email on the Nairobi calendar day", () => {

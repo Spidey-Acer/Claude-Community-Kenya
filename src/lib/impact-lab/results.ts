@@ -404,7 +404,7 @@ export type PublicRankedTeam = Omit<RankedTeam, "average">
  * position 1 equal to the track winner every other artefact names, so no
  * team is ever told "runner-up" under a headline that crowns it.
  */
-export function placementFor(snapshot: ResultsSnapshot, teamId: string): Placement | null {
+export function standingFor(snapshot: ResultsSnapshot, teamId: string): Placement | null {
   const row = snapshot.ranking.find((r) => r.teamId === teamId)
   if (!row) {
     const unranked = (snapshot.unranked ?? []).find((u) => u.teamId === teamId)
@@ -426,6 +426,21 @@ export function placementFor(snapshot: ResultsSnapshot, teamId: string): Placeme
     overallRank: row.rank,
     announced: snapshot.overall.some((w) => w.teamId === teamId),
   }
+}
+
+/**
+ * What a team may be TOLD about its placing. Equal to `standingFor` in the
+ * podium and tracks modes. In champion mode (founder ruling, 2026-12-04: "the
+ * only placings anywhere are the champion and one winner per track") every
+ * team below its track's winner loses its track position and overall rank, so
+ * no email, card, page or preview can print "runner-up", "2nd" or "of N
+ * overall". This is the one decision point; surfaces read the placement and
+ * never test the mode themselves.
+ */
+export function placementFor(snapshot: ResultsSnapshot, teamId: string): Placement | null {
+  const standing = standingFor(snapshot, teamId)
+  if (standing?.kind !== "ranked" || (snapshot.announcementMode ?? "podium") !== "champion") return standing
+  return { ...standing, position: standing.position === 1 ? 1 : null, overallRank: null }
 }
 
 /**
@@ -586,10 +601,11 @@ export function buildMemberPayload(
       overall: snapshot.overall,
       trackWinners: snapshot.trackWinners,
       ranking: toPublicRanking(snapshot.ranking).map((row) => {
-        const placement = placementFor(snapshot, row.teamId)
+        const placement = standingFor(snapshot, row.teamId)
         // Every ranking row is `ranked` by construction; the fallback only
         // keeps the type honest.
-        const inTrack = placement?.kind === "ranked" ? placement : { position: row.rank, of: snapshot.ranking.length }
+        const inTrack =
+          placement?.kind === "ranked" && placement.position !== null ? { position: placement.position, of: placement.of } : { position: row.rank, of: snapshot.ranking.length }
         return { ...row, trackPosition: inTrack.position, trackOf: inTrack.of }
       }),
       unranked: snapshot.unranked ?? [],

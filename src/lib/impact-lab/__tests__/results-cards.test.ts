@@ -32,12 +32,10 @@ const CHAMPION: ResultsSnapshot = {
 }
 
 describe("buildWinnerCards", () => {
-  it("champion mode: the overall podium row, then the track winners, each with the card of that honour", () => {
+  it("champion mode: the champion alone on the overall row, then the track winners, each with the card of that honour", () => {
     const cards = buildWinnerCards(CHAMPION, EVENT, url)
     expect(cards.podium.map((c) => [c.caption, c.projectName, c.imageUrl])).toEqual([
       ["Champion", "Gleam", `${url("t1")}/card/square`],
-      ["Second overall", "prism", `${url("t2")}/card/square`],
-      ["Third overall", "AgentrixOS", `${url("t3")}/card/square?honour=1`],
     ])
     // Track order; the champion's track card is its second card.
     expect(cards.tracks.map((c) => [c.caption, c.projectName, c.imageUrl])).toEqual([
@@ -78,8 +76,9 @@ describe("buildWinnerCards", () => {
 })
 
 describe("buildYourTeamCards", () => {
-  it("lists every honour of a ranked team, primary first", () => {
-    expect(buildYourTeamCards(CHAMPION, "t3", EVENT, url("t3"))).toEqual({
+  it("podium mode lists every honour of a ranked team, primary first", () => {
+    const podium = { ...CHAMPION, announcementMode: "podium" as const }
+    expect(buildYourTeamCards(podium, "t3", EVENT, url("t3"))).toEqual({
       url: url("t3"),
       honours: [
         { kind: "track-winner", label: "Everyday winner", slug: "everyday-winner", placingLine: "EVERYDAY WINNER" },
@@ -87,7 +86,12 @@ describe("buildYourTeamCards", () => {
       ],
     })
     // Kitabu is second of two in Everyday: a track runner-up, one card.
-    expect(buildYourTeamCards(CHAMPION, "t5", EVENT, url("t5"))?.honours.map((h) => h.placingLine)).toEqual(["RUNNER-UP IN EVERYDAY"])
+    expect(buildYourTeamCards(podium, "t5", EVENT, url("t5"))?.honours.map((h) => h.placingLine)).toEqual(["RUNNER-UP IN EVERYDAY"])
+  })
+
+  it("champion mode: a track winner gets its track card only, and everyone else a built card", () => {
+    expect(buildYourTeamCards(CHAMPION, "t3", EVENT, url("t3"))?.honours.map((h) => h.placingLine)).toEqual(["EVERYDAY WINNER"])
+    expect(buildYourTeamCards(CHAMPION, "t5", EVENT, url("t5"))?.honours.map((h) => h.kind)).toEqual(["built"])
   })
 
   it("is null for an unranked team, an unknown team, or without a card URL", () => {

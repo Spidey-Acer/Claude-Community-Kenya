@@ -20,6 +20,7 @@
 import ExcelJS from "exceljs"
 import { totalOutOf } from "./judging"
 import {
+  finalPlacingLabel,
   markdownToPlainText,
   type ExportTeam,
   type ExportTrackWinner,
@@ -242,11 +243,8 @@ function placingBasisLabel(
   if (announcementMode === "champion") {
     if (team.finalRankBasis === "announced") return "Announced champion"
     if (trackWinnerBasis === "announced") return "Announced track winner"
-    return team.average !== null
-      ? team.scoredFromWriteup
-        ? "Score order (written submission)"
-        : "Score order (live demo)"
-      : ""
+    // No placing exists below the track winners, so there is no basis to name.
+    return team.isTrackWinner ? "Track winner by score" : ""
   }
   switch (team.finalRankBasis) {
     case "announced":
@@ -317,7 +315,7 @@ function addResultsSheet(workbook: ExcelJS.Workbook, data: ResultsExport): void 
       : undefined
 
     const row = sheet.addRow({
-      finalRank: team.finalRank ?? "-",
+      finalRank: finalPlacingLabel(team, data.announcementMode),
       basis: placingBasisLabel(team, data.announcementMode, trackWinnerBasis),
       // `team.tableLabel` is already the deduplicated `teamPlaceLabel` value
       // ("Table 30", not "Table 30 · Breakthrough") - this sheet's Team and
@@ -352,7 +350,16 @@ function addResultsSheet(workbook: ExcelJS.Workbook, data: ResultsExport): void 
       })
     }
 
-    const placingFill = team.finalRank !== null ? PLACING_FILL[team.finalRank] : undefined
+    // Champion mode has no silver or copper: gold for the champion and the
+    // track winners, nothing else.
+    const placingFill =
+      data.announcementMode === "champion"
+        ? team.isChampion || team.isTrackWinner
+          ? GOLD
+          : undefined
+        : team.finalRank !== null
+          ? PLACING_FILL[team.finalRank]
+          : undefined
     if (placingFill) {
       const fill: ExcelJS.Fill = {
         type: "pattern",
@@ -424,7 +431,7 @@ function addSubmissionsSheet(workbook: ExcelJS.Workbook, data: ResultsExport): v
     const claudeUsage = markdownToPlainText(s.claudeUsage)
     const communityReview = team.communityReview ? markdownToPlainText(team.communityReview) : ""
     const row = sheet.addRow({
-      finalRank: team.finalRank ?? "-",
+      finalRank: finalPlacingLabel(team, data.announcementMode),
       team: team.teamName,
       track: team.track,
       project: team.projectDisplayName,
@@ -490,7 +497,7 @@ function addJudgingSheet(
     for (const score of team.judgeScores) {
       const feedback = score.feedback ? markdownToPlainText(score.feedback) : ""
       const row = sheet.addRow({
-        finalRank: team.finalRank ?? "-",
+        finalRank: finalPlacingLabel(team, data.announcementMode),
         team: team.teamName,
         project: team.projectDisplayName,
         track: team.track,
@@ -614,7 +621,7 @@ function addAnalysesSheet(
     const analysis = analyses.get(team.teamId)
     if (!analysis || !team.submission) continue
     const row = sheet.addRow({
-      finalRank: team.finalRank ?? "-",
+      finalRank: finalPlacingLabel(team, data.announcementMode),
       team: team.teamName,
       project: team.projectDisplayName,
       built: analysis.whatTheyBuilt,
@@ -911,9 +918,9 @@ async function addSummarySheet(
           "score order."
       : data.announcementMode === "champion"
         ? "The judging panel announced a champion and a winner for each track; the raw score " +
-            "averages order everyone else. “Final placing” is the published result (the champion " +
-            "first, then score order), “Score rank” is the raw average order; the two columns " +
-            "disagree by design for the champion, and each row's “Placing basis” says which applies."
+            "averages are plain data. “Final placing” names only the champion and each track's " +
+            "winner and is a dash for every other team; “Score rank” is the raw average order, kept " +
+            "as data and not a placing."
         : "The judging panel deliberated and announced the podium; the raw score averages order the rest. " +
             "“Final placing” is the published result (announced winners first), “Score rank” is the raw " +
             "average order; the two columns disagree by design, and each row's “Placing basis” says " +

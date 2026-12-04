@@ -30,12 +30,20 @@ export type Placement =
   | {
       kind: "ranked"
       track: string
-      /** 1-based position within `track`. 1 is always the published track winner. */
-      position: number
+      /**
+       * 1-based position within `track`. 1 is always the published track
+       * winner. `null` in champion mode for every team below its track's
+       * winner: that mode announces no other placing (see `placementFor`).
+       */
+      position: number | null
       /** How many ranked teams share this track. */
       of: number
-      /** The team's overall rank across all tracks (the snapshot's `rank`). */
-      overallRank: number
+      /**
+       * The team's overall rank across all tracks (the snapshot's `rank`).
+       * `null` in champion mode, where the champion flag is the only overall
+       * placing there is.
+       */
+      overallRank: number | null
       /** True when the panel announced this team as an overall winner in the room. */
       announced: boolean
     }
@@ -62,7 +70,7 @@ export function placementTitle(placement: Placement | null): string {
 
 /** True for the three track placings that get the celebratory variant. */
 export function isPodium(placement: Placement | null): placement is Extract<Placement, { kind: "ranked" }> {
-  return placement?.kind === "ranked" && placement.position <= PODIUM_DEPTH
+  return placement?.kind === "ranked" && placement.position !== null && placement.position <= PODIUM_DEPTH
 }
 
 // ─── Slug ────────────────────────────────────────────────────────────────────
@@ -138,12 +146,16 @@ export function isChampion(snapshot: ResultsSnapshot, teamId: string): boolean {
 
 /**
  * The teams ranked second and third in score order (`snapshot.ranking`
- * rows 2 and 3), shaped like announced winners so the email's winners
- * strip can seat them beside the champion. The same source as the hero's
- * "2nd overall" pill and the card's "SECOND OVERALL" line — Build Day
- * ruling, 2026-09-21: the overall position is an announced fact.
+ * rows 2 and 3), shaped like announced winners, for the podium row of the
+ * winners cards. The same source as the hero's "2nd overall" pill and the
+ * card's "SECOND OVERALL" line — Build Day ruling, 2026-09-21: the overall
+ * position is an announced fact, in the podium and tracks modes.
+ *
+ * Champion mode returns `[]` (founder ruling, 2026-12-04): the only placings
+ * there are the champion and one winner per track.
  */
-export function overallRunnersUp(snapshot: Pick<ResultsSnapshot, "ranking">): { rank: number; teamId: string; projectName: string }[] {
+export function overallRunnersUp(snapshot: Pick<ResultsSnapshot, "ranking" | "announcementMode">): { rank: number; teamId: string; projectName: string }[] {
+  if ((snapshot.announcementMode ?? "podium") === "champion") return []
   return snapshot.ranking
     .filter((r) => r.rank === 2 || r.rank === 3)
     .sort((a, b) => a.rank - b.rank)
