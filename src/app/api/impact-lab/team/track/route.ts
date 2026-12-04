@@ -10,6 +10,7 @@ import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 import { clearOrphanedLeaders, type TeamWithLeader } from "@/lib/impact-lab/roster"
 import { submissionWindow } from "@/lib/impact-lab/submission-state"
+import { nextFreeTeamName } from "@/lib/impact-lab/team-names"
 import type { Team } from "@/lib/matching"
 
 /**
@@ -180,7 +181,10 @@ export async function POST(request: NextRequest) {
     const oldLabel = memberEvent.tracks.find((t) => t.key === mine.trackKey)?.label
     const moved: Team = {
       ...mine,
-      name: renamedForTrack(mine.name, oldLabel, target.label),
+      // Swapping the label keeps the per-track number, which is exactly how
+      // the Health Lab got two "Clinical and staffing 1" teams. Take the next
+      // free number in the new track instead.
+      name: nextFreeTeamName(renamedForTrack(mine.name, oldLabel, target.label), teams, mine.id),
       trackKey: target.key,
     }
 

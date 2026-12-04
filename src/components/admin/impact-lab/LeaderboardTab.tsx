@@ -179,7 +179,13 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             Not yet scored by any judge:{" "}
-            {unscored.map((t) => t.teamName).join(", ")}
+            {/* Team names were not unique at the Health Lab, so the name alone
+                pointed at the wrong team: say which project, or that there is none. */}
+            {unscored
+              .map((t) =>
+                t.submission ? `${t.submission.projectName} (${t.teamName})` : `${t.teamName} (no submission)`
+              )
+              .join(", ")}
           </span>
         </div>
       )}

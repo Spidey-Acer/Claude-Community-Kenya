@@ -1006,3 +1006,19 @@ export function buildResultsExport(
     },
   }
 }
+
+/**
+ * What the "Final placing" column prints for one team. Podium and tracks
+ * modes print the number. Champion mode (founder ruling, 2026-12-04: "the
+ * only placings anywhere are the champion and one winner per track") prints
+ * only "Champion" or "Track winner", and "-" for every other team; the
+ * numeric "Score rank" column stays as plain data beside it.
+ */
+export function finalPlacingLabel(
+  team: Pick<ExportTeam, "isChampion" | "isTrackWinner" | "finalRank">,
+  mode: ResultsExport["announcementMode"]
+): number | string {
+  if (mode !== "champion") return team.finalRank ?? "-"
+  if (team.isChampion) return "Champion"
+  return team.isTrackWinner ? "Track winner" : "-"
+}

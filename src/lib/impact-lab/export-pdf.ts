@@ -239,7 +239,14 @@ function callout(doc: Doc, body: string, options: { fill?: string; ink?: string 
   doc.y = top + h + 12
 }
 
-function placingKicker(team: ExportTeam): string {
+function placingKicker(team: ExportTeam, mode: ResultsExport["announcementMode"]): string {
+  // Champion mode names only the champion and the track winners; everyone
+  // else shows the raw score rank as plain data, never as a placing.
+  if (mode === "champion") {
+    if (team.isChampion) return "Champion · announced by the judging panel"
+    if (team.isTrackWinner) return "Track winner · announced by the judging panel"
+    return team.average !== null ? `Score rank #${team.scoreRank}` : "Not scored"
+  }
   if (team.finalRank !== null) {
     const basis =
       team.finalRankBasis === "announced"
@@ -1036,10 +1043,12 @@ function renderWinners(doc: Doc, data: ResultsExport, state: RenderState): void 
 // The team name is "Table N - Track", so a Team column would print the table
 // and track twice; Table + Track columns carry the same facts without the
 // noise. Headers sized to stay on one line at 7pt.
-function rankCols(denom: number) {
+function rankCols(denom: number, championMode: boolean) {
+  // Champion mode prints a word ("Champion", "Winner") in the first column,
+  // not a number, so it needs the width the project column gives up.
   return [
-    { label: "#", width: 24 },
-    { label: "Project", width: 132 },
+    { label: championMode ? "Placing" : "#", width: championMode ? 48 : 24 },
+    { label: "Project", width: championMode ? 108 : 132 },
     { label: "Table", width: 48 },
     { label: "Track", width: 100 },
     { label: `Avg /${denom}`, width: 42 },
@@ -1094,7 +1103,7 @@ function renderRanking(doc: Doc, data: ResultsExport, state: RenderState): void 
           "the podium."
   )
   markSection(doc, state, "Full ranking")
-  const cols = rankCols(totalOutOf(data.rubric))
+  const cols = rankCols(totalOutOf(data.rubric), championMode)
   rankingHeader(doc, cols)
 
   const ranked = data.teams.filter((t) => t.average !== null)
@@ -1104,7 +1113,15 @@ function renderRanking(doc: Doc, data: ResultsExport, state: RenderState): void 
     const isAnnouncedTrackWinner =
       team.isTrackWinner && trackWinnerByTrack.get(team.track)?.basis === "announced"
     const cells = [
-      team.finalRank !== null ? String(team.finalRank) : `(${team.scoreRank})`,
+      championMode
+        ? team.isChampion
+          ? "Champion"
+          : team.isTrackWinner
+            ? "Winner"
+            : ""
+        : team.finalRank !== null
+          ? String(team.finalRank)
+          : `(${team.scoreRank})`,
       team.projectDisplayName,
       team.tableLabel,
       team.track,
@@ -1698,7 +1715,8 @@ function renderTeamProfile(
   team: ExportTeam,
   analysis: TeamAnalysis | undefined,
   state: RenderState,
-  rubric: ResultsExport["rubric"]
+  rubric: ResultsExport["rubric"],
+  mode: ResultsExport["announcementMode"]
 ): void {
   doc.addPage()
   doc.y = MARGIN + 8
@@ -1706,7 +1724,7 @@ function renderTeamProfile(
 
   // Header: placing kicker left, honours chip right.
   const kickerTop = doc.y
-  kicker(doc, placingKicker(team))
+  kicker(doc, placingKicker(team, mode))
   if (team.isChampion || team.isTrackWinner) {
     const afterKicker = doc.y
     const chip = team.isChampion ? "CHAMPION" : "TRACK WINNER"
@@ -2023,7 +2041,7 @@ export async function buildResultsPdf(
     if (profiled.length > 0) {
       // The profiles section mark points at the first profile page.
       const first = profiled[0]
-      renderTeamProfile(doc, first, analyses.get(first.teamId), state, data.rubric)
+      renderTeamProfile(doc, first, analyses.get(first.teamId), state, data.rubric, data.announcementMode)
       state.toc.splice(state.toc.length - 1, 0, {
         title: "Team profiles",
         page: state.toc[state.toc.length - 1].page,
@@ -2033,7 +2051,7 @@ export async function buildResultsPdf(
       onProgress?.(`Rendering team profiles (${done}/${profiled.length})`, 0.42 + (0.5 * done) / profiled.length)
       await tick()
       for (const team of profiled.slice(1)) {
-        renderTeamProfile(doc, team, analyses.get(team.teamId), state, data.rubric)
+        renderTeamProfile(doc, team, analyses.get(team.teamId), state, data.rubric, data.announcementMode)
         done += 1
         onProgress?.(`Rendering team profiles (${done}/${profiled.length})`, 0.42 + (0.5 * done) / profiled.length)
         await tick()

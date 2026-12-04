@@ -7,51 +7,13 @@ import { buildResultsInputFromRun, loadTeamFeedback } from "@/lib/impact-lab/res
 import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "@/lib/impact-lab/results"
 import {
   isChampion,
-  overallRunnersUp,
   placementFor,
-  placementTitle,
   placingsFollowScores,
   resultCardUrl,
-  type Placement,
 } from "@/lib/impact-lab/result-card"
 import { resolveRubric } from "@/lib/impact-lab/rubric-store"
-import { APP_URL, impactLabResultsEmail, resultsOrdinal } from "@/lib/email"
-
-/**
- * The one-line sentence an organiser reads before confirming a publish or a
- * correction — "ElimuTayari will be told: Runner-up, 3rd overall." This is
- * the fix for Impact Lab 02 (3 September 2026): three teams were ticked, the
- * panel's actual per-track calls, and published as an overall 1-2-3 naming a
- * team that had won nothing — caught two days later by reading the PDF. A
- * plain sentence, read before the click, is meant to be the thing that makes
- * an operator stop.
- *
- * Built from the same `Placement` the email itself renders from
- * (`placementFor`/`placementTitle`), so this sentence and the email an
- * organiser is being warned about can never disagree with each other.
- */
-function announcementHeadline(
-  placement: Placement | null,
-  mode: "podium" | "tracks" | "champion"
-): string {
-  if (!placement) return "Not part of the published result."
-  if (placement.kind === "participant") return "Took part — not scored in the finals."
-  const title = placementTitle(placement)
-  // No overall podium exists in "tracks" mode, and in "champion" mode a
-  // non-champion track winner has no overall placing either — only the
-  // champion itself does (`placement.announced`, set from `snapshot.overall`,
-  // which holds only the champion in this mode). Both phrase by track
-  // position, never "Nth overall", so neither can imply a podium that was
-  // never announced.
-  if (mode === "tracks" || (mode === "champion" && !placement.announced)) {
-    return title === "Built"
-      ? `Finished ${resultsOrdinal(placement.position)} of ${placement.of} in the ${placement.track} track.`
-      : `${title} of the ${placement.track} track.`
-  }
-  return placement.announced
-    ? `${title} — ${resultsOrdinal(placement.overallRank)} overall.`
-    : `Finished ${resultsOrdinal(placement.position)} of ${placement.of} in the ${placement.track} track (by score).`
-}
+import { APP_URL, impactLabResultsEmail } from "@/lib/email"
+import { announcementHeadline } from "@/lib/impact-lab/announcement-headline"
 
 /**
  * Render one team's real results email. Preview only — never sends, never
@@ -287,7 +249,6 @@ export async function GET(request: NextRequest) {
     basis: card.basis,
     overall: snapshot.overall,
     trackWinners: snapshot.trackWinners,
-    overallRunnersUp: overallRunnersUp(snapshot),
     dashboardUrl,
     judgeNotes: feedback?.judgeNotes ?? [],
     communityReview: feedback?.review ?? null,

@@ -22,6 +22,8 @@ import { collapseAll, expandAll, reviewExcerpt, toggleOpen, type OpenSet } from 
 import { cn } from "@/lib/utils"
 import type { SerializedRubric, TeamStanding } from "@/lib/impact-lab/judging"
 import { buildRanking, buildTrackWinners, toPublicRanking, type ResultsInput } from "@/lib/impact-lab/results"
+// Type-only: publish-readiness runs on the server (it reaches node:crypto via result-card).
+import type { CardPreview, ReadinessAck, ReadinessIssue } from "@/lib/impact-lab/publish-readiness"
 
 interface AwaitingTeam {
   teamId: string
@@ -861,6 +863,149 @@ function AnnouncementHeadlines({
  * the same code that computes the stored snapshot, not a second
  * reimplementation that could quietly drift from it.
  */
+/** What the publish route's dry run returns. */
+interface ReadinessView {
+  ready: boolean
+  issues: ReadinessIssue[]
+  cards: CardPreview[]
+  recipients: number
+}
+
+const ACK_LABELS: Record<ReadinessAck, string> = {
+  confirmNoWinners: "No winners were announced. Publish without any.",
+  acknowledgeUnderJudged: "Publish these teams ranked on fewer judges.",
+  acknowledgeTies: "Keep this tie order (set by team id).",
+}
+
+/**
+ * Every pre-publish check the server runs, and what each card will print.
+ * The server is the source of truth: this renders its dry run and never
+ * re-derives a check, so the screen cannot say "ready" when the route
+ * would refuse.
+ */
+function ReadinessPanel({
+  readiness,
+  checking,
+  error,
+  acks,
+  onAck,
+}: {
+  readiness: ReadinessView | null
+  checking: boolean
+  error: string | null
+  acks: Record<ReadinessAck, boolean>
+  onAck: (ack: ReadinessAck, value: boolean) => void
+}) {
+  if (error) {
+    return (
+      <div role="alert" className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+        Could not run the pre-publish checks: {error}
+      </div>
+    )
+  }
+  if (!readiness) {
+    return (
+      <p className="text-[11px] font-mono text-[#555]">
+        {checking ? "Running pre-publish checks…" : "Pre-publish checks have not run yet."}
+      </p>
+    )
+  }
+
+  const blocks = readiness.issues.filter((i) => i.level === "block")
+  const warns = readiness.issues.filter((i) => i.level === "warn")
+
+  return (
+    <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+      <div className="flex items-center gap-2">
+        {readiness.ready ? (
+          <CheckCircle2 className="h-4 w-4 text-[#00ff41]" />
+        ) : (
+          <AlertTriangle className="h-4 w-4 text-[#ff3333]" />
+        )}
+        <p className="text-[11px] font-mono font-semibold text-[#e0e0e0]">
+          {readiness.ready
+            ? "Pre-publish checks pass"
+            : `${blocks.filter((b) => !b.acknowledged).length} check${
+                blocks.filter((b) => !b.acknowledged).length === 1 ? "" : "s"
+              } block publishing`}
+          {checking && <span className="ml-2 font-normal text-[#555]">rechecking…</span>}
+        </p>
+      </div>
+
+      {[...blocks, ...warns].map((issue, i) => (
+        <div
+          key={`${issue.code}-${i}`}
+          className={`rounded border p-2 text-[11px] font-mono ${
+            issue.level === "warn" || issue.acknowledged
+              ? "border-[#ffb000]/30 bg-[#ffb000]/10 text-[#ffb000]"
+              : "border-[#ff3333]/30 bg-[#ff3333]/10 text-[#ff3333]"
+          }`}
+        >
+          <p>{issue.message}</p>
+          {issue.ack && (
+            <label className="mt-2 flex items-start gap-2 text-[#888]">
+              <input
+                type="checkbox"
+                checked={acks[issue.ack]}
+                onChange={(e) => onAck(issue.ack as ReadinessAck, e.target.checked)}
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#ffb000]"
+              />
+              <span>{ACK_LABELS[issue.ack]}</span>
+            </label>
+          )}
+        </div>
+      ))}
+
+      <p className="text-[11px] font-mono text-[#888]">
+        <span className="font-semibold text-[#00ff41]">{readiness.recipients}</span> recipient
+        {readiness.recipients === 1 ? "" : "s"} will be queued for the results email (counted by
+        the server, the same way publishing queues them).
+      </p>
+
+      {readiness.cards.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-[10px] font-mono uppercase tracking-wider text-[#555]">
+            What each card and certificate will print ({readiness.cards.length})
+          </summary>
+          <div className="mt-2 overflow-x-auto rounded border border-[#1e1e1e]">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-[#1e1e1e]">
+                  {["Team", "Project", "Track", "Title", "Judges", "Headline"].map((h) => (
+                    <th
+                      key={h}
+                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#141414]">
+                {readiness.cards.map((c) => (
+                  <tr key={c.teamId}>
+                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">
+                      {c.teamName} <span className="text-[#555]">({c.teamId})</span>
+                    </td>
+                    <td className="px-3 py-2 text-[11px] font-mono text-[#e0e0e0]">{c.projectName}</td>
+                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">{c.track}</td>
+                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">
+                      {c.title}
+                      {c.overallRank !== null ? ` · #${c.overallRank}` : ""}
+                    </td>
+                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">{c.judgeCount ?? "-"}</td>
+                    <td className="px-3 py-2 text-[11px] font-mono text-[#e0e0e0]">{c.headlines.join(" / ")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </div>
+  )
+}
+
 function PublishPanel({
   cohort,
   onAnnouncementChange,
@@ -888,6 +1033,16 @@ function PublishPanel({
   // Off by default: publishing a team nobody judged is a deliberate choice,
   // never something an organiser drifts into by not reading the warning.
   const [allowUnscored, setAllowUnscored] = useState(false)
+  // Each readiness block an organiser chooses to publish through. Off by
+  // default for the same reason as `allowUnscored`.
+  const [acks, setAcks] = useState<Record<ReadinessAck, boolean>>({
+    confirmNoWinners: false,
+    acknowledgeUnderJudged: false,
+    acknowledgeTies: false,
+  })
+  const [readiness, setReadiness] = useState<ReadinessView | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [checkError, setCheckError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -929,17 +1084,48 @@ function PublishPanel({
     () => submittedTeams.filter((t) => scoredTeamIds.has(t.teamId)),
     [submittedTeams, scoredTeamIds]
   )
-  // Unscored teams get a dashboard card, not an email: the results email is
-  // built from a rank and a scorecard they do not have. Mirrors the filter the
-  // publish route applies server-side.
-  const recipientCount = useMemo(
-    () =>
-      submittedTeams
-        .filter((t) => !allowUnscored || scoredTeamIds.has(t.teamId))
-        .reduce((sum, t) => sum + t.memberCount, 0),
-    [submittedTeams, scoredTeamIds, allowUnscored]
-  )
   const announcedTeamIds = selection.announcedTeamIds
+
+  // The server's dry run: every pre-publish check, the card text and the
+  // recipient count. Rerun (debounced) whenever anything that changes the
+  // outcome changes. The recipient count used to be estimated here and
+  // printed beside a hard-coded "93"; it now comes only from the server.
+  const finalRunId = judging?.finalRunId ?? null
+  useEffect(() => {
+    if (!finalRunId || publishStatus?.published) return
+    let cancelled = false
+    setChecking(true)
+    const timer = setTimeout(async () => {
+      try {
+        const result = await apiSend<{ readiness: ReadinessView }>(
+          "/api/admin/impact-lab/results/publish",
+          "POST",
+          {
+            cohort,
+            dryRun: true,
+            announcedTeamIds: selection.announcedTeamIds,
+            announcedTrackWinnerIds: selection.announcedTrackWinnerIds,
+            announcementMode: selection.mode,
+            confirmPodium: selection.confirmPodium,
+            allowUnscored,
+            ...acks,
+          }
+        )
+        if (!cancelled) {
+          setReadiness(result.readiness)
+          setCheckError(null)
+        }
+      } catch (e) {
+        if (!cancelled) setCheckError(e instanceof Error ? e.message : "Check failed")
+      } finally {
+        if (!cancelled) setChecking(false)
+      }
+    }, 400)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [cohort, finalRunId, publishStatus?.published, selection, allowUnscored, acks])
 
   function handleSelectionChange(next: AnnouncementSelection) {
     setSelection(next)
@@ -997,6 +1183,7 @@ function PublishPanel({
           confirmPodium: selection.confirmPodium,
           confirm: confirmText,
           allowUnscored,
+          ...acks,
         }
       )
       setPublishStatus({ published: true, publishedAt: result.publishedAt, recipients: result.recipients })
@@ -1061,9 +1248,13 @@ function PublishPanel({
   const disabledReason =
     unscoredSubmitted.length > 0 && !allowUnscored
       ? `Every submitted team needs a score first: ${unscoredNames}`
-      : confirmText !== "PUBLISH"
-        ? 'Type PUBLISH to confirm.'
-        : null
+      : !readiness || checking
+        ? "Waiting for the pre-publish checks."
+        : !readiness.ready
+          ? "Fix or acknowledge the pre-publish checks above."
+          : confirmText !== "PUBLISH"
+            ? 'Type PUBLISH to confirm.'
+            : null
 
   return (
     <div className="space-y-4">
@@ -1189,13 +1380,16 @@ function PublishPanel({
             </table>
           </div>
 
-          <p className="text-[11px] font-mono text-[#888]">
-            <span className="font-semibold text-[#00ff41]">{recipientCount}</span> recipient
-            {recipientCount === 1 ? "" : "s"} will be queued for the results email (estimate —
-            the exact count is confirmed by the server at publish time).
-          </p>
         </div>
       )}
+
+      <ReadinessPanel
+        readiness={readiness}
+        checking={checking}
+        error={checkError}
+        acks={acks}
+        onAck={(ack, value) => setAcks((prev) => ({ ...prev, [ack]: value }))}
+      />
 
       <AnnouncementHeadlines
         cohort={cohort}
@@ -2159,7 +2353,7 @@ interface PreviewEmailData {
 }
 
 /**
- * Section: preview a team's real results email before any of the 93 go out.
+ * Section: preview a team's real results email before any of them go out.
  *
  * Sits between publish and send, in that order on screen, because that is
  * the order it is meant to be used in: check a real email renders correctly,
@@ -2261,7 +2455,7 @@ function PreviewEmailPanel({
         </h2>
         <p className="mt-1 text-[11px] font-mono text-[#888]">
           Renders the exact email one team will receive — same template, same numbers — so you
-          can check it before any of the 93 go out. Nothing on this screen sends mail.
+          can check it before any of them go out. Nothing on this screen sends mail.
         </p>
       </div>
 
@@ -2476,8 +2670,16 @@ function NotifyPanel({ cohort }: { cohort: string }) {
       >
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
-          Resend allows 100 emails per day. There are 93 recipients — one clean run fits, a
-          repeated run does not. Test sends below count against that same 100.
+          Resend allows 100 emails per day. There{" "}
+          {counts
+            ? `${counts.queued + counts.sent + counts.failed === 1 ? "is" : "are"} ${
+                counts.queued + counts.sent + counts.failed
+              } recipient${counts.queued + counts.sent + counts.failed === 1 ? "" : "s"}`
+            : "are this run's recipients"}
+          {counts && counts.queued + counts.sent + counts.failed > 100
+            ? " — more than one day's quota, so the send has to run over two days."
+            : " — one clean run fits, a repeated run may not."}{" "}
+          Test sends below count against that same 100.
         </span>
       </div>
 

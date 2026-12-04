@@ -97,7 +97,8 @@ describe("findResultCardBySlug", () => {
     const champion = await findResultCardBySlug(resultCardSlug(RUN_ID, "k1", SECRET))
     expect(champion).toMatchObject({ title: "Winner", champion: true })
     const second = await findResultCardBySlug(resultCardSlug(RUN_ID, "k2", SECRET))
-    expect(second).toMatchObject({ title: "Runner-up", champion: false })
+    // Champion mode announces no placing but the champion and track winners.
+    expect(second).toMatchObject({ title: "Built", champion: false, overallRank: null })
   })
 
   it("never returns a score, range or note", async () => {
