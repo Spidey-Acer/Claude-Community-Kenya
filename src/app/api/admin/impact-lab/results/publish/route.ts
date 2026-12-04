@@ -10,6 +10,7 @@ import { buildResultsInputFromRun, looksLikePerTrackWinners } from "@/lib/impact
 import { buildSnapshot, type ResultsInput } from "@/lib/impact-lab/results"
 import { resolveRubric } from "@/lib/impact-lab/rubric-store"
 import { checkPublishReadiness, type ReadinessReport } from "@/lib/impact-lab/publish-readiness"
+import { buildRecipientList } from "@/lib/impact-lab/results-recipients"
 
 /**
  * Mark final. A one-way door.
@@ -258,16 +259,19 @@ export async function POST(request: NextRequest) {
         acknowledgeTies: parsed.data.acknowledgeTies,
       },
     })
-    // Counted exactly the way step 5 queues them (one row per participant
-    // found), so the screen and the queue can never disagree again.
-    const recipientCount = await tx.impactLabParticipant.count({
-      where: { id: { in: readinessReport.recipientParticipantIds } },
-    })
+    // The email list the queue (step 7) writes rows from, built once by the
+    // one shared function, so the dry-run count below is the queued row count.
+    const recipientRows = buildRecipientList(
+      await tx.impactLabParticipant.findMany({
+        where: { id: { in: readinessReport.recipientParticipantIds } },
+        select: { id: true, email: true },
+      })
+    )
     const readiness: ReadinessView = {
       ready: readinessReport.ready,
       issues: readinessReport.issues,
       cards: readinessReport.cards,
-      recipients: recipientCount,
+      recipients: recipientRows.length,
     }
     if (dryRun) return { ok: true, dryRun: true, readiness }
 
@@ -449,24 +453,10 @@ export async function POST(request: NextRequest) {
     }
     const snapshot = buildSnapshot(input)
 
-    // Recipients: participants on a team that has a submission AND a place in
-    // the ranking — the results email is built from a card (rank, criterion
-    // averages, score range) that an unranked team does not have, so queuing
-    // its members would only produce "no matching team" failures at send
-    // time. They read "not scored in the finals" on their dashboard card
-    // instead.
-    const unrankedSet = new Set(unrankedTeamIds)
-    const submittedTeams = teams.filter(
-      (t) => submittedTeamIds.has(t.id) && !unrankedSet.has(t.id)
-    )
-    const recipientIds = new Set<string>()
-    for (const team of submittedTeams) {
-      for (const memberId of team.memberIds) recipientIds.add(memberId)
-    }
-    const participants = await tx.impactLabParticipant.findMany({
-      where: { id: { in: [...recipientIds] } },
-      select: { id: true, email: true },
-    })
+    // Recipients: members of a team that has a submission AND a place in the
+    // ranking (an unranked team has no card for the email to be built from;
+    // its members read "not scored in the finals" on their dashboard).
+    // `recipientRows` above is that list, from `checkPublishReadiness`.
 
     // 6. Update the run — this is the moment the door closes.
     await tx.impactLabMatchRun.update({
@@ -483,9 +473,9 @@ export async function POST(request: NextRequest) {
     // 7. Queue one row per recipient. skipDuplicates makes a retried request
     // (or a second click that slipped past the lock) a no-op rather than a
     // second batch of mail.
-    if (participants.length > 0) {
+    if (recipientRows.length > 0) {
       await tx.impactLabResultsEmail.createMany({
-        data: participants.map((p) => ({ runId, participantId: p.id, email: p.email })),
+        data: recipientRows.map((r) => ({ runId, participantId: r.participantId, email: r.email })),
         skipDuplicates: true,
       })
     }
@@ -493,7 +483,7 @@ export async function POST(request: NextRequest) {
     return {
       ok: true,
       publishedAt: publishedAt.toISOString(),
-      recipients: participants.length,
+      recipients: recipientRows.length,
       unranked: unrankedTeamIds.length,
     }
   })
