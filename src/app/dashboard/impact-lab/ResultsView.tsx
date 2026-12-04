@@ -6,7 +6,7 @@ import type {
   AnnouncedWinner,
   MemberRankedTeam,
   ResultsTrackWinner,
-  TeamCard,
+  MemberTeamCard,
   TeamReviewPayload,
   UnrankedTeam,
 } from "@/lib/impact-lab/results";
@@ -65,7 +65,7 @@ export interface ResultsViewProps {
      * The section says that in words rather than rendering zeros, which would
      * read as a result the team earned.
      */
-    card?: TeamCard;
+    card?: MemberTeamCard;
     /** True when this team took part but was not scored in the finals. */
     unranked?: true;
     judgeNotes?: TeamJudgeNote[];

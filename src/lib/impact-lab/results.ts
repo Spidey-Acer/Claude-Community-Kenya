@@ -106,6 +106,13 @@ export interface TeamCard {
   basis: "demo" | "submission"
 }
 
+/**
+ * A team's own card as a member receives it: `TeamCard` with the score rank
+ * optional, because champion mode sends none (the only placings there are the
+ * champion and the track winners). The criteria, range and basis always ride.
+ */
+export type MemberTeamCard = Omit<TeamCard, "rank"> & { rank?: number }
+
 export interface ResultsSnapshot {
   publishedAt: string
   /**
@@ -542,7 +549,7 @@ export interface MemberResultsPayload {
      * range to show. The view says so in words instead of rendering zeros
      * that would read as an earned result.
      */
-    card?: TeamCard
+    card?: MemberTeamCard
     /** True when this team took part but was not scored in the finals. */
     unranked?: true
     /** Present only when a judge left a note on this team. */
@@ -592,6 +599,9 @@ export function buildMemberPayload(
    */
   feedback?: TeamFeedback
 ): MemberResultsPayload {
+  // Champion mode sends no rank of any team: not the ranking table, not the
+  // viewer's own score rank. Winners come from `overall` and `trackWinners`.
+  const championMode = (snapshot.announcementMode ?? "podium") === "champion"
   const payload: MemberResultsPayload = {
     success: true,
     published: true,
@@ -600,7 +610,7 @@ export function buildMemberPayload(
       announcementMode: snapshot.announcementMode ?? "podium",
       overall: snapshot.overall,
       trackWinners: snapshot.trackWinners,
-      ranking: toPublicRanking(snapshot.ranking).map((row) => {
+      ranking: championMode ? [] : toPublicRanking(snapshot.ranking).map((row) => {
         const placement = standingFor(snapshot, row.teamId)
         // Every ranking row is `ranked` by construction; the fallback only
         // keeps the type honest.
@@ -628,7 +638,9 @@ export function buildMemberPayload(
     payload.yourTeam = {
       teamId: viewerTeamId,
       projectName: rankingRow.projectName,
-      card,
+      card: championMode
+        ? { criterionAverages: card.criterionAverages, low: card.low, high: card.high, basis: card.basis }
+        : card,
       showcase: { on: isShowcased(snapshot, viewerTeamId), by: showcaseGrantedBy(snapshot, viewerTeamId) },
     }
   } else if (viewerTeamId && unrankedRow) {
