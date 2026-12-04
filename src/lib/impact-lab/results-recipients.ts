@@ -4,8 +4,8 @@
  * Publishing queues one `ImpactLabResultsEmail` row per entry of this list,
  * and the publish screen's dry-run shows `list.length` as its recipient
  * count. Both call `buildRecipientList`, so the number an organiser reads
- * before the click is the number of rows the click writes. It replaces a
- * count of participant ids, which said 93 when 77 distinct addresses existed.
+ * before the click is the number of rows the click writes. The screen once
+ * printed a hard-coded 93 beside a run whose list held 77 addresses.
  *
  * One address receives one email per run: participants who share an address
  * (a duplicate registration, a shared inbox) collapse to the lowest
