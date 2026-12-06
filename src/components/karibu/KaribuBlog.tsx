@@ -101,7 +101,6 @@ export function KaribuBlog({ posts }: { posts: readonly BlogPostView[] }) {
   return (
     <>
       <Masthead
-        eyebrow="Blog"
         title="Notes from the community."
         lead="Tutorials, meetup recaps and developer stories from Kenya's Claude community, written by the people building with it."
         media={
@@ -120,7 +119,7 @@ export function KaribuBlog({ posts }: { posts: readonly BlogPostView[] }) {
         <section className={`${WRAP} pb-10`} aria-label="No posts yet">
           <Reveal>
             <EmptyState
-              title="No posts yet. Karibu tena."
+              title="No posts yet."
               body="We're writing up our first recaps and guides. Check back soon."
             />
           </Reveal>

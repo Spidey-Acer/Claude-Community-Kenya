@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useTransition } from "react";
+import { Suspense, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/karibu/AuthShell";
@@ -18,6 +18,7 @@ function ResetPasswordInner() {
   const [passwordError, setPasswordError] = useState<string | undefined>();
   const [confirmError, setConfirmError] = useState<string | undefined>();
   const [success, setSuccess] = useState(false);
+  const confirmationRef = useRef<HTMLDivElement>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -26,6 +27,11 @@ function ResetPasswordInner() {
       .then((d) => setCsrfToken(d.csrfToken))
       .catch(() => {});
   }, []);
+
+  // The confirmation mounts with its content, so a screen reader would not announce it; move focus there.
+  useEffect(() => {
+    if (success) confirmationRef.current?.focus();
+  }, [success]);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -76,8 +82,9 @@ function ResetPasswordInner() {
 
   if (success) {
     return (
-      <AuthShell heading="Password updated" lead="You can now sign in with your new password.">
-        <div role="status">
+      <AuthShell heading="Password updated">
+        <div ref={confirmationRef} tabIndex={-1} role="status" className="space-y-4 focus:outline-none">
+          <p className="font-inter text-body text-ink-soft">You can now sign in with your new password.</p>
           <Button href="/login" className="w-full">
             Sign in
           </Button>

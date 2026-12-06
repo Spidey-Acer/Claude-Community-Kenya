@@ -151,7 +151,7 @@ export function GifPicker({ onSelect }: GifPickerProps) {
                   // reduced motion show a describable tile instead.
                   <span className="flex h-20 w-full flex-col items-center justify-center gap-1 bg-paper-card px-1 text-center">
                     <ImageIcon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                    <span className="line-clamp-2 font-inter text-[10px] leading-tight text-ink-soft">
+                    <span className="line-clamp-2 font-inter text-caption leading-tight text-ink-soft">
                       {item.description || "GIF"}
                     </span>
                   </span>
@@ -165,7 +165,7 @@ export function GifPicker({ onSelect }: GifPickerProps) {
           {/* Required by GIPHY's API terms whenever results are shown. Text
             * mark rather than their hosted PNG — the old static asset URL
             * 404s, and a broken image is worse attribution than none. */}
-          <p className="mt-2 font-inter text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+          <p className="mt-2 font-inter text-caption font-semibold text-ink-muted">
             Powered by GIPHY
           </p>
         </>

@@ -110,7 +110,7 @@ export function EmojiPicker({ onSelect }: EmojiPickerProps) {
         >
           {EMOJI_GROUPS.map((group) => (
             <div key={group.label} className="mb-2 last:mb-0">
-              <p className="mb-1 font-inter text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+              <p className="mb-1 font-inter text-caption font-semibold text-ink-muted">
                 {group.label}
               </p>
               <div className="grid grid-cols-8 gap-1" onKeyDown={handleGridKeyDown}>
