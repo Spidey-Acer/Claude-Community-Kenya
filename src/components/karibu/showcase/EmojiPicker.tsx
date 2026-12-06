@@ -18,6 +18,14 @@ const EMOJI_GROUPS: { label: string; emoji: string[] }[] = [
   { label: "Symbols", emoji: ["❤️", "⭐", "🎯", "📈", "🔗", "🗓️", "📣", "🏆"] },
 ]
 
+/**
+ * Cells per row. Every group holds a multiple of this, so rows never straddle
+ * two groups and arrow up/down moves one visual row. The grid class must be a
+ * literal for Tailwind, so it lives beside the number it must match.
+ */
+const EMOJI_COLUMNS = 4
+const EMOJI_GRID_CLASS = "grid grid-cols-4 gap-1"
+
 const ALL_EMOJI = EMOJI_GROUPS.flatMap((g) => g.emoji)
 
 interface EmojiPickerProps {
@@ -58,7 +66,7 @@ export function EmojiPicker({ onSelect }: EmojiPickerProps) {
   }, [open, activeIndex])
 
   function handleGridKeyDown(e: React.KeyboardEvent) {
-    const columns = 8
+    const columns = EMOJI_COLUMNS
     switch (e.key) {
       case "ArrowRight":
         e.preventDefault()
@@ -106,14 +114,14 @@ export function EmojiPicker({ onSelect }: EmojiPickerProps) {
         <div
           role="dialog"
           aria-label="Emoji picker"
-          className="absolute z-20 mt-1 w-80 rounded-lg border border-sand-2 bg-paper-card p-3 shadow-lg"
+          className="fixed inset-x-4 bottom-4 z-20 max-h-[70vh] overflow-y-auto rounded-lg border border-sand-2 bg-paper-card p-3 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:mt-1 sm:w-56"
         >
           {EMOJI_GROUPS.map((group) => (
             <div key={group.label} className="mb-2 last:mb-0">
               <p className="mb-1 font-inter text-caption font-semibold text-ink-muted">
                 {group.label}
               </p>
-              <div className="grid grid-cols-8 gap-1" onKeyDown={handleGridKeyDown}>
+              <div className={EMOJI_GRID_CLASS} onKeyDown={handleGridKeyDown}>
                 {group.emoji.map((char) => {
                   const index = ALL_EMOJI.indexOf(char)
                   return (
@@ -128,7 +136,7 @@ export function EmojiPicker({ onSelect }: EmojiPickerProps) {
                         onSelect(char)
                         close()
                       }}
-                      className="flex h-8 w-8 items-center justify-center rounded text-base transition-colors hover:bg-clay/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                      className="flex size-11 items-center justify-center rounded text-base transition-colors hover:bg-clay/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
                     >
                       {char}
                     </button>
