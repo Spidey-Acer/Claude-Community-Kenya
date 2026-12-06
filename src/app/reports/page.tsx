@@ -8,6 +8,7 @@ import {
   Button,
   EmptyState,
   H1,
+  H2_ON_DARK,
   LEAD,
   NewTabNote,
   PANEL_DARK,
@@ -98,7 +99,7 @@ function LatestPanel({ entry }: { entry: ReportEntry }) {
       <div className="space-y-1">
         <h2
           id="reports-latest-heading"
-          className="break-words font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm"
+          className={`${H2_ON_DARK} break-words`}
         >
           {title}
         </h2>

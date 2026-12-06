@@ -6,7 +6,7 @@
  * Issues). Server component.
  */
 
-import { Button, PANEL_DARK } from "@/components/karibu/kit";
+import { Button, H2_ON_DARK, PANEL_DARK } from "@/components/karibu/kit";
 import type { ConversationsResult } from "@/lib/conversations/queries";
 
 interface ResultBannerProps {
@@ -19,7 +19,7 @@ export function ResultBanner({ result, ctaUrl }: ResultBannerProps) {
   return (
     <section aria-label="The room's decision" className={`${PANEL_DARK} space-y-4 p-5`}>
       <p className="font-inter text-small font-semibold text-on-panel-dark-muted">Nairobi picked this</p>
-      <h2 className="break-words font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm">
+      <h2 className={`${H2_ON_DARK} break-words`}>
         {result.winner.title}
       </h2>
       <p className="font-inter text-body text-on-panel-dark-muted">{result.winner.statement}</p>

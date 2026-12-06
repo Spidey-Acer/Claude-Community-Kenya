@@ -18,6 +18,8 @@ export const EYEBROW = "font-inter text-caption font-semibold text-clay";
 export const H1 =
   "break-words font-display text-display font-medium tracking-tight text-ink sm:text-display-sm lg:text-display-lg";
 export const H2 = "font-display text-title font-medium tracking-tight text-ink sm:text-title-sm";
+/** H2 for a `PANEL_DARK` slab: same type, light text (a second text colour class on H2 would fight `text-ink`). */
+export const H2_ON_DARK = "font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm";
 /** Standalone text link: 44px tall tap target, no underline, colour change on hover. */
 export const LINK =
   "inline-flex min-h-11 items-center font-inter text-body font-semibold text-clay transition-colors hover:text-clay-dark";

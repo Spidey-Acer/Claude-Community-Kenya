@@ -18,7 +18,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Send, CheckCircle, AlertTriangle } from "lucide-react";
-import { Button, INPUT } from "@/components/karibu/kit";
+import { Button, H2, INPUT } from "@/components/karibu/kit";
 import { KaribuSelect } from "@/components/karibu/KaribuSelect";
 import { KENYA_COUNTIES, MAX_QUESTION_LENGTH, MAX_NAME_LENGTH } from "@/lib/events/participation";
 import type { OpenQuestionSessionView } from "@/lib/conversations/queries";
@@ -85,7 +85,7 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
 
   return (
     <div className="mt-9">
-      <h2 className="mb-2 font-display text-title font-medium tracking-tight text-ink sm:text-title-sm">{session.title}</h2>
+      <h2 className={`${H2} mb-2`}>{session.title}</h2>
       <p className="mb-2 font-inter text-body text-ink-soft">{session.prompt}</p>
       <p className="mb-5 font-inter text-small font-semibold text-clay">
         {count} {count === 1 ? "question" : "questions"} already in
@@ -97,7 +97,7 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
             <CheckCircle className="size-7" />
           </div>
           <h3 className="mb-2 font-display text-subtitle font-medium text-ink">
-            Asante &mdash; your question is in review
+            Thank you &mdash; your question is in review
           </h3>
           <p className="mx-auto max-w-md px-4 font-inter text-small text-ink-soft">
             Approved questions go into the live session pool and may be read
