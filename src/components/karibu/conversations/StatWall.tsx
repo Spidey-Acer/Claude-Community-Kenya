@@ -8,20 +8,18 @@
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import type { ConversationsFramingStat } from "@/lib/conversations/queries";
 
-const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10";
-
 export function StatWall({ stats }: { stats: ConversationsFramingStat[] }) {
   if (stats.length === 0) return null;
 
   return (
-    <section className={`${WRAP} pb-14`} aria-label="Why this matters">
+    <section aria-label="Why this matters">
       <Reveal>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {stats.map((stat, i) => (
-            <div key={i} className="rounded-2xl border border-sand bg-paper-card p-6">
-              <p className="mb-3 font-newsreader text-[19px] leading-[1.35] text-ink">{stat.line}</p>
+            <div key={i} className="rounded-card border border-sand bg-paper-card p-5">
+              <p className="mb-3 font-display text-subtitle font-medium text-ink">{stat.line}</p>
               {stat.source && (
-                <p className="font-inter text-[11.5px] uppercase tracking-[0.06em] text-ink-muted">
+                <p className="font-inter text-caption text-ink-muted">
                   {stat.source}
                 </p>
               )}

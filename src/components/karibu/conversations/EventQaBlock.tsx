@@ -17,17 +17,15 @@
  */
 
 import { useEffect, useState, useTransition } from "react";
-import { Send, CheckCircle, AlertTriangle, Loader2 } from "lucide-react";
+import { Send, CheckCircle, AlertTriangle } from "lucide-react";
+import { Button, INPUT } from "@/components/karibu/kit";
 import { KaribuSelect } from "@/components/karibu/KaribuSelect";
 import { KENYA_COUNTIES, MAX_QUESTION_LENGTH, MAX_NAME_LENGTH } from "@/lib/events/participation";
 import type { OpenQuestionSessionView } from "@/lib/conversations/queries";
 
 const COUNTY_OPTIONS = KENYA_COUNTIES.map((c) => ({ value: c, label: c }));
 
-const inputCls = (hasError?: string) =>
-  `w-full rounded-lg border ${
-    hasError ? "border-error/60" : "border-sand-2"
-  } bg-paper px-3 py-2.5 font-inter text-sm text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20`;
+const inputCls = (hasError?: string) => `${INPUT} ${hasError ? "border-error/60" : ""}`;
 
 interface EventQaBlockProps {
   eventSlug: string;
@@ -87,21 +85,21 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
 
   return (
     <div className="mt-9">
-      <h2 className="mb-2 font-newsreader text-[24px] font-medium text-ink">{session.title}</h2>
-      <p className="mb-2 font-inter text-[15px] leading-[1.6] text-ink-soft">{session.prompt}</p>
-      <p className="mb-5 font-inter text-[13px] font-semibold text-clay">
+      <h2 className="mb-2 font-display text-title font-medium tracking-tight text-ink sm:text-title-sm">{session.title}</h2>
+      <p className="mb-2 font-inter text-body text-ink-soft">{session.prompt}</p>
+      <p className="mb-5 font-inter text-small font-semibold text-clay">
         {count} {count === 1 ? "question" : "questions"} already in
       </p>
 
       {submitted ? (
-        <div className="rounded-2xl border border-sand bg-paper-card py-10 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10 text-clay">
-            <CheckCircle className="h-7 w-7" />
+        <div className="rounded-card border border-sand bg-paper-card py-10 text-center">
+          <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-clay/10 text-clay">
+            <CheckCircle className="size-7" />
           </div>
-          <h3 className="mb-2 font-newsreader text-[22px] text-ink">
+          <h3 className="mb-2 font-display text-subtitle font-medium text-ink">
             Asante &mdash; your question is in review
           </h3>
-          <p className="mx-auto max-w-md px-4 font-inter text-sm text-ink-soft">
+          <p className="mx-auto max-w-md px-4 font-inter text-small text-ink-soft">
             Approved questions go into the live session pool and may be read
             from the stage during the session. We don&apos;t publish a public
             list &mdash; they&apos;re for the room, not a wall.
@@ -109,16 +107,16 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="rounded-2xl border border-sand bg-paper-card p-6">
+          <div className="rounded-card border border-sand bg-paper-card p-6">
             <div className="mb-4">
               <div className="mb-1.5 flex items-baseline justify-between">
                 <label
                   htmlFor="qa-body"
-                  className="font-inter text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted"
+                  className="font-inter text-small font-semibold text-ink"
                 >
                   Your question *
                 </label>
-                <span className="font-inter text-[11px] text-ink-muted">
+                <span className="font-inter text-caption text-ink-muted">
                   {body.length}/{MAX_QUESTION_LENGTH}
                 </span>
               </div>
@@ -138,7 +136,7 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block font-inter text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                <label className="mb-1.5 block font-inter text-small font-semibold text-ink">
                   Your name *
                 </label>
                 <input
@@ -170,27 +168,20 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
           </div>
 
           {error && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-error/30 bg-error/10 p-4 font-inter text-sm text-error">
-              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            <div className="flex items-start gap-2.5 rounded-ctl border border-error/30 bg-error/10 p-4 font-inter text-small text-error">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               {error}
             </div>
           )}
 
-          <button
+          <Button
             type="submit"
-            disabled={isPending || !csrfToken || !county}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-clay px-6 py-3 font-inter text-sm font-semibold text-paper-card transition-colors hover:bg-clay-dark disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            loading={isPending}
+            disabled={!csrfToken || !county}
+            className="w-full sm:w-auto"
           >
-            {isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Submitting...
-              </>
-            ) : (
-              <>
-                <Send className="h-4 w-4" /> Submit question
-              </>
-            )}
-          </button>
+            <Send className="size-4" /> Submit question
+          </Button>
         </form>
       )}
     </div>
@@ -198,5 +189,5 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
 }
 
 function FieldError({ msg }: { msg: string }) {
-  return <p className="mt-1 font-inter text-[11px] text-error">{msg}</p>;
+  return <p className="mt-1 font-inter text-caption text-error">{msg}</p>;
 }
