@@ -13,7 +13,7 @@ import { ARTICLE_CODE, ARTICLE_LINK, ArticleLayout } from "@/components/karibu/A
 import { CodeBlock } from "@/components/karibu/CodeBlock";
 import { BTN_OUTLINE, H2, NewTabNote, PostCard, SUBHEAD, WRAP } from "@/components/karibu/kit";
 import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
-import { normalizeTag, tagLabel } from "@/lib/blog-tags";
+import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { formatDate } from "@/lib/utils";
 import type { BlogPostView } from "@/lib/data";
@@ -203,8 +203,8 @@ export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinS
 
         {post.tags.length > 0 && (
           <ul className="flex flex-wrap gap-2 border-t border-sand pt-6" aria-label="Tags">
-            {post.tags.map((tag) => (
-              <li key={tag}>
+            {dedupeTags(post.tags).map((tag) => (
+              <li key={normalizeTag(tag)}>
                 <Link href={`/blog?tag=${encodeURIComponent(normalizeTag(tag))}`} className={TAG_CHIP}>
                   {tagLabel(tag)}
                 </Link>

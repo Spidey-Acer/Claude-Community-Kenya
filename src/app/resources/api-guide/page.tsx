@@ -14,7 +14,7 @@ import { SITE_CONFIG } from "@/lib/constants";
 import { CLAUDE_MODELS, CLAUDE_MODELS_SOURCE_URL, CLAUDE_PRICING_URL } from "@/data/claude-models";
 
 export const metadata: Metadata = {
-  title: "Claude API Complete Guide | Claude Community Kenya",
+  title: "Claude API Complete Guide",
   description:
     "Complete guide to the Claude API — authentication, models, streaming, tool use, and code examples for Kenyan developers building with Claude.",
   alternates: {

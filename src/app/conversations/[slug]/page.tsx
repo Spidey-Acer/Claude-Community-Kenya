@@ -30,7 +30,7 @@ export async function generateMetadata({
   const page = await getConversationsPageBySlug(slug);
 
   if (!page) {
-    return { title: "Conversation Not Found | Claude Community Kenya" };
+    return { title: "Conversation Not Found" };
   }
 
   const url = `${SITE_CONFIG.url}/conversations/${slug}`;

@@ -6,7 +6,7 @@ import { BADGE_SAND, NewTabNote, SUBHEAD } from "@/components/karibu/kit";
 import { SOCIAL_LINKS } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "Getting Started with Claude | Claude Community Kenya",
+  title: "Getting Started with Claude",
   description:
     "New to Claude? Learn what Claude is, explore its products, and get started building in minutes.",
   alternates: {

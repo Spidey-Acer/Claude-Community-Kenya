@@ -41,6 +41,9 @@ export function eventDayMonth(date: string): { day: string; month: string } {
   return isReal ? { day: String(day), month: MONTHS[month - 1] } : { day: "", month: "" };
 }
 
+/** The cities CCK runs events in; the em dash form only counts a trailing word from this set. */
+const EVENT_CITIES = new Set(["Nairobi", "Mombasa", "Kisumu"]);
+
 /**
  * Splits a title that carries a one-word place on either side of " | ", or
  * after an em dash ("Nairobi | Fable 5.1 Build Day", "Claude For Everyone | Mombasa",
@@ -54,6 +57,6 @@ export function splitTitleCity(raw: string): { title: string; city: string | nul
   const trailing = /^(.+) \| ([A-Za-z]+)$/.exec(raw);
   if (trailing) return { title: trailing[1].trim(), city: trailing[2] };
   const dashed = /^(.+) — ([A-Za-z]+)$/.exec(raw);
-  if (dashed) return { title: dashed[1].trim(), city: dashed[2] };
+  if (dashed && EVENT_CITIES.has(dashed[2])) return { title: dashed[1].trim(), city: dashed[2] };
   return { title: raw, city: null };
 }

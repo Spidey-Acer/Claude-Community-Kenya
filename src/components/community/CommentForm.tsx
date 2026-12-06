@@ -106,7 +106,7 @@ export function CommentForm({ slug }: CommentFormProps) {
             required
             minLength={5}
             maxLength={1000}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={[control["aria-describedby"], error ? errorId : undefined].filter(Boolean).join(" ") || undefined}
             className={`${INPUT} resize-none`}
           />
         )}

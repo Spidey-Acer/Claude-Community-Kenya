@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { normalizeTag, tagLabel } from "@/lib/blog-tags"
+import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags"
 
 describe("normalizeTag", () => {
   it("treats spaced, hyphenated and cased forms as one tag", () => {
@@ -20,5 +20,11 @@ describe("tagLabel", () => {
 
   it("falls back to a title-cased tag when unknown", () => {
     expect(tagLabel("some-new-thing")).toBe("Some New Thing")
+  })
+})
+
+describe("dedupeTags", () => {
+  it("keeps one chip for tags that normalise alike, in first-seen order", () => {
+    expect(dedupeTags(["Claude Code", "mcp", "claude-code", " "])).toEqual(["Claude Code", "mcp"])
   })
 })

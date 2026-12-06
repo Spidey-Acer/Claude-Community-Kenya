@@ -14,6 +14,17 @@ export function normalizeTag(tag: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/** Drops tags that normalise to the same key ("Claude Code" and "claude-code"), keeping the first of each. */
+export function dedupeTags(tags: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return tags.filter((tag) => {
+    const key = normalizeTag(tag);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /** Display labels keyed by normalised tag. Anything missing falls back to title case. */
 const TAG_LABELS: Record<string, string> = {
   "ai": "AI",

@@ -13,14 +13,14 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Send, CheckCircle, AlertTriangle } from "lucide-react";
-import { Button, INPUT } from "@/components/karibu/kit";
+import { Button, INPUT, INPUT_INVALID } from "@/components/karibu/kit";
 import { KaribuSelect } from "@/components/karibu/KaribuSelect";
 import { KENYA_COUNTIES, MAX_CONTRIBUTION_LENGTH, MAX_NAME_LENGTH } from "@/lib/events/participation";
 import type { ConversationsTableQuestion } from "@/lib/conversations/queries";
 
 const COUNTY_OPTIONS = KENYA_COUNTIES.map((c) => ({ value: c, label: c }));
 
-const inputCls = (hasError?: string) => `${INPUT} ${hasError ? "border-error/60" : ""}`;
+const inputCls = `${INPUT} ${INPUT_INVALID}`;
 
 interface ContributionFormProps {
   eventSlug: string;
@@ -151,7 +151,8 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
             maxLength={MAX_CONTRIBUTION_LENGTH}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            className={`${inputCls(fieldErrors.body)} resize-none`}
+            aria-invalid={fieldErrors.body ? true : undefined}
+            className={`${inputCls} resize-none`}
             placeholder="What problem, whose, and how you'd know it's solved..."
           />
           {fieldErrors.body && <FieldError msg={fieldErrors.body} />}
@@ -167,7 +168,8 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
               type="text"
               required
               maxLength={MAX_NAME_LENGTH}
-              className={inputCls(fieldErrors.submitterName)}
+              aria-invalid={fieldErrors.submitterName ? true : undefined}
+              className={inputCls}
               placeholder="Your full name"
             />
             {fieldErrors.submitterName && <FieldError msg={fieldErrors.submitterName} />}

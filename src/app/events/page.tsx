@@ -7,7 +7,7 @@ import { getEvents } from "@/lib/data";
 export const revalidate = 1800;
 
 export const metadata: Metadata = {
-  title: "Events | Claude Community Kenya",
+  title: "Events",
   description:
     "Claude developer meetups, workshops, and career talks in Nairobi, Mombasa and Kisumu. Join Claude Community Kenya events.",
   alternates: {

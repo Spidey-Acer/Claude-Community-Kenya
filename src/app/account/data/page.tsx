@@ -8,7 +8,7 @@ import { META, SUBHEAD } from "@/components/karibu/kit";
 import { ResetKaribuButton } from "./ResetKaribuButton";
 
 export const metadata: Metadata = {
-  title: "Your data | Claude Community Kenya",
+  title: "Your data",
   description: "Manage the data saved for your visit.",
   alternates: { canonical: "/account/data" },
   robots: { index: false, follow: false },

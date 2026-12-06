@@ -15,7 +15,7 @@ import { SITE_CONFIG } from "@/lib/constants";
 import { CLAUDE_MODELS } from "@/data/claude-models";
 
 export const metadata: Metadata = {
-  title: "Building Production AI Apps with Claude | Claude Community Kenya",
+  title: "Building Production AI Apps with Claude",
   description:
     "Practical guide to deploying Claude in production — architecture patterns, error handling, rate limits, cost optimization, and real-world case studies from Kenya.",
   alternates: {

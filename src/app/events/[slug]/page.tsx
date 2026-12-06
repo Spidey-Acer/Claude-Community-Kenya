@@ -26,7 +26,7 @@ export async function generateMetadata({
   const event = await getEventBySlug(slug);
 
   if (!event) {
-    return { title: "Event Not Found | Claude Community Kenya" };
+    return { title: "Event Not Found" };
   }
 
   return {

@@ -4,7 +4,7 @@ import { CodeBlock } from "@/components/karibu/CodeBlock";
 import { NewTabNote, SUBHEAD } from "@/components/karibu/kit";
 
 export const metadata: Metadata = {
-  title: "Claude Code Guide | Claude Community Kenya",
+  title: "Claude Code Guide",
   description:
     "Master Claude Code — Anthropic's CLI tool for building software with Claude directly in your terminal.",
   alternates: {

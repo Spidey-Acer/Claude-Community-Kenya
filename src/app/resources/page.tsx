@@ -9,7 +9,7 @@ import { getPublishedGuides } from "@/lib/data";
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "Learn | Claude Community Kenya",
+  title: "Learn",
   description:
     "Master Claude Code, the Claude API, and AI workflows. Free tutorials, courses, and learning paths curated for Kenyan developers.",
   alternates: {

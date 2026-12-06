@@ -3,7 +3,7 @@ import { ARTICLE_LINK, ArticleLayout, ArticleSection } from "@/components/karibu
 import { Button, META, NewTabNote } from "@/components/karibu/kit";
 
 export const metadata: Metadata = {
-  title: "Courses & Learning Paths | Claude Community Kenya",
+  title: "Courses & Learning Paths",
   description:
     "Free structured courses from Anthropic covering API fundamentals, prompt engineering, real-world prompting, evaluations, and tool use.",
   alternates: {

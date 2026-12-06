@@ -23,7 +23,7 @@ function shortHash(slug: string): string {
 }
 
 export const metadata: Metadata = {
-  title: "About | Claude Community Kenya",
+  title: "About",
   description:
     SITE_SELF_DESCRIPTION,
   alternates: {

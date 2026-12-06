@@ -4,7 +4,7 @@ import { CodeBlock } from "@/components/karibu/CodeBlock";
 import { SUBHEAD } from "@/components/karibu/kit";
 
 export const metadata: Metadata = {
-  title: "Advanced Workflows | Claude Community Kenya",
+  title: "Advanced Workflows",
   description:
     "Agentic development patterns, plan mode, git worktrees, and production strategies for building with Claude Code.",
   alternates: {

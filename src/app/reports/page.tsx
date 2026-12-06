@@ -144,7 +144,7 @@ function ReportRow({ entry }: { entry: ReportEntry }) {
 }
 
 export const metadata: Metadata = {
-  title: "Reports | Claude Community Kenya",
+  title: "Reports",
   description: "Published write-ups and results from Claude Community Kenya events.",
   alternates: { canonical: `${SITE_CONFIG.url}/reports` },
 }
