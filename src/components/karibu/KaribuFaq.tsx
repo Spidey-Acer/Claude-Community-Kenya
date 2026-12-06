@@ -16,7 +16,7 @@ import { CONTACT } from "@/lib/constants";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import Image from "next/image";
-import { BTN_OUTLINE, BTN_PRIMARY, EmptyState, Masthead, NewTabNote, WRAP } from "@/components/karibu/kit";
+import { Button, EmptyState, INPUT, Masthead, SectionHeading, WRAP } from "@/components/karibu/kit";
 import { CtaBand } from "@/components/karibu/CtaBand";
 import { FaqAccordion } from "@/components/karibu/FaqAccordion";
 import type { FAQ } from "@/data/faq";
@@ -42,7 +42,6 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
   return (
     <>
       <Masthead
-        eyebrow="FAQ"
         title="Questions, answered."
         lead="Everything you need to know about Claude Community Kenya: who we are, how our events work, and getting started with Claude."
         media={
@@ -62,7 +61,7 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
         <Reveal className="mx-auto max-w-xl">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
             <label htmlFor="faq-search" className="sr-only">
@@ -74,21 +73,19 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search questions..."
-              className="w-full rounded-full border border-sand bg-paper-card px-11 py-3.5 font-inter text-[15px] text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none focus:ring-1 focus:ring-clay/30"
+              className={`${INPUT} pl-11 pr-12`}
             />
             {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label="Clear search"
-                className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-ink-muted transition-colors hover:text-ink"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <span className="absolute right-0 top-0">
+                <Button variant="quiet" onClick={() => setQuery("")} className="w-12 px-0!">
+                  <X className="size-4" aria-hidden="true" />
+                  <span className="sr-only">Clear search</span>
+                </Button>
+              </span>
             )}
           </div>
           {filtered !== null && (
-            <p role="status" className="mt-3 text-center font-inter text-sm text-ink-muted">
+            <p role="status" className="mt-3 text-center font-inter text-small text-ink-muted">
               {filtered.length} result{filtered.length !== 1 ? "s" : ""} for &ldquo;{query}&rdquo;
             </p>
           )}
@@ -104,9 +101,9 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
                 title="No matching questions found."
                 body="Try a different search term or browse the categories."
                 action={
-                  <button type="button" onClick={() => setQuery("")} className={BTN_OUTLINE}>
+                  <Button variant="outline" onClick={() => setQuery("")}>
                     Clear search
-                  </button>
+                  </Button>
                 }
               />
             ) : (
@@ -121,12 +118,7 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
               return (
                 <Reveal key={category.key} className="scroll-mt-24" >
                   <div id={`faq-${category.key}`}>
-                    <h2 className="mb-4 flex items-center gap-2 font-newsreader text-[22px] text-ink">
-                      {category.label}
-                      <span className="font-inter text-sm font-normal text-ink-muted">
-                        ({items.length})
-                      </span>
-                    </h2>
+                    <SectionHeading id={`faq-${category.key}-heading`} title={`${category.label} (${items.length})`} />
                     <FaqAccordion items={items} variant="card" />
                   </div>
                 </Reveal>
@@ -139,26 +131,22 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
       {/* Still have questions? */}
       <section className={`${WRAP} py-14`} aria-label="Still have questions">
         <Reveal>
-          <div className="rounded-[18px] bg-panel-dark p-8 text-center text-on-panel-dark sm:p-12">
-            <h2 className="mb-3 font-newsreader text-[30px] text-on-panel-dark">Still have questions?</h2>
-            <p className="mx-auto mb-8 max-w-lg font-inter text-[15px] leading-[1.6] text-on-panel-dark-muted">
+          <div className="rounded-panel bg-panel-dark p-8 text-center text-on-panel-dark sm:p-12">
+            <h2 className="mb-3 font-display text-title font-medium text-on-panel-dark sm:text-title-sm">
+              Still have questions?
+            </h2>
+            <p className="mx-auto mb-8 max-w-lg font-inter text-body text-on-panel-dark-muted">
               Can&apos;t find what you&apos;re looking for? Reach out to us directly.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
               {discord && (
-                <a
-                  href={discord}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={BTN_PRIMARY}
-                >
+                <Button href={discord} external>
                   Ask on Discord
-                  <NewTabNote />
-                </a>
+                </Button>
               )}
-              <a href={`mailto:${CONTACT.email}`} className={BTN_PRIMARY}>
+              <Button href={`mailto:${CONTACT.email}`}>
                 Email us
-              </a>
+              </Button>
             </div>
           </div>
         </Reveal>

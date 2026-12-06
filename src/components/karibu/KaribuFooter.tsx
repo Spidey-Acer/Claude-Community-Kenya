@@ -16,6 +16,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { NewTabNote, WRAP } from "@/components/karibu/kit";
+import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuNewsletterForm } from "@/components/karibu/KaribuNewsletterForm";
 import { FOOTER_EXPLORE, FOOTER_GET_INVOLVED, type FooterLink } from "@/components/karibu/footer-links";
 
@@ -51,7 +52,7 @@ export function KaribuFooter() {
             <span className="font-display text-body font-medium text-ink">Claude Community Kenya</span>
           </div>
           <p className="max-w-[460px] font-inter text-small text-ink-soft">
-            An independent, volunteer-run community for people in Kenya learning and building with Claude.
+            {SITE_SELF_DESCRIPTION}
           </p>
         </div>
 

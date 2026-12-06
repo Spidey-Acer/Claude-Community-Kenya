@@ -9,7 +9,8 @@ import type { ReactNode } from "react";
 import { EYEBROW, H1, LEAD, WRAP } from "./tokens";
 
 interface MastheadProps {
-  eyebrow: string;
+  /** Optional small label above the h1; the rebuilt pages leave it out. */
+  eyebrow?: string;
   title: ReactNode;
   lead?: string;
   /** A photo; give it `fill` and let the frame size it. */
@@ -25,7 +26,7 @@ export function Masthead({ eyebrow, title, lead, media, flush = false, children 
     <header className={flush ? "" : `${WRAP} py-12 sm:py-16`}>
       <div data-hero-rise="" className={layout}>
         <div>
-          <p className={`${EYEBROW} mb-4`}>{eyebrow}</p>
+          {eyebrow && <p className={`${EYEBROW} mb-4`}>{eyebrow}</p>}
           <h1 className={`${H1} mb-4 max-w-[820px]`}>{title}</h1>
           {lead && <p className={`${LEAD} max-w-[620px]`}>{lead}</p>}
           {children}
