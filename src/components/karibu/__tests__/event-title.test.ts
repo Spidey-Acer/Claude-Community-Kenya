@@ -34,6 +34,7 @@ describe("splitTitleCity", () => {
   it.each([
     ["Nairobi | Fable 5.1 Build Day", "Fable 5.1 Build Day", "Nairobi"],
     ["Claude For Everyone | Mombasa", "Claude For Everyone", "Mombasa"],
+    ["Claude Conversations — Nairobi", "Claude Conversations", "Nairobi"],
     ["Impact Lab: AI Mashinani 02", "Impact Lab: AI Mashinani 02", null],
     ["Claude Impact Lab | AI Mashinani 02", "Claude Impact Lab | AI Mashinani 02", null],
     ["", "", null],

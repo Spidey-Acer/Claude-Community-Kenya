@@ -9,6 +9,7 @@ import {
   ArticleSection,
 } from "@/components/karibu/ArticleLayout";
 import { CodeBlock } from "@/components/karibu/CodeBlock";
+import { SUBHEAD } from "@/components/karibu/kit";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { SITE_CONFIG } from "@/lib/constants";
 import { CLAUDE_MODELS } from "@/data/claude-models";
@@ -152,7 +153,6 @@ const NEXT_STEPS = [
   },
 ];
 
-const SUBHEAD_CLASS = "font-inter text-subtitle font-semibold text-ink";
 const BULLET_LIST = "list-disc space-y-2 pl-6 marker:text-clay";
 const LEAD_IN = "font-semibold text-ink";
 
@@ -195,7 +195,7 @@ export default function ProductionGuidePage() {
             For simple use cases, a Next.js API route or a lightweight Express server works well. For higher scale,
             consider a dedicated microservice that handles all LLM calls with its own queue and retry logic.
           </p>
-          <h3 className={SUBHEAD_CLASS}>Request flow</h3>
+          <h3 className={SUBHEAD}>Request flow</h3>
           <CodeBlock code={REQUEST_FLOW_CODE} label="Request flow diagram" />
           <CodeBlock code={API_ROUTE_CODE} label="Next.js API route, TypeScript" />
         </ArticleSection>
@@ -294,9 +294,9 @@ export default function ProductionGuidePage() {
             A compromised API key means someone else burns your credits and potentially your reputation. Treat it with
             the same care as a database password.
           </p>
-          <h3 className={SUBHEAD_CLASS}>API key security</h3>
+          <h3 className={SUBHEAD}>API key security</h3>
           <TickList items={API_KEY_SECURITY} />
-          <h3 className={SUBHEAD_CLASS}>Prompt injection defense</h3>
+          <h3 className={SUBHEAD}>Prompt injection defense</h3>
           <TickList items={PROMPT_INJECTION_DEFENSE} />
         </ArticleSection>
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ARTICLE_CODE, ARTICLE_LINK, ArticleLayout, ArticleSection, ArticleTip } from "@/components/karibu/ArticleLayout";
 import { CodeBlock } from "@/components/karibu/CodeBlock";
-import { NewTabNote } from "@/components/karibu/kit";
+import { NewTabNote, SUBHEAD } from "@/components/karibu/kit";
 
 export const metadata: Metadata = {
   title: "Claude Code Guide | Claude Community Kenya",
@@ -110,7 +110,7 @@ export default function ClaudeCodePage() {
     >
       <ArticleSection id="what-is-claude-code" title="What is Claude Code?">
         <p>
-          Claude Code is Anthropic&apos;s official CLI tool for building software with Claude directly in your
+          Claude Code is a command-line tool from Anthropic for building software with Claude directly in your
           terminal. It brings agentic AI capabilities to your development workflow, allowing Claude to read your
           codebase, understand context, plan changes, and execute them — all from the command line.
         </p>
@@ -162,7 +162,7 @@ export default function ClaudeCodePage() {
       </ArticleSection>
 
       <ArticleSection id="learn-more" title="Learn More">
-        <h3 className="font-inter text-subtitle font-semibold text-ink">Official Documentation</h3>
+        <h3 className={SUBHEAD}>Official Documentation</h3>
         <ul className="space-y-3">
           {DOC_LINKS.map((doc) => (
             <li key={doc.href}>

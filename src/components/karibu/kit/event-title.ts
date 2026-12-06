@@ -42,8 +42,9 @@ export function eventDayMonth(date: string): { day: string; month: string } {
 }
 
 /**
- * Splits a title that carries a one-word place on either side of " | "
- * ("Nairobi | Fable 5.1 Build Day", "Claude For Everyone | Mombasa") into the
+ * Splits a title that carries a one-word place on either side of " | ", or
+ * after an em dash ("Nairobi | Fable 5.1 Build Day", "Claude For Everyone | Mombasa",
+ * "Claude Conversations — Nairobi") into the
  * title and the place, for surfaces that do not know the city (report cards).
  * A title without that shape comes back whole with `city: null`.
  */
@@ -52,5 +53,7 @@ export function splitTitleCity(raw: string): { title: string; city: string | nul
   if (leading) return { title: leading[2].trim(), city: leading[1] };
   const trailing = /^(.+) \| ([A-Za-z]+)$/.exec(raw);
   if (trailing) return { title: trailing[1].trim(), city: trailing[2] };
+  const dashed = /^(.+) — ([A-Za-z]+)$/.exec(raw);
+  if (dashed) return { title: dashed[1].trim(), city: dashed[2] };
   return { title: raw, city: null };
 }

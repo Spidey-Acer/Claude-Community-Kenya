@@ -51,7 +51,6 @@ export function CodeBlock({ code, label = "Code", className = "" }: CodeBlockPro
     <div className={`min-w-0 max-w-full overflow-hidden rounded-card border border-sand bg-paper-card ${className}`}>
       <pre
         tabIndex={0}
-        role="region"
         aria-label={label}
         className="overflow-x-auto whitespace-pre p-4 font-mono text-small text-ink [font-variant-ligatures:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay"
       >

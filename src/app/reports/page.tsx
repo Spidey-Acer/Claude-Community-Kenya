@@ -62,6 +62,11 @@ function isExternal(href: string): boolean {
   return /^https?:\/\//.test(href) || /\.pdf(\?|#|$)/i.test(href)
 }
 
+/** True when the link is a PDF file, which the row marks so people know what they are opening. */
+function isPdf(href: string): boolean {
+  return /\.pdf(\?|#|$)/i.test(href)
+}
+
 /** "12 November 2026" for a report's ISO timestamp; the raw string when it is not a date. */
 function reportDate(iso: string): string {
   const parsed = new Date(iso)
@@ -118,7 +123,10 @@ function ReportRow({ entry }: { entry: ReportEntry }) {
   const body = (
     <>
       <p className="break-words font-inter text-subtitle font-semibold text-ink">{title}</p>
-      <p className="font-inter text-small text-ink-soft">{reportMeta(entry, city)}</p>
+      <p className="font-inter text-small text-ink-soft">
+        {reportMeta(entry, city)}
+        {isPdf(entry.href) && <span className="ml-2 font-inter text-caption text-ink-muted">PDF</span>}
+      </p>
     </>
   )
   const rowClass =

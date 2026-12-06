@@ -15,6 +15,7 @@ const VISIBLE_LINKS = 3;
 const LINK_ROW =
   "flex min-h-11 items-center break-words py-2 font-inter text-body text-ink transition-colors hover:text-clay active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
 
+/** Renders one resource as a single tappable link row. */
 function LinkRow({ resource }: { resource: Resource }) {
   return (
     <li id={resource.id} className="scroll-mt-24">
@@ -26,6 +27,7 @@ function LinkRow({ resource }: { resource: Resource }) {
   );
 }
 
+/** Renders one resource category: its heading and the links in it, with the overflow behind a toggle. */
 function LinkGroup({ category }: { category: string }) {
   const resources = getResourcesByCategory(category);
   const shown = resources.slice(0, VISIBLE_LINKS);

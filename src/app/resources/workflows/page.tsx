@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ARTICLE_CODE, ArticleLayout, ArticleSection, ArticleTip } from "@/components/karibu/ArticleLayout";
 import { CodeBlock } from "@/components/karibu/CodeBlock";
+import { SUBHEAD } from "@/components/karibu/kit";
 
 export const metadata: Metadata = {
   title: "Advanced Workflows | Claude Community Kenya",
@@ -86,7 +87,7 @@ export default function WorkflowsPage() {
           initiative: it explores files, identifies patterns, proposes solutions, and implements them across multiple
           files simultaneously.
         </p>
-        <h3 className="font-inter text-subtitle font-semibold text-ink">Tips for effective agentic use</h3>
+        <h3 className={SUBHEAD}>Tips for effective agentic use</h3>
         <ol className="list-decimal space-y-3 pl-6 marker:font-semibold marker:text-clay">
           {EFFECTIVE_USE_TIPS.map((tip) => (
             <li key={tip.lead}>
