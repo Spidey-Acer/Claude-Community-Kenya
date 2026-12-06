@@ -31,12 +31,12 @@ export default function WorkflowsPage() {
         className="inline-flex items-center gap-2 font-mono text-sm text-ink-muted transition-colors hover:text-clay"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Resources
+        Back to Learn
       </Link>
 
       {/* Header */}
         <section className="py-16">
-          <Masthead eyebrow="Resources" title="Advanced Workflows" lead="Advanced strategies for getting more done with Claude." flush />
+          <Masthead eyebrow="Learn" title="Advanced Workflows" lead="Advanced strategies for getting more done with Claude." flush />
         </section>
 
       {/* Agentic Development Patterns */}
@@ -80,7 +80,7 @@ export default function WorkflowsPage() {
                 <span>
                   <span className="text-ink">Start with plan mode</span>{" "}
                   — For complex tasks, let Claude analyze first before making
-                  changes. Use <code className="text-ink-soft">claude --plan</code>.
+                  changes. Start with <code className="text-ink-soft">claude --permission-mode plan</code>, or press Shift+Tab mid-session.
                 </span>
               </li>
               <li className="flex items-start gap-2">
@@ -118,7 +118,7 @@ export default function WorkflowsPage() {
         <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Plan Mode</h2>
         <GuideBlock title="plan-mode-example" variant="code">
           <div className="space-y-1">
-            <p className="text-clay">$ claude --plan</p>
+            <p className="text-clay">$ claude --permission-mode plan</p>
             <p className="mt-2 text-clay-dark">
               &gt; I need to add user authentication to this Next.js app.
             </p>

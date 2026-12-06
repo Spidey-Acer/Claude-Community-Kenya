@@ -6,6 +6,7 @@ import { Masthead, WRAP } from "@/components/karibu/kit";
 import { GuideBlock } from "@/components/karibu/GuideBlock";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { SITE_CONFIG } from "@/lib/constants";
+import { CLAUDE_MODELS } from "@/data/claude-models";
 
 export const metadata: Metadata = {
   title: "Building Production AI Apps with Claude | Claude Community Kenya",
@@ -43,7 +44,7 @@ export default function ProductionGuidePage() {
       <BreadcrumbSchema
         items={[
           { name: "Home", url: "/" },
-          { name: "Resources", url: "/resources" },
+          { name: "Learn", url: "/resources" },
           { name: "Production Deployment Guide" },
         ]}
       />
@@ -53,12 +54,12 @@ export default function ProductionGuidePage() {
         className="inline-flex items-center gap-2 font-mono text-sm text-ink-muted transition-colors hover:text-clay"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Resources
+        Back to Learn
       </Link>
 
       {/* Header */}
         <section className="py-16">
-          <Masthead eyebrow="Resources" title="Production Guide" lead="Everything you need to run Claude-powered applications that are reliable, cost-efficient, and ready for real users." flush />
+          <Masthead eyebrow="Learn" title="Production Guide" lead="Everything you need to run Claude-powered applications that are reliable, cost-efficient, and ready for real users." flush />
           <nav className="mt-6 flex flex-wrap gap-3 font-mono text-xs" aria-label="Page sections">
             {[
               "Architecture",
@@ -68,7 +69,6 @@ export default function ProductionGuidePage() {
               "Cost Control",
               "Security",
               "Monitoring",
-              "Case Study",
             ].map((s) => (
               <a
                 key={s}
@@ -141,7 +141,7 @@ export default function ProductionGuidePage() {
                 </p>
                 <p className="ml-4 text-clay">{"}"}</p>
                 <p className="ml-4 text-ink-soft">{"const response = await client.messages.create({"}</p>
-                <p className="ml-8 text-clay">{"model: \"claude-sonnet-4-5\","}</p>
+                <p className="ml-8 text-clay">{`model: "${CLAUDE_MODELS.sonnet.id}",`}</p>
                 <p className="ml-8 text-clay">{"max_tokens: 1024,"}</p>
                 <p className="ml-8 text-clay">{"system: process.env.SYSTEM_PROMPT,"}</p>
                 <p className="ml-8 text-clay">{"messages: [{ role: \"user\", content: message }]"}</p>
@@ -231,7 +231,7 @@ export default function ProductionGuidePage() {
                   <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
                   <span>
                     <span className="text-ink">Use Haiku for high volume</span> — switch
-                    to claude-haiku-3-5 for classification, tagging, and other simple tasks
+                    to {CLAUDE_MODELS.haiku.id} for classification, tagging, and other simple tasks
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
@@ -310,8 +310,8 @@ export default function ProductionGuidePage() {
                   <span className="mt-1 text-clay-dark" aria-hidden="true">&gt;</span>
                   <span>
                     <span className="text-ink">Right-size your model</span> — use
-                    claude-haiku-3-5 for classification, extraction, and simple Q&A. Reserve
-                    claude-sonnet-4-5 for tasks that need deeper reasoning.
+                    {CLAUDE_MODELS.haiku.id} for classification, extraction, and simple Q&A. Reserve
+                    {CLAUDE_MODELS.sonnet.id} for tasks that need deeper reasoning.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">

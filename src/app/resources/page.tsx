@@ -10,14 +10,14 @@ import { getPublishedGuides } from "@/lib/data";
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "Resources | Claude Community Kenya",
+  title: "Learn | Claude Community Kenya",
   description:
     "Master Claude Code, the Claude API, and AI workflows. Free tutorials, courses, and learning paths curated for Kenyan developers.",
   alternates: {
     canonical: "https://www.claudekenya.org/resources",
   },
   openGraph: {
-    title: "Resources | Claude Community Kenya",
+    title: "Learn | Claude Community Kenya",
     description:
       "Master Claude Code, the Claude API, and AI workflows. Free tutorials, courses, and learning paths curated for Kenyan developers.",
     url: "https://www.claudekenya.org/resources",
@@ -79,7 +79,7 @@ export default async function ResourcesPage() {
 
   return (
     <>
-      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Resources" }]} />
+      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Learn" }]} />
 
       <Masthead
         eyebrow="Learn"

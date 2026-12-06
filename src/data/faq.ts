@@ -1,3 +1,5 @@
+import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
+
 export interface FAQ {
   id: string;
   category: "general" | "events" | "technical";
@@ -12,7 +14,7 @@ export const faqs: FAQ[] = [
     category: "general",
     question: "What is Claude Community Kenya?",
     answer:
-      "Kenya's independent, volunteer-run Claude developer community. We organize meetups, workshops, and career talks focused on building with Claude AI across Kenya.",
+      `${SITE_SELF_DESCRIPTION} We organize meetups, workshops, and career talks focused on building with Claude AI across Kenya.`,
   },
   {
     id: "gen-2",
@@ -33,7 +35,7 @@ export const faqs: FAQ[] = [
     category: "general",
     question: "What cities do you operate in?",
     answer:
-      "We're active in Nairobi and Mombasa, with plans to expand to more Kenyan cities. Our Discord server is open to anyone worldwide.",
+      "We're active in Nairobi, Mombasa and Kisumu, with plans to expand to more Kenyan cities. Our Discord server is open to anyone worldwide.",
   },
   {
     id: "gen-5",
@@ -55,7 +57,7 @@ export const faqs: FAQ[] = [
     category: "events",
     question: "How often do you host events?",
     answer:
-      "At least one event per month, alternating between Nairobi and Mombasa. Events include meetups, hands-on workshops, career talks at universities, and hackathons.",
+      "At least one event per month, across our cities. Events include meetups, hands-on workshops, career talks at universities, and hackathons.",
   },
   {
     id: "evt-8",
@@ -91,7 +93,7 @@ export const faqs: FAQ[] = [
     category: "technical",
     question: "What is Claude Code?",
     answer:
-      "Anthropic's official CLI tool that lets you build software with Claude directly in your terminal. It can read your entire codebase, understand your architecture, and help you build features, fix bugs, and refactor — all through natural language.",
+      "A command-line tool from Anthropic that lets you build software with Claude directly in your terminal. It can read your entire codebase, understand your architecture, and help you build features, fix bugs, and refactor — all through natural language.",
   },
   {
     id: "tech-13",

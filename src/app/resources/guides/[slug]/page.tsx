@@ -66,7 +66,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
       <BreadcrumbSchema
         items={[
           { name: "Home", url: "/" },
-          { name: "Resources", url: "/resources" },
+          { name: "Learn", url: "/resources" },
           { name: guide.title },
         ]}
       />
@@ -87,7 +87,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
           </Link>
           <span className="mx-2 text-sand-2">/</span>
           <Link href="/resources" className="hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/50 rounded">
-            Resources
+            Learn
           </Link>
           <span className="mx-2 text-sand-2">/</span>
           <span className="text-ink">{guide.title}</span>

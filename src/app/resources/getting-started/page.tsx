@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { Masthead, NewTabNote, WRAP } from "@/components/karibu/kit";
 import { GuideBlock } from "@/components/karibu/GuideBlock";
+import { SOCIAL_LINKS } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Getting Started with Claude | Claude Community Kenya",
@@ -45,27 +46,11 @@ const products = [
   },
 ];
 
-const steps = [
-  {
-    command: "open https://claude.ai",
-    description: "Visit claude.ai and create an account",
-  },
-  {
-    command: "select --plan",
-    description: "Choose your plan: Free, Pro at $20/mo, or Team",
-  },
-  {
-    command: "claude chat --start",
-    description: "Start a conversation — ask Claude anything",
-  },
-  {
-    command: "npm install -g @anthropic-ai/claude-code",
-    description: "Try Claude Code for terminal-based development",
-  },
-  {
-    command: "join --community discord.gg/CkD9QWjsHm",
-    description: "Join Claude Community Kenya on Discord",
-  },
+const CLAUDE_CODE_QUICKSTART_URL = "https://code.claude.com/docs/en/quickstart";
+
+const INSTALL_COMMANDS = [
+  { label: "macOS, Linux, WSL", command: "curl -fsSL https://claude.ai/install.sh | bash" },
+  { label: "Windows PowerShell", command: "irm https://claude.ai/install.ps1 | iex" },
 ];
 
 const pricingTiers = [
@@ -84,12 +69,12 @@ export default function GettingStartedPage() {
         className="inline-flex items-center gap-2 font-mono text-sm text-ink-muted transition-colors hover:text-clay"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Resources
+        Back to Learn
       </Link>
 
       {/* Header */}
         <section className="py-16">
-          <Masthead eyebrow="Resources" title="Getting Started" lead="Your guide to getting started with Claude AI — from zero to productive." flush />
+          <Masthead eyebrow="Learn" title="Getting Started" lead="Your guide to getting started with Claude AI — from zero to productive." flush />
         </section>
 
       {/* What is Claude? */}
@@ -154,42 +139,40 @@ export default function GettingStartedPage() {
       <Reveal index={2}>
       <section className="py-10 sm:py-12">
         <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Quick Setup</h2>
-        <GuideBlock title="setup.sh" variant="command">
-          <div className="space-y-4">
-            {steps.map((step, index) => (
-              <div key={index} className="group">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-sand font-mono text-xs text-clay">
-                    {index + 1}
-                  </span>
-                  <div>
-                    <code className="text-clay">
-                      $ {step.command}
-                    </code>
-                    <p className="mt-1 font-sans text-sm text-ink-soft">
-                      {step.description}
-                    </p>
-                  </div>
-                </div>
-                {index < steps.length - 1 && (
-                  <div className="ml-3 mt-2 border-l border-sand pl-6">
-                    <span className="font-mono text-xs text-ink-muted">
-                      [OK] Step {index + 1} complete
-                    </span>
-                  </div>
-                )}
-              </div>
-            ))}
-            <div className="mt-4 border-t border-sand pt-4">
-              <span className="text-clay">
-                [SUCCESS]
-              </span>{" "}
-              <span className="text-ink-soft">
-                Setup complete. You&apos;re ready to build with Claude.
-              </span>
+        <ol className="space-y-4 border border-sand bg-paper-card p-6 text-ink-soft">
+          <li>
+            <span className="font-mono text-clay">1.</span> Create an account at{" "}
+            <a href="https://claude.ai" target="_blank" rel="noopener noreferrer" className="text-clay hover:underline">claude.ai</a>{" "}
+            and pick a plan. The Pricing section below has the tiers.
+          </li>
+          <li>
+            <span className="font-mono text-clay">2.</span> Optional, for coding in your terminal: follow the{" "}
+            <a href={CLAUDE_CODE_QUICKSTART_URL} target="_blank" rel="noopener noreferrer" className="text-clay hover:underline">Claude Code quickstart</a>.
+            The recommended install is:
+            <div className="mt-2 space-y-1 font-mono text-sm">
+              {INSTALL_COMMANDS.map((install) => (
+                <p key={install.label}>
+                  <span className="text-ink-muted"># {install.label}</span>
+                  <br />
+                  <code className="text-clay">{install.command}</code>
+                </p>
+              ))}
             </div>
-          </div>
-        </GuideBlock>
+            <p className="mt-2 text-sm">
+              Homebrew and WinGet work too; the quickstart lists them.
+            </p>
+          </li>
+          <li>
+            <span className="font-mono text-clay">3.</span> See what is coming up on our{" "}
+            <Link href="/events" className="text-clay hover:underline">events page</Link>.
+          </li>
+          <li>
+            <span className="font-mono text-clay">4.</span> Join the community on{" "}
+            <a href={SOCIAL_LINKS.whatsapp} target="_blank" rel="noopener noreferrer" className="text-clay hover:underline">WhatsApp</a>{" "}
+            or{" "}
+            <a href={SOCIAL_LINKS.discord} target="_blank" rel="noopener noreferrer" className="text-clay hover:underline">Discord</a>.
+          </li>
+        </ol>
       </section>
       </Reveal>
 

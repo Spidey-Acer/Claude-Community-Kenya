@@ -10,6 +10,11 @@ export const SITE_CONFIG = {
   twitterHandle: "@ClaudeCommunityKE",
 } as const;
 
+// ─── Self-description ───
+// The one-sentence answer to "what is this community?". Reuse it; do not reword it per page.
+export const SITE_SELF_DESCRIPTION =
+  "An independent, volunteer-run community for people in Kenya learning and building with Claude.";
+
 // ─── Navigation Links ───
 export interface NavLink {
   label: string;

@@ -6,6 +6,7 @@ import { Masthead, WRAP } from "@/components/karibu/kit";
 import { GuideBlock } from "@/components/karibu/GuideBlock";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { SITE_CONFIG } from "@/lib/constants";
+import { CLAUDE_MODELS, CLAUDE_MODELS_SOURCE_URL, CLAUDE_PRICING_URL } from "@/data/claude-models";
 
 export const metadata: Metadata = {
   title: "Claude API Complete Guide | Claude Community Kenya",
@@ -26,17 +27,22 @@ export const metadata: Metadata = {
 
 const models = [
   {
-    id: "claude-opus-4-5",
+    id: CLAUDE_MODELS.fable.id,
+    label: "Newest family",
+    description: "The Fable line in the current lineup. See the models overview for what it is best at.",
+  },
+  {
+    id: CLAUDE_MODELS.opus.id,
     label: "Most Capable",
     description: "Best for complex reasoning, analysis, and nuanced tasks. Highest intelligence.",
   },
   {
-    id: "claude-sonnet-4-5",
+    id: CLAUDE_MODELS.sonnet.id,
     label: "Best Balance",
     description: "Excellent performance with faster speed. Ideal for most production use cases.",
   },
   {
-    id: "claude-haiku-3-5",
+    id: CLAUDE_MODELS.haiku.id,
     label: "Fastest",
     description: "Near-instant responses. Perfect for high-volume, latency-sensitive applications.",
   },
@@ -48,7 +54,7 @@ export default function ApiGuidePage() {
       <BreadcrumbSchema
         items={[
           { name: "Home", url: "/" },
-          { name: "Resources", url: "/resources" },
+          { name: "Learn", url: "/resources" },
           { name: "Claude API Guide" },
         ]}
       />
@@ -58,12 +64,12 @@ export default function ApiGuidePage() {
         className="inline-flex items-center gap-2 font-mono text-sm text-ink-muted transition-colors hover:text-clay"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Resources
+        Back to Learn
       </Link>
 
       {/* Header */}
         <section className="py-16">
-          <Masthead eyebrow="Resources" title="API Reference" lead="A complete reference for integrating Claude into your applications." flush />
+          <Masthead eyebrow="Learn" title="API Reference" lead="A complete reference for integrating Claude into your applications." flush />
           <nav className="mt-6 flex flex-wrap gap-3 font-mono text-xs" aria-label="Page sections">
             {["Overview", "Authentication", "Models", "Basic Request", "Streaming", "Tool Use", "Rate Limits", "SDK"].map((s) => (
               <a
@@ -175,7 +181,7 @@ export default function ApiGuidePage() {
       <Reveal index={1}>
         <section id="models" className="py-12">
           <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Available Models</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             {models.map((model) => (
               <div key={model.id} className="border border-sand bg-paper-card p-5">
                 <span className="font-mono text-xs text-clay-dark">[{model.label}]</span>
@@ -186,16 +192,25 @@ export default function ApiGuidePage() {
           </div>
           <p className="mt-4 font-mono text-xs text-ink-muted">
 
-            Check{" "}
+            Check the{" "}
             <a
-              href="https://docs.anthropic.com/en/docs/about-claude/models"
+              href={CLAUDE_MODELS_SOURCE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-ink-soft hover:underline"
             >
-              docs.anthropic.com/models
+              models overview
             </a>{" "}
-            for the latest model IDs and context window sizes.
+            for the latest model IDs and context window sizes, and the{" "}
+            <a
+              href={CLAUDE_PRICING_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink-soft hover:underline"
+            >
+              pricing page
+            </a>{" "}
+            for current prices.
           </p>
         </section>
       </Reveal>
@@ -219,7 +234,7 @@ export default function ApiGuidePage() {
               <p className="mt-3 text-ink-soft">
                 {"const message = await client.messages.create({"}
               </p>
-              <p className="ml-4 text-clay">{"model: \"claude-sonnet-4-5\","}</p>
+              <p className="ml-4 text-clay">{`model: "${CLAUDE_MODELS.sonnet.id}",`}</p>
               <p className="ml-4 text-clay">{"max_tokens: 1024,"}</p>
               <p className="ml-4 text-clay">{"messages: ["}</p>
               <p className="ml-8 text-clay-dark">
@@ -246,7 +261,7 @@ export default function ApiGuidePage() {
                 <p className="ml-8 text-clay-dark">{'"type": "text",'}</p>
                 <p className="ml-8 text-clay-dark">{'"text": "Recursion is..."'}</p>
                 <p className="ml-4 text-clay">{"  }],"}</p>
-                <p className="ml-4 text-clay">{'"model": "claude-sonnet-4-5",'}</p>
+                <p className="ml-4 text-clay">{`"model": "${CLAUDE_MODELS.sonnet.id}",`}</p>
                 <p className="ml-4 text-clay">
                   {'"stop_reason": "end_turn",'}
                 </p>
@@ -285,7 +300,7 @@ export default function ApiGuidePage() {
                 <p className="text-ink-soft">
                   {"const stream = client.messages.stream({"}
                 </p>
-                <p className="ml-4 text-clay">{"model: \"claude-sonnet-4-5\","}</p>
+                <p className="ml-4 text-clay">{`model: "${CLAUDE_MODELS.sonnet.id}",`}</p>
                 <p className="ml-4 text-clay">{"max_tokens: 1024,"}</p>
                 <p className="ml-4 text-clay">
                   {"messages: [{ role: \"user\", content: prompt }],"}
@@ -350,7 +365,7 @@ export default function ApiGuidePage() {
                 <p className="text-ink-soft">{"}];"}</p>
                 <p className="mt-3 text-ink-muted">{"// Pass tools to the API"}</p>
                 <p className="text-ink-soft">{"const response = await client.messages.create({"}</p>
-                <p className="ml-4 text-clay">{"model: \"claude-sonnet-4-5\","}</p>
+                <p className="ml-4 text-clay">{`model: "${CLAUDE_MODELS.sonnet.id}",`}</p>
                 <p className="ml-4 text-clay">{"max_tokens: 1024,"}</p>
                 <p className="ml-4 text-clay">{"tools,"}</p>
                 <p className="ml-4 text-clay">
@@ -371,7 +386,7 @@ export default function ApiGuidePage() {
             <div className="space-y-1 font-mono text-sm">
               <p className="text-ink-muted">{"// System prompt sets Claude's behavior"}</p>
               <p className="text-ink-soft">{"const response = await client.messages.create({"}</p>
-              <p className="ml-4 text-clay">{"model: \"claude-sonnet-4-5\","}</p>
+              <p className="ml-4 text-clay">{`model: "${CLAUDE_MODELS.sonnet.id}",`}</p>
               <p className="ml-4 text-clay">{"max_tokens: 1024,"}</p>
               <p className="ml-4 text-clay">
                 {"system: \"You are a helpful assistant for Kenyan developers. " +

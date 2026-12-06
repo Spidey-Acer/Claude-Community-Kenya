@@ -31,12 +31,12 @@ export default function ClaudeCodePage() {
         className="inline-flex items-center gap-2 font-mono text-sm text-ink-muted transition-colors hover:text-clay"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Resources
+        Back to Learn
       </Link>
 
       {/* Header */}
         <section className="py-16">
-          <Masthead eyebrow="Resources" title="Claude Code Guide" lead={"A guide to Anthropic's AI-powered coding assistant."} flush />
+          <Masthead eyebrow="Learn" title="Claude Code Guide" lead={"A guide to Anthropic's AI-powered coding assistant."} flush />
         </section>
 
       {/* What is Claude Code? */}
@@ -106,9 +106,9 @@ export default function ClaudeCodePage() {
               <span className="text-ink-muted"># Direct task</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-clay">claude --plan</span>
+              <span className="text-clay">claude --permission-mode plan</span>
               <span className="text-ink-muted">
-                # Plan mode for complex tasks
+                # Start in plan mode (Shift+Tab switches mid-session)
               </span>
             </div>
             <div className="mt-4 flex justify-between">
@@ -197,7 +197,7 @@ export default function ClaudeCodePage() {
               <p className="text-ink-muted">
                 # Terminal 1 — Architecture &amp; Planning
               </p>
-              <p className="text-clay">claude --plan</p>
+              <p className="text-clay">claude --permission-mode plan</p>
               <p className="mt-4 text-ink-muted">
                 # Terminal 2 — Feature Development
               </p>

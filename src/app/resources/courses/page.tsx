@@ -121,12 +121,12 @@ export default function CoursesPage() {
         className="inline-flex items-center gap-2 font-mono text-sm text-ink-muted transition-colors hover:text-clay"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Resources
+        Back to Learn
       </Link>
 
       {/* Header */}
       <section className="py-16">
-        <Masthead eyebrow="Resources" title="Learning Paths" lead="Free structured courses from Anthropic. Complete them in order for the best learning experience — or jump to the topic you need." flush />
+        <Masthead eyebrow="Learn" title="Learning Paths" lead="Free structured courses from Anthropic. Complete them in order for the best learning experience — or jump to the topic you need." flush />
         <div className="mt-6 border border-sand bg-paper-card p-4">
           <p className="font-mono text-sm text-clay-dark">REQUIREMENTS:</p>
           <ul className="mt-2 space-y-1 text-sm text-ink-soft">
