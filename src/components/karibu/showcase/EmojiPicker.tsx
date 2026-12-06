@@ -114,7 +114,7 @@ export function EmojiPicker({ onSelect }: EmojiPickerProps) {
         <div
           role="dialog"
           aria-label="Emoji picker"
-          className="fixed inset-x-4 bottom-4 z-20 max-h-[70vh] overflow-y-auto rounded-lg border border-sand-2 bg-paper-card p-3 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:mt-1 sm:w-56"
+          className="fixed inset-x-4 bottom-24 z-20 max-h-[60vh] overflow-y-auto rounded-lg border border-sand-2 bg-paper-card p-3 shadow-lg sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:mt-1 sm:w-56"
         >
           {EMOJI_GROUPS.map((group) => (
             <div key={group.label} className="mb-2 last:mb-0">
