@@ -97,7 +97,7 @@ export function EmojiPicker({ onSelect }: EmojiPickerProps) {
         aria-haspopup="true"
         aria-expanded={open}
         aria-label="Insert emoji"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sand-2 text-ink-soft transition-colors hover:border-clay hover:text-clay"
+        className="inline-flex size-11 items-center justify-center rounded-lg border border-sand-2 text-ink-soft transition-colors hover:border-clay hover:text-clay"
       >
         <Smile className="h-4 w-4" />
       </button>

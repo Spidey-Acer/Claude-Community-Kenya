@@ -32,8 +32,11 @@ function topReactions(counts: Record<string, number>, limit = 3): Array<[string,
 export function WorkCard({ submission, compact = false }: WorkCardProps) {
   return (
     <Link href={`/showcase/${submission.slug}`} className={`${CARD} min-w-0`}>
-      {/* Covers are member uploads, usually near-square; contained on a matte so nothing is cropped. */}
-      <div className="frame-base frame-plate w-full shrink-0">
+      {/* Covers are member uploads, usually near-square; contained on a matte so nothing is cropped.
+          With no cover the tile is dropped on phones (no blank square) and kept from md up so grid rows line up. */}
+      <div
+        className={`frame-base frame-plate w-full shrink-0 ${submission.coverImageUrl ? "" : "hidden md:block"}`}
+      >
         {submission.coverImageUrl ? (
           <Image
             src={submission.coverImageUrl}

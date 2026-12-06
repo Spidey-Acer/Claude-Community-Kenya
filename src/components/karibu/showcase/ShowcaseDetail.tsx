@@ -54,10 +54,10 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
 
       <header className="mt-2 flex flex-col items-start gap-3">
         <span className={BADGE_CLAY}>{TYPE_LABELS[post.type]}</span>
-        <h1 className={`${H1} min-w-0`}>{post.title}</h1>
-        <p className={`${LEAD} min-w-0 break-words`}>{post.shortDescription}</p>
+        <h1 className={`${H1} min-w-0 max-w-full wrap-anywhere`}>{post.title}</h1>
+        <p className={`${LEAD} min-w-0 max-w-full wrap-anywhere`}>{post.shortDescription}</p>
         <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${META}`}>
-          {post.authorName && <span>by {post.authorName}</span>}
+          {post.authorName && <span className="min-w-0 wrap-anywhere">by {post.authorName}</span>}
           <span>{formatDate(post.createdAt)}</span>
           {post.eventName &&
             (post.eventSlug ? (
@@ -96,7 +96,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
 
       <div className="mt-8 max-w-[65ch] space-y-4 font-inter text-body text-ink-soft">
         {post.fullDescription.split(/\n{2,}/).map((paragraph, i) => (
-          <p key={i} className="whitespace-pre-wrap break-words">
+          <p key={i} className="whitespace-pre-wrap wrap-anywhere">
             {paragraph}
           </p>
         ))}
@@ -117,7 +117,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
       {post.tags.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-2">
           {post.tags.map((tag) => (
-            <span key={tag} className={BADGE_SAND}>
+            <span key={tag} className={`${BADGE_SAND} max-w-full wrap-anywhere`}>
               {tag}
             </span>
           ))}

@@ -40,7 +40,7 @@ export function BuiltWithPanel({ builtWith }: BuiltWithPanelProps) {
               {group.items.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-footer-border px-3 py-1 font-inter text-small text-on-panel-dark"
+                  className="max-w-full rounded-full border border-footer-border px-3 py-1 font-inter text-small text-on-panel-dark wrap-anywhere"
                 >
                   {item}
                 </span>
