@@ -17,6 +17,7 @@ import { SocialLinksProvider } from "@/contexts/SocialLinksContext";
 import type { SocialLinks } from "@/lib/social-links-schema";
 import { KaribuBanner } from "@/components/karibu/KaribuBanner";
 import { StreamingCleanup } from "@/components/layout/StreamingCleanup";
+import { isLegacyChromePath } from "@/lib/chrome-path";
 import { shouldShowOnboarding } from "@/components/layout/onboarding-paths";
 
 const KaribuModal = dynamic(
@@ -44,17 +45,9 @@ export function ConditionalLayout({
   // /timer is a projector display for the room — no nav, no footer, no chrome
   // competing with a clock people read from across a hall.
   const isBareDisplay = pathname.startsWith("/timer") || pathname.startsWith("/judge");
-  // Karibu (warm-light) is the default identity. Routes still on the Terminal
-  // Noir chrome are listed here and removed as they get converted — unknown
-  // paths (404s) fall through to Karibu so dead links stay on-brand.
-  const legacyPrefixes = [
-    "/account",
-    "/forgot-password",
-    "/reset-password",
-    "/verify-email",
-    "/dashboard",
-  ];
-  const isKaribu = !legacyPrefixes.some((p) => pathname.startsWith(p));
+  // Karibu (warm-light) is the default identity; the few routes still on the
+  // Terminal Noir chrome are listed in isLegacyChromePath.
+  const isKaribu = !isLegacyChromePath(pathname);
 
   if (isAdmin || isBareDisplay) {
     return (
@@ -90,7 +83,7 @@ export function ConditionalLayout({
              * (#hero-email) only renders on Karibu routes, and this slot
              * only mounted on !isKaribu routes, so its tap always fell
              * through to scrollTo(top) instead of focusing the capture form.
-             * Delete the component once legacyPrefixes above empties. */}
+             * Delete the component once isLegacyChromePath empties. */}
             {shouldShowOnboarding(pathname, showKaribu) && <KaribuModal />}
             <StreamingCleanup />
           </SocialLinksProvider>
