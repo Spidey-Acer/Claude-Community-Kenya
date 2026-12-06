@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/karibu/kit";
 
 /**
  * Sends a POST to /api/karibu/reset then hard-reloads the page so the
@@ -23,12 +24,8 @@ export function ResetKaribuButton() {
   }
 
   return (
-    <button
-      onClick={handleReset}
-      disabled={pending}
-      className="rounded border border-green-primary/40 bg-green-primary/10 px-4 py-2 font-mono text-sm text-green-primary transition-colors hover:bg-green-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {pending ? "Resetting…" : "Reset onboarding"}
-    </button>
+    <Button variant="outline" onClick={handleReset} loading={pending}>
+      Reset onboarding
+    </Button>
   );
 }

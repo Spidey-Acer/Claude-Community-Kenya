@@ -12,6 +12,7 @@ import type { Metadata, Viewport } from "next";
  */
 export const metadata: Metadata = {
   title: "Create an account | Claude Community Kenya",
+  alternates: { canonical: "/signup" },
   robots: { index: false, follow: false },
 };
 

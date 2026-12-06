@@ -4,8 +4,10 @@ import { useState, useTransition, useEffect, Suspense } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
-import { BTN_PRIMARY, Field, INPUT, LINK, Masthead, WRAP } from "@/components/karibu/kit";
+import { AuthShell } from "@/components/karibu/AuthShell";
+import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
+import { PasswordInput } from "@/components/karibu/PasswordInput";
+import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
 
@@ -30,6 +32,7 @@ function LoginInner() {
   const { status, data: session } = useSession();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
   // Redirect when session is confirmed. Uses router.replace to avoid adding a
   // history entry and to stay within the SPA navigation model (no full reload).
@@ -44,9 +47,21 @@ function LoginInner() {
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    const form = new FormData(e.currentTarget);
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
     const email = form.get("email") as string;
     const password = form.get("password") as string;
+
+    const problems: { email?: string; password?: string } = {};
+    if (!email.trim()) problems.email = "Enter your email address.";
+    else if (!looksLikeEmail(email.trim())) problems.email = "Enter a valid email address, like you@email.com.";
+    if (!password) problems.password = "Enter your password.";
+    else if (password.length < 8) problems.password = "Password must be at least 8 characters.";
+    setFieldErrors(problems);
+    if (problems.email || problems.password) {
+      focusFirstInvalid(formElement);
+      return;
+    }
 
     startTransition(async () => {
       const result = await signIn("credentials", {
@@ -65,69 +80,50 @@ function LoginInner() {
   }
 
   return (
-    <>
-      <Masthead eyebrow="Sign in" title="Welcome back" lead="Sign in to your Claude Community Kenya account." />
-      <section className={`${WRAP} pb-16`}>
-        <div className="max-w-md rounded-2xl border border-sand bg-paper-card p-7">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <Field label="Email">
-              {(control) => (
-                <input
-                  {...control}
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  className={INPUT}
-                  placeholder="you@email.com"
-                />
-              )}
-            </Field>
+    <AuthShell
+      mascot
+      heading="Sign in"
+      lead="Welcome back."
+      footer={
+        <>
+          New here?{" "}
+          <Link href="/signup" className={LINK}>
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <Field label="Email" error={fieldErrors.email}>
+          {(control) => (
+            <input
+              {...control}
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              className={`${INPUT} ${INPUT_INVALID}`}
+              placeholder="you@email.com"
+            />
+          )}
+        </Field>
 
-            <Field label="Password">
-              {(control) => (
-                <input
-                  {...control}
-                  name="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  minLength={8}
-                  className={INPUT}
-                  placeholder="••••••••"
-                />
-              )}
-            </Field>
-
-            {error && (
-              <p role="alert" className="font-inter text-sm text-error">
-                {error}
-              </p>
-            )}
-
-            <button type="submit" disabled={isPending} className={`${BTN_PRIMARY} w-full disabled:opacity-60`}>
-              {isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Signing in...
-                </>
-              ) : (
-                "Sign in"
-              )}
-            </button>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 font-inter text-sm">
-              <Link href="/forgot-password" className={LINK}>
-                Forgot password?
-              </Link>
-              <Link href="/signup" className={LINK}>
-                New here? Create account
-              </Link>
-            </div>
-          </form>
+        <div>
+          <Field label="Password" error={fieldErrors.password}>
+            {(control) => <PasswordInput {...control} name="password" autoComplete="current-password" />}
+          </Field>
+          <Link href="/forgot-password" className={LINK}>
+            Forgot password?
+          </Link>
         </div>
-      </section>
-    </>
+
+        <FormAlert message={error} />
+
+        <Button type="submit" loading={isPending} className="w-full">
+          Sign in
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
 

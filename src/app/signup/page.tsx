@@ -4,8 +4,15 @@ import { useEffect, useState, useTransition } from "react";
 import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
-import { BTN_OUTLINE, BTN_PRIMARY, Field, INPUT, Masthead, WRAP } from "@/components/karibu/kit";
+import { AuthShell } from "@/components/karibu/AuthShell";
+import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
+import { PasswordInput } from "@/components/karibu/PasswordInput";
+import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
+
+type SignupField = "firstName" | "lastName" | "email" | "password";
+
+/** Input classes: the kit `INPUT`, with the red border Field asks for on `aria-invalid`. */
+const FIELD_CLASS = `${INPUT} ${INPUT_INVALID}`;
 
 export default function SignupPage() {
   const router = useRouter();
@@ -14,6 +21,7 @@ export default function SignupPage() {
   const [csrfFailed, setCsrfFailed] = useState(false);
   const [csrfAttempt, setCsrfAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<SignupField, string>>>({});
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -38,18 +46,23 @@ export default function SignupPage() {
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    const form = new FormData(e.currentTarget);
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
     const firstName = (form.get("firstName") as string).trim();
     const lastName = (form.get("lastName") as string).trim();
     const email = (form.get("email") as string).trim();
     const password = form.get("password") as string;
 
-    if (!firstName || !lastName || !email || !password) {
-      setError("All fields are required.");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    const problems: Partial<Record<SignupField, string>> = {};
+    if (!firstName) problems.firstName = "Enter your first name.";
+    if (!lastName) problems.lastName = "Enter your last name.";
+    if (!email) problems.email = "Enter your email address.";
+    else if (!looksLikeEmail(email)) problems.email = "Enter a valid email address, like you@email.com.";
+    if (!password) problems.password = "Choose a password.";
+    else if (password.length < 8) problems.password = "Password must be at least 8 characters.";
+    setFieldErrors(problems);
+    if (Object.keys(problems).length > 0) {
+      focusFirstInvalid(formElement);
       return;
     }
 
@@ -82,122 +95,88 @@ export default function SignupPage() {
   }
 
   return (
-    <>
-      <Masthead
-        eyebrow="Join"
-        title="Create your account"
-        lead="Join Kenya's independent, volunteer-run Claude community."
-      />
-      <section className={`${WRAP} pb-16`}>
-        <div className="max-w-md rounded-2xl border border-sand bg-paper-card p-7">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="First name">
-                {(control) => (
-                  <input
-                    {...control}
-                    name="firstName"
-                    type="text"
-                    required
-                    maxLength={60}
-                    autoComplete="given-name"
-                    className={INPUT}
-                    placeholder="Wanjiru"
-                  />
-                )}
-              </Field>
-              <Field label="Last name">
-                {(control) => (
-                  <input
-                    {...control}
-                    name="lastName"
-                    type="text"
-                    required
-                    maxLength={60}
-                    autoComplete="family-name"
-                    className={INPUT}
-                    placeholder="Mwangi"
-                  />
-                )}
-              </Field>
-            </div>
-
-            <Field label="Email">
-              {(control) => (
-                <input
-                  {...control}
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  className={INPUT}
-                  placeholder="you@email.com"
-                />
-              )}
-            </Field>
-
-            <Field label="Password" hint="At least 8 characters.">
-              {(control) => (
-                <input
-                  {...control}
-                  name="password"
-                  type="password"
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  className={INPUT}
-                />
-              )}
-            </Field>
-
-            <p className="font-inter text-xs leading-relaxed text-ink-muted">
-              By creating an account you agree to the{" "}
-              <Link href="/code-of-conduct" className="font-semibold text-clay hover:text-clay-dark">
-                CCK Code of Conduct
-              </Link>
-              .
-            </p>
-
-            {error && (
-              <p role="alert" className="font-inter text-sm text-error">
-                {error}
-              </p>
-            )}
-
-            {csrfFailed && (
-              <div role="alert" className="flex flex-wrap items-center gap-3 font-inter text-sm text-error">
-                <span>We could not get the form ready, so it cannot be sent yet.</span>
-                <button type="button" onClick={retryCsrf} className={`${BTN_OUTLINE} min-h-11 px-4 py-2`}>
-                  Try again
-                </button>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isPending || !csrfToken}
-              className={`${BTN_PRIMARY} w-full disabled:opacity-60`}
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Creating account...
-                </>
-              ) : (
-                "Create account"
-              )}
-            </button>
-          </form>
-        </div>
-
-        <p className="mt-5 font-inter text-sm text-ink-soft">
+    <AuthShell
+      mascot
+      heading="Create your account"
+      lead="Join Kenya's independent, volunteer-run Claude community."
+      footer={
+        <>
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-clay hover:text-clay-dark">
+          <Link href="/login" className={LINK}>
             Sign in
           </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <Field label="First name" error={fieldErrors.firstName}>
+          {(control) => (
+            <input
+              {...control}
+              name="firstName"
+              type="text"
+              maxLength={60}
+              autoComplete="given-name"
+              className={FIELD_CLASS}
+              placeholder="Wanjiru"
+            />
+          )}
+        </Field>
+        <Field label="Last name" error={fieldErrors.lastName}>
+          {(control) => (
+            <input
+              {...control}
+              name="lastName"
+              type="text"
+              maxLength={60}
+              autoComplete="family-name"
+              className={FIELD_CLASS}
+              placeholder="Mwangi"
+            />
+          )}
+        </Field>
+
+        <Field label="Email" error={fieldErrors.email}>
+          {(control) => (
+            <input
+              {...control}
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              className={FIELD_CLASS}
+              placeholder="you@email.com"
+            />
+          )}
+        </Field>
+
+        <Field label="Password" hint="At least 8 characters." error={fieldErrors.password}>
+          {(control) => <PasswordInput {...control} name="password" maxLength={128} autoComplete="new-password" />}
+        </Field>
+
+        <p className="font-inter text-small text-ink-muted">
+          By creating an account you agree to the{" "}
+          <Link href="/code-of-conduct" className="font-semibold text-clay hover:text-clay-dark">
+            CCK Code of Conduct
+          </Link>
+          .
         </p>
-      </section>
-    </>
+
+        <FormAlert message={error} />
+
+        {csrfFailed && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 font-inter text-small text-error">
+            <span>We could not get the form ready, so it cannot be sent yet.</span>
+            <Button variant="outline" onClick={retryCsrf}>
+              Try again
+            </Button>
+          </div>
+        )}
+
+        <Button type="submit" loading={isPending} disabled={!csrfToken} className="w-full">
+          Create account
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
