@@ -73,6 +73,31 @@ function renderInline(tokens: InlineToken[]): React.ReactNode {
   return tokens.map(renderInlineToken);
 }
 
+/** A list item that is only a link (Further reading) becomes a 44px tap target. */
+function renderListItem(item: InlineToken[], key: number): React.ReactNode {
+  const [only] = item;
+  if (item.length === 1 && only.type === "link") {
+    const external = /^https?:/i.test(only.href);
+    return (
+      <li key={key} className="break-words">
+        <a
+          href={only.href}
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          className={`${ARTICLE_LINK} inline-flex min-h-11 items-center`}
+        >
+          {only.text}
+          {external && <NewTabNote />}
+        </a>
+      </li>
+    );
+  }
+  return (
+    <li key={key} className="break-words">
+      {renderInline(item)}
+    </li>
+  );
+}
+
 // ─── Block renderer ──────────────────────────────────────────────────────────
 
 function renderTable(block: Extract<Block, { type: "table" }>): React.ReactNode {
@@ -136,11 +161,7 @@ function renderBlock(block: Block, index: number): React.ReactNode {
       const List = block.ordered ? "ol" : "ul";
       return (
         <List key={index} className={`space-y-2 pl-5 marker:text-clay ${block.ordered ? "list-decimal" : "list-disc"}`}>
-          {block.items.map((item, i) => (
-            <li key={i} className="break-words">
-              {renderInline(item)}
-            </li>
-          ))}
+          {block.items.map((item, i) => renderListItem(item, i))}
         </List>
       );
     }
