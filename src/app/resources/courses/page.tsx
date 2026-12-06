@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, ExternalLink } from "lucide-react";
-import { Reveal } from "@/components/karibu/motion/Reveal";
-import { Masthead, WRAP } from "@/components/karibu/kit";
-import { GuideBlock } from "@/components/karibu/GuideBlock";
+import { ARTICLE_LINK, ArticleLayout, ArticleSection } from "@/components/karibu/ArticleLayout";
+import { Button, META, NewTabNote } from "@/components/karibu/kit";
 
 export const metadata: Metadata = {
   title: "Courses & Learning Paths | Claude Community Kenya",
@@ -112,141 +109,84 @@ const courses = [
   },
 ];
 
+const JUMP_LINKS = [
+  { id: "requirements", label: "Requirements" },
+  ...courses.map((course) => ({ id: `course-${course.number}`, label: `Course ${course.number}` })),
+  { id: "all-free", label: "All free" },
+];
+
 export default function CoursesPage() {
   return (
-    <div className={`${WRAP} py-10 sm:py-12`}>
-      {/* Back link */}
-      <Link
-        href="/resources"
-        className="inline-flex items-center gap-2 font-mono text-sm text-ink-muted transition-colors hover:text-clay"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Learn
-      </Link>
-
-      {/* Header */}
-      <section className="py-16">
-        <Masthead eyebrow="Learn" title="Learning Paths" lead="Free structured courses from Anthropic. Complete them in order for the best learning experience — or jump to the topic you need." flush />
-        <div className="mt-6 border border-sand bg-paper-card p-4">
-          <p className="font-mono text-sm text-clay-dark">REQUIREMENTS:</p>
-          <ul className="mt-2 space-y-1 text-sm text-ink-soft">
-            <li>
-              <span className="font-mono text-clay">PYTHON</span> —
-              Basic Python knowledge
-            </li>
-            <li>
-              <span className="font-mono text-clay">API_KEY</span> —
-              An Anthropic API key (
-              <a
-                href="https://console.anthropic.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ink-soft hover:underline"
-              >
-                get one here
-              </a>
-              )
-            </li>
-            <li>
-              <span className="font-mono text-clay">JUPYTER</span> —
-              Jupyter Notebook or Google Colab
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {/* Course List */}
-      <section className="space-y-8">
-        {courses.map((course) => (
-          <Reveal key={course.number}>
-            <GuideBlock
-              title={`course-${course.number}.md`}
-              variant="default"
+    <ArticleLayout
+      title="Learning Paths"
+      lead="Free structured courses from Anthropic. Complete them in order for the best learning experience — or jump to the topic you need."
+      jumpLinks={JUMP_LINKS}
+    >
+      <ArticleSection id="requirements" title="Requirements">
+        <ul className="list-disc space-y-2 pl-6 marker:text-clay">
+          <li>
+            <span className="font-semibold text-ink">Python</span> — Basic Python knowledge
+          </li>
+          <li>
+            <span className="font-semibold text-ink">API key</span> — An Anthropic API key (
+            <a
+              href="https://console.anthropic.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={ARTICLE_LINK}
             >
-              <div className="space-y-4">
-                {/* Course header */}
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <span className="font-mono text-xs text-ink-muted">
-                      COURSE {course.number} OF 5
-                    </span>
-                    <h2 className="mt-1 font-mono text-lg font-bold text-clay-dark">
-                      {course.title}
-                    </h2>
-                  </div>
-                  <a
-                    href={course.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex shrink-0 items-center gap-1.5 border border-clay px-3 py-1.5 font-mono text-xs text-clay transition-all duration-200 hover:bg-clay hover:text-paper-card"
-                  >
-                    START
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
+              get one here
+              <NewTabNote />
+            </a>
+            )
+          </li>
+          <li>
+            <span className="font-semibold text-ink">Jupyter</span> — Jupyter Notebook or Google Colab
+          </li>
+        </ul>
+      </ArticleSection>
 
-                {/* Description */}
-                <p className="text-sm text-ink-soft leading-relaxed">
-                  {course.description}
-                </p>
+      {courses.map((course) => (
+        <ArticleSection key={course.number} id={`course-${course.number}`} title={course.title}>
+          <p className={META}>Course {course.number} of {courses.length}</p>
+          <p>{course.description}</p>
+          <dl className="space-y-1 text-small text-ink-muted">
+            <div>
+              <dt className="inline font-semibold text-ink-soft">Format: </dt>
+              <dd className="inline">{course.format}</dd>
+            </div>
+            <div>
+              <dt className="inline font-semibold text-ink-soft">Prerequisites: </dt>
+              <dd className="inline">{course.prereqs}</dd>
+            </div>
+          </dl>
+          <div>
+            <h3 className="mb-2 font-inter text-body font-semibold text-ink">Topics covered</h3>
+            <ul className="list-disc space-y-1 pl-6 text-small marker:text-clay">
+              {course.topics.map((topic) => (
+                <li key={topic}>{topic}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <Button variant="outline" href={course.url} external>
+              Start course {course.number}
+            </Button>
+          </div>
+        </ArticleSection>
+      ))}
 
-                {/* Meta */}
-                <div className="flex flex-wrap gap-4 text-xs text-ink-muted">
-                  <span>
-                    <span className="font-mono text-clay">FORMAT</span>{" "}
-                    {course.format}
-                  </span>
-                  <span>
-                    <span className="font-mono text-clay">
-                      PREREQS
-                    </span>{" "}
-                    {course.prereqs}
-                  </span>
-                </div>
-
-                {/* Topics */}
-                <div className="border-t border-sand pt-3">
-                  <p className="mb-2 font-mono text-xs text-ink-soft">
-                    TOPICS COVERED:
-                  </p>
-                  <ul className="grid grid-cols-1 gap-1 text-sm text-ink-soft sm:grid-cols-2">
-                    {course.topics.map((topic) => (
-                      <li key={topic} className="flex items-start gap-2">
-                        <span className="mt-0.5 text-clay">
-                          &gt;
-                        </span>
-                        {topic}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </GuideBlock>
-          </Reveal>
-        ))}
-      </section>
-
-      {/* Bottom CTA */}
-      <Reveal index={1}>
-        <section className="mt-16 border border-sand bg-paper-card p-8 text-center">
-          <p className="font-mono text-sm text-clay-dark">ALL COURSES ARE FREE</p>
-          <p className="mx-auto mt-3 max-w-lg text-sm text-ink-soft">
-            These courses are maintained by Anthropic and hosted on GitHub. They
-            use Claude 3 Haiku by default to keep API costs low, but you can use
-            any Claude model. Run the notebooks locally or on Google Colab.
-          </p>
-          <a
-            href="https://github.com/anthropics/courses"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 inline-flex items-center gap-2 border border-clay px-5 py-2.5 font-mono text-sm font-medium text-clay transition-all duration-200 hover:bg-clay hover:text-paper-card"
-          >
-            <span aria-hidden="true">&gt;</span>
-            VIEW_ALL_ON_GITHUB
-            <ExternalLink className="h-4 w-4" />
-          </a>
-        </section>
-      </Reveal>
-    </div>
+      <ArticleSection id="all-free" title="All courses are free">
+        <p>
+          These courses are maintained by Anthropic and hosted on GitHub. They use Claude 3 Haiku by default to keep
+          API costs low, but you can use any Claude model. Run the notebooks locally or on Google Colab.
+        </p>
+        <div>
+          <Button variant="outline" href="https://github.com/anthropics/courses" external>
+            All courses on GitHub
+          </Button>
+        </div>
+      </ArticleSection>
+    </ArticleLayout>
   );
 }

@@ -8,7 +8,7 @@ import { BuiltWithPanel } from "@/components/karibu/showcase/BuiltWithPanel"
 import { NeedsChips } from "@/components/karibu/showcase/NeedsChips"
 import { ReactionRow } from "@/components/karibu/showcase/ReactionRow"
 import { ReportButton } from "@/components/karibu/showcase/ReportButton"
-import { CopyButton } from "@/components/community/CopyButton"
+import { CodeBlock } from "@/components/karibu/CodeBlock"
 import { TYPE_LABELS } from "@/lib/showcase/constants"
 import { formatDate } from "@/lib/utils"
 import { BADGE_CLAY, BADGE_SAND, Button, EMPTY_TITLE, H1, LEAD, LINK, META, SectionHeading } from "@/components/karibu/kit"
@@ -105,12 +105,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
       {post.installInstructions && (
         <section className="mt-10">
           <SectionHeading title="Installation" />
-          <div className="relative rounded-card border border-sand bg-paper-card p-5">
-            <pre className="overflow-x-auto whitespace-pre-wrap break-words pr-12 font-mono text-small text-ink-soft">
-              {post.installInstructions}
-            </pre>
-            <CopyButton text={post.installInstructions} />
-          </div>
+          <CodeBlock code={post.installInstructions} label="Install instructions" />
         </section>
       )}
 
