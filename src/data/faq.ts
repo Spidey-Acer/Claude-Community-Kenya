@@ -14,7 +14,7 @@ export const faqs: FAQ[] = [
     category: "general",
     question: "What is Claude Community Kenya?",
     answer:
-      `${SITE_SELF_DESCRIPTION} We organize meetups, workshops, and career talks focused on building with Claude AI across Kenya.`,
+      `${SITE_SELF_DESCRIPTION} We organize meetups, workshops and career talks.`,
   },
   {
     id: "gen-2",

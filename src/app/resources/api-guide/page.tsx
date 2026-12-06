@@ -33,8 +33,8 @@ const models = [
   },
   {
     id: CLAUDE_MODELS.opus.id,
-    label: "Most Capable",
-    description: "Best for complex reasoning, analysis, and nuanced tasks. Highest intelligence.",
+    label: "Deep reasoning",
+    description: "For complex reasoning, analysis and nuanced tasks.",
   },
   {
     id: CLAUDE_MODELS.sonnet.id,

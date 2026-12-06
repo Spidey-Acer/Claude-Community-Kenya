@@ -54,10 +54,10 @@ const INSTALL_COMMANDS = [
 ];
 
 const pricingTiers = [
-  { name: "Free", price: "$0", features: "Limited messages, basic access" },
-  { name: "Pro", price: "$20/mo", features: "5x more usage, priority access, advanced features" },
-  { name: "Team", price: "$25/user/mo", features: "Collaboration, admin controls, shared workspace" },
-  { name: "Enterprise", price: "Custom", features: "SSO, audit logs, dedicated support, SLAs" },
+  { name: "Free", features: "Start here, with daily limits." },
+  { name: "Pro", features: "For everyday use." },
+  { name: "Max", features: "For heavy, all-day use." },
+  { name: "Team", features: "For teams, billed per seat." },
 ];
 
 export default function GettingStartedPage() {
@@ -139,35 +139,34 @@ export default function GettingStartedPage() {
       <Reveal index={2}>
       <section className="py-10 sm:py-12">
         <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Quick Setup</h2>
-        <ol className="space-y-4 border border-sand bg-paper-card p-6 text-ink-soft">
+        <ol className="list-decimal space-y-4 border border-sand bg-paper-card p-6 pl-10 text-ink-soft marker:text-clay">
           <li>
-            <span className="font-mono text-clay">1.</span> Create an account at{" "}
+            Create an account at{" "}
             <a href="https://claude.ai" target="_blank" rel="noopener noreferrer" className="text-clay hover:underline">claude.ai</a>{" "}
             and pick a plan. The Pricing section below has the tiers.
           </li>
           <li>
-            <span className="font-mono text-clay">2.</span> Optional, for coding in your terminal: follow the{" "}
+            Optional, for coding in your terminal: follow the{" "}
             <a href={CLAUDE_CODE_QUICKSTART_URL} target="_blank" rel="noopener noreferrer" className="text-clay hover:underline">Claude Code quickstart</a>.
             The recommended install is:
-            <div className="mt-2 space-y-1 font-mono text-sm">
-              {INSTALL_COMMANDS.map((install) => (
-                <p key={install.label}>
-                  <span className="text-ink-muted"># {install.label}</span>
-                  <br />
-                  <code className="text-clay">{install.command}</code>
-                </p>
-              ))}
-            </div>
-            <p className="mt-2 text-sm">
+            {INSTALL_COMMANDS.map((install) => (
+              <div key={install.label} className="mt-2">
+                <p className="text-caption text-ink-muted">{install.label}</p>
+                <pre className="overflow-x-auto font-mono text-small text-clay">
+                  <code>{install.command}</code>
+                </pre>
+              </div>
+            ))}
+            <p className="mt-2 text-small">
               Homebrew and WinGet work too; the quickstart lists them.
             </p>
           </li>
           <li>
-            <span className="font-mono text-clay">3.</span> See what is coming up on our{" "}
+            See what is coming up on our{" "}
             <Link href="/events" className="text-clay hover:underline">events page</Link>.
           </li>
           <li>
-            <span className="font-mono text-clay">4.</span> Join the community on{" "}
+            Join the community on{" "}
             <a href={SOCIAL_LINKS.whatsapp} target="_blank" rel="noopener noreferrer" className="text-clay hover:underline">WhatsApp</a>{" "}
             or{" "}
             <a href={SOCIAL_LINKS.discord} target="_blank" rel="noopener noreferrer" className="text-clay hover:underline">Discord</a>.
@@ -184,28 +183,22 @@ export default function GettingStartedPage() {
           {pricingTiers.map((tier) => (
             <div key={tier.name} className="rounded-2xl border border-sand bg-paper-card p-6">
               <h3 className="mb-3 font-newsreader text-[20px] font-medium text-ink">{tier.name}</h3>
-              <div className="mb-3">
-                <span className="font-mono text-2xl font-bold text-clay">
-                  {tier.price}
-                </span>
-              </div>
-              <p className="text-sm text-ink-soft">{tier.features}</p>
+              <p className="text-small text-ink-soft">{tier.features}</p>
             </div>
           ))}
         </div>
-        <p className="mt-6 font-mono text-xs text-ink-muted">
-
-          Check{" "}
+        <p className="mt-6 text-caption text-ink-muted">
+          See current prices on{" "}
           <a
-            href="https://anthropic.com"
+            href="https://claude.com/pricing"
             target="_blank"
             rel="noopener noreferrer"
             className="font-semibold text-clay transition-colors hover:text-clay-dark"
           >
-            anthropic.com
+            claude.com/pricing
             <NewTabNote />
-          </a>{" "}
-          for latest pricing.
+          </a>
+          .
         </p>
       </section>
       </Reveal>
