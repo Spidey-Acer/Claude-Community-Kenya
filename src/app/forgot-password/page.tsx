@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { AuthShell } from "@/components/karibu/AuthShell";
@@ -13,6 +13,7 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | undefined>();
   const [submitted, setSubmitted] = useState(false);
+  const confirmationRef = useRef<HTMLDivElement>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -21,6 +22,11 @@ export default function ForgotPasswordPage() {
       .then((d) => setCsrfToken(d.csrfToken))
       .catch(() => {});
   }, []);
+
+  // The confirmation mounts with its content, so a screen reader would not announce it; move focus there.
+  useEffect(() => {
+    if (submitted) confirmationRef.current?.focus();
+  }, [submitted]);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -71,7 +77,7 @@ export default function ForgotPasswordPage() {
   if (submitted) {
     return (
       <AuthShell heading="Check your email" footer={backToSignIn}>
-        <div role="status" className="space-y-4">
+        <div ref={confirmationRef} tabIndex={-1} role="status" className="space-y-4 focus:outline-none">
           <CheckCircle2 aria-hidden="true" className="size-8 text-clay" />
           <p className="font-inter text-body text-ink">
             If an account exists for that email, a reset link has been sent.

@@ -61,7 +61,12 @@ function VerifyInner() {
 
   return (
     <AuthShell heading={heading} lead={lead}>
-      <div role="status" aria-live="polite" className="space-y-4">
+      {/* On error the FormAlert is the one live region; nesting role=alert in role=status would announce twice. */}
+      <div
+        role={status === "error" ? undefined : "status"}
+        aria-live={status === "error" ? undefined : "polite"}
+        className="space-y-4"
+      >
         {status === "verifying" && (
           <p className="flex items-center gap-3 font-inter text-body text-ink-soft">
             <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
