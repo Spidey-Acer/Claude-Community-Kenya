@@ -28,13 +28,13 @@ export function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sand-2 bg-paper-card text-ink-muted transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+      className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-ctl border border-sand-2 bg-paper-card text-ink-muted transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
       aria-label={state === "copied" ? "Copied to clipboard" : "Copy to clipboard"}
     >
       {state === "copied" ? (
-        <Check className="h-3.5 w-3.5 text-success" />
+        <Check className="size-4 text-success" aria-hidden="true" />
       ) : (
-        <Copy className="h-3.5 w-3.5" />
+        <Copy className="size-4" aria-hidden="true" />
       )}
       <span role="status" className="sr-only">
         {state === "copied" ? "Copied to clipboard" : state === "failed" ? "Copy failed" : ""}

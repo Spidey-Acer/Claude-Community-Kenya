@@ -106,7 +106,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
         <section className="mt-10">
           <SectionHeading title="Installation" />
           <div className="relative rounded-card border border-sand bg-paper-card p-5">
-            <pre className="overflow-x-auto whitespace-pre-wrap break-words pr-12 font-inter text-small text-ink-soft">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-words pr-12 font-mono text-small text-ink-soft">
               {post.installInstructions}
             </pre>
             <CopyButton text={post.installInstructions} />

@@ -76,7 +76,7 @@ export function ReportButton({ targetId }: ReportButtonProps) {
 
   if (done) {
     return (
-      <p role="status" className="font-inter text-[13px] text-ink-muted">
+      <p role="status" className="font-inter text-small text-ink-muted">
         {done}
       </p>
     )
@@ -89,16 +89,16 @@ export function ReportButton({ targetId }: ReportButtonProps) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-full border border-sand px-3 py-1.5 font-inter text-[12.5px] text-ink-muted transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-sand px-4 font-inter text-small text-ink-muted transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
       >
-        <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+        <Flag className="size-4" aria-hidden="true" />
         Report
       </button>
 
       {open && (
-        <div className="absolute right-0 z-10 mt-2 w-56 rounded-xl border border-sand bg-paper-card p-1.5 shadow-lg">
+        <div className="absolute right-0 z-10 mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-card border border-sand bg-paper-card p-1.5 shadow-lg">
           {error && (
-            <p role="alert" className="px-2.5 py-1.5 font-inter text-[12px] text-error">
+            <p role="alert" className="px-2.5 py-1.5 font-inter text-small text-error">
               {error}
             </p>
           )}
@@ -109,12 +109,12 @@ export function ReportButton({ targetId }: ReportButtonProps) {
               disabled={isPending}
               onClick={() => submit(r.value)}
               className={cn(
-                "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-inter text-[13px] text-ink-soft transition-colors",
+                "flex min-h-11 w-full items-center gap-2 rounded-ctl px-3 text-left font-inter text-small text-ink-soft transition-colors",
                 "hover:bg-paper-alt disabled:opacity-50",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay",
               )}
             >
-              {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+              {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {r.label}
             </button>
           ))}

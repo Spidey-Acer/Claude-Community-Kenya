@@ -26,21 +26,21 @@ export function BuiltWithPanel({ builtWith }: BuiltWithPanelProps) {
   if (groups.length === 0 && builtWith.tokensPerRun == null) return null
 
   return (
-    <div className="rounded-2xl bg-panel-dark p-6 text-on-panel-dark sm:p-7">
-      <h2 className="mb-4 font-inter text-xs font-semibold uppercase tracking-[0.18em] text-on-panel-dark-muted">
+    <div className="rounded-panel bg-panel-dark p-5 text-on-panel-dark sm:p-7">
+      <h2 className="mb-4 font-display text-subtitle font-medium text-on-panel-dark">
         Built with
       </h2>
       <div className="space-y-4">
         {groups.map((group) => (
           <div key={group.label}>
-            <div className="mb-1.5 font-inter text-[11px] font-semibold uppercase tracking-wide text-on-panel-dark-muted">
+            <div className="mb-1.5 font-inter text-caption font-semibold text-on-panel-dark-muted">
               {group.label}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {group.items.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-footer-border px-2.5 py-1 font-inter text-[12.5px] text-on-panel-dark"
+                  className="rounded-full border border-footer-border px-3 py-1 font-inter text-small text-on-panel-dark"
                 >
                   {item}
                 </span>
@@ -50,10 +50,10 @@ export function BuiltWithPanel({ builtWith }: BuiltWithPanelProps) {
         ))}
         {builtWith.tokensPerRun != null && (
           <div>
-            <div className="mb-1.5 font-inter text-[11px] font-semibold uppercase tracking-wide text-on-panel-dark-muted">
+            <div className="mb-1.5 font-inter text-caption font-semibold text-on-panel-dark-muted">
               Tokens per run
             </div>
-            <p className="font-inter text-[14px] tabular-nums text-on-panel-dark">
+            <p className="font-inter text-small tabular-nums text-on-panel-dark">
               {builtWith.tokensPerRun.toLocaleString("en-KE")}
             </p>
           </div>
