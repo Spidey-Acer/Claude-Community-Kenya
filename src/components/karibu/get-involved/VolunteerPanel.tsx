@@ -30,9 +30,9 @@ import { VOLUNTEER_ROLES, VOLUNTEER_CITIES, VOLUNTEER_AVAILABILITY_OPTIONS } fro
 
 const CONTROL = `${INPUT} ${INPUT_INVALID}`;
 
-/** Help line under a long answer: the rule in words, and how much of the limit is used. */
-function lengthHint(rule: string, value: string, max: number): string {
-  return `${rule} ${value.length} of ${max} characters used.`;
+/** Help line under a long answer: the rule in words and the static limit (a live count would be re-read on every keystroke). */
+function lengthHint(rule: string, max: number): string {
+  return `${rule} Up to ${max} characters.`;
 }
 
 export function VolunteerPanel() {
@@ -215,7 +215,7 @@ export function VolunteerPanel() {
 
       <Field
         label="Relevant experience"
-        hint={lengthHint("At least 20 characters. What have you done that prepares you for this role?", experience, 2000)}
+        hint={lengthHint("At least 20 characters. What have you done that prepares you for this role?", 2000)}
         error={fieldErrors.experience}
       >
         {(field) => (
@@ -224,7 +224,7 @@ export function VolunteerPanel() {
       </Field>
       <Field
         label="Why volunteer?"
-        hint={lengthHint("At least 20 characters. What do you want to get out of it, and why CCK?", motivation, 2000)}
+        hint={lengthHint("At least 20 characters. What do you want to get out of it, and why CCK?", 2000)}
         error={fieldErrors.motivation}
       >
         {(field) => (

@@ -123,7 +123,7 @@ export function ChoiceGroup({
       )}
       <div className="grid gap-2 sm:grid-cols-2">{children}</div>
       {error && (
-        <p id={`${baseId}-error`} className="mt-1 font-inter text-small text-error">
+        <p id={`${baseId}-error`} role="alert" className="mt-1 font-inter text-small text-error">
           {error}
         </p>
       )}
