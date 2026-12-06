@@ -48,7 +48,6 @@ export const NAV_LINKS: ReadonlyArray<NavLink> = [
     href: "/showcase",
     children: [
       { label: "Showcase", href: "/showcase", description: "What members are building right now — share yours." },
-      { label: "Projects", href: "/projects", description: "Selected work from across the community." },
       { label: "Team", href: "/about#team", description: "Organisers, ambassadors, and contributors." },
     ],
   },
@@ -76,7 +75,6 @@ export const FOOTER_SECTIONS = [
     links: [
       { label: "Home", href: "/" },
       { label: "Events", href: "/events" },
-      { label: "Projects", href: "/projects" },
       { label: "Showcase", href: "/showcase" },
       { label: "Blog", href: "/blog" },
       { label: "FAQ", href: "/faq" },
