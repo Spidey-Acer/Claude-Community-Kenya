@@ -35,7 +35,7 @@ export async function generateMetadata({
 
   const url = `${SITE_CONFIG.url}/conversations/${slug}`;
   return {
-    title: `${page.event.title} | Claude Community Kenya`,
+    title: page.event.title,
     description: page.heroSubline,
     alternates: { canonical: url },
     openGraph: {
