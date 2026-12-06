@@ -1,0 +1,52 @@
+/**
+ * blog-tags: one place that turns a stored blog tag into a stable URL key
+ * (`normalizeTag`) and a display label (`tagLabel`). The posts store tags in
+ * mixed forms ("Claude Code", "claude-code"); both map to one key and one
+ * label so the filter chips never split a topic in two.
+ */
+
+/** Lower-cases a tag and joins its words with single hyphens. */
+export function normalizeTag(tag: string): string {
+  return tag
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Display labels keyed by normalised tag. Anything missing falls back to title case. */
+const TAG_LABELS: Record<string, string> = {
+  "ai": "AI",
+  "ai-in-africa": "AI in Africa",
+  "ai-in-kenya": "AI in Kenya",
+  "ai-safety": "AI safety",
+  "ai-policy": "AI policy",
+  "ai-governance": "AI governance",
+  "claude-ai": "Claude AI",
+  "claude-api": "Claude API",
+  "claude-code": "Claude Code",
+  "mcp": "MCP",
+  "impact-lab": "Impact Lab",
+  "ai-mashinani": "AI Mashinani",
+  "developer-tools": "Developer tools",
+  "developer-tips": "Developer tips",
+  "developer-community": "Developer community",
+  "getting-started": "Getting started",
+  "cost-optimization": "Cost optimisation",
+  "prompt-caching": "Prompt caching",
+  "tech-ecosystem": "Tech ecosystem",
+  "ai-infrastructure": "AI infrastructure",
+  "data-centres": "Data centres",
+};
+
+/** The label to show for a tag, from the map or a title-cased fallback. */
+export function tagLabel(tag: string): string {
+  const key = normalizeTag(tag);
+  const mapped = TAG_LABELS[key];
+  if (mapped) return mapped;
+  return key
+    .split("-")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}

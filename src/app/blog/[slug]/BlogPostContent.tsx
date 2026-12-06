@@ -1,26 +1,35 @@
-"use client";
-
 /**
- * BlogPostContent: one blog post on the page kit (warm light). A small
- * markdown subset renderer (headings, lists, code, bold, inline code, links),
- * the post meta, tags, share links and two related posts as kit `PostCard`s.
+ * BlogPostContent: one blog post on the article layout (`ArticleLayout`).
+ * `parseBlocks` turns the markdown body into typed blocks and this file maps
+ * each block to React elements only (never raw HTML). Code fences go through
+ * `CodeBlock`; pipe tables sit in a sideways-scrolling wrapper. Then tags,
+ * share links and two related posts as kit rows.
  */
 
 import React from "react";
 import Link from "next/link";
 import { Reveal } from "@/components/karibu/motion/Reveal";
-import { ArrowLeft } from "lucide-react";
-import { BTN_OUTLINE, EYEBROW, Masthead, NewTabNote, PostCard, WRAP } from "@/components/karibu/kit";
-import { isBlockquote, parseImageBlock, stripBlockquote, tokenizeInline, type InlineToken } from "@/lib/blog-markdown";
+import { ARTICLE_CODE, ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
+import { CodeBlock } from "@/components/karibu/CodeBlock";
+import { BTN_OUTLINE, H2, NewTabNote, PostCard, SUBHEAD, WRAP } from "@/components/karibu/kit";
+import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
+import { normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { formatDate } from "@/lib/utils";
 import type { BlogPostView } from "@/lib/data";
 
-const BODY = "text-ink-soft";
+// ─── Inline renderer ─────────────────────────────────────────────────────────
 
-// ─── Inline markdown renderer ────────────────────────────────────────────────
-
-const INLINE_LINK = "font-semibold text-clay hover:text-clay-dark";
+/** A post image with its alt text shown as a caption. */
+function ImageBlock({ alt, src }: { alt: string; src: string }) {
+  return (
+    <span className="block">
+      {/* eslint-disable-next-line @next/next/no-img-element -- author-supplied remote or relative source */}
+      <img src={src} alt={alt} loading="lazy" className="h-auto w-full rounded-card border border-sand" />
+      {alt && <span className="mt-2 block font-inter text-caption text-ink-muted">{alt}</span>}
+    </span>
+  );
+}
 
 /** Renders one inline token; targets were already vetted by `tokenizeInline`. */
 function renderInlineToken(token: InlineToken, key: number): React.ReactNode {
@@ -31,9 +40,11 @@ function renderInlineToken(token: InlineToken, key: number): React.ReactNode {
           {token.text}
         </strong>
       );
+    case "italic":
+      return <em key={key}>{token.text}</em>;
     case "code":
       return (
-        <code key={key} className="rounded border border-sand bg-paper-alt px-1.5 py-0.5 font-mono text-[13px] text-ink">
+        <code key={key} className={`${ARTICLE_CODE} break-words`}>
           {token.text}
         </code>
       );
@@ -44,7 +55,7 @@ function renderInlineToken(token: InlineToken, key: number): React.ReactNode {
           key={key}
           href={token.href}
           {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          className={INLINE_LINK}
+          className={`${ARTICLE_LINK} break-words`}
         >
           {token.text}
           {external && <NewTabNote />}
@@ -58,111 +69,90 @@ function renderInlineToken(token: InlineToken, key: number): React.ReactNode {
   }
 }
 
-/** A post image with its alt text shown as a caption. */
-function ImageBlock({ alt, src }: { alt: string; src: string }) {
-  return (
-    <span className="my-6 block">
-      {/* eslint-disable-next-line @next/next/no-img-element -- author-supplied remote or relative source */}
-      <img src={src} alt={alt} loading="lazy" className="w-full rounded-xl border border-sand" />
-      {alt && <span className="mt-2 block font-inter text-[13px] text-ink-muted">{alt}</span>}
-    </span>
-  );
-}
-
-function renderInlineMarkdown(text: string): React.ReactNode {
-  const tokens = tokenizeInline(text);
-  if (tokens.length === 1 && tokens[0].type === "text") return tokens[0].text;
+function renderInline(tokens: InlineToken[]): React.ReactNode {
   return tokens.map(renderInlineToken);
 }
 
 // ─── Block renderer ──────────────────────────────────────────────────────────
 
-function renderListBlock(lines: string[], ordered: boolean, index: number): React.ReactNode {
-  const items = lines.filter((line) => line.trim());
-  const strip = ordered ? /^\d+\.\s*/ : /^-\s*/;
-  const List = ordered ? "ol" : "ul";
+function renderTable(block: Extract<Block, { type: "table" }>): React.ReactNode {
   return (
-    <List key={index} className={`my-4 space-y-2 pl-5 ${ordered ? "list-decimal" : "list-disc"} marker:text-clay`}>
-      {items.map((line, i) => (
-        <li key={i} className={`font-inter text-[16px] leading-[1.7] ${BODY}`}>
-          {renderInlineMarkdown(line.trim().replace(strip, ""))}
-        </li>
-      ))}
-    </List>
+    <div className="overflow-x-auto rounded-card border border-sand" tabIndex={0} role="region" aria-label="Table">
+      <table className="w-max min-w-full border-collapse text-left font-inter text-small">
+        <thead className="bg-paper-alt text-ink">
+          <tr>
+            {block.header.map((cell, i) => (
+              <th key={i} scope="col" className="border-b border-sand px-3 py-2 font-semibold">
+                {renderInline(cell)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {block.rows.map((row, r) => (
+            <tr key={r} className="border-b border-sand last:border-b-0">
+              {row.map((cell, c) => (
+                <td key={c} className="px-3 py-2 align-top text-ink-soft">
+                  {renderInline(cell)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-function renderContent(content: string): React.ReactNode[] {
-  return content.split("\n\n").map((block, index) => {
-    const trimmed = block.trim();
-    if (!trimmed) return null;
-
-    if (trimmed === "---") return <hr key={index} className="my-8 border-sand" />;
-
-    if (trimmed.startsWith("## ")) {
-      return (
-        <h2 key={index} className="mb-4 mt-8 font-newsreader text-[26px] font-medium text-ink">
-          {trimmed.slice(3)}
+function renderBlock(block: Block, index: number): React.ReactNode {
+  switch (block.type) {
+    case "hr":
+      return <hr key={index} className="border-sand" />;
+    case "heading":
+      return block.level === 2 ? (
+        <h2 key={index} className={`${H2} pt-4`}>
+          {renderInline(block.tokens)}
         </h2>
-      );
-    }
-
-    if (trimmed.startsWith("### ")) {
-      return (
-        <h3 key={index} className="mb-3 mt-6 font-inter text-[20px] font-semibold text-ink">
-          {trimmed.slice(4)}
+      ) : (
+        <h3 key={index} className={`${SUBHEAD} break-words pt-2`}>
+          {renderInline(block.tokens)}
         </h3>
       );
-    }
-
-    const imageBlock = parseImageBlock(trimmed);
-    if (imageBlock) {
+    case "image":
       return (
         <figure key={index}>
-          <ImageBlock alt={imageBlock.alt} src={imageBlock.src} />
+          <ImageBlock alt={block.alt} src={block.src} />
         </figure>
       );
-    }
-
-    if (isBlockquote(trimmed)) {
+    case "quote":
       return (
-        <blockquote key={index} className="my-6 border-l-2 border-clay pl-5 font-inter text-[16px] italic leading-[1.7] text-ink-soft">
-          {renderInlineMarkdown(stripBlockquote(trimmed))}
+        <blockquote key={index} className="border-l-4 border-clay pl-4 italic text-ink-soft">
+          {renderInline(block.tokens)}
         </blockquote>
       );
-    }
-
-    if (trimmed.startsWith("```")) {
-      const codeContent = trimmed.split("\n").slice(1, -1).join("\n");
+    case "code":
+      return <CodeBlock key={index} code={block.code} label={block.lang ? `${block.lang} code` : "Code"} />;
+    case "list": {
+      const List = block.ordered ? "ol" : "ul";
       return (
-        <pre key={index} className="my-6 overflow-x-auto rounded-xl bg-panel-dark p-5">
-          <code className="font-mono text-[13px] text-on-panel-dark">{codeContent}</code>
-        </pre>
+        <List key={index} className={`space-y-2 pl-5 marker:text-clay ${block.ordered ? "list-decimal" : "list-disc"}`}>
+          {block.items.map((item, i) => (
+            <li key={i} className="break-words">
+              {renderInline(item)}
+            </li>
+          ))}
+        </List>
       );
     }
-
-    const lines = trimmed.split("\n");
-    if (lines.every((line) => /^\d+\.\s/.test(line.trim()) || line.trim() === "")) {
-      return renderListBlock(lines, true, index);
-    }
-    if (lines.every((line) => /^-\s/.test(line.trim()) || line.trim() === "")) {
-      return renderListBlock(lines, false, index);
-    }
-
-    if (trimmed.startsWith("*") && trimmed.endsWith("*") && !trimmed.startsWith("**")) {
+    case "table":
+      return <React.Fragment key={index}>{renderTable(block)}</React.Fragment>;
+    default:
       return (
-        <p key={index} className="my-4 italic text-ink-muted">
-          {trimmed.slice(1, -1)}
+        <p key={index} className="break-words">
+          {renderInline(block.tokens)}
         </p>
       );
-    }
-
-    return (
-      <p key={index} className={`my-4 font-inter text-[16px] leading-[1.7] ${BODY}`}>
-        {renderInlineMarkdown(trimmed)}
-      </p>
-    );
-  });
+  }
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -175,73 +165,62 @@ interface BlogPostContentProps {
   postUrl: string;
 }
 
+const TAG_CHIP =
+  "inline-flex min-h-11 items-center rounded-full border border-sand bg-paper-card px-4 font-inter text-small font-semibold text-ink transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
+
 export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinShareUrl, postUrl }: BlogPostContentProps) {
+  const meta = `${formatDate(post.date)} · ${post.author} · ${post.readingTime} min read`;
   return (
     <>
-      <div className={`${WRAP} pt-10`}>
-        <Link
-          href="/blog"
-          className="inline-flex min-h-11 items-center gap-2 font-inter text-[13px] text-ink-muted transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Blog
-        </Link>
-      </div>
+      <ArticleLayout
+        title={post.title}
+        lead={post.excerpt}
+        meta={meta}
+        back={{ href: "/blog", label: "Back to the blog" }}
+      >
+        {parseBlocks(post.content).map(renderBlock)}
 
-      <Masthead eyebrow="Blog" title={post.title}>
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-inter text-[13px] text-ink-muted">
-          <time dateTime={post.date}>{formatDate(post.date)}</time>
-          <span aria-hidden="true">·</span>
-          <span>{post.author}</span>
-          <span aria-hidden="true">·</span>
-          <span>{post.readingTime} min read</span>
-        </p>
-      </Masthead>
+        {post.tags.length > 0 && (
+          <ul className="flex flex-wrap gap-2 border-t border-sand pt-6" aria-label="Tags">
+            {post.tags.map((tag) => (
+              <li key={tag}>
+                <Link href={`/blog?tag=${encodeURIComponent(normalizeTag(tag))}`} className={TAG_CHIP}>
+                  {tagLabel(tag)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      <div className={`${WRAP} pb-12`}>
-        <Reveal>
-          <article className="rounded-2xl border border-sand bg-paper-card px-8 py-10 md:px-12">
-            <div className="max-w-[68ch]">{renderContent(post.content)}</div>
-
-            {post.tags.length > 0 && (
-              <ul className="mt-8 flex flex-wrap gap-2 border-t border-sand pt-6" aria-label="Tags">
-                {post.tags.map((tag) => (
-                  <li key={tag} className="rounded-full bg-paper-alt px-2.5 py-1 font-inter text-xs text-ink-muted">
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="mt-8 border-t border-sand pt-6">
-              <p className={`${EYEBROW} mb-3`}>Share this post</p>
-              <div className="flex flex-wrap gap-3">
-                <a href={twitterShareUrl} target="_blank" rel="noopener noreferrer" className={BTN_OUTLINE}>
-                  Twitter / X
-                  <NewTabNote />
-                </a>
-                <a href={linkedinShareUrl} target="_blank" rel="noopener noreferrer" className={BTN_OUTLINE}>
-                  LinkedIn
-                  <NewTabNote />
-                </a>
-                <CopyLinkButton url={postUrl} />
-              </div>
-            </div>
-          </article>
-        </Reveal>
-      </div>
+        <div className="border-t border-sand pt-6">
+          <h2 className={`${SUBHEAD} mb-3`}>Share this post</h2>
+          <div className="flex flex-wrap gap-3">
+            <a href={twitterShareUrl} target="_blank" rel="noopener noreferrer" className={BTN_OUTLINE}>
+              Twitter / X
+              <NewTabNote />
+            </a>
+            <a href={linkedinShareUrl} target="_blank" rel="noopener noreferrer" className={BTN_OUTLINE}>
+              LinkedIn
+              <NewTabNote />
+            </a>
+            <CopyLinkButton url={postUrl} />
+          </div>
+        </div>
+      </ArticleLayout>
 
       {relatedPosts.length > 0 && (
         <section className={`${WRAP} pb-16`} aria-labelledby="related-posts-heading">
           <Reveal>
-            <h2 id="related-posts-heading" className="mb-6 font-newsreader text-[26px] font-medium text-ink">
+            <h2 id="related-posts-heading" className={`${H2} mb-2`}>
               Related posts
             </h2>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <ul className="divide-y divide-sand border-y border-sand">
               {relatedPosts.map((relatedPost) => (
-                <PostCard key={relatedPost.slug} post={relatedPost} />
+                <li key={relatedPost.slug}>
+                  <PostCard post={relatedPost} />
+                </li>
               ))}
-            </div>
+            </ul>
           </Reveal>
         </section>
       )}

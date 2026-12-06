@@ -25,6 +25,8 @@ interface ArticleLayoutProps {
   meta?: string;
   /** One chip per section that exists on the page. Hidden below two links. */
   jumpLinks?: JumpLink[];
+  /** The back link above the title. Defaults to "Back to Learn". */
+  back?: { href: string; label: string };
   children: ReactNode;
 }
 
@@ -34,19 +36,20 @@ export const ARTICLE_LINK = "font-semibold text-clay underline underline-offset-
 export const ARTICLE_CODE = "font-mono text-small text-ink";
 
 const MIN_JUMP_LINKS = 2;
+const DEFAULT_BACK = { href: "/resources", label: "Back to Learn" };
 /** Clears the sticky site header (56px) and the sticky jump row (44px + padding). */
 const SECTION_SCROLL_OFFSET = "scroll-mt-32";
 
-export function ArticleLayout({ title, lead, meta, jumpLinks = [], children }: ArticleLayoutProps) {
+export function ArticleLayout({ title, lead, meta, jumpLinks = [], back = DEFAULT_BACK, children }: ArticleLayoutProps) {
   return (
     <article className="pb-16">
       <div className={`${WRAP} pt-4`}>
         <Link
-          href="/resources"
+          href={back.href}
           className="inline-flex min-h-11 items-center gap-2 font-inter text-small font-semibold text-ink-soft transition-colors hover:text-clay"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Back to Learn
+          {back.label}
         </Link>
         <header className="mt-2 max-w-prose space-y-3">
           <h1 className={H1}>{title}</h1>
