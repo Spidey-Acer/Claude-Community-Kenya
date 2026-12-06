@@ -3,25 +3,20 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import { CsrfRetry } from "@/components/karibu/get-involved/CsrfRetry";
+import { useCsrfToken } from "@/components/karibu/get-involved/useCsrfToken";
 import { AuthShell } from "@/components/karibu/AuthShell";
 import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
 
 export default function ForgotPasswordPage() {
-  const [csrfToken, setCsrfToken] = useState("");
+  const { token: csrfToken, failed: csrfFailed, retry: retryCsrf } = useCsrfToken();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | undefined>();
   const [submitted, setSubmitted] = useState(false);
   const confirmationRef = useRef<HTMLDivElement>(null);
   const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    fetch("/api/csrf-token")
-      .then((r) => r.json())
-      .then((d) => setCsrfToken(d.csrfToken))
-      .catch(() => {});
-  }, []);
 
   // The confirmation mounts with its content, so a screen reader would not announce it; move focus there.
   useEffect(() => {
@@ -117,8 +112,15 @@ export default function ForgotPasswordPage() {
         </Field>
 
         <FormAlert message={error} />
+        {csrfFailed && <CsrfRetry onRetry={retryCsrf} />}
 
-        <Button type="submit" loading={isPending} disabled={!csrfToken} className="w-full">
+        <Button
+          type="submit"
+          loading={isPending}
+          disabled={!csrfToken}
+          reason={csrfToken || csrfFailed ? undefined : "Getting the form ready."}
+          className="w-full"
+        >
           Send reset link
         </Button>
       </form>

@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { CsrfRetry } from "@/components/karibu/get-involved/CsrfRetry";
+import { useCsrfToken } from "@/components/karibu/get-involved/useCsrfToken";
 import { AuthShell } from "@/components/karibu/AuthShell";
 import { FormAlert, focusFirstInvalid } from "@/components/karibu/auth-form";
 import { PasswordInput } from "@/components/karibu/PasswordInput";
@@ -11,7 +13,7 @@ import { Button, Field, LINK } from "@/components/karibu/kit";
 function ResetPasswordInner() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  const [csrfToken, setCsrfToken] = useState("");
+  const { token: csrfToken, failed: csrfFailed, retry: retryCsrf } = useCsrfToken();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,13 +22,6 @@ function ResetPasswordInner() {
   const [success, setSuccess] = useState(false);
   const confirmationRef = useRef<HTMLDivElement>(null);
   const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    fetch("/api/csrf-token")
-      .then((r) => r.json())
-      .then((d) => setCsrfToken(d.csrfToken))
-      .catch(() => {});
-  }, []);
 
   // The confirmation mounts with its content, so a screen reader would not announce it; move focus there.
   useEffect(() => {
@@ -142,8 +137,15 @@ function ResetPasswordInner() {
         </Field>
 
         <FormAlert message={error} />
+        {csrfFailed && <CsrfRetry onRetry={retryCsrf} />}
 
-        <Button type="submit" loading={isPending} disabled={!csrfToken} className="w-full">
+        <Button
+          type="submit"
+          loading={isPending}
+          disabled={!csrfToken}
+          reason={csrfToken || csrfFailed ? undefined : "Getting the form ready."}
+          className="w-full"
+        >
           Update password
         </Button>
       </form>

@@ -56,7 +56,6 @@ function LoginInner() {
     if (!email.trim()) problems.email = "Enter your email address.";
     else if (!looksLikeEmail(email.trim())) problems.email = "Enter a valid email address, like you@email.com.";
     if (!password) problems.password = "Enter your password.";
-    else if (password.length < 8) problems.password = "Password must be at least 8 characters.";
     setFieldErrors(problems);
     if (problems.email || problems.password) {
       focusFirstInvalid(formElement);

@@ -11,7 +11,7 @@ import type { Metadata, Viewport } from "next";
  * themselves carry the noindex. This was the one that didn't.
  */
 export const metadata: Metadata = {
-  title: "Create an account | Claude Community Kenya",
+  title: "Create an account",
   alternates: { canonical: "/signup" },
   robots: { index: false, follow: false },
 };
