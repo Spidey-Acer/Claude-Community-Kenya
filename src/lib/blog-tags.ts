@@ -37,6 +37,9 @@ const TAG_LABELS: Record<string, string> = {
   "tech-ecosystem": "Tech ecosystem",
   "ai-infrastructure": "AI infrastructure",
   "data-centres": "Data centres",
+  "opus-5-5": "Opus 5.5",
+  "fable-5-1": "Fable 5.1",
+  "mythos-5-1": "Mythos 5.1",
 };
 
 /** The label to show for a tag, from the map or a title-cased fallback. */

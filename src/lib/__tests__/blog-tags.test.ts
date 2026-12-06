@@ -14,6 +14,10 @@ describe("tagLabel", () => {
     expect(tagLabel("AI Safety")).toBe("AI safety")
   })
 
+  it("keeps version dots in labels", () => {
+    expect(tagLabel("Opus 5.5")).toBe("Opus 5.5")
+  })
+
   it("falls back to a title-cased tag when unknown", () => {
     expect(tagLabel("some-new-thing")).toBe("Some New Thing")
   })
