@@ -256,10 +256,16 @@ describe("buildEventProjects — honours", () => {
     expect(projects.find((p) => p.teamId === "team-4")?.honour).toBe("Elimu winner")
   })
 
-  it("attaches second and third overall honours by score-order rank", () => {
-    const projects = buildEventProjects(source())
+  it("attaches second and third overall honours by score-order rank in podium mode", () => {
+    const projects = buildEventProjects({ ...source(), snapshot: { ...SNAPSHOT, announcementMode: "podium" } })
     expect(projects.find((p) => p.teamId === "team-2")?.honour).toBe("Second overall")
     expect(projects.find((p) => p.teamId === "team-3")?.honour).toBe("Third overall")
+  })
+
+  it("champion mode: second and third by score carry no honour", () => {
+    const projects = buildEventProjects(source())
+    expect(projects.find((p) => p.teamId === "team-2")?.honour).toBeNull()
+    expect(projects.find((p) => p.teamId === "team-3")?.honour).toBeNull()
   })
 
   it("gives no honour to a team the snapshot never ranked", () => {

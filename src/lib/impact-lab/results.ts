@@ -25,6 +25,7 @@ import { trackOf, type TeamStanding } from "./judging"
 import type { Placement } from "./result-card"
 import type { WinnerCards, YourTeamCards } from "./results-cards"
 import { REVIEW_SIGNATURE, type TeamJudgeNote } from "./reviews"
+import { compareTeamIds } from "./team-names"
 
 /** How a team's placing was arrived at. */
 export type ResultBasis = "announced" | "demo" | "submission"
@@ -104,6 +105,13 @@ export interface TeamCard {
   high: number | null
   basis: "demo" | "submission"
 }
+
+/**
+ * A team's own card as a member receives it: `TeamCard` with the score rank
+ * optional, because champion mode sends none (the only placings there are the
+ * champion and the track winners). The criteria, range and basis always ride.
+ */
+export type MemberTeamCard = Omit<TeamCard, "rank"> & { rank?: number }
 
 export interface ResultsSnapshot {
   publishedAt: string
@@ -274,7 +282,7 @@ export function buildRanking(input: ResultsInput): RankedTeam[] {
 
   const rest = input.standings
     .filter((s) => !(announcedFirst && announced.has(s.teamId)))
-    .sort((a, b) => b.average - a.average || a.teamId.localeCompare(b.teamId))
+    .sort((a, b) => b.average - a.average || compareTeamIds(a.teamId, b.teamId))
 
   for (const s of rest) {
     const meta = metaOf(input, s.teamId)
@@ -403,7 +411,7 @@ export type PublicRankedTeam = Omit<RankedTeam, "average">
  * position 1 equal to the track winner every other artefact names, so no
  * team is ever told "runner-up" under a headline that crowns it.
  */
-export function placementFor(snapshot: ResultsSnapshot, teamId: string): Placement | null {
+export function standingFor(snapshot: ResultsSnapshot, teamId: string): Placement | null {
   const row = snapshot.ranking.find((r) => r.teamId === teamId)
   if (!row) {
     const unranked = (snapshot.unranked ?? []).find((u) => u.teamId === teamId)
@@ -425,6 +433,21 @@ export function placementFor(snapshot: ResultsSnapshot, teamId: string): Placeme
     overallRank: row.rank,
     announced: snapshot.overall.some((w) => w.teamId === teamId),
   }
+}
+
+/**
+ * What a team may be TOLD about its placing. Equal to `standingFor` in the
+ * podium and tracks modes. In champion mode (founder ruling, 2026-12-04: "the
+ * only placings anywhere are the champion and one winner per track") every
+ * team below its track's winner loses its track position and overall rank, so
+ * no email, card, page or preview can print "runner-up", "2nd" or "of N
+ * overall". This is the one decision point; surfaces read the placement and
+ * never test the mode themselves.
+ */
+export function placementFor(snapshot: ResultsSnapshot, teamId: string): Placement | null {
+  const standing = standingFor(snapshot, teamId)
+  if (standing?.kind !== "ranked" || (snapshot.announcementMode ?? "podium") !== "champion") return standing
+  return { ...standing, position: standing.position === 1 ? 1 : null, overallRank: null }
 }
 
 /**
@@ -526,7 +549,7 @@ export interface MemberResultsPayload {
      * range to show. The view says so in words instead of rendering zeros
      * that would read as an earned result.
      */
-    card?: TeamCard
+    card?: MemberTeamCard
     /** True when this team took part but was not scored in the finals. */
     unranked?: true
     /** Present only when a judge left a note on this team. */
@@ -576,6 +599,9 @@ export function buildMemberPayload(
    */
   feedback?: TeamFeedback
 ): MemberResultsPayload {
+  // Champion mode sends no rank of any team: not the ranking table, not the
+  // viewer's own score rank. Winners come from `overall` and `trackWinners`.
+  const championMode = (snapshot.announcementMode ?? "podium") === "champion"
   const payload: MemberResultsPayload = {
     success: true,
     published: true,
@@ -584,11 +610,12 @@ export function buildMemberPayload(
       announcementMode: snapshot.announcementMode ?? "podium",
       overall: snapshot.overall,
       trackWinners: snapshot.trackWinners,
-      ranking: toPublicRanking(snapshot.ranking).map((row) => {
-        const placement = placementFor(snapshot, row.teamId)
+      ranking: championMode ? [] : toPublicRanking(snapshot.ranking).map((row) => {
+        const placement = standingFor(snapshot, row.teamId)
         // Every ranking row is `ranked` by construction; the fallback only
         // keeps the type honest.
-        const inTrack = placement?.kind === "ranked" ? placement : { position: row.rank, of: snapshot.ranking.length }
+        const inTrack =
+          placement?.kind === "ranked" && placement.position !== null ? { position: placement.position, of: placement.of } : { position: row.rank, of: snapshot.ranking.length }
         return { ...row, trackPosition: inTrack.position, trackOf: inTrack.of }
       }),
       unranked: snapshot.unranked ?? [],
@@ -611,7 +638,9 @@ export function buildMemberPayload(
     payload.yourTeam = {
       teamId: viewerTeamId,
       projectName: rankingRow.projectName,
-      card,
+      card: championMode
+        ? { criterionAverages: card.criterionAverages, low: card.low, high: card.high, basis: card.basis }
+        : card,
       showcase: { on: isShowcased(snapshot, viewerTeamId), by: showcaseGrantedBy(snapshot, viewerTeamId) },
     }
   } else if (viewerTeamId && unrankedRow) {

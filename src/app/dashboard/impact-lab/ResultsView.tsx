@@ -6,7 +6,7 @@ import type {
   AnnouncedWinner,
   MemberRankedTeam,
   ResultsTrackWinner,
-  TeamCard,
+  MemberTeamCard,
   TeamReviewPayload,
   UnrankedTeam,
 } from "@/lib/impact-lab/results";
@@ -15,7 +15,7 @@ import { REVIEW_PROVENANCE } from "@/lib/impact-lab/reviews";
 import type { TeamJudgeNote } from "@/lib/impact-lab/reviews";
 import { CopyLinkButton } from "@/app/impact-lab/results/[slug]/CopyLinkButton";
 import { ShowcaseToggle } from "./ShowcaseToggle";
-import { decidedByNote, didNotSubmitLine, yourTeamOverallLabel, yourTeamTrackLabel } from "./resultsViewCopy";
+import { decidedByNote, didNotSubmitLine, yourTeamStandingLine } from "./resultsViewCopy";
 
 export interface ResultsViewProps {
   results: {
@@ -65,7 +65,7 @@ export interface ResultsViewProps {
      * The section says that in words rather than rendering zeros, which would
      * read as a result the team earned.
      */
-    card?: TeamCard;
+    card?: MemberTeamCard;
     /** True when this team took part but was not scored in the finals. */
     unranked?: true;
     judgeNotes?: TeamJudgeNote[];
@@ -240,6 +240,18 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
   const yourRow = ranked ? results.ranking.find((r) => r.teamId === ranked.teamId) : undefined;
   const commendations = results.commendations ?? {};
   const yourCommendation = ranked ? commendations[ranked.teamId] : undefined;
+  const standingLine = ranked
+    ? yourTeamStandingLine({
+        mode: results.announcementMode,
+        hasCard: true,
+        rank: ranked.card?.rank ?? 0,
+        ofRanked: results.ranking.length,
+        trackRow: yourRow,
+      })
+    : null;
+  // Champion mode announces no placing but the champion and the track
+  // winners, so the full ranking (positions, "2nd of 6") is not shown.
+  const showFullRanking = results.announcementMode !== "champion";
   const hasAnnouncedOverall = results.overall.length > 0;
   const hasAnnouncedTrackWinner = results.trackWinners.some((w) => w.basis === "announced");
   const notSubmitted = ranked ? null : didNotSubmitLine(viewerHadTeam || yourTeam !== undefined);
@@ -280,14 +292,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
             <p className="font-mono text-xl font-bold text-text-primary sm:text-2xl">{ranked.projectName}</p>
           )}
 
-          <p className="text-center font-mono text-sm text-text-secondary">
-            {[
-              yourTeamOverallLabel(true, ranked.card?.rank ?? 0, results.ranking.length),
-              yourRow ? yourTeamTrackLabel(yourRow.trackPosition, yourRow.trackOf, yourRow.track) : null,
-            ]
-              .filter((part): part is string => part !== null)
-              .join(" · ")}
-          </p>
+          {standingLine !== null && <p className="text-center font-mono text-sm text-text-secondary">{standingLine}</p>}
           {yourCommendation && (
             <p className="text-center font-mono text-[11px] text-text-dim">
               <span className="uppercase tracking-wider text-amber">Judges&apos; commendation:</span>{" "}
@@ -383,6 +388,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
       )}
 
       {/* ── 3. Full ranking ────────────────────────────────────────────── */}
+      {showFullRanking && (
       <motion.section variants={item} aria-label="Full ranking">
         <h2 className={`mb-3 ${SECTION_LABEL}`}>{"// ./full-ranking"}</h2>
         {/* Four columns from sm up. At phone width the track and the track
@@ -448,6 +454,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
           </table>
         </div>
       </motion.section>
+      )}
 
       {/* ── 4. The note ────────────────────────────────────────────────── */}
       <motion.section variants={item} aria-label="How these results were decided">
@@ -456,7 +463,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
           <p className="font-mono text-sm font-semibold text-text-primary">How these results were decided</p>
           <p>
             Every project that was submitted has been reviewed against{" "}
-            {criteriaPhrase} and ranked. Where the panel saw a live demo, their
+            {criteriaPhrase}{results.announcementMode === "champion" ? "" : " and ranked"}. Where the panel saw a live demo, their
             scores are the ones shown. Where a team submitted but the panel did
             not see it presented, the project was reviewed from the written
             submission instead.

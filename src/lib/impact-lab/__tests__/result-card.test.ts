@@ -313,19 +313,33 @@ describe("card copy", () => {
     expect(cardPlacingLine(participant)).toBe("BUILT AT BUILD DAY")
   })
 
-  it("second by score in a track is runner-up, exactly as placementFor says", () => {
+  it("second by score in a track is runner-up in podium mode, exactly as placementFor says", () => {
     // k2 sits second in Kilimo behind the champion and third overall: the
     // card leads with the overall position and says the track placing
     // beneath, no more and no less than the placement says.
+    const podiumSnapshot = { ...CHAMPION_SNAPSHOT, announcementMode: "podium" as const }
+    const card = toPublicResultCard({
+      ...base,
+      placement: placementFor(podiumSnapshot, "k2")!,
+      champion: isChampion(podiumSnapshot, "k2"),
+      memberFullNames: [],
+    })
+    expect(card.overallRank).toBe(3)
+    expect(cardPlacingLine(card)).toBe("THIRD OVERALL")
+    expect(cardSubline(card)).toBe("Runner-up in Kilimo")
+  })
+
+  it("champion mode: the same team gets no overall rank and no track placing on its card", () => {
     const card = toPublicResultCard({
       ...base,
       placement: placementFor(CHAMPION_SNAPSHOT, "k2")!,
       champion: isChampion(CHAMPION_SNAPSHOT, "k2"),
       memberFullNames: [],
     })
-    expect(card.overallRank).toBe(3)
-    expect(cardPlacingLine(card)).toBe("THIRD OVERALL")
-    expect(cardSubline(card)).toBe("Runner-up in Kilimo")
+    expect(card.overallRank).toBeNull()
+    expect(card.title).toBe("Built")
+    expect(cardPlacingLine(card)).toBe("BUILT AT BUILD DAY")
+    expect(cardSubline(card)).toBeNull()
   })
 
   it("lists one honour per card, champion then track win then overall place", () => {

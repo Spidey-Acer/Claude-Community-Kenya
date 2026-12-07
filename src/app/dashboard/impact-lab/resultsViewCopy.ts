@@ -44,6 +44,29 @@ export function yourTeamTrackLabel(position: number, of: number, track: string):
 }
 
 /**
+ * The line under a team's own cards that states its standing, or `null` when
+ * there is none to state. In champion mode (founder ruling, 2026-12-04: "the
+ * only placings anywhere are the champion and one winner per track") nobody
+ * is told a standing: the card above already says CHAMPION or the track
+ * winner, and every other team has no placing. The other modes join the
+ * overall and track labels as before.
+ */
+export function yourTeamStandingLine(input: {
+  mode: "podium" | "tracks" | "champion";
+  hasCard: boolean;
+  rank: number;
+  ofRanked: number;
+  trackRow: { trackPosition: number; trackOf: number; track: string } | undefined;
+}): string | null {
+  if (input.mode === "champion") return null;
+  const parts = [
+    yourTeamOverallLabel(input.hasCard, input.rank, input.ofRanked),
+    input.trackRow ? yourTeamTrackLabel(input.trackRow.trackPosition, input.trackRow.trackOf, input.trackRow.track) : null,
+  ].filter((part): part is string => part !== null);
+  return parts.join(" · ");
+}
+
+/**
  * The page header's subtitle. Once results are published it says so to
  * everyone, and names the viewer's own project when they are on a ranked
  * team; before that, the live event's prompt or the closed event's record
@@ -94,7 +117,7 @@ export function decidedByNote(
     return (
       "The champion was decided by the judging panel after they had seen the demos and discussed " +
       "the projects together, and so was each track's own winner, in the same conversation. " +
-      "Every other team is ranked below them on score."
+      "No other placing is announced."
     );
   }
   if (hasAnnouncedOverall) {

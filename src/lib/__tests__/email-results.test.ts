@@ -23,6 +23,11 @@ function ranked(position: number, of = 4, overallRank = position, announced = po
   return { kind: "ranked", track: "Kilimo: Nitapata?", position, of, overallRank, announced }
 }
 
+/** What `placementFor` gives a champion-mode team below its track's winner: no position, no overall rank. */
+function championBelow(of = 4): Placement {
+  return { kind: "ranked", track: "Kilimo: Nitapata?", position: null, of, overallRank: null, announced: false }
+}
+
 function build(overrides: Partial<Parameters<typeof impactLabResultsEmail>[0]> = {}) {
   return impactLabResultsEmail({
     fullName: "Wanjiru",
@@ -69,9 +74,9 @@ describe("impactLabResultsEmail variants", () => {
     expect(html).toMatch(/font-size:13px;[^>]*>CHAMPION</)
     expect(html).toContain("background-color:#D4AF37")
     expect(html).not.toMatch(/font-size:13px;[^>]*WINNER</)
-    // "1st overall" under CHAMPION would only repeat it; the scores block still says it.
+    // Champion mode states no standing: no pill, no "1st of 19 overall".
     expect(html).not.toContain(">1st overall<")
-    expect(html).toContain("1st of 19 overall &middot;")
+    expect(html).not.toMatch(/\d(st|nd|rd|th) of \d+/)
   })
 
   it("runner-up and third place: silver and copper heroes with the card's lines and their subjects", () => {
@@ -103,10 +108,10 @@ describe("impactLabResultsEmail variants", () => {
     expect(html).not.toContain("overall</span>")
   })
 
-  it("second and third overall: hero pill, opening line and scores line all say so, in every mode", () => {
+  it("second and third overall: hero pill, opening line and scores line all say so, in the tracks mode", () => {
     const second = build({
-      announcementMode: "champion",
-      overall: [OVERALL[0]],
+      announcementMode: "tracks",
+      overall: [],
       placement: ranked(2, 6, 2, false),
       rank: 2,
       projectName: "prism",
@@ -122,8 +127,8 @@ describe("impactLabResultsEmail variants", () => {
     // Third overall who also won its track: the track win leads the hero,
     // the pill and the opening still say third overall.
     const third = build({
-      announcementMode: "champion",
-      overall: [OVERALL[0]],
+      announcementMode: "tracks",
+      overall: [],
       placement: ranked(1, 5, 3, false),
       rank: 3,
       projectName: "AgentrixOS",
@@ -370,7 +375,7 @@ describe("impactLabResultsEmail — champion mode", () => {
 
   it("the winners strip: the overall podium row, then the track winners row, a two-honour team in both", () => {
     // Build Day's shape: Shamba Bot is champion and its track's winner;
-    // Mwalimu AI won its track and came third by score; Soko Link is second.
+    // Mwalimu AI won its track and came third by score (not shown).
     const { html } = build({
       announcementMode: "champion",
       overall: CHAMPION_OVERALL,
@@ -379,33 +384,28 @@ describe("impactLabResultsEmail — champion mode", () => {
         { track: "Elimu: Mwalimu wa Grade 10", teamId: "e1", projectName: "Mwalimu AI", basis: "announced" as const },
         { track: "Afya: Daktari", teamId: "a1", projectName: "Daktari Bot", basis: "announced" as const },
       ],
-      overallRunnersUp: [
-        { rank: 2, teamId: "k2", projectName: "Soko Link" },
-        { rank: 3, teamId: "e1", projectName: "Mwalimu AI" },
-      ],
-      placement: ranked(2, 4, 2, false),
-      rank: 2,
-      teamId: "k2",
-      projectName: "Soko Link",
+      placement: ranked(1, 4, 1, true),
+      rank: 1,
+      champion: true,
+      teamId: "k1",
+      projectName: "Shamba Bot",
     })
     const strip = html.slice(html.indexOf("The winners"), html.indexOf("That is you."))
-    // Six cells, in order, each on its own surface (the bgcolor fallback).
+    // Four cells, in order, each on its own surface (the bgcolor fallback).
     const cells = [...strip.matchAll(/bgcolor="(#[0-9A-F]{6})"[\s\S]*?<p[^>]*>([^<]+)<\/p>\s*<p[^>]*>([^<]+)<\/p>/g)].map((m) => [m[1], m[2], m[3]])
     expect(cells).toEqual([
       ["#D4AF37", "CHAMPION", "Shamba Bot"],
-      ["#C9C9D1", "SECOND OVERALL", "Soko Link"],
-      ["#C47A3A", "THIRD OVERALL", "Mwalimu AI"],
       ["#D4AF37", "AFYA: DAKTARI WINNER", "Daktari Bot"],
       ["#D4AF37", "ELIMU: MWALIMU WA GRADE 10 WINNER", "Mwalimu AI"],
       ["#D4AF37", "KILIMO: NITAPATA? WINNER", "Shamba Bot"],
     ])
     // Two explicit rows of three: the podium row, then the track row.
-    expect(strip.match(/<tr>/g)).toHaveLength(2 + 6) // 2 rows + one inner row per cell
-    expect(strip.indexOf("THIRD OVERALL")).toBeLessThan(strip.indexOf("AFYA"))
+    expect(strip.match(/<tr>/g)).toHaveLength(2 + 4) // 2 rows + one inner row per cell
+    expect(strip).not.toMatch(/SECOND OVERALL|THIRD OVERALL|RUNNER-UP/)
     expect(html).toContain("That is you.")
   })
 
-  it("a short podium row is padded, and a legacy caller without runners-up shows the champion alone on it", () => {
+  it("a short podium row is padded: the champion alone on it", () => {
     const { html } = build({ announcementMode: "champion", overall: CHAMPION_OVERALL, trackWinners: CHAMPION_TRACK_WINNERS })
     const strip = html.slice(html.indexOf("The winners"))
     expect(strip).toContain(">CHAMPION<")
@@ -435,7 +435,7 @@ describe("impactLabResultsEmail — champion mode", () => {
     // Champion mode has no plural podium.
     expect(strip).not.toContain(">RUNNER-UP<")
     expect(strip).toContain("That is you.")
-    expect(html).toContain("1st of 19 overall &middot; 1st of 4 in Kilimo: Nitapata?")
+    expect(html).not.toMatch(/\d(st|nd|rd|th) of \d+/) // no standing line
     expect(html).not.toContain(">1st overall<") // no pill under CHAMPION
   })
 
@@ -446,27 +446,28 @@ describe("impactLabResultsEmail — champion mode", () => {
       trackWinners: CHAMPION_TRACK_WINNERS,
       // Elimu's own winner — announced for its track, but not the champion,
       // so `placement.announced` is false (only Shamba Bot/k1 is in `overall`).
-      placement: { kind: "ranked", track: "Elimu: Mwalimu wa Grade 10", position: 1, of: 5, overallRank: 1, announced: false },
+      placement: { kind: "ranked", track: "Elimu: Mwalimu wa Grade 10", position: 1, of: 5, overallRank: null, announced: false },
       projectName: "Mwalimu AI",
       rank: 1,
     })
     expect(html).toContain(">ELIMU: MWALIMU WA GRADE 10 WINNER<")
-    // No pill: not an announced overall place and not second or third.
+    // No pill, no standing line, and the opening says it won rather than "first".
     expect(html).not.toContain("overall</span>")
-    // Its own position still sits on the private scores block.
-    expect(html).toContain("1st of 19 overall &middot; 1st of 5 in Elimu: Mwalimu wa Grade 10")
+    expect(html).not.toMatch(/\d(st|nd|rd|th) of \d+/)
+    expect(html).toContain("Mwalimu AI won the Elimu: Mwalimu wa Grade 10 track.")
   })
 
-  it("a team ranked below the champion and every track winner: no overall claim, plain score-order track line", () => {
+  it("a team below the champion and every track winner: the built hero, no placing, no standing line", () => {
     const { html } = build({
       announcementMode: "champion",
       overall: CHAMPION_OVERALL,
       trackWinners: CHAMPION_TRACK_WINNERS,
-      placement: ranked(4, 4, 7, false),
+      placement: championBelow(),
       rank: 7,
     })
+    expect(html).toContain(">BUILT AT IMPACT LAB: AI MASHINANI 02<")
     expect(html).not.toContain("overall</span>")
-    expect(html).toContain("7th of 19 overall &middot; 4th of 4 in Kilimo: Nitapata?")
+    expect(html).not.toMatch(/\d(st|nd|rd|th)|runner-up|third|second/i)
   })
 
   it("states one neutral sentence for how placings were decided, never 'top three' or 'follow the scores'", () => {

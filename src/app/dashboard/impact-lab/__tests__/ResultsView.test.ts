@@ -13,9 +13,11 @@ import { ResultsView, type ResultsViewProps } from "../ResultsView"
 const URL = "https://www.claudekenya.org/impact-lab/results"
 const rubric = serializeRubric(IMPACT_LAB_RUBRIC)
 
+// Podium mode: the ranking, the "Nth of N" standing and the second/third cards
+// are all shown. Champion mode shows none of them (see the last test).
 const results: ResultsViewProps["results"] = {
   publishedAt: "2026-09-20T18:30:00.000Z",
-  announcementMode: "champion",
+  announcementMode: "podium",
   overall: [{ rank: 1, teamId: "t1", projectName: "Gleam" }],
   trackWinners: [
     { track: "Delight", teamId: "t1", projectName: "Gleam", basis: "announced" },
@@ -151,5 +153,46 @@ describe("ResultsView", () => {
     expect(ranking).not.toMatch(/\d\.\d <span/)
     expect(ranking).not.toContain("/ 5")
     expect(ranking).not.toContain("/ 100")
+  })
+
+  it("champion mode: only the champion and the track winners; no standing, no ranking table, no ordinal", () => {
+    const championResults: ResultsViewProps["results"] = {
+      ...results,
+      announcementMode: "champion",
+      cards: {
+        podium: [{ teamId: "t1", projectName: "Gleam", caption: "Champion", imageUrl: `${URL}/s1/card/square` }],
+        tracks: results.cards!.tracks,
+      },
+    }
+    // t3 is third by score, a track winner; t5 is fourth by score, no honour.
+    const winner = render({
+      results: championResults,
+      viewerHadTeam: true,
+      yourTeam: {
+        teamId: "t3",
+        projectName: "AgentrixOS",
+        card,
+        cards: { url: `${URL}/s3`, honours: [{ kind: "track-winner", label: "Everyday winner", slug: "everyday-winner", placingLine: "EVERYDAY WINNER" }] },
+      },
+    })
+    const built = render({
+      results: championResults,
+      viewerHadTeam: true,
+      yourTeam: {
+        teamId: "t5",
+        projectName: "Kitabu",
+        card: { ...card, rank: 4 },
+        cards: { url: `${URL}/s5`, honours: [{ kind: "built", label: "built", slug: "built", placingLine: "BUILT AT BUILD DAY" }] },
+      },
+    })
+    for (const html of [winner, built]) {
+      // Visible text only: class names such as "text-secondary" are not copy.
+      const text = html.replace(/<[^>]*>/g, " ")
+      expect(text).not.toMatch(/runner-up|second|third|\d+(st|nd|rd|th)|of \d+ overall|Track position|full-ranking/i)
+      expect(html).not.toContain("full-ranking")
+      expect(html).toContain("Champion")
+      expect(html).toContain("Everyday winner")
+      expect(html).toContain("Delight winner")
+    }
   })
 })

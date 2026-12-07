@@ -20,6 +20,7 @@ import {
   type JudgeSignInMode,
   type OnStage,
 } from "@/lib/impact-lab/roster"
+import { isTeamNameTaken } from "@/lib/impact-lab/team-names"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 import {
   applyShowcasePatch,
@@ -239,6 +240,11 @@ async function handleAddTeam(
       return { status: "unknown_track" as const }
     }
 
+    // Names must be unique within a run: the judge screens, the leaderboard
+    // and the results email all print the name, so two teams sharing one
+    // cannot be told apart (the Health Lab, 28 Nov 2026, shipped four pairs).
+    if (isTeamNameTaken(add.name, teams)) return { status: "duplicate_name" as const }
+
     const added = addTeam(
       { teams, unassignedIds: extractUnassignedIds(fresh?.result) },
       { id: teamId, name: add.name, memberIds, trackKey: tracks.length > 0 ? add.trackKey : undefined }
@@ -254,6 +260,7 @@ async function handleAddTeam(
     unknown_track: ["Pick one of this run's tracks for the new team", 400],
     already_on_team: ["Someone you picked is already on a team — nobody is moved by adding a team", 409],
     too_large: ["That team is over the size cap", 400],
+    duplicate_name: ["Another team in this run already has that name. Pick a different one", 409],
   }
   if (outcome.status !== "ok") {
     const [error, status] = refusals[outcome.status]

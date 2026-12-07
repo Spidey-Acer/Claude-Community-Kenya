@@ -690,14 +690,6 @@ export function impactLabResultsEmail(data: {
   basis: "demo" | "submission"
   overall: AnnouncedWinner[]
   trackWinners: ResultsTrackWinner[]
-  /**
-   * The teams second and third overall in score order (`overallRunnersUp`
-   * off the snapshot), for the champion-mode winners strip: the overall
-   * podium row is champion, second, third. Ignored in the other modes,
-   * where `overall` already carries the podium. Optional for a legacy
-   * caller, which then shows the champion alone on that row.
-   */
-  overallRunnersUp?: AnnouncedWinner[]
   dashboardUrl: string
   /**
    * The team's public result card. Omitted when no signing secret is
@@ -815,7 +807,10 @@ export function impactLabResultsEmail(data: {
   // the champion-mode runner-up's email said nothing about it). Rank 4+
   // gets no pill; the scores block carries the position for everyone.
   const announcedOverall = Boolean(ranked && ranked.announced && data.overall.length > 0)
-  const pillRank = announcedOverall && ranked ? ranked.overallRank : data.rank === 2 || data.rank === 3 ? data.rank : null
+  // Champion mode announces no overall placing but the champion's own, so it
+  // never carries a pill (and `placementFor` has already nulled the rank).
+  const pillRank =
+    mode === "champion" ? null : announcedOverall && ranked ? ranked.overallRank : data.rank === 2 || data.rank === 3 ? data.rank : null
   const overallPill =
     ranked && pillRank !== null && heroPlacing !== "CHAMPION"
       ? `<p style="margin:12px 0 0;text-align:center;"><span style="display:inline-block;padding:4px 12px;border:1px solid ${surface.sans};border-radius:999px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1px;text-transform:uppercase;color:${surface.sans};">${esc(resultsOrdinal(pillRank))} overall</span></p>`
@@ -861,14 +856,19 @@ export function impactLabResultsEmail(data: {
   // Second and third overall lead with that, then their track placing;
   // everyone else leads with the track sentence as before.
   const trackPhrase = ranked
-    ? ranked.position === 1
-      ? `first in the ${esc(ranked.track)} track`
-      : `${esc(resultsOrdinal(ranked.position))} of ${ranked.of} in the ${esc(ranked.track)} track`
+    ? ranked.position === null
+      ? null
+      : ranked.position === 1
+        ? `first in the ${esc(ranked.track)} track`
+        : `${esc(resultsOrdinal(ranked.position))} of ${ranked.of} in the ${esc(ranked.track)} track`
     : null
   let opening: string
-  if (ranked && trackPhrase && (data.rank === 2 || data.rank === 3)) {
+  if (mode === "champion" && ranked && ranked.position === 1) {
+    // The champion-mode track winner: said as a win, never as an ordinal.
+    opening = `${esc(data.projectName)} won the ${esc(ranked.track)} track.`
+  } else if (ranked && trackPhrase && mode !== "champion" && (data.rank === 2 || data.rank === 3)) {
     opening = `${esc(data.projectName)} finished ${esc(resultsOrdinal(data.rank))} overall and ${trackPhrase}.`
-  } else if (ranked && trackPhrase && ranked.position <= PODIUM_DEPTH) {
+  } else if (ranked && trackPhrase && ranked.position !== null && ranked.position <= PODIUM_DEPTH) {
     opening = `${esc(data.projectName)} finished ${trackPhrase}.`
   } else {
     opening = `You took ${esc(data.projectName)} from an idea to something the judges could assess in a single day.`
@@ -897,14 +897,6 @@ export function impactLabResultsEmail(data: {
     mode === "champion"
       ? [
           ...data.overall.slice(0, 1).map((w) => ({ teamId: w.teamId, placing: "CHAMPION", projectName: w.projectName, position: 1 as const })),
-          ...(data.overallRunnersUp ?? [])
-            .filter((w) => w.rank === 2 || w.rank === 3)
-            .map((w) => ({
-              teamId: w.teamId,
-              placing: w.rank === 2 ? "SECOND OVERALL" : "THIRD OVERALL",
-              projectName: w.projectName,
-              position: w.rank === 2 ? (2 as const) : (3 as const),
-            })),
         ]
       : data.overall.map((w) => ({
           teamId: w.teamId,
@@ -989,7 +981,7 @@ export function impactLabResultsEmail(data: {
     // false whenever a track winner was genuinely announced rather than
     // topping its track on average. One neutral sentence, true regardless of
     // whether the scores happened to agree with the panel.
-    note = `The champion and each track&#x27;s winner were announced by the judging panel. Everyone else is ranked by score across ${criteriaPhrase} your team was judged on. ${entitled}`
+    note = `The champion and each track&#x27;s winner were announced by the judging panel. Every team&#x27;s work was assessed across ${criteriaPhrase} your team was judged on. ${entitled}`
   } else if (data.overall.length === 0) {
     note = `Every project was ranked by score across ${criteriaPhrase} your team was judged on. ${entitled}`
   } else if (data.panelOverrodeScores) {
@@ -1020,15 +1012,17 @@ export function impactLabResultsEmail(data: {
   // above already says which placings the panel announced and which were
   // ranked by score. `data.rank` is always populated (see buildRanking);
   // `rankedCount` is the denominator when the caller has it.
+  // Champion mode (founder ruling, 2026-12-04) states no standing at all: the
+  // hero already says CHAMPION or the track winner, and nobody else has one.
   const overallPart =
-    data.rank > 0
+    mode !== "champion" && data.rank > 0
       ? data.rankedCount
         ? `${esc(resultsOrdinal(data.rank))} of ${data.rankedCount} overall`
         : `${esc(resultsOrdinal(data.rank))} overall`
       : null
   const placingLine = [
     overallPart,
-    ranked ? `${esc(resultsOrdinal(ranked.position))} of ${ranked.of} in ${esc(ranked.track)}` : null,
+    ranked && ranked.position !== null && mode !== "champion" ? `${esc(resultsOrdinal(ranked.position))} of ${ranked.of} in ${esc(ranked.track)}` : null,
   ]
     .filter((s): s is string => Boolean(s))
     .join(" &middot; ")
@@ -1050,7 +1044,7 @@ export function impactLabResultsEmail(data: {
               <tr>
                 <td bgcolor="${DARK.card}" style="background-color:${DARK.card};padding:18px 20px;border-radius:10px;">
                   <p style="margin:0 0 4px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${DARK.orange};">Your scores</p>
-                  <p style="margin:0 0 12px;font-family:${DISPLAY_FONT};font-size:15px;line-height:1.4;color:${DARK.text};">${placingLine}</p>
+                  ${placingLine ? `<p style="margin:0 0 12px;font-family:${DISPLAY_FONT};font-size:15px;line-height:1.4;color:${DARK.text};">${placingLine}</p>` : ""}
                   ${submissionNote}
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                     ${criterionRows}

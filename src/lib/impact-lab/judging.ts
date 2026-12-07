@@ -19,6 +19,7 @@ import {
   maxPoints,
   type JudgingRubric,
 } from "./judging-rubrics"
+import { compareTeamIds } from "./team-names"
 
 export type { JudgingCriterion, JudgingRubric, ScoringMode } from "./judging-rubrics"
 export {
@@ -206,7 +207,7 @@ export function standings(
     })
   }
 
-  return rows.sort((a, b) => b.average - a.average || a.teamId.localeCompare(b.teamId))
+  return rows.sort((a, b) => b.average - a.average || compareTeamIds(a.teamId, b.teamId))
 }
 
 /**

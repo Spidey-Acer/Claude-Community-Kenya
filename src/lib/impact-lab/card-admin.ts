@@ -74,7 +74,7 @@ export function cardProposalFromSearchParams(params: NextRequest["nextUrl"]["sea
   }
 }
 
-function groupFor(card: PublicResultCard): CardGroup {
+export function groupFor(card: PublicResultCard): CardGroup {
   if (card.champion) return "champion"
   if (card.title === "Winner") return "winner"
   if (card.title === "Runner-up") return "runner-up"
