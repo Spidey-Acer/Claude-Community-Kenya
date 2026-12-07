@@ -734,7 +734,8 @@ export function impactLabResultsEmail(data: {
 
   // ── Subject ──────────────────────────────────────────────────────────────
   let subject: string
-  if (ranked && ranked.position === 1) subject = `You won the ${ranked.track} track at ${data.eventName}`
+  if (data.champion === true) subject = `You are the champion of ${data.eventName}`
+  else if (ranked && ranked.position === 1) subject = `You won the ${ranked.track} track at ${data.eventName}`
   else if (ranked && ranked.position === 2) subject = `Runner-up in ${ranked.track} at ${data.eventName}`
   else if (ranked && ranked.position === 3) subject = `Third place in ${ranked.track} at ${data.eventName}`
   else subject = `Your ${data.eventName} results: ${data.projectName}`
@@ -863,7 +864,13 @@ export function impactLabResultsEmail(data: {
         : `${esc(resultsOrdinal(ranked.position))} of ${ranked.of} in the ${esc(ranked.track)} track`
     : null
   let opening: string
-  if (mode === "champion" && ranked && ranked.position === 1) {
+  if (data.champion === true && mode === "champion") {
+    // The champion: said as the event's champion, plus the track win if it has one.
+    opening =
+      ranked && ranked.position === 1
+        ? `${esc(data.projectName)} is the champion of ${esc(data.eventName)} and also won the ${esc(ranked.track)} track.`
+        : `${esc(data.projectName)} is the champion of ${esc(data.eventName)}.`
+  } else if (mode === "champion" && ranked && ranked.position === 1) {
     // The champion-mode track winner: said as a win, never as an ordinal.
     opening = `${esc(data.projectName)} won the ${esc(ranked.track)} track.`
   } else if (ranked && trackPhrase && mode !== "champion" && (data.rank === 2 || data.rank === 3)) {
@@ -926,10 +933,18 @@ export function impactLabResultsEmail(data: {
         : position === 3
           ? { fallback: CARD_BRONZE.mid, gradient: `linear-gradient(165deg, ${CARD_BRONZE.from} 0%, ${CARD_BRONZE.mid} 55%, ${CARD_BRONZE.to} 100%)`, text: CARD_BRONZE.ink }
           : { fallback: DARK.card, gradient: "none", text: DARK.text }
+  // A team has a placing to show when it holds a winning track position (or
+  // is the champion); everyone else built, and the card says so.
+  const hasPlacing = data.champion === true || placementTitle(data.placement) !== "Built"
   const readerIsAWinner = data.teamId !== undefined && cells.some((c) => c.teamId === data.teamId)
   const winnersSection =
     cells.length > 0
-      ? `
+      ? `${
+        hasPlacing || readerIsAWinner
+          ? ""
+          : `
+            <p style="margin:0 0 14px;font-family:${BODY_FONT};font-size:14px;line-height:1.6;color:${DARK.text};">Thank you for building at ${esc(data.eventName)}. Here is who the panel named as winners.</p>`
+      }
             <p style="margin:0 0 10px;font-family:${BODY_FONT};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${DARK.orange};">The winners</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${readerIsAWinner ? 8 : 28}px;">
               ${cellRows
@@ -1147,7 +1162,7 @@ export function impactLabResultsEmail(data: {
         .join("")
     : ""
   const shareLine = data.shareUrl
-    ? `<p style="margin:0 0 6px;font-family:${BODY_FONT};font-size:12px;line-height:1.6;color:${DARK.dim};">Your public card shows the placing, the project and your first names with a last initial, never your scores. Post it anywhere: ${breakable(data.shareUrl)}</p>
+    ? `<p style="margin:0 0 6px;font-family:${BODY_FONT};font-size:12px;line-height:1.6;color:${DARK.dim};">Your public card shows ${hasPlacing ? "the placing, the project" : "your project"} and your first names with a last initial, never your scores. Post it anywhere: ${breakable(data.shareUrl)}</p>
             ${shareCard}`
     : ""
 
