@@ -3,13 +3,16 @@
  *
  * Order: hero (headline, next-event ticket, buttons) -> one clean photo ->
  * season (or last event) -> what we do -> built by members -> latest report ->
- * how to join -> questions. Sections sit in one WRAP with 48px between them.
+ * how to join -> questions. Below lg the sections sit in one WRAP with 48px
+ * between them; at lg the hero is a full-bleed photo with the text over a scrim
+ * and the sections have 96px between them (Peter's ruling, 7 Dec 2026).
  * No counts, no scroll-reveal wrappers: everything is visible without JS.
  *
  * A server component: data arrives as props from `src/app/page.tsx` and every
  * join button points at `/join`. Only FaqAccordion is a client component.
  */
 
+import Image from "next/image";
 import Link from "next/link";
 import type { Event } from "@/lib/types";
 import type { Season } from "@/data/seasons";
@@ -58,24 +61,28 @@ export function KaribuHome({
   faqItems,
 }: HomeData) {
   return (
-    <div className={`${WRAP} space-y-12 pb-12 pt-6 lg:pt-12`}>
-      {/* Phone and tablet: one column. Desktop: words left, photo right, so the
-       * photo never runs the full container width at 4:3. */}
-      <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-        <Hero nextEvent={nextEvent} />
-        <section aria-label="Photo from a community event">
-          <Photo
-            src={HERO_PHOTO}
-            alt="Claude Community Kenya members at a meetup"
-            caption={HERO_PHOTO_CREDIT}
-            ratio="4/3"
-            priority
-            sizes="(min-width: 1024px) 560px, 100vw"
-          />
-        </section>
+    <>
+      {/* Phone and tablet: words, then a clean photo, in the wrap. Desktop: the
+       * photo fills the band edge to edge and the words sit over a scrim. */}
+      <div className="relative lg:flex lg:min-h-[640px] lg:items-end">
+        <HeroBackdrop />
+        <div className={`${WRAP} relative pb-12 pt-6 lg:w-full lg:pb-16 lg:pt-12`}>
+          <div className="grid gap-12">
+            <Hero nextEvent={nextEvent} />
+            <section aria-label="Photo from a community event" className="lg:hidden">
+              <Photo
+                src={HERO_PHOTO}
+                alt="Claude Community Kenya members at a meetup"
+                caption={HERO_PHOTO_CREDIT}
+                ratio="4/3"
+                priority
+                sizes="100vw"
+              />
+            </section>
+          </div>
+        </div>
       </div>
-      {/* Below the hero, a reading column on desktop so rows do not stretch to 1180px. */}
-      <div className="space-y-12 lg:max-w-3xl">
+      <div className={`${WRAP} space-y-12 pb-12 lg:space-y-24 lg:pb-24 lg:pt-24`}>
         <SeasonSection
           season={season}
           live={seasonLive}
@@ -89,6 +96,29 @@ export function KaribuHome({
         <HowToJoin />
         <FaqSection items={faqItems} />
       </div>
+    </>
+  );
+}
+
+/* ─────────────────────────── 1a. Desktop hero backdrop ─────────────────────────── */
+
+/**
+ * The lg-only photo behind the hero text: HERO_PHOTO fills the band, two fixed
+ * `scrim` gradients (bottom and left, where the text sits) darken it so the
+ * light text clears WCAG AA even over a bright patch, and the photo credit
+ * sits small in the bottom corner. `hidden` below lg, so phones and tablets
+ * never see it. Decorative: the same photo and alt text are in the section
+ * that shows below lg.
+ */
+function HeroBackdrop() {
+  return (
+    <div aria-hidden="true" className="absolute inset-0 hidden overflow-hidden lg:block">
+      <Image src={HERO_PHOTO} alt="" fill sizes="100vw" className="object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/70 to-scrim/50" />
+      <div className="absolute inset-0 bg-gradient-to-r from-scrim/60 via-scrim/50 to-transparent" />
+      <p className="absolute bottom-3 right-10 font-inter text-caption text-scrim-text-soft">
+        {HERO_PHOTO_CREDIT}
+      </p>
     </div>
   );
 }
@@ -97,9 +127,9 @@ export function KaribuHome({
 
 function Hero({ nextEvent }: { nextEvent: Event | null }) {
   return (
-    <section className="space-y-5">
-      <h1 className={H1}>Learn Claude with people near you.</h1>
-      <p className={`${LEAD} max-w-[620px]`}>
+    <section className="space-y-5 lg:max-w-[680px]">
+      <h1 className={`${H1} lg:text-scrim-text`}>Learn Claude with people near you.</h1>
+      <p className={`${LEAD} max-w-[620px] lg:text-scrim-text-soft`}>
         Free, independent and run by volunteers. Meetups, workshops and a WhatsApp room that answers questions.
         Beginners are welcome.
       </p>
@@ -115,7 +145,7 @@ function Hero({ nextEvent }: { nextEvent: Event | null }) {
         </Button>
       </div>
       {nextEvent ? null : (
-        <p className="text-small text-ink-muted">
+        <p className="text-small text-ink-muted lg:text-scrim-text-soft">
           No event is scheduled right now. The WhatsApp group hears first.
         </p>
       )}
@@ -158,29 +188,35 @@ function SeasonSection({ season, live, dates, held, lastEvent }: SeasonSectionPr
           title={season.name}
           action={{ label: "See the season", href: `/season/${season.slug}` }}
         />
-        <EventGroup label="Coming up" events={dates} />
-        <EventGroup label="So far" events={held} />
+        {dates.length + held.length > 0 ? (
+          <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10 lg:space-y-0">
+            <EventGroup label="Coming up" events={dates} />
+            <EventGroup label="So far" events={held} />
+          </div>
+        ) : null}
       </section>
     );
   }
   return (
     <section aria-label="Last event and next season" className="space-y-4">
-      {lastEvent ? (
-        <>
-          <SectionHeading title="Last event" />
-          <ul className={LIST}>
-            <li>
-              <EventRow event={lastEvent} href={`/events/${lastEvent.slug}`} />
-            </li>
-          </ul>
-          <Link href={`/events/${lastEvent.slug}`} className={LINK}>
-            See what happened
-          </Link>
-        </>
-      ) : null}
-      <p className="text-small text-ink-muted">
-        The next season is being planned. Dates will appear here once they are set.
-      </p>
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10 lg:space-y-0">
+        {lastEvent ? (
+          <div className="space-y-4">
+            <SectionHeading title="Last event" />
+            <ul className={LIST}>
+              <li>
+                <EventRow event={lastEvent} href={`/events/${lastEvent.slug}`} />
+              </li>
+            </ul>
+            <Link href={`/events/${lastEvent.slug}`} className={LINK}>
+              See what happened
+            </Link>
+          </div>
+        ) : null}
+        <p className="text-small text-ink-muted">
+          The next season is being planned. Dates will appear here once they are set.
+        </p>
+      </div>
     </section>
   );
 }
@@ -198,9 +234,12 @@ function WhatWeDo() {
   return (
     <section aria-labelledby="home-what-heading" className="space-y-4">
       <SectionHeading id="home-what-heading" title="What we do" />
-      <ul className="divide-y divide-sand">
+      <ul className="divide-y divide-sand lg:grid lg:grid-cols-4 lg:gap-4 lg:divide-y-0">
         {WHAT_WE_DO.map((item) => (
-          <li key={item.title} className="py-3.5 first:pt-0">
+          <li
+            key={item.title}
+            className="py-3.5 first:pt-0 lg:rounded-card lg:border lg:border-sand lg:bg-paper-card lg:p-5 lg:first:pt-5"
+          >
             <p className="font-inter text-subtitle font-semibold text-ink">{item.title}</p>
             <p className="font-inter text-small text-ink-soft">{item.body}</p>
           </li>
@@ -290,7 +329,7 @@ function HowToJoin() {
         </h2>
         <p className="font-inter text-body">There is no application and no fee.</p>
       </div>
-      <ol className="space-y-4">
+      <ol className="space-y-4 lg:grid lg:grid-cols-3 lg:gap-6 lg:space-y-0">
         {JOIN_STEPS.map((step, index) => (
           <li key={step.title} className="flex gap-3">
             <span
@@ -317,7 +356,10 @@ function HowToJoin() {
 
 function FaqSection({ items }: { items: HomeData["faqItems"] }) {
   return (
-    <section aria-labelledby="home-faq-heading" className="space-y-4">
+    <section
+      aria-labelledby="home-faq-heading"
+      className="space-y-4 lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-12 lg:space-y-0"
+    >
       <SectionHeading id="home-faq-heading" title="Questions" action={{ label: "All questions", href: "/faq" }} />
       {items.length > 0 ? (
         <FaqAccordion items={items} variant="rule" />

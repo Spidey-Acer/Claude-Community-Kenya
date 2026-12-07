@@ -56,7 +56,7 @@ export function KaribuAbout({
             alt="Peter Kibet speaking at a CCK event"
             fill
             priority
-            sizes="(min-width: 1024px) 440px, 100vw"
+            sizes="(min-width: 1024px) 560px, 100vw"
             className="object-cover"
           />
         }

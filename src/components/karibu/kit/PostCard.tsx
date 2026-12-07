@@ -13,12 +13,16 @@ import { BADGE_CLAY, BADGE_SAND, META } from "./tokens";
 
 const MAX_TAGS = 2;
 
-export function PostCard({ post }: { post: BlogPostView }) {
+/** lg-only card look for the blog grid (mirrors CARD in tokens). Below lg the row is unchanged. */
+const TILE =
+  "lg:h-full lg:rounded-card lg:border lg:border-sand lg:bg-paper-card lg:p-5 lg:transition-[transform,border-color] lg:duration-150 lg:ease-[var(--ease-reversible)] lg:hover:-translate-y-1 lg:hover:border-clay lg:motion-reduce:transform-none lg:motion-reduce:transition-colors";
+
+export function PostCard({ post, tile = false }: { post: BlogPostView; tile?: boolean }) {
   const tags = post.tags.slice(0, MAX_TAGS);
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="block min-h-16 py-4 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+      className={`block min-h-16 py-4 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${tile ? TILE : ""}`}
     >
       <p className={`${META} mb-1 flex flex-wrap items-center gap-x-2 gap-y-1`}>
         <span>{formatDate(post.date)}</span>

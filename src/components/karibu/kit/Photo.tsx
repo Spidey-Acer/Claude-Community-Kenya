@@ -1,7 +1,8 @@
 /**
  * Photo: a real photo shown clean, with its caption underneath. Never put text
  * on top of it. The frame has a fixed aspect ratio so the page does not jump
- * while the image loads.
+ * while the image loads. The one exception is the home desktop hero, built
+ * separately in KaribuHome (Peter's ruling, 7 Dec 2026), not with this component.
  */
 
 import Image from "next/image";

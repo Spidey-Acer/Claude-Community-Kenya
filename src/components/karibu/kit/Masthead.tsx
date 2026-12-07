@@ -21,7 +21,7 @@ interface MastheadProps {
 }
 
 export function Masthead({ eyebrow, title, lead, media, flush = false, children }: MastheadProps) {
-  const layout = media ? "grid items-center gap-10 lg:grid-cols-[1fr_440px]" : "";
+  const layout = media ? "grid items-center gap-10 lg:grid-cols-2" : "";
   return (
     <header className={flush ? "" : `${WRAP} py-12 sm:py-16`}>
       <div data-hero-rise="" className={layout}>
@@ -32,7 +32,7 @@ export function Masthead({ eyebrow, title, lead, media, flush = false, children 
           {children}
         </div>
         {media && (
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-sand">{media}</div>
+          <div className="relative aspect-[4/3] lg:aspect-[5/4] overflow-hidden rounded-2xl border border-sand">{media}</div>
         )}
       </div>
     </header>

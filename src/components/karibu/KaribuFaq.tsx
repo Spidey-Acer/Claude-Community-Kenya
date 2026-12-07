@@ -50,14 +50,15 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
             alt="A member asking a question at a CCK event"
             fill
             priority
-            sizes="(min-width: 1024px) 440px, 100vw"
+            sizes="(min-width: 1024px) 560px, 100vw"
             className="object-cover"
           />
         }
       />
 
-      {/* Search */}
-      <section className={`${WRAP} pb-5 pt-10`} aria-label="Search FAQ">
+      {/* Below lg: search above the list. At lg: search sticky in a 380px column, questions to its right. */}
+      <div className={`${WRAP} lg:grid lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-12`}>
+      <section className="pb-5 pt-10 lg:sticky lg:top-24" aria-label="Search FAQ">
         <Reveal className="mx-auto max-w-xl">
           <div className="relative">
             <Search
@@ -93,9 +94,9 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
       </section>
 
       {/* FAQ list */}
-      <section className={`${WRAP} py-6`} aria-label="Frequently asked questions">
+      <section className="py-6 lg:pt-10" aria-label="Frequently asked questions">
         {filtered !== null ? (
-          <Reveal className="mx-auto max-w-3xl">
+          <Reveal className="mx-auto max-w-3xl lg:max-w-none">
             {filtered.length === 0 ? (
               <EmptyState
                 title="No matching questions found."
@@ -111,7 +112,7 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
             )}
           </Reveal>
         ) : (
-          <div className="mx-auto max-w-3xl space-y-12">
+          <div className="mx-auto max-w-3xl space-y-12 lg:max-w-none">
             {categories.map((category) => {
               const items = faqs.filter((faq) => faq.category === category.key);
               if (items.length === 0) return null;
@@ -127,6 +128,7 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
           </div>
         )}
       </section>
+      </div>
 
       {/* Still have questions? */}
       <section className={`${WRAP} py-14`} aria-label="Still have questions">

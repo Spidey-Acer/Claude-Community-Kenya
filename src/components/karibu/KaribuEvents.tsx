@@ -219,10 +219,10 @@ export function KaribuEvents({ events }: { events: Event[] }) {
         {monthGroups.map((group) => (
           <div key={group.key} className="mb-6">
             <h3 className="mb-1 font-inter text-small font-semibold text-ink-muted">{group.label}</h3>
-            <ul className="divide-y divide-sand border-y border-sand">
+            <ul className="divide-y divide-sand border-y border-sand lg:grid lg:grid-cols-3 lg:gap-4 lg:divide-y-0 lg:border-y-0">
               {group.events.map((event) => (
                 <li key={event.slug}>
-                  <EventRow event={event} href={`/events/${event.slug}`} />
+                  <EventRow event={event} href={`/events/${event.slug}`} tile />
                 </li>
               ))}
             </ul>

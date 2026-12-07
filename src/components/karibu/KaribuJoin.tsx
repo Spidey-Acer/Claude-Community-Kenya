@@ -47,7 +47,7 @@ export function KaribuJoin() {
             alt="A full room at a CCK workshop"
             fill
             priority
-            sizes="(min-width: 1024px) 440px, 100vw"
+            sizes="(min-width: 1024px) 560px, 100vw"
             className="object-cover"
           />
         }
@@ -102,7 +102,7 @@ export function KaribuJoin() {
       </Section>
 
       <Section id="quick-answers" title="Quick answers">
-        <div className="max-w-3xl">
+        <div className="max-w-3xl lg:max-w-none">
           <FaqAccordion items={JOIN_FAQS} variant="card" />
         </div>
         <Link href="/faq" className={`${LINK} mt-2`}>
