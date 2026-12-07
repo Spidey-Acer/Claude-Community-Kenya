@@ -1,6 +1,8 @@
 import { MetadataRoute } from "next";
 import { getEvents, getBlogPosts, getPublishedGuides } from "@/lib/data";
 import { getShowcasePosts } from "@/lib/showcase/queries";
+import { listConversationsPageSlugs } from "@/lib/conversations/queries";
+import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store";
 
 const BASE_URL = "https://www.claudekenya.org";
 
@@ -8,13 +10,15 @@ const BASE_URL = "https://www.claudekenya.org";
 const SITEMAP_MAX_ITEMS = 1000;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [events, blogPosts, showcaseData, guides] = await Promise.all([
+  const [events, blogPosts, showcaseData, guides, conversationsPages, recapCohorts] = await Promise.all([
     getEvents().catch(() => []),
     getBlogPosts().catch(() => []),
     // Every approved submission type lives under /showcase. Explicit limit:
     // the default page size is 20, which would silently cap the sitemap.
     getShowcasePosts({ limit: SITEMAP_MAX_ITEMS }).catch(() => ({ items: [], total: 0 })),
     getPublishedGuides().catch(() => []),
+    listConversationsPageSlugs().catch(() => []),
+    listPublishedRecapCohorts().catch(() => []),
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -71,5 +75,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...eventRoutes, ...blogRoutes, ...showcaseRoutes, ...guideRoutes];
+  const conversationsRoutes: MetadataRoute.Sitemap = conversationsPages.map((page) => ({
+    url: `${BASE_URL}/conversations/${page.slug}`,
+    lastModified: page.date,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  }));
+
+  // Published Impact Lab recaps only. Per-team result pages
+  // (/impact-lab/results/*) are noindex and stay out.
+  const recapRoutes: MetadataRoute.Sitemap = recapCohorts.map((recap) => ({
+    url: `${BASE_URL}/impact-lab/${recap.cohort}`,
+    lastModified: recap.publishedAt,
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }));
+
+  return [
+    ...staticRoutes,
+    ...eventRoutes,
+    ...blogRoutes,
+    ...showcaseRoutes,
+    ...guideRoutes,
+    ...conversationsRoutes,
+    ...recapRoutes,
+  ];
 }

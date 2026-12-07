@@ -372,6 +372,18 @@ export interface PublishedConversationsReport {
 }
 
 /**
+ * Every event that has a Conversations page, as the event slug and date, for
+ * the sitemap. Selects nothing else: the sitemap only needs the URL.
+ */
+export async function listConversationsPageSlugs(): Promise<{ slug: string; date: Date }[]> {
+  const pages = await prisma.conversationsPage.findMany({
+    select: { event: { select: { slug: true, date: true } } },
+    orderBy: { event: { date: "desc" } },
+  })
+  return pages.map((p) => p.event)
+}
+
+/**
  * Every Conversations event with a `reportUrl` set, newest event first — the
  * `/reports` index reads this rather than a hardcoded list, so a report
  * published later shows up without a code change.
