@@ -202,7 +202,12 @@ export function shortName(fullName: string): string {
  * which otherwise printed "Table 36 · Table 36"), or just the name when
  * the run predates tables. Empty when there is neither.
  */
-export function teamPlaceLabel(table: number | null, teamName: string, track?: string | null): string {
+export function teamPlaceLabel(
+  table: number | null,
+  teamName: string,
+  track?: string | null,
+  opts: { hideDefaultName?: boolean } = {},
+): string {
   let name = teamName.trim().replace(/\s+/g, " ")
   const tableLabel = table !== null ? `Table ${table}` : null
   if (tableLabel !== null) {
@@ -217,6 +222,15 @@ export function teamPlaceLabel(table: number | null, teamName: string, track?: s
   // track next to this label, drop it: "Everyday track · Table 32", not
   // "Everyday track · Table 32 · Everyday" (results email, same event).
   if (track && name.toLowerCase() === track.trim().toLowerCase()) name = ""
+  // An auto-generated default, "<track name> <digits>" ("Records (flagship) 5"),
+  // reads as a placing next to the track; a name someone chose still shows.
+  // Team-facing surfaces only: the organiser export keeps the name so its
+  // Team column still matches the admin screens.
+  if (opts.hideDefaultName && track && name !== "") {
+    const t = track.trim().replace(/\s+/g, " ").toLowerCase()
+    const lower = name.toLowerCase()
+    if (lower.startsWith(`${t} `) && /^\d+$/.test(lower.slice(t.length + 1))) name = ""
+  }
   return [tableLabel, name === "" ? null : name]
     .filter((s): s is string => s !== null)
     .join(" · ")

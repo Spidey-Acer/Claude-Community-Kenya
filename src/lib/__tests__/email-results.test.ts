@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest"
 import { impactLabResultsEmail } from "../email"
 import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging"
 import { REVIEW_PROVENANCE } from "@/lib/impact-lab/reviews"
-import type { Placement } from "@/lib/impact-lab/result-card"
+import { teamPlaceLabel, type Placement } from "@/lib/impact-lab/result-card"
 
 const OVERALL = [
   { rank: 1, teamId: "k1", projectName: "Shamba Bot" },
@@ -481,5 +481,66 @@ describe("impactLabResultsEmail — champion mode", () => {
     expect(html).toContain("The champion and each track&#x27;s winner were announced by the judging panel.")
     expect(html).not.toContain("top three")
     expect(html).not.toContain("follow the judging panel")
+  })
+})
+
+describe("impactLabResultsEmail — champion-mode wording", () => {
+  const CH_OVERALL = [{ rank: 1, teamId: "k1", projectName: "Shamba Bot" }]
+  const CH_TRACKS = [
+    { track: "Elimu: Mwalimu wa Grade 10", teamId: "e1", projectName: "Mwalimu AI", basis: "announced" as const },
+    { track: "Kilimo: Nitapata?", teamId: "k1", projectName: "Shamba Bot", basis: "announced" as const },
+  ]
+  const common = { announcementMode: "champion" as const, overall: CH_OVERALL, trackWinners: CH_TRACKS }
+
+  it("the champion's subject and opening say champion, and still the track win", () => {
+    const { subject, html } = build({ ...common, champion: true, teamId: "k1", placement: ranked(1, 4, 1, true), rank: 1 })
+    expect(subject).toBe("You are the champion of Impact Lab: AI Mashinani 02")
+    expect(html).toContain("Shamba Bot is the champion of Impact Lab: AI Mashinani 02 and also won the Kilimo: Nitapata? track.")
+  })
+
+  it("a non-champion track winner keeps its subject and opening", () => {
+    const { subject, html } = build({ ...common, teamId: "e1", projectName: "Mwalimu AI", placement: ranked(1, 4, 1, true), rank: 2 })
+    expect(subject).toBe("You won the Kilimo: Nitapata? track at Impact Lab: AI Mashinani 02")
+    expect(html).toContain("Mwalimu AI won the Kilimo: Nitapata? track.")
+  })
+
+  it("an auto-generated '<track> <digits>' team name is left out of the label; a chosen name stays", () => {
+    expect(teamPlaceLabel(2, "Clinical and staffing 3", "Clinical and staffing", { hideDefaultName: true })).toBe("Table 2")
+    expect(teamPlaceLabel(2, "Table 2 · Records (flagship) 5", "Records (flagship)", { hideDefaultName: true })).toBe("Table 2")
+    expect(teamPlaceLabel(null, "Records (flagship) 5", "Records (flagship)", { hideDefaultName: true })).toBe("")
+    expect(teamPlaceLabel(2, "Nanak One", "Records (flagship)", { hideDefaultName: true })).toBe("Table 2 · Nanak One")
+    expect(teamPlaceLabel(2, "Records (flagship) 5 stars", "Records (flagship)", { hideDefaultName: true })).toBe("Table 2 · Records (flagship) 5 stars")
+    const { html } = build({ teamName: "Clinical and staffing 3", table: 2, placement: { ...championBelow(), track: "Clinical and staffing" }, rank: 7, ...common })
+    expect(html).not.toContain("Clinical and staffing 3")
+    expect(html).toContain("Table 2 &middot; Clinical and staffing track")
+  })
+
+  it("a team with no placing: no 'the placing' on the card line, and a thank-you before the winners", () => {
+    const { html } = build({ ...common, placement: championBelow(), rank: 7 })
+    expect(html).toContain("Your public card shows your project and your first names with a last initial, never your scores.")
+    expect(html).not.toContain("shows the placing")
+    const thanks = "Thank you for building at Impact Lab: AI Mashinani 02. Here is who the panel named as winners."
+    expect(html).toContain(thanks)
+    expect(html.indexOf(thanks)).toBeLessThan(html.indexOf(">The winners<"))
+  })
+
+  it("a team with a placing keeps 'the placing' and gets no thank-you", () => {
+    const { html } = build({ ...common, teamId: "e1", placement: ranked(1, 4, 1, true), rank: 2 })
+    expect(html).toContain("Your public card shows the placing, the project")
+    expect(html).not.toContain("Thank you for building at")
+  })
+
+  it("no ordinal or podium word in any champion-mode variant", () => {
+    const variants = [
+      build({ ...common, champion: true, teamId: "k1", placement: ranked(1, 4, 1, true), rank: 1 }),
+      build({ ...common, teamId: "e1", projectName: "Mwalimu AI", placement: ranked(1, 4, 1, true), rank: 2 }),
+      build({ ...common, placement: championBelow(), rank: 7 }),
+    ]
+    for (const v of variants) {
+      for (const text of [v.subject, v.html]) {
+        expect(text).not.toMatch(/\b\d+(st|nd|rd|th)\b/i)
+        expect(text).not.toMatch(/runner-up|third place|second place/i)
+      }
+    }
   })
 })

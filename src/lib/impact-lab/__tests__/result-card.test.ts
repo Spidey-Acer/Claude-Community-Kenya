@@ -208,6 +208,10 @@ describe("public card", () => {
     expect(teamPlaceLabel(32, "Table 32 · Everyday", "Everyday")).toBe("Table 32")
     expect(teamPlaceLabel(32, "Table 32 · Kilimo 3", "Everyday")).toBe("Table 32 · Kilimo 3")
     expect(teamPlaceLabel(null, "Everyday", "everyday")).toBe("")
+    // Default "<track> <n>" names: hidden on team-facing surfaces, kept in the organiser export.
+    expect(teamPlaceLabel(null, "Records (flagship) 9", "Records (flagship)", { hideDefaultName: true })).toBe("")
+    expect(teamPlaceLabel(null, "Records (flagship) 9", "Records (flagship)")).toBe("Records (flagship) 9")
+    expect(teamPlaceLabel(null, "Nanak One", "Records (flagship)", { hideDefaultName: true })).toBe("Nanak One")
     expect(teamPlaceLabel(null, "Kilimo 3")).toBe("Kilimo 3")
     expect(teamPlaceLabel(null, "Table 36")).toBe("Table 36")
     expect(teamPlaceLabel(null, "")).toBe("")
