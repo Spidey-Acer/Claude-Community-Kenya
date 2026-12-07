@@ -505,11 +505,11 @@ describe("impactLabResultsEmail — champion-mode wording", () => {
   })
 
   it("an auto-generated '<track> <digits>' team name is left out of the label; a chosen name stays", () => {
-    expect(teamPlaceLabel(2, "Clinical and staffing 3", "Clinical and staffing")).toBe("Table 2")
-    expect(teamPlaceLabel(2, "Table 2 · Records (flagship) 5", "Records (flagship)")).toBe("Table 2")
-    expect(teamPlaceLabel(null, "Records (flagship) 5", "Records (flagship)")).toBe("")
-    expect(teamPlaceLabel(2, "Nanak One", "Records (flagship)")).toBe("Table 2 · Nanak One")
-    expect(teamPlaceLabel(2, "Records (flagship) 5 stars", "Records (flagship)")).toBe("Table 2 · Records (flagship) 5 stars")
+    expect(teamPlaceLabel(2, "Clinical and staffing 3", "Clinical and staffing", { hideDefaultName: true })).toBe("Table 2")
+    expect(teamPlaceLabel(2, "Table 2 · Records (flagship) 5", "Records (flagship)", { hideDefaultName: true })).toBe("Table 2")
+    expect(teamPlaceLabel(null, "Records (flagship) 5", "Records (flagship)", { hideDefaultName: true })).toBe("")
+    expect(teamPlaceLabel(2, "Nanak One", "Records (flagship)", { hideDefaultName: true })).toBe("Table 2 · Nanak One")
+    expect(teamPlaceLabel(2, "Records (flagship) 5 stars", "Records (flagship)", { hideDefaultName: true })).toBe("Table 2 · Records (flagship) 5 stars")
     const { html } = build({ teamName: "Clinical and staffing 3", table: 2, placement: { ...championBelow(), track: "Clinical and staffing" }, rank: 7, ...common })
     expect(html).not.toContain("Clinical and staffing 3")
     expect(html).toContain("Table 2 &middot; Clinical and staffing track")

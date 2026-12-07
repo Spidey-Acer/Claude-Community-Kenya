@@ -745,7 +745,7 @@ export function impactLabResultsEmail(data: {
   // lines `renderCard` draws (card-render.tsx), one hero for every placing.
   // "Table 36 · Kilimo 3", or "Table 36" alone when the team is named after
   // its table — see teamPlaceLabel. The middle dot is re-encoded for email.
-  const tableLine = esc(teamPlaceLabel(data.table, data.teamName, track)).replace(/ · /g, " &middot; ")
+  const tableLine = esc(teamPlaceLabel(data.table, data.teamName, track, { hideDefaultName: true })).replace(/ · /g, " &middot; ")
   const metaLine = [tableLine || null, track ? `${esc(track)} track` : null]
     .filter((s): s is string => Boolean(s))
     .join(" &middot; ")
