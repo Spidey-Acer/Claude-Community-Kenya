@@ -1,6 +1,6 @@
 /**
  * PostCard: the date prints in the readable long form (never raw ISO) and the
- * post's tags are listed.
+ * post shows at most two tags, as display labels.
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -25,9 +25,13 @@ describe("PostCard", () => {
     expect(html).not.toContain("2026-03-15");
   });
 
-  it("lists every tag", () => {
-    expect(html).toContain("claude-code");
-    expect(html).toContain("workshop");
+  it("shows at most two tags, as display labels", () => {
+    expect(html).toContain("Claude Code");
+    expect(html).toContain("Workshop");
+    const three = renderToStaticMarkup(
+      createElement(PostCard, { post: { ...POST, tags: ["claude-code", "workshop", "kenya"] } }),
+    );
+    expect(three).not.toContain("Kenya");
   });
 
   it("omits the tag list when there are none", () => {

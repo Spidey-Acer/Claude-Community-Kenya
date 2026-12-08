@@ -16,9 +16,9 @@ interface SeasonPageProps {
 export async function generateMetadata({ params }: SeasonPageProps): Promise<Metadata> {
   const { slug } = await params
   const season = findSeason(slug)
-  if (!season) return { title: "Season Not Found | Claude Community Kenya" }
+  if (!season) return { title: "Season Not Found" }
   return {
-    title: `${season.name} | Claude Community Kenya`,
+    title: season.name,
     description: season.intro,
     alternates: { canonical: `${SITE_CONFIG.url}/season/${season.slug}` },
   }

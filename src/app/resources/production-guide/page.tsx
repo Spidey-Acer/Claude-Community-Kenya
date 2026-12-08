@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
-import { Reveal } from "@/components/karibu/motion/Reveal";
-import { Masthead, WRAP } from "@/components/karibu/kit";
-import { GuideBlock } from "@/components/karibu/GuideBlock";
+import { CheckCircle2 } from "lucide-react";
+import {
+  ARTICLE_CODE,
+  ARTICLE_LINK,
+  ArticleLayout,
+  ArticleLinkCards,
+  ArticleSection,
+} from "@/components/karibu/ArticleLayout";
+import { CodeBlock } from "@/components/karibu/CodeBlock";
+import { SUBHEAD } from "@/components/karibu/kit";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { SITE_CONFIG } from "@/lib/constants";
+import { CLAUDE_MODELS } from "@/data/claude-models";
 
 export const metadata: Metadata = {
-  title: "Building Production AI Apps with Claude | Claude Community Kenya",
+  title: "Building Production AI Apps with Claude",
   description:
     "Practical guide to deploying Claude in production — architecture patterns, error handling, rate limits, cost optimization, and real-world case studies from Kenya.",
   alternates: {
@@ -37,455 +44,290 @@ const checklist = [
   "Load tested before launching to users",
 ];
 
+const JUMP_LINKS = [
+  { id: "architecture", label: "Architecture" },
+  { id: "error-handling", label: "Error handling" },
+  { id: "rate-limits", label: "Rate limits" },
+  { id: "prompt-engineering", label: "Prompt design" },
+  { id: "cost-control", label: "Cost control" },
+  { id: "security", label: "Security" },
+  { id: "monitoring", label: "Monitoring" },
+  { id: "launch-checklist", label: "Launch checklist" },
+];
+
+const REQUEST_FLOW_CODE = `User Browser
+  ↓  POST /api/assistant
+Your Server (Next.js API Route)
+  ↓  Validates request, checks auth
+  ↓  Adds system prompt
+  ↓  POST /v1/messages
+Anthropic API
+  ↓  Response / Stream
+Your Server
+  ↓  Logs usage, handles errors
+User Browser`;
+
+const API_ROUTE_CODE = `// Next.js App Router API route
+import { NextRequest, NextResponse } from "next/server";
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic();
+
+export async function POST(req: NextRequest) {
+  const { message } = await req.json();
+  if (!message || message.length > 4000) {
+    return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  }
+  const response = await client.messages.create({
+    model: "${CLAUDE_MODELS.sonnet.id}",
+    max_tokens: 1024,
+    system: process.env.SYSTEM_PROMPT,
+    messages: [{ role: "user", content: message }]
+  });
+  return NextResponse.json({ reply: response.content[0].text });
+}`;
+
+const ERROR_HANDLING_CODE = `import Anthropic from "@anthropic-ai/sdk";
+
+try {
+  const response = await client.messages.create(...);
+} catch (err) {
+  // Rate limited — retry with backoff
+  if (err instanceof Anthropic.RateLimitError) {
+    await delay(calculateBackoff(attempt));
+  }
+  // Auth failed — check API key
+  else if (err instanceof Anthropic.AuthenticationError) {
+    logger.error("API key invalid or missing");
+  }
+  // Context window exceeded
+  else if (err instanceof Anthropic.BadRequestError) {
+    await truncateMessages(messages);
+  }
+  // Transient server error — safe to retry
+  else if (err instanceof Anthropic.InternalServerError) {
+    await delay(5000); // wait longer
+  }
+  // Unknown — log and surface to user
+  else throw err;
+}`;
+
+const API_KEY_SECURITY = [
+  "Store in environment variables only",
+  "Never in source code or git history",
+  "Use secrets manager in production (AWS Secrets, GCP Secret Manager)",
+  "Rotate keys periodically",
+  "Set up usage alerts in Anthropic Console",
+];
+
+const PROMPT_INJECTION_DEFENSE = [
+  "Validate and sanitize user input",
+  "Never concatenate user input directly into system prompt",
+  "Use separate message roles (system vs user)",
+  "Rate-limit per user, not just per API key",
+];
+
+const MONITORING_METRICS = [
+  "Input and output token counts (for cost tracking)",
+  "Response latency (p50, p95, p99)",
+  "stop_reason — flag any non-end_turn stops for investigation",
+  "Error rate by type (rate limit, auth, server error)",
+  "User feedback signals if you surface thumbs up/down",
+];
+
+const NEXT_STEPS = [
+  {
+    href: "/resources/api-guide",
+    title: "Claude API Guide →",
+    description: "Authentication, models, streaming, and tool use — the complete API reference.",
+  },
+  {
+    href: "/resources/workflows",
+    title: "Advanced Workflows →",
+    description: "Agentic patterns, plan mode, git worktrees, and more Claude Code techniques.",
+  },
+  {
+    href: "/events",
+    title: "Attend a Workshop →",
+    description: "Build with Claude alongside other Kenyan developers at our in-person events.",
+  },
+];
+
+const BULLET_LIST = "list-disc space-y-2 pl-6 marker:text-clay";
+const LEAD_IN = "font-semibold text-ink";
+
+/** A list of ticks used for the security checklists; the tick is decorative. */
+function TickList({ items }: { items: string[] }) {
+  return (
+    <ul className="space-y-3">
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-3">
+          <CheckCircle2 className="mt-1 size-4 shrink-0 text-clay" aria-hidden="true" />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function ProductionGuidePage() {
   return (
-    <div className={`${WRAP} py-10 sm:py-12`}>
+    <>
       <BreadcrumbSchema
         items={[
           { name: "Home", url: "/" },
-          { name: "Resources", url: "/resources" },
+          { name: "Learn", url: "/resources" },
           { name: "Production Deployment Guide" },
         ]}
       />
-      {/* Back link */}
-      <Link
-        href="/resources"
-        className="inline-flex items-center gap-2 font-mono text-sm text-ink-muted transition-colors hover:text-clay"
+      <ArticleLayout
+        title="Production Guide"
+        lead="Everything you need to run Claude-powered applications that are reliable, cost-efficient, and ready for real users."
+        jumpLinks={JUMP_LINKS}
       >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Resources
-      </Link>
+        <ArticleSection id="architecture" title="Architecture">
+          <p>
+            The most robust pattern for production Claude apps is a server-side proxy: your frontend calls your own
+            backend, which calls the Anthropic API. This keeps your API key safe, lets you add auth, rate limiting,
+            logging, and caching at the edge.
+          </p>
+          <p>
+            For simple use cases, a Next.js API route or a lightweight Express server works well. For higher scale,
+            consider a dedicated microservice that handles all LLM calls with its own queue and retry logic.
+          </p>
+          <h3 className={SUBHEAD}>Request flow</h3>
+          <CodeBlock code={REQUEST_FLOW_CODE} label="Request flow diagram" />
+          <CodeBlock code={API_ROUTE_CODE} label="Next.js API route, TypeScript" />
+        </ArticleSection>
 
-      {/* Header */}
-        <section className="py-16">
-          <Masthead eyebrow="Resources" title="Production Guide" lead="Everything you need to run Claude-powered applications that are reliable, cost-efficient, and ready for real users." flush />
-          <nav className="mt-6 flex flex-wrap gap-3 font-mono text-xs" aria-label="Page sections">
-            {[
-              "Architecture",
-              "Error Handling",
-              "Rate Limits",
-              "Prompt Engineering",
-              "Cost Control",
-              "Security",
-              "Monitoring",
-              "Case Study",
-            ].map((s) => (
-              <a
-                key={s}
-                href={`#${s.toLowerCase().replace(" ", "-")}`}
-                className="border border-sand px-3 py-1 text-ink-muted transition-colors hover:border-clay hover:text-clay"
-              >
-                {s}
-              </a>
+        <ArticleSection id="error-handling" title="Error Handling">
+          <p>
+            The Anthropic API can return several error types. Handle each specifically rather than catching
+            everything generically. The SDK exports typed error classes for each case.
+          </p>
+          <CodeBlock code={ERROR_HANDLING_CODE} label="Error handling, TypeScript" />
+        </ArticleSection>
+
+        <ArticleSection id="rate-limits" title="Rate Limits">
+          <p>
+            Rate limits apply per API key, not per user. If you have many concurrent users, you will hit limits faster
+            than you expect. Strategies to manage this:
+          </p>
+          <ul className={BULLET_LIST}>
+            <li>
+              <span className={LEAD_IN}>Queue requests</span> — use a queue like BullMQ to serialize API calls and
+              prevent burst spikes
+            </li>
+            <li>
+              <span className={LEAD_IN}>Cache aggressively</span> — identical prompts get identical responses; cache
+              them in Redis for 1–24 hours
+            </li>
+            <li>
+              <span className={LEAD_IN}>Use Haiku for high volume</span> — switch to{" "}
+              <code className={ARTICLE_CODE}>{CLAUDE_MODELS.haiku.id}</code> for classification, tagging, and other
+              simple tasks
+            </li>
+            <li>
+              <span className={LEAD_IN}>Monitor token headers</span> — check{" "}
+              <code className={ARTICLE_CODE}>x-ratelimit-remaining-tokens</code> in responses to detect approaching
+              limits early
+            </li>
+          </ul>
+        </ArticleSection>
+
+        <ArticleSection id="prompt-engineering" title="Prompt Design">
+          <p>
+            Your system prompt is the single highest-leverage variable in a production Claude app. A well-crafted
+            system prompt produces consistent, predictable output; a vague one produces unreliable behavior that is
+            hard to debug.
+          </p>
+          <p>Key principles for production system prompts:</p>
+          <ul className={BULLET_LIST}>
+            <li>
+              <span className={LEAD_IN}>Be specific about format</span> — tell Claude exactly what output format you
+              need (JSON, markdown, plain text)
+            </li>
+            <li>
+              <span className={LEAD_IN}>Define the persona</span> — describe who Claude is in this context, its tone,
+              and its limitations
+            </li>
+            <li>
+              <span className={LEAD_IN}>Handle edge cases explicitly</span> — what should Claude do if the user asks
+              something out of scope?
+            </li>
+            <li>
+              <span className={LEAD_IN}>Version your prompts</span> — treat system prompts like code; track changes,
+              test before deploying
+            </li>
+          </ul>
+        </ArticleSection>
+
+        <ArticleSection id="cost-control" title="Cost Optimization">
+          <p>
+            API costs scale with tokens (input + output). On a free side project this is negligible, but at scale it
+            becomes significant. These techniques reduce cost without sacrificing quality:
+          </p>
+          <ul className={BULLET_LIST}>
+            <li>
+              <span className={LEAD_IN}>Right-size your model</span> — use{" "}
+              <code className={ARTICLE_CODE}>{CLAUDE_MODELS.haiku.id}</code> for classification, extraction, and
+              simple Q&amp;A. Reserve <code className={ARTICLE_CODE}>{CLAUDE_MODELS.sonnet.id}</code> for tasks that
+              need deeper reasoning.
+            </li>
+            <li>
+              <span className={LEAD_IN}>Limit max_tokens</span> — set it to the expected output length, not the
+              maximum. A 200-token limit for a product description costs far less than 4096.
+            </li>
+            <li>
+              <span className={LEAD_IN}>Truncate conversation history</span> — only pass the last N messages in
+              multi-turn chats. Old context is usually irrelevant and burns tokens.
+            </li>
+            <li>
+              <span className={LEAD_IN}>Use prompt caching</span> — for long, repeated system prompts,
+              Anthropic&apos;s prompt caching feature can reduce input token costs by up to 90%.
+            </li>
+          </ul>
+        </ArticleSection>
+
+        <ArticleSection id="security" title="Security">
+          <p>
+            A compromised API key means someone else burns your credits and potentially your reputation. Treat it with
+            the same care as a database password.
+          </p>
+          <h3 className={SUBHEAD}>API key security</h3>
+          <TickList items={API_KEY_SECURITY} />
+          <h3 className={SUBHEAD}>Prompt injection defense</h3>
+          <TickList items={PROMPT_INJECTION_DEFENSE} />
+        </ArticleSection>
+
+        <ArticleSection id="monitoring" title="Monitoring">
+          <p>You cannot improve what you do not measure. Log these metrics for every API call:</p>
+          <ul className={BULLET_LIST}>
+            {MONITORING_METRICS.map((metric) => (
+              <li key={metric}>{metric}</li>
             ))}
-          </nav>
-        </section>
+          </ul>
+        </ArticleSection>
 
-      {/* Architecture */}
-      <Reveal index={0}>
-        <section id="architecture" className="py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Architecture</h2>
-          <GuideBlock title="architecture.md" variant="default">
-            <div className="space-y-3 text-ink-soft">
-              <p>
-                The most robust pattern for production Claude apps is a{" "}
-                <span className="text-clay">server-side proxy</span>: your frontend
-                calls your own backend, which calls the Anthropic API. This keeps your API key
-                safe, lets you add auth, rate limiting, logging, and caching at the edge.
-              </p>
-              <p>
-                For simple use cases, a Next.js API route or a lightweight Express server
-                works well. For higher scale, consider a dedicated microservice that handles
-                all LLM calls with its own queue and retry logic.
-              </p>
-            </div>
-          </GuideBlock>
+        <ArticleSection id="launch-checklist" title="Launch Checklist">
+          <TickList items={checklist} />
+        </ArticleSection>
 
-          <div className="mt-4">
-            <GuideBlock title="architecture-diagram" variant="code">
-              <div className="space-y-1 font-mono text-xs text-ink-soft">
-                <p className="text-ink-muted">{"# Request flow"}</p>
-                <p className="text-clay">{"User Browser"}</p>
-                <p className="ml-4 text-ink-muted">{"↓  POST /api/assistant"}</p>
-                <p className="text-clay-dark">{"Your Server (Next.js API Route)"}</p>
-                <p className="ml-4 text-ink-muted">{"↓  Validates request, checks auth"}</p>
-                <p className="ml-4 text-ink-muted">{"↓  Adds system prompt"}</p>
-                <p className="ml-4 text-ink-muted">{"↓  POST /v1/messages"}</p>
-                <p className="text-ink-soft">{"Anthropic API"}</p>
-                <p className="ml-4 text-ink-muted">{"↓  Response / Stream"}</p>
-                <p className="text-clay-dark">{"Your Server"}</p>
-                <p className="ml-4 text-ink-muted">{"↓  Logs usage, handles errors"}</p>
-                <p className="text-clay">{"User Browser"}</p>
-              </div>
-            </GuideBlock>
-          </div>
-
-          <div className="mt-4">
-            <GuideBlock title="api-route.ts" variant="code">
-              <div className="space-y-1 font-mono text-sm">
-                <p className="text-ink-muted">{"// Next.js App Router API route"}</p>
-                <p className="text-ink-soft">{"import { NextRequest, NextResponse } from \"next/server\";"}</p>
-                <p className="text-ink-soft">{"import Anthropic from \"@anthropic-ai/sdk\";"}</p>
-                <p className="mt-3 text-ink-soft">
-                  {"const client = new Anthropic();"}
-                </p>
-                <p className="mt-3 text-ink-soft">
-                  {"export async function POST(req: NextRequest) {"}
-                </p>
-                <p className="ml-4 text-ink-soft">{"const { message } = await req.json();"}</p>
-                <p className="ml-4 text-clay">
-                  {"if (!message || message.length > 4000) {"}
-                </p>
-                <p className="ml-8 text-clay-dark">
-                  {"return NextResponse.json({ error: \"Invalid input\" }, { status: 400 });"}
-                </p>
-                <p className="ml-4 text-clay">{"}"}</p>
-                <p className="ml-4 text-ink-soft">{"const response = await client.messages.create({"}</p>
-                <p className="ml-8 text-clay">{"model: \"claude-sonnet-4-5\","}</p>
-                <p className="ml-8 text-clay">{"max_tokens: 1024,"}</p>
-                <p className="ml-8 text-clay">{"system: process.env.SYSTEM_PROMPT,"}</p>
-                <p className="ml-8 text-clay">{"messages: [{ role: \"user\", content: message }]"}</p>
-                <p className="ml-4 text-ink-soft">{"});"}</p>
-                <p className="ml-4 text-ink-soft">
-                  {"return NextResponse.json({ reply: response.content[0].text });"}
-                </p>
-                <p className="text-ink-soft">{"}"}</p>
-              </div>
-            </GuideBlock>
-          </div>
-        </section>
-      </Reveal>
-
-      {/* Error Handling */}
-      <Reveal index={1}>
-        <section id="error-handling" className="py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Error Handling</h2>
-          <GuideBlock title="errors.md" variant="default">
-            <div className="space-y-3 text-ink-soft">
-              <p>
-                The Anthropic API can return several error types. Handle each specifically rather
-                than catching everything generically. The SDK exports typed error classes for
-                each case.
-              </p>
-            </div>
-          </GuideBlock>
-
-          <div className="mt-4">
-            <GuideBlock title="error-handling.ts" variant="code">
-              <div className="space-y-1 font-mono text-sm">
-                <p className="text-ink-soft">{"import Anthropic from \"@anthropic-ai/sdk\";"}</p>
-                <p className="mt-3 text-ink-soft">{"try {"}</p>
-                <p className="ml-4 text-ink-soft">{"const response = await client.messages.create(...);"}</p>
-                <p className="text-ink-soft">{"} catch (err) {"}</p>
-                <p className="ml-4 text-ink-muted">{"// Rate limited — retry with backoff"}</p>
-                <p className="ml-4 text-clay-dark">{"if (err instanceof Anthropic.RateLimitError) {"}</p>
-                <p className="ml-8 text-clay">{"await delay(calculateBackoff(attempt));"}</p>
-                <p className="ml-4 text-clay-dark">{"}"}</p>
-                <p className="ml-4 text-ink-muted">{"// Auth failed — check API key"}</p>
-                <p className="ml-4 text-clay-dark">{"else if (err instanceof Anthropic.AuthenticationError) {"}</p>
-                <p className="ml-8 text-clay">{"logger.error(\"API key invalid or missing\");"}</p>
-                <p className="ml-4 text-clay-dark">{"}"}</p>
-                <p className="ml-4 text-ink-muted">{"// Context window exceeded"}</p>
-                <p className="ml-4 text-clay-dark">{"else if (err instanceof Anthropic.BadRequestError) {"}</p>
-                <p className="ml-8 text-clay">{"await truncateMessages(messages);"}</p>
-                <p className="ml-4 text-clay-dark">{"}"}</p>
-                <p className="ml-4 text-ink-muted">{"// Transient server error — safe to retry"}</p>
-                <p className="ml-4 text-clay-dark">{"else if (err instanceof Anthropic.InternalServerError) {"}</p>
-                <p className="ml-8 text-clay">{"await delay(5000); // wait longer"}</p>
-                <p className="ml-4 text-clay-dark">{"}"}</p>
-                <p className="ml-4 text-ink-muted">{"// Unknown — log and surface to user"}</p>
-                <p className="ml-4 text-clay-dark">{"else throw err;"}</p>
-                <p className="text-ink-soft">{"}"}</p>
-              </div>
-            </GuideBlock>
-          </div>
-        </section>
-      </Reveal>
-
-      {/* Rate Limits */}
-      <Reveal index={1}>
-        <section id="rate-limits" className="py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Rate Limits</h2>
-          <GuideBlock title="rate-limits.md" variant="default">
-            <div className="space-y-3 text-ink-soft">
-              <p>
-                Rate limits apply per API key, not per user. If you have many concurrent users,
-                you will hit limits faster than you expect. Strategies to manage this:
-              </p>
-              <ul className="ml-4 space-y-2">
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Queue requests</span> — use a queue like
-                    BullMQ to serialize API calls and prevent burst spikes
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Cache aggressively</span> — identical
-                    prompts get identical responses; cache them in Redis for 1–24 hours
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Use Haiku for high volume</span> — switch
-                    to claude-haiku-3-5 for classification, tagging, and other simple tasks
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Monitor token headers</span> — check
-                    x-ratelimit-remaining-tokens in responses to detect approaching limits early
-                  </span>
-                </li>
-              </ul>
-            </div>
-          </GuideBlock>
-        </section>
-      </Reveal>
-
-      {/* Prompt Engineering */}
-      <Reveal index={2}>
-        <section id="prompt-engineering" className="py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Prompt Design</h2>
-          <GuideBlock title="prompts.md" variant="default">
-            <div className="space-y-3 text-ink-soft">
-              <p>
-                Your system prompt is the single highest-leverage variable in a production Claude
-                app. A well-crafted system prompt produces consistent, predictable output; a
-                vague one produces unreliable behavior that is hard to debug.
-              </p>
-              <p>Key principles for production system prompts:</p>
-              <ul className="ml-4 space-y-2">
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Be specific about format</span> — tell
-                    Claude exactly what output format you need (JSON, markdown, plain text)
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Define the persona</span> — describe who
-                    Claude is in this context, its tone, and its limitations
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Handle edge cases explicitly</span> — what
-                    should Claude do if the user asks something out of scope?
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Version your prompts</span> — treat system
-                    prompts like code; track changes, test before deploying
-                  </span>
-                </li>
-              </ul>
-            </div>
-          </GuideBlock>
-        </section>
-      </Reveal>
-
-      {/* Cost Control */}
-      <Reveal index={2}>
-        <section id="cost-control" className="py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Cost Optimization</h2>
-          <GuideBlock title="cost-optimization.md" variant="default">
-            <div className="space-y-3 text-ink-soft">
-              <p>
-                API costs scale with tokens (input + output). On a free side project this is
-                negligible, but at scale it becomes significant. These techniques reduce cost
-                without sacrificing quality:
-              </p>
-              <ul className="ml-4 space-y-3">
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay-dark" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Right-size your model</span> — use
-                    claude-haiku-3-5 for classification, extraction, and simple Q&A. Reserve
-                    claude-sonnet-4-5 for tasks that need deeper reasoning.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay-dark" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Limit max_tokens</span> — set it to the
-                    expected output length, not the maximum. A 200-token limit for a product
-                    description costs far less than 4096.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay-dark" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Truncate conversation history</span> —
-                    only pass the last N messages in multi-turn chats. Old context is usually
-                    irrelevant and burns tokens.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-clay-dark" aria-hidden="true">&gt;</span>
-                  <span>
-                    <span className="text-ink">Use prompt caching</span> — for long,
-                    repeated system prompts, Anthropic&apos;s prompt caching feature can reduce
-                    input token costs by up to 90%.
-                  </span>
-                </li>
-              </ul>
-            </div>
-          </GuideBlock>
-        </section>
-      </Reveal>
-
-      {/* Security */}
-      <Reveal index={3}>
-        <section id="security" className="py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Security</h2>
-          <GuideBlock title="security.md" variant="default">
-            <div className="space-y-3 text-ink-soft">
-              <p>
-                A compromised API key means someone else burns your credits and potentially
-                your reputation. Treat it with the same care as a database password.
-              </p>
-            </div>
-          </GuideBlock>
-
-          <div className="mt-4">
-            <GuideBlock title="security-checklist" variant="code">
-              <div className="space-y-1 font-mono text-sm">
-                <p className="text-ink-muted">{"# API Key Security"}</p>
-                <p className="text-clay">{"✓ Store in environment variables only"}</p>
-                <p className="text-clay">{"✓ Never in source code or git history"}</p>
-                <p className="text-clay">{"✓ Use secrets manager in production (AWS Secrets, GCP Secret Manager)"}</p>
-                <p className="text-clay">{"✓ Rotate keys periodically"}</p>
-                <p className="text-clay">{"✓ Set up usage alerts in Anthropic Console"}</p>
-                <p className="mt-4 text-ink-muted">{"# Prompt Injection Defense"}</p>
-                <p className="text-clay-dark">{"✓ Validate and sanitize user input"}</p>
-                <p className="text-clay-dark">{"✓ Never concatenate user input directly into system prompt"}</p>
-                <p className="text-clay-dark">{"✓ Use separate message roles (system vs user)"}</p>
-                <p className="text-clay-dark">{"✓ Rate-limit per user, not just per API key"}</p>
-              </div>
-            </GuideBlock>
-          </div>
-        </section>
-      </Reveal>
-
-      {/* Monitoring */}
-      <Reveal index={3}>
-        <section id="monitoring" className="py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Monitoring</h2>
-          <GuideBlock title="monitoring.md" variant="default">
-            <div className="space-y-3 text-ink-soft">
-              <p>
-                You cannot improve what you do not measure. Log these metrics for every API call:
-              </p>
-              <ul className="ml-4 space-y-2">
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-ink-soft" aria-hidden="true">&gt;</span>
-                  <span>Input and output token counts (for cost tracking)</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-ink-soft" aria-hidden="true">&gt;</span>
-                  <span>Response latency (p50, p95, p99)</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-ink-soft" aria-hidden="true">&gt;</span>
-                  <span>stop_reason — flag any non-end_turn stops for investigation</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-ink-soft" aria-hidden="true">&gt;</span>
-                  <span>Error rate by type (rate limit, auth, server error)</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="mt-1 text-ink-soft" aria-hidden="true">&gt;</span>
-                  <span>User feedback signals if you surface thumbs up/down</span>
-                </li>
-              </ul>
-            </div>
-          </GuideBlock>
-        </section>
-      </Reveal>
-
-
-      {/* Production Checklist */}
-      <Reveal index={4}>
-        <section className="py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Launch Checklist</h2>
-          <GuideBlock title="pre-launch-checklist" variant="command">
-            <ul className="space-y-3">
-              {checklist.map((item, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0 text-clay"
-                    aria-hidden="true"
-                  />
-                  <span className="text-ink-soft">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </GuideBlock>
-        </section>
-      </Reveal>
-
-      {/* Next Steps */}
-      <Reveal index={5}>
-        <section className="border-t border-sand py-12">
-          <h2 className="mb-6 font-newsreader text-[26px] font-normal leading-[1.15] tracking-[-0.01em] text-ink">Next Steps</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Link
-              href="/resources/api-guide"
-              className="group border border-sand bg-paper-card p-5 transition-all hover:border-clay"
-            >
-              <p className="font-mono text-sm font-bold text-clay group-hover:underline">
-                Claude API Guide →
-              </p>
-              <p className="mt-2 text-sm text-ink-soft">
-                Authentication, models, streaming, and tool use — the complete API reference.
-              </p>
-            </Link>
-            <Link
-              href="/resources/workflows"
-              className="group border border-sand bg-paper-card p-5 transition-all hover:border-clay"
-            >
-              <p className="font-mono text-sm font-bold text-clay group-hover:underline">
-                Advanced Workflows →
-              </p>
-              <p className="mt-2 text-sm text-ink-soft">
-                Agentic patterns, plan mode, git worktrees, and more Claude Code techniques.
-              </p>
-            </Link>
-            <Link
-              href="/events"
-              className="group border border-sand bg-paper-card p-5 transition-all hover:border-clay"
-            >
-              <p className="font-mono text-sm font-bold text-clay group-hover:underline">
-                Attend a Workshop →
-              </p>
-              <p className="mt-2 text-sm text-ink-soft">
-                Build with Claude alongside other Kenyan developers at our in-person events.
-              </p>
-            </Link>
-          </div>
-          <p className="mt-8 font-sans text-ink-soft">
+        <ArticleSection id="next-steps" title="Next Steps">
+          <ArticleLinkCards items={NEXT_STEPS} />
+          <p>
             Stuck on something in production?{" "}
-            <Link href="/join" className="text-clay hover:underline">
+            <Link href="/join" className={ARTICLE_LINK}>
               Join our Discord
             </Link>{" "}
             — community members share production tips and debug issues together. Also check the{" "}
-            <Link href="/blog" className="text-clay hover:underline">
+            <Link href="/blog" className={ARTICLE_LINK}>
               community blog
             </Link>{" "}
             for real-world lessons from Kenyan developers shipping Claude apps.
           </p>
-        </section>
-      </Reveal>
-    </div>
+        </ArticleSection>
+      </ArticleLayout>
+    </>
   );
 }

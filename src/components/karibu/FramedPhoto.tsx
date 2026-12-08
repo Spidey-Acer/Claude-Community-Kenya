@@ -11,7 +11,7 @@ import Image from "next/image";
 interface FramedPhotoProps {
   src: string;
   alt: string;
-  /** Small uppercase chip in the top-left corner, e.g. "First meetup · Jan 2026". */
+  /** Small chip in the top-left corner, e.g. "First meetup · Jan 2026". */
   caption?: string;
   /** Tailwind aspect-ratio class. Defaults to the artboard's 4:3. */
   aspect?: string;
@@ -35,7 +35,7 @@ export function FramedPhoto({
       <div className={`relative overflow-hidden rounded-2xl border border-clay bg-paper-alt ${aspect}`}>
         <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className="object-cover" />
         {caption && (
-          <span className="absolute left-3.5 top-3.5 rounded-full bg-scrim/70 px-2.5 py-1 font-inter text-[10px] font-semibold uppercase tracking-[0.14em] text-scrim-text-soft">
+          <span className="absolute left-3.5 top-3.5 rounded-full bg-scrim/70 px-2.5 py-1 font-inter text-caption font-semibold text-scrim-text-soft">
             {caption}
           </span>
         )}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getTeamMembers, getEvents, getGalleryPhotos } from "@/lib/data";
+import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuAbout } from "@/components/karibu/KaribuAbout";
 
 function formatTimelineDate(iso: string): string {
@@ -22,16 +23,16 @@ function shortHash(slug: string): string {
 }
 
 export const metadata: Metadata = {
-  title: "About | Claude Community Kenya",
+  title: "About",
   description:
-    "Kenya's independent, volunteer-run Claude community. Developers, creators, researchers, and professionals using Claude AI across Kenya.",
+    SITE_SELF_DESCRIPTION,
   alternates: {
     canonical: "https://www.claudekenya.org/about",
   },
   openGraph: {
     title: "About | Claude Community Kenya",
     description:
-      "Kenya's independent, volunteer-run Claude community. Meetups, workshops, and builders across Kenya.",
+      SITE_SELF_DESCRIPTION,
     url: "https://www.claudekenya.org/about",
     siteName: "Claude Community Kenya",
     type: "website",

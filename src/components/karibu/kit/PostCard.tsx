@@ -1,32 +1,47 @@
 /**
- * PostCard: one blog post as a link card: date and reading time, title,
- * excerpt, tags. The date prints long-form ("15 March 2026"), never raw ISO. No cover image, because blog posts carry none.
+ * PostCard: one blog post as a quiet row. Date and reading time, title, a
+ * two-line summary and at most two tags. The whole row is one link at least
+ * 64px tall. The date prints long-form ("15 March 2026"), never raw ISO. No
+ * cover image, because blog posts carry none. No counts anywhere. As a tile
+ * (lg grid) the excerpt gets a third line and the tags sit on the card's floor.
  */
 
 import Link from "next/link";
 import type { BlogPostView } from "@/lib/data";
+import { tagLabel } from "@/lib/blog-tags";
 import { formatDate } from "@/lib/utils";
-import { BADGE_SAND, CARD, META } from "./tokens";
+import { BADGE_CLAY, BADGE_SAND, META } from "./tokens";
 
-export function PostCard({ post }: { post: BlogPostView }) {
+const MAX_TAGS = 2;
+
+/** lg-only card look for the blog grid (mirrors CARD in tokens). Below lg the row is unchanged. */
+const TILE =
+  "lg:flex lg:h-full lg:flex-col lg:rounded-card lg:border lg:border-sand lg:bg-paper-card lg:p-5 lg:transition-[transform,border-color] lg:duration-150 lg:ease-[var(--ease-reversible)] lg:hover:-translate-y-1 lg:hover:border-clay lg:motion-reduce:transform-none lg:motion-reduce:transition-colors";
+
+export function PostCard({ post, tile = false }: { post: BlogPostView; tile?: boolean }) {
+  const tags = post.tags.slice(0, MAX_TAGS);
   return (
-    <Link href={`/blog/${post.slug}`} className={CARD}>
-      <div className="flex flex-1 flex-col p-6">
-        <p className={`${META} mb-2`}>
-          {formatDate(post.date)} · {post.readingTime} min read
-        </p>
-        <h3 className="mb-2 font-newsreader text-[22px] leading-tight text-ink">{post.title}</h3>
-        <p className="line-clamp-3 font-inter text-[14.5px] leading-[1.55] text-ink-soft">{post.excerpt}</p>
-        {post.tags.length > 0 && (
-          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tags">
-            {post.tags.map((tag) => (
-              <li key={tag} className={BADGE_SAND}>
-                {tag}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+    <Link
+      href={`/blog/${post.slug}`}
+      className={`block min-h-16 py-4 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${tile ? TILE : ""}`}
+    >
+      <p className={`${META} mb-1 flex flex-wrap items-center gap-x-2 gap-y-1`}>
+        <span>{formatDate(post.date)}</span>
+        <span aria-hidden="true">·</span>
+        <span>{post.readingTime} min read</span>
+        {post.featured ? <span className={BADGE_CLAY}>Featured</span> : null}
+      </p>
+      <h3 className="break-words font-display text-subtitle font-medium text-ink">{post.title}</h3>
+      <p className={`mt-1 line-clamp-2 font-inter text-small text-ink-soft ${tile ? "lg:line-clamp-3" : ""}`}>{post.excerpt}</p>
+      {tags.length > 0 && (
+        <ul className={`mt-2 flex flex-wrap gap-2 ${tile ? "lg:mt-auto lg:pt-3" : ""}`} aria-label="Tags">
+          {tags.map((tag) => (
+            <li key={tag} className={BADGE_SAND}>
+              {tagLabel(tag)}
+            </li>
+          ))}
+        </ul>
+      )}
     </Link>
   );
 }

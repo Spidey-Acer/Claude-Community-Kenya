@@ -1,10 +1,10 @@
 /**
  * ConversationsHero — the top of a Conversations event page: the two
- * numbers in tension (heroHeadline / heroSubline), a date/venue chip, and
+ * numbers in tension (heroHeadline / heroSubline), a date/venue meta line, and
  * the Luma link if the event has one. Server component — no interactivity.
  */
 
-import { Reveal } from "@/components/karibu/motion/Reveal";
+import { Button, H1, LEAD } from "@/components/karibu/kit";
 
 interface ConversationsHeroProps {
   heroHeadline: string;
@@ -37,33 +37,18 @@ export function ConversationsHero({
     : date;
 
   return (
-    <section className="mx-auto max-w-[900px] px-6 pb-10 pt-16 text-center md:px-10">
-      <Reveal>
-        <div className="mb-5 font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay">
-          Claude Conversations
-        </div>
-        <h1 className="mb-4 font-newsreader text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-ink sm:text-[42px] lg:text-[48px]">
-          {heroHeadline}
-        </h1>
-        <p className="mx-auto mb-7 max-w-[640px] font-inter text-[17px] leading-[1.6] text-ink-soft">
-          {heroSubline}
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <span className="rounded-full bg-paper-alt px-4 py-2 font-inter text-[13.5px] font-semibold text-ink-soft">
-            {dateLine} · {venue}, {city}
-          </span>
-          {lumaUrl && (
-            <a
-              href={lumaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full bg-clay px-5 py-2.5 font-inter text-[13.5px] font-semibold text-paper-card transition-colors hover:bg-clay-dark"
-            >
-              RSVP on Luma →
-            </a>
-          )}
-        </div>
-      </Reveal>
-    </section>
+    <header className="space-y-3">
+      <p className="font-inter text-small font-semibold text-clay">Claude Conversations</p>
+      <h1 className={H1}>{heroHeadline}</h1>
+      <p className={LEAD}>{heroSubline}</p>
+      <p className="font-inter text-small font-semibold text-ink-soft">
+        {dateLine} · {venue}, {city}
+      </p>
+      {lumaUrl && (
+        <Button href={lumaUrl} external className="w-full sm:w-auto">
+          RSVP on Luma
+        </Button>
+      )}
+    </header>
   );
 }

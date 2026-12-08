@@ -22,7 +22,7 @@ const NOTICE =
   "We check your email against this event's Luma guest list and keep nothing you type; your photo stays on your device and is never uploaded."
 
 export const metadata: Metadata = {
-  title: "Make your attending card | Claude Community Kenya",
+  title: "Make your attending card",
   robots: { index: false, follow: false },
 }
 

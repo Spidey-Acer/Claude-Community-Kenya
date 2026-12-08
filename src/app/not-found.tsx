@@ -1,9 +1,14 @@
+/**
+ * The missing page: shown for any URL that has no page. Plain English, the
+ * Clawd mascot, and three ways back into the site.
+ */
+
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Button, Clawd, H1, LEAD, WRAP } from "@/components/karibu/kit";
 import { getSocialLinks } from "@/lib/social-links";
 
 export const metadata: Metadata = {
-  title: "404 — Page Not Found | Claude Community Kenya",
+  title: "404 — Page Not Found",
   description: "The page you're looking for doesn't exist. Navigate back to Claude Community Kenya.",
 };
 
@@ -16,33 +21,22 @@ const navLinks = [
 export default async function NotFound() {
   const { discord } = await getSocialLinks();
   return (
-    <div className="flex min-h-[70vh] items-center justify-center bg-paper px-6 py-24">
+    <div className={`${WRAP} flex min-h-[70vh] items-center py-16`}>
       <div className="w-full max-w-xl">
-        <p className="font-mono text-xs uppercase tracking-[0.22em] text-clay">
-          404 · Pole sana
-        </p>
-        <h1 className="mt-4 font-newsreader text-4xl leading-tight text-ink sm:text-5xl">
-          This page wandered off.
-        </h1>
-        <p className="mt-4 font-inter text-[15.5px] leading-[1.7] text-ink-soft">
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
-          Try one of these instead:
-        </p>
+        <Clawd size="md" />
+        <h1 className={`${H1} mb-3 mt-6`}>This page is not here</h1>
+        <p className={LEAD}>The link may be old, or the page may have moved.</p>
 
         <nav className="mt-8 flex flex-wrap gap-3" aria-label="Suggested pages">
           {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="rounded-full border border-sand bg-paper-card px-5 py-2.5 font-inter text-sm font-semibold text-ink transition-colors hover:border-clay hover:text-clay"
-            >
+            <Button key={link.href} href={link.href} variant="outline">
               {link.label}
-            </Link>
+            </Button>
           ))}
         </nav>
 
         {discord && (
-          <p className="mt-10 border-t border-sand pt-6 font-inter text-sm text-ink-muted">
+          <p className="mt-10 border-t border-sand pt-6 font-inter text-small text-ink-muted">
             Think this is a broken link?{" "}
             <a
               href={discord}

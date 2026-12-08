@@ -31,9 +31,9 @@ interface KaribuSelectProps {
 }
 
 const triggerCls = (hasError: boolean) =>
-  `flex w-full items-center justify-between gap-2 rounded-lg border ${
+  `flex w-full items-center justify-between gap-2 rounded-ctl border ${
     hasError ? "border-error/60" : "border-sand-2"
-  } bg-paper px-3 py-2.5 text-left font-inter text-sm text-ink transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20`;
+  } bg-paper min-h-ctl px-3 py-2.5 text-left font-inter text-body text-ink transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20`;
 
 export function KaribuSelect({
   id,
@@ -127,7 +127,7 @@ export function KaribuSelect({
       {label && (
         <label
           htmlFor={id}
-          className="mb-1.5 block font-inter text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted"
+          className="mb-1.5 block font-inter text-small font-semibold text-ink-soft"
         >
           {label}
         </label>
@@ -167,7 +167,7 @@ export function KaribuSelect({
           ref={listRef}
           id={listboxId}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-sand-2 bg-paper-card p-1 shadow-lg motion-reduce:transition-none"
+          className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-ctl border border-sand-2 bg-paper-card p-1 shadow-lg motion-reduce:transition-none"
         >
           {options.map((opt, i) => (
             <li
@@ -177,7 +177,7 @@ export function KaribuSelect({
               aria-selected={opt.value === value}
               onMouseEnter={() => setActiveIndex(i)}
               onClick={() => selectAndClose(opt.value)}
-              className={`cursor-pointer rounded-md px-3 py-2 font-inter text-sm transition-colors ${
+              className={`flex min-h-11 cursor-pointer items-center rounded-ctl px-3 font-inter text-body transition-colors ${
                 i === activeIndex ? "bg-clay/10 text-ink" : "text-ink-soft"
               } ${opt.value === value ? "font-semibold text-clay" : ""}`}
             >
@@ -188,7 +188,7 @@ export function KaribuSelect({
       )}
 
       {error && (
-        <p id={errorId} role="alert" className="mt-1 font-inter text-[11px] text-error">
+        <p id={errorId} role="alert" className="mt-1 font-inter text-small text-error">
           {error}
         </p>
       )}

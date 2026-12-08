@@ -189,11 +189,11 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
     <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
         {value.map((media) => (
-          <div key={media.key} className="group relative h-24 w-24 overflow-hidden rounded-lg border border-sand-2 bg-paper">
+          <div key={media.key} className="group relative size-28 overflow-hidden rounded-ctl border border-sand-2 bg-paper">
             {media.kind === "mp4" ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-ink-muted">
                 <Film className="h-6 w-6" />
-                <span className="font-inter text-[9px]">MP4</span>
+                <span className="font-inter text-caption">MP4</span>
               </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element -- R2-hosted upload, not a Next-optimizable local asset
@@ -204,15 +204,15 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
               onClick={() => removeFinalized(media.key)}
               disabled={disabled}
               aria-label={`Remove ${media.alt || "uploaded file"}`}
-              className="absolute right-0.5 top-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-scrim/70 text-scrim-text"
+              className="absolute right-0 top-0 flex size-11 items-center justify-center rounded-full bg-scrim/70 text-scrim-text"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
         ))}
 
         {inFlight.map((item) => (
-          <div key={item.id} className="relative h-24 w-24 overflow-hidden rounded-lg border border-sand-2 bg-paper">
+          <div key={item.id} className="relative size-28 overflow-hidden rounded-ctl border border-sand-2 bg-paper">
             {item.previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- local object URL preview, not a Next-optimizable asset
               <img src={item.previewUrl} alt="" className="h-full w-full object-cover opacity-60" />
@@ -221,16 +221,16 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
                 <Film className="h-6 w-6" />
               </div>
             )}
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-paper/70 p-1 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 overflow-hidden bg-paper/70 p-1 text-center">
               {item.status === "error" ? (
                 <>
                   <AlertTriangle className="h-4 w-4 text-error" />
-                  <span className="font-inter text-[9px] leading-tight text-error">{item.error}</span>
+                  <span className="font-inter text-caption leading-tight text-error">{item.error}</span>
                 </>
               ) : (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin text-clay" />
-                  <span className="font-inter text-[9px] text-ink-soft">
+                  <span className="font-inter text-caption text-ink-soft">
                     {item.status === "finalizing" ? "Processing..." : `${item.progress}%`}
                   </span>
                 </>
@@ -240,9 +240,9 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
               type="button"
               onClick={() => dismissInFlight(item.id)}
               aria-label={`Cancel upload: ${item.fileName}`}
-              className="absolute right-0.5 top-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-scrim/70 text-scrim-text"
+              className="absolute right-0 top-0 flex size-11 items-center justify-center rounded-full bg-scrim/70 text-scrim-text"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
         ))}
@@ -252,10 +252,10 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
             type="button"
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
-            className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-sand-2 text-ink-muted transition-colors hover:border-clay hover:text-clay disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex size-28 flex-col items-center justify-center gap-1 rounded-ctl border border-dashed border-sand-2 text-ink-muted transition-colors hover:border-clay hover:text-clay disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload className="h-5 w-5" />
-            <span className="font-inter text-[10px]">Add file</span>
+            <span className="font-inter text-caption">Add file</span>
           </button>
         )}
       </div>
@@ -273,7 +273,7 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
       {rejections.length > 0 && (
         <div role="alert" className="space-y-0.5">
           {rejections.map((msg) => (
-            <p key={msg} className="font-inter text-[12px] text-error">
+            <p key={msg} className="font-inter text-small text-error">
               {msg}
             </p>
           ))}
@@ -291,7 +291,7 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
             : ""}
       </p>
 
-      <p className="font-inter text-[11px] text-ink-muted">
+      <p className="font-inter text-small text-ink-muted">
         Up to {MAX_MEDIA_PER_POST} files. Images up to {Math.round(MAX_IMAGE_BYTES / (1024 * 1024))}MB, MP4 demos up to{" "}
         {Math.round(MAX_DEMO_BYTES / (1024 * 1024))}MB.
       </p>

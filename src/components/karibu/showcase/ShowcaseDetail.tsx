@@ -8,10 +8,10 @@ import { BuiltWithPanel } from "@/components/karibu/showcase/BuiltWithPanel"
 import { NeedsChips } from "@/components/karibu/showcase/NeedsChips"
 import { ReactionRow } from "@/components/karibu/showcase/ReactionRow"
 import { ReportButton } from "@/components/karibu/showcase/ReportButton"
-import { CopyButton } from "@/components/community/CopyButton"
+import { CodeBlock } from "@/components/karibu/CodeBlock"
 import { TYPE_LABELS } from "@/lib/showcase/constants"
 import { formatDate } from "@/lib/utils"
-import { BADGE_SAND, BTN_OUTLINE, BTN_PRIMARY, META, Masthead } from "@/components/karibu/kit"
+import { BADGE_CLAY, BADGE_SAND, Button, EMPTY_TITLE, H1, LEAD, LINK, META, SectionHeading } from "@/components/karibu/kit"
 import { CommentForm } from "@/components/community/CommentForm"
 import { CommentList } from "@/components/community/CommentList"
 
@@ -46,17 +46,19 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
   const mine = await getMyReactions(post.id, userId)
 
   return (
-    <div className="mx-auto max-w-[820px] px-6 pb-20 pt-12 md:px-10">
-      <Link
-        href="/showcase"
-        className="mb-4 inline-flex min-h-11 items-center gap-2 font-inter text-[13px] text-ink-muted transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+    <div className="mx-auto max-w-[820px] px-5 pb-16 pt-4 md:px-10">
+      <Link href="/showcase" className={`${LINK} gap-2`}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
         Back to Showcase
       </Link>
 
-      <Masthead eyebrow={TYPE_LABELS[post.type]} title={<span className="break-words">{post.title}</span>} lead={post.shortDescription} flush>
-        <div className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 ${META}`}>
+      <header className="mt-2 flex flex-col items-start gap-3">
+        <span className={BADGE_CLAY}>{TYPE_LABELS[post.type]}</span>
+        <h1 className={`${H1} min-w-0 max-w-full wrap-anywhere`}>{post.title}</h1>
+        <p className={`${LEAD} min-w-0 max-w-full wrap-anywhere`}>{post.shortDescription}</p>
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${META}`}>
+          {post.authorName && <span className="min-w-0 wrap-anywhere">by {post.authorName}</span>}
+          <span>{formatDate(post.createdAt)}</span>
           {post.eventName &&
             (post.eventSlug ? (
               <Link
@@ -68,49 +70,33 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
             ) : (
               <span className="font-semibold text-clay">From {post.eventName}</span>
             ))}
-          {post.authorName && <span>by {post.authorName}</span>}
-          <span>
-            {formatDate(post.createdAt)}
-          </span>
         </div>
-      </Masthead>
+      </header>
 
-      <div className="mt-8">
+      <div className="mt-6">
         <MediaGallery media={post.media} />
       </div>
 
       {(post.url || post.repoUrl) && (
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           {post.url && (
-            <a
-              href={post.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={BTN_PRIMARY}
-            >
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <Button href={post.url} external variant="outline">
+              <ExternalLink className="size-4" aria-hidden="true" />
               Visit project
-              <span className="sr-only"> (opens in new tab)</span>
-            </a>
+            </Button>
           )}
           {post.repoUrl && (
-            <a
-              href={post.repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={BTN_OUTLINE}
-            >
-              <Github className="h-4 w-4" aria-hidden="true" />
+            <Button href={post.repoUrl} external variant="outline">
+              <Github className="size-4" aria-hidden="true" />
               View source
-              <span className="sr-only"> (opens in new tab)</span>
-            </a>
+            </Button>
           )}
         </div>
       )}
 
-      <div className="mt-8 space-y-4 font-inter text-[15.5px] leading-[1.7] text-ink-soft">
+      <div className="mt-8 max-w-[65ch] space-y-4 font-inter text-body text-ink-soft">
         {post.fullDescription.split(/\n{2,}/).map((paragraph, i) => (
-          <p key={i} className="whitespace-pre-wrap break-words">
+          <p key={i} className="whitespace-pre-wrap wrap-anywhere">
             {paragraph}
           </p>
         ))}
@@ -118,20 +104,15 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
 
       {post.installInstructions && (
         <section className="mt-10">
-          <h2 className="mb-4 font-newsreader text-[24px] text-ink">Installation</h2>
-          <div className="relative rounded-2xl border border-sand bg-paper-card p-5">
-            <pre className="overflow-x-auto whitespace-pre-wrap pr-10 font-mono text-[13px] leading-relaxed text-ink-soft">
-              {post.installInstructions}
-            </pre>
-            <CopyButton text={post.installInstructions} />
-          </div>
+          <SectionHeading title="Installation" />
+          <CodeBlock code={post.installInstructions} label="Install instructions" />
         </section>
       )}
 
       {post.tags.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-2">
           {post.tags.map((tag) => (
-            <span key={tag} className={BADGE_SAND}>
+            <span key={tag} className={`${BADGE_SAND} max-w-full wrap-anywhere`}>
               {tag}
             </span>
           ))}
@@ -139,10 +120,8 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
       )}
 
       {post.needs.length > 0 && (
-        <div className="mt-8 rounded-2xl border border-sand bg-paper-card p-5">
-          <h2 className="mb-3 font-inter text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-            Looking for
-          </h2>
+        <div className="mt-8 rounded-card border border-sand bg-paper-card p-5">
+          <h2 className={`${EMPTY_TITLE} mb-3`}>Looking for</h2>
           <NeedsChips needs={post.needs} />
         </div>
       )}
@@ -161,16 +140,14 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
         <ReportButton targetId={post.id} />
       </div>
 
-      <section className="mt-10">
-        <h2 className="mb-4 font-newsreader text-[24px] text-ink">
-          Comments{commentsFailed ? "" : ` (${comments.length})`}
-        </h2>
+      <section className="mt-10" aria-labelledby="showcase-comments">
+        <SectionHeading id="showcase-comments" title="Comments" />
         <div className="mb-8">
           <CommentForm slug={post.slug} />
         </div>
         {commentsFailed ? (
-          <p className="font-inter text-sm text-ink-muted">
-            Comments couldn&apos;t be loaded right now — refresh to try again.
+          <p className="font-inter text-body text-ink-soft">
+            Comments couldn&apos;t be loaded right now. Refresh to try again.
           </p>
         ) : (
           <CommentList comments={comments} />

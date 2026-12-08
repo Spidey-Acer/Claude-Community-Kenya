@@ -29,7 +29,7 @@ export function SupporterWall({ supporters, caption, className }: SupporterWallP
   if (supporters.length === 0) return null;
   return (
     <div className={className}>
-      <div className="mb-7 text-center font-inter text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
+      <div className="mb-7 text-center font-inter text-caption font-semibold text-ink-muted">
         Supported by
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -38,7 +38,7 @@ export function SupporterWall({ supporters, caption, className }: SupporterWallP
         ))}
       </div>
       {caption && (
-        <p className="mt-[18px] text-center font-inter text-[13.5px] text-ink-muted">{caption}</p>
+        <p className="mt-[18px] text-center font-inter text-small text-ink-muted">{caption}</p>
       )}
     </div>
   );
@@ -55,7 +55,7 @@ function Cell({ supporter }: { supporter: Supporter }) {
       className={`object-contain ${supporter.invertInDark ? "anthropic-mark" : ""}`}
     />
   ) : (
-    <span className="text-center font-newsreader text-[16px] leading-[1.15] tracking-[0.01em] text-ink">
+    <span className="text-center font-newsreader text-body leading-[1.15] text-ink">
       {supporter.name}
     </span>
   );

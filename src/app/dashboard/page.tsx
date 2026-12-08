@@ -251,9 +251,9 @@ export default async function DashboardPage() {
               accent="green-primary"
             />
             <DashboardCard
-              href="/projects"
+              href="/showcase"
               icon={Code2}
-              title="Projects"
+              title="Showcase"
               description="See what the community is building"
               accent="amber"
             />

@@ -17,7 +17,8 @@ import { CtaBand } from "@/components/karibu/CtaBand";
 import { FramedPhoto } from "@/components/karibu/FramedPhoto";
 import { SupporterWall } from "@/components/karibu/SupporterWall";
 import { SUPPORTERS } from "@/components/karibu/supporters";
-import { EYEBROW, Masthead, NewTabNote, Section, SUBHEAD, WRAP } from "@/components/karibu/kit";
+import { LEAD, Masthead, NewTabNote, Section, SectionHeading, WRAP } from "@/components/karibu/kit";
+import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 
 interface TimelineEntry {
   date: string;
@@ -47,32 +48,31 @@ export function KaribuAbout({
   return (
     <>
       <Masthead
-        eyebrow="About"
         title="We're a free, founder-led community."
-        lead="Anyone in Kenya learning and building with Claude, and we mean anyone."
+        lead={SITE_SELF_DESCRIPTION}
         media={
           <Image
             src="/images/community/founder-talk.webp"
             alt="Peter Kibet speaking at a CCK event"
             fill
             priority
-            sizes="(min-width: 1024px) 440px, 100vw"
+            sizes="(min-width: 1024px) 560px, 100vw"
             className="object-cover"
           />
         }
       />
 
-      <Section eyebrow="Our story" title="How CCK started">
+      <Section id="story" title="How CCK started">
         <div className="grid gap-12 md:grid-cols-2">
           <div>
-            <p className="mb-4 font-inter text-[15.5px] leading-[1.7] text-ink-soft">
+            <p className={`${LEAD} mb-4`}>
               It began with a handful of people in Nairobi swapping notes on what
               they were building with Claude. Word spread, the group filled up,
               and meetups followed in Mombasa and beyond. Today CCK brings together
               builders across WhatsApp, Discord and socials: students, founders,
               marketers and engineers at every level.
             </p>
-            <p className="font-inter text-[15.5px] leading-[1.7] text-ink-soft">
+            <p className={LEAD}>
               We stayed free and volunteer-run on purpose. The point isn&apos;t to
               sell anything. It&apos;s to make sure that if you&apos;re in Kenya and
               curious about AI, there&apos;s a warm, capable room waiting for you.
@@ -86,25 +86,25 @@ export function KaribuAbout({
         </div>
       </Section>
 
-      <Section eyebrow="Our values" title="What we stand for">
+      <Section id="values" title="What we stand for">
         <div className="grid gap-4 sm:grid-cols-3">
           {VALUES.map((v) => (
-            <div key={v.title} className="rounded-2xl border border-sand bg-paper-card p-7">
-              <h3 className="mb-2 font-newsreader text-[22px] text-ink">{v.title}</h3>
-              <p className="font-inter text-sm leading-[1.55] text-ink-soft">{v.body}</p>
+            <div key={v.title} className="rounded-card border border-sand bg-paper-card p-6">
+              <h3 className="mb-2 font-display text-subtitle font-medium text-ink">{v.title}</h3>
+              <p className="font-inter text-small text-ink-soft">{v.body}</p>
             </div>
           ))}
         </div>
       </Section>
 
       {activeTeam.length > 0 && (
-        <Section id="team" eyebrow="The people" title="Who you will meet">
+        <Section id="team" title="Who you will meet">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {activeTeam.map((m, i) => (
               <TeamCard key={m.slug ?? `${m.name}-${i}`} member={m} />
             ))}
           </div>
-          <p className="mt-4 font-inter text-[13px] text-ink-muted">
+          <p className="mt-4 font-inter text-caption text-ink-muted">
             Plus the volunteers who set up chairs, answer questions, and keep
             the rooms warm.
           </p>
@@ -112,10 +112,10 @@ export function KaribuAbout({
       )}
 
       {lifePhotos.length > 0 && (
-        <Section eyebrow="Community life" title="In the room">
+        <Section id="community-life" title="In the room">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {lifePhotos.map((photo) => (
-              <div key={photo.id} className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-paper-alt">
+              <div key={photo.id} className="relative aspect-[4/3] overflow-hidden rounded-card bg-paper-alt">
                 <Image
                   src={photo.thumbnailUrl ?? photo.url}
                   alt={photo.alt ?? ""}
@@ -131,19 +131,16 @@ export function KaribuAbout({
       )}
 
       {timelineEntries.length > 0 && (
-        <Section eyebrow="Timeline" title="How we got here">
+        <Section id="timeline" title="How we got here">
           <Timeline entries={timelineEntries} />
         </Section>
       )}
 
       <section className={`${WRAP} py-10`} aria-labelledby="anthropic-connection-heading">
         <Reveal>
-          <div className="rounded-2xl border border-sand bg-paper-card p-6">
-            <p className={EYEBROW}>The Anthropic connection</p>
-            <h2 id="anthropic-connection-heading" className={`${SUBHEAD} mt-2`}>
-              Independent, and in service of the community
-            </h2>
-            <p className="mt-3 max-w-[660px] font-inter text-[15.5px] leading-[1.6] text-ink-soft">
+          <div className="rounded-card border border-sand bg-paper-card p-6">
+            <SectionHeading id="anthropic-connection-heading" title="Independent, and in service of the community" />
+            <p className={`${LEAD} max-w-[660px]`}>
               CCK is an independent, volunteer-run community, led by Kenya&apos;s Claude Community Ambassador and
               supported through Anthropic&apos;s Claude Community Ambassadors program —
               kept firmly in service of the community, never a sales channel.
@@ -198,12 +195,12 @@ function Timeline({ entries }: { entries: TimelineEntry[] }) {
         <li key={t.hash} className="mb-7 last:mb-0">
           <span className="absolute -left-[7px] mt-1.5 h-3.5 w-3.5 rounded-full border-2 border-paper bg-clay" />
           <Reveal index={i}>
-            <div className="font-inter text-[12.5px] font-semibold uppercase tracking-[0.06em] text-clay">
+            <div className="font-inter text-caption font-semibold text-clay">
               {t.date}
             </div>
-            <div className="font-newsreader text-[20px] text-ink">{t.title}</div>
+            <div className="font-display text-subtitle font-medium text-ink">{t.title}</div>
             {t.description && (
-              <p className="mt-1 max-w-2xl font-inter text-[14.5px] leading-[1.55] text-ink-soft">
+              <p className="mt-1 max-w-2xl font-inter text-small text-ink-soft">
                 {t.description}
               </p>
             )}
@@ -224,7 +221,7 @@ function TeamCard({ member }: { member: TeamMemberView }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
   return (
     <div>
-      <div className="mb-3 flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-sand">
+      <div className="mb-3 flex aspect-square items-center justify-center overflow-hidden rounded-card bg-sand">
         {member.avatar && !avatarFailed ? (
           <Image
             src={member.avatar}
@@ -235,11 +232,11 @@ function TeamCard({ member }: { member: TeamMemberView }) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <span className="font-newsreader text-[34px] text-ink-muted">{initials}</span>
+          <span className="font-display text-title text-ink-muted">{initials}</span>
         )}
       </div>
-      <div className="font-inter text-[14.5px] font-semibold text-ink">{member.name}</div>
-      <div className="font-inter text-[12.5px] text-ink-muted">{member.role}</div>
+      <div className="font-inter text-small font-semibold text-ink">{member.name}</div>
+      <div className="font-inter text-caption text-ink-muted">{member.role}</div>
       <div className="mt-1 flex items-center text-ink-muted">
         {member.github && (
           <SocialLink href={member.github} label={`${member.name} on GitHub`}>

@@ -1,8 +1,7 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
-import { Reveal } from "@/components/karibu/motion/Reveal"
+import { Button, H1, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit"
 import { SITE_CONFIG } from "@/lib/constants"
 import { findPublicRecap } from "@/lib/impact-lab/public-recap-store"
 import type { PublicRecap } from "@/lib/impact-lab/public-recap"
@@ -18,8 +17,6 @@ import type { PublicRecap } from "@/lib/impact-lab/public-recap"
  * show on the next load, the same reasoning as the private result card.
  */
 export const dynamic = "force-dynamic"
-
-const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10"
 
 type Params = { params: Promise<{ cohort: string }> }
 
@@ -63,11 +60,9 @@ function checkedInLabel(numbers: PublicRecap["numbers"]): { value: string; label
 
 function NumberTile({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-2xl border border-sand bg-paper-card p-6 text-center">
-      <p className="font-newsreader text-[34px] leading-none text-ink">{value}</p>
-      <p className="mt-2 font-inter text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
-        {label}
-      </p>
+    <div className="rounded-card border border-sand bg-paper-card p-4">
+      <p className="font-display text-title font-medium leading-none text-ink">{value}</p>
+      <p className="mt-2 font-inter text-caption text-ink-muted">{label}</p>
     </div>
   )
 }
@@ -90,122 +85,102 @@ export default async function ImpactLabRecapPage({ params }: Params) {
         ]}
       />
 
-      {/* Header */}
-      <section className="mx-auto max-w-[900px] px-6 pb-10 pt-16 text-center md:px-10">
-        <Reveal>
-          <div className="mb-5 font-inter text-xs font-semibold uppercase tracking-[0.22em] text-clay">
-            Impact Lab
-          </div>
-          <h1 className="mb-4 font-newsreader text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-ink sm:text-[42px] lg:text-[48px]">
-            {recap.event.name}
-          </h1>
-          <p className="font-inter text-[15px] font-semibold text-ink-soft">
-            {recap.event.dates}
-            {recap.event.venue && recap.event.city
-              ? ` · ${recap.event.venue}, ${recap.event.city}`
-              : recap.event.city
-                ? ` · ${recap.event.city}`
-                : ""}
-          </p>
-        </Reveal>
-      </section>
+      <div className={`${WRAP} pb-12 pt-6 lg:pt-12`}>
+        <div className="space-y-12 lg:max-w-3xl">
+          {/* Header */}
+          <header className="space-y-3">
+            <p className="font-inter text-small font-semibold text-clay">Impact Lab</p>
+            <h1 className={H1}>{recap.event.name}</h1>
+            <p className={LEAD}>
+              {recap.event.dates}
+              {recap.event.venue && recap.event.city
+                ? ` · ${recap.event.venue}, ${recap.event.city}`
+                : recap.event.city
+                  ? ` · ${recap.event.city}`
+                  : ""}
+            </p>
+          </header>
 
-      {/* The numbers */}
-      <section className={`${WRAP} pb-14`} aria-label="The numbers">
-        <Reveal>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            <NumberTile value={checkedIn.value} label={checkedIn.label} />
-            <NumberTile value={String(recap.numbers.teamsFormed)} label="Teams formed" />
-            <NumberTile value={String(recap.numbers.projectsSubmitted)} label="Projects submitted" />
-            <NumberTile value={String(recap.numbers.judges)} label="Judges" />
-            <NumberTile value={String(recap.numbers.tracksCount)} label="Tracks" />
-          </div>
-        </Reveal>
-      </section>
-
-      {/* The tracks */}
-      {recap.tracks.length > 0 && (
-        <section className={`${WRAP} pb-14`} aria-label="The tracks">
-          <h2 className="mb-6 font-inter text-xs font-bold uppercase tracking-[0.14em] text-ink-faint">
-            The tracks
-          </h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {recap.tracks.map((track) => {
-              const winner = winnerByTrack.get(track.label)
-              const problemText = track.problem || track.description
-              return (
-                <div key={track.key} className="rounded-2xl border border-sand bg-paper-card p-6">
-                  <p className="font-newsreader text-[20px] leading-tight text-ink">
-                    {track.label}
-                    {track.englishName ? (
-                      <span className="block font-inter text-[13px] font-normal text-ink-muted">
-                        {track.englishName}
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="mt-3 font-inter text-[14px] leading-[1.6] text-ink-soft">
-                    {problemText || "Problem statement not published for this track."}
-                  </p>
-                  {winner && (
-                    <p className="mt-4 border-t border-sand pt-3 font-inter text-[13px] font-semibold text-clay">
-                      Winner: {winner.projectName}
-                    </p>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* The results */}
-      {(recap.champion || recap.trackWinners.length > 0) && (
-        <section className={`${WRAP} pb-14`} aria-label="The results">
-          <h2 className="mb-6 font-inter text-xs font-bold uppercase tracking-[0.14em] text-ink-faint">
-            The results
-          </h2>
-          {recap.champion && (
-            <div className="mb-6 rounded-2xl border border-clay/40 bg-paper-card p-6 text-center">
-              <p className="font-inter text-[12px] font-semibold uppercase tracking-[0.14em] text-clay">
-                Overall champion
-              </p>
-              <p className="mt-2 font-newsreader text-[26px] text-ink">{recap.champion.projectName}</p>
+          {/* The numbers */}
+          <section aria-labelledby="recap-numbers-heading">
+            <SectionHeading id="recap-numbers-heading" title="The numbers" />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <NumberTile value={checkedIn.value} label={checkedIn.label} />
+              <NumberTile value={String(recap.numbers.teamsFormed)} label="Teams formed" />
+              <NumberTile value={String(recap.numbers.projectsSubmitted)} label="Projects submitted" />
+              <NumberTile value={String(recap.numbers.judges)} label="Judges" />
+              <NumberTile value={String(recap.numbers.tracksCount)} label="Tracks" />
             </div>
-          )}
-          {recap.trackWinners.length > 0 && (
-            <div className="grid gap-3 md:grid-cols-3">
-              {recap.trackWinners.map((winner) => (
-                <div key={winner.track} className="rounded-2xl border border-sand bg-paper-card p-5">
-                  <p className="font-inter text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                    {winner.track}
-                  </p>
-                  <p className="mt-2 font-newsreader text-[19px] leading-tight text-ink">
-                    {winner.projectName}
-                  </p>
-                  <p className="mt-2 font-inter text-[12px] text-ink-faint">{winner.basisLabel}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+          </section>
 
-      {/* Closing */}
-      <section className={`${WRAP} pb-20`}>
-        <div className="rounded-2xl border border-sand bg-paper-alt p-8 text-center">
-          <p className="mx-auto max-w-[560px] font-inter text-[15px] leading-[1.6] text-ink-soft">
-            Built by the Claude Community Kenya community, in one room, in one day.
-          </p>
-          {recap.event.eventHref && (
-            <Link
-              href={recap.event.eventHref}
-              className="mt-4 inline-block font-inter text-[13.5px] font-semibold text-clay hover:text-clay-dark"
-            >
-              Back to the event →
-            </Link>
+          {/* The tracks */}
+          {recap.tracks.length > 0 && (
+            <section aria-labelledby="recap-tracks-heading">
+              <SectionHeading id="recap-tracks-heading" title="The tracks" />
+              <div className="space-y-3">
+                {recap.tracks.map((track) => {
+                  const winner = winnerByTrack.get(track.label)
+                  const problemText = track.problem || track.description
+                  return (
+                    <div key={track.key} className="rounded-card border border-sand bg-paper-card p-5">
+                      <p className="font-display text-subtitle font-medium text-ink">
+                        {track.label}
+                        {track.englishName ? (
+                          <span className="block font-inter text-small font-normal text-ink-muted">
+                            {track.englishName}
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="mt-3 font-inter text-body text-ink-soft">
+                        {problemText || "Problem statement not published for this track."}
+                      </p>
+                      {winner && (
+                        <p className="mt-4 border-t border-sand pt-3 font-inter text-small font-semibold text-clay">
+                          Winner: {winner.projectName}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
           )}
+
+          {/* The results */}
+          {(recap.champion || recap.trackWinners.length > 0) && (
+            <section aria-labelledby="recap-results-heading">
+              <SectionHeading id="recap-results-heading" title="The results" />
+              {recap.champion && (
+                <div className="mb-3 rounded-card border border-clay/40 bg-paper-card p-5">
+                  <p className="font-inter text-small font-semibold text-clay">Overall champion</p>
+                  <p className="mt-1 font-display text-title font-medium text-ink">{recap.champion.projectName}</p>
+                </div>
+              )}
+              {recap.trackWinners.length > 0 && (
+                <div className="space-y-3">
+                  {recap.trackWinners.map((winner) => (
+                    <div key={winner.track} className="rounded-card border border-sand bg-paper-card p-5">
+                      <p className="font-inter text-small text-ink-muted">{winner.track}</p>
+                      <p className="mt-1 font-display text-subtitle font-medium text-ink">{winner.projectName}</p>
+                      <p className="mt-1 font-inter text-caption text-ink-muted">{winner.basisLabel}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Closing */}
+          <section className="space-y-4 rounded-card border border-sand bg-paper-alt p-5">
+            <p className={LEAD}>Built by the Claude Community Kenya community, in one room, in one day.</p>
+            {recap.event.eventHref && (
+              <Button variant="outline" href={recap.event.eventHref} className="w-full sm:w-auto">
+                Back to the event
+              </Button>
+            )}
+          </section>
         </div>
-      </section>
+      </div>
     </>
   )
 }

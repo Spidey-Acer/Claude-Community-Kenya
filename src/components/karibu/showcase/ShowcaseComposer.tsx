@@ -23,9 +23,18 @@
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Send, Loader2, Plus, X, AlertTriangle, CheckCircle2, LogIn, Mail } from "lucide-react"
-import { Reveal } from "@/components/karibu/motion/Reveal"
-import { BTN_PRIMARY, Field, INPUT, INPUT_INVALID, Masthead, type FieldControlProps } from "@/components/karibu/kit"
+import { Send, Plus, X, AlertTriangle, CheckCircle2, LogIn, Mail } from "lucide-react"
+import {
+  Button,
+  EMPTY_TITLE,
+  Field,
+  H1,
+  INPUT,
+  INPUT_INVALID,
+  LEAD,
+  LINK,
+  type FieldControlProps,
+} from "@/components/karibu/kit"
 import { KaribuSelect } from "@/components/karibu/KaribuSelect"
 import { MediaUploader } from "@/components/karibu/showcase/MediaUploader"
 import { EmojiPicker } from "@/components/karibu/showcase/EmojiPicker"
@@ -33,7 +42,14 @@ import { GifPicker } from "@/components/karibu/showcase/GifPicker"
 import { NEEDS_OPTIONS, NEED_LABELS, SUBMISSION_TYPES, TYPE_LABELS, type NeedKey, type SubmissionType } from "@/lib/showcase/constants"
 import type { MediaDescriptor } from "@/lib/showcase/media"
 
-const WRAP = "mx-auto max-w-[880px] px-6 md:px-10"
+const WRAP = "mx-auto max-w-[880px] px-5 md:px-10"
+
+/** Title of one card of the form. */
+const CARD_TITLE = "font-display text-subtitle font-medium text-ink"
+/** The card itself. */
+const FORM_CARD = "rounded-card border border-sand bg-paper-card p-5"
+/** A small label above a group of controls that is not itself a form field. */
+const GROUP_LABEL = "mb-2 font-inter text-small font-semibold text-ink-soft"
 
 const CONTROL = `${INPUT} ${INPUT_INVALID}`
 
@@ -61,25 +77,18 @@ export function ShowcaseComposer({ authState }: ShowcaseComposerProps) {
 
 function SignInPrompt() {
   return (
-    <section className={`${WRAP} py-24`} aria-label="Sign in to post to the showcase">
-      <Reveal>
-        <div className="mx-auto max-w-md rounded-2xl border border-sand bg-paper-card p-10 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10 text-clay">
-            <LogIn className="h-7 w-7" />
-          </div>
-          <h1 className="mb-2 font-newsreader text-[22px] text-ink">Sign in to post</h1>
-          <p className="mx-auto mb-6 max-w-sm font-inter text-sm text-ink-soft">
-            The showcase is where members share what they&apos;ve built with Claude. Sign in with your CCK
-            account to post.
-          </p>
-          <Link
-            href="/login?callbackUrl=/showcase/submit"
-            className={BTN_PRIMARY}
-          >
-            <LogIn className="h-4 w-4" /> Sign in
-          </Link>
-        </div>
-      </Reveal>
+    <section className={`${WRAP} py-10`} aria-label="Sign in to post to the showcase">
+      <div className={`${FORM_CARD} mx-auto flex max-w-md flex-col items-start gap-3`}>
+        <LogIn className="size-6 text-clay" aria-hidden="true" />
+        <h1 className={EMPTY_TITLE}>Sign in to post</h1>
+        <p className="font-inter text-body text-ink-soft">
+          The showcase is where members share what they&apos;ve built with Claude. Sign in with your CCK account
+          to post.
+        </p>
+        <Button href="/login?callbackUrl=/showcase/submit" className="w-full">
+          Sign in
+        </Button>
+      </div>
     </section>
   )
 }
@@ -124,38 +133,33 @@ function VerifyEmailPrompt() {
   }
 
   return (
-    <section className={`${WRAP} py-24`} aria-label="Verify your email to post to the showcase">
-      <Reveal>
-        <div className="mx-auto max-w-md rounded-2xl border border-sand bg-paper-card p-10 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10 text-clay">
-            <Mail className="h-7 w-7" />
-          </div>
-          <h1 className="mb-2 font-newsreader text-[22px] text-ink">Verify your email</h1>
-          <p className="mx-auto mb-6 max-w-sm font-inter text-sm text-ink-soft">
-            Posting to the showcase needs a verified email address. Check your inbox for the link, or
-            resend it below.
+    <section className={`${WRAP} py-10`} aria-label="Verify your email to post to the showcase">
+      <div className={`${FORM_CARD} mx-auto flex max-w-md flex-col items-start gap-3`}>
+        <Mail className="size-6 text-clay" aria-hidden="true" />
+        <h1 className={EMPTY_TITLE}>Verify your email</h1>
+        <p className="font-inter text-body text-ink-soft">
+          Posting to the showcase needs a verified email address. Check your inbox for the link, or resend it
+          below.
+        </p>
+        <Button
+          onClick={handleResend}
+          loading={isPending}
+          disabled={!csrfToken || status === "sent"}
+          className="w-full"
+        >
+          {status === "sent" ? "Sent" : "Resend verification email"}
+        </Button>
+        {status === "sent" && (
+          <p role="status" className="flex items-start gap-1.5 font-inter text-small text-success">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {message}
           </p>
-          <button
-            type="button"
-            onClick={handleResend}
-            disabled={isPending || !csrfToken || status === "sent"}
-            className={`${BTN_PRIMARY} disabled:cursor-not-allowed disabled:opacity-50`}
-          >
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-            {status === "sent" ? "Sent" : "Resend verification email"}
-          </button>
-          {status === "sent" && (
-            <p className="mt-3 inline-flex items-center gap-1.5 font-inter text-xs text-success">
-              <CheckCircle2 className="h-3.5 w-3.5" /> {message}
-            </p>
-          )}
-          {status === "error" && (
-            <p className="mt-3 inline-flex items-center gap-1.5 font-inter text-xs text-error">
-              <AlertTriangle className="h-3.5 w-3.5" /> {message}
-            </p>
-          )}
-        </div>
-      </Reveal>
+        )}
+        {status === "error" && (
+          <p role="alert" className="flex items-start gap-1.5 font-inter text-small text-error">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {message}
+          </p>
+        )}
+      </div>
     </section>
   )
 }
@@ -323,14 +327,12 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
 
   if (awaitingReview) {
     return (
-      <section className={`${WRAP} pb-16 pt-16`} aria-label="Submission received">
-        <h1 className="mb-4 max-w-[720px] font-newsreader text-[38px] font-normal leading-[1.05] tracking-[-0.02em] text-ink sm:text-[48px]">
-          Thanks, it is in.
-        </h1>
-        <p role="status" className="max-w-[600px] font-inter text-[17px] leading-[1.6] text-ink-soft">
+      <section className={`${WRAP} flex flex-col items-start gap-3 pb-12 pt-6`} aria-label="Submission received">
+        <h1 className={H1}>Thanks, it is in.</h1>
+        <p role="status" className={`${LEAD} max-w-[600px]`}>
           Your submission will appear on the showcase once a moderator has reviewed it.
         </p>
-        <Link href="/showcase" className="mt-6 inline-flex min-h-11 items-center font-inter text-sm font-semibold text-clay transition-colors hover:text-clay-dark">
+        <Link href="/showcase" className={LINK}>
           Back to the showcase
         </Link>
       </section>
@@ -339,24 +341,17 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
 
   return (
     <>
-      <div className={`${WRAP} pb-6 pt-16`}>
-        <Masthead
-          flush
-          eyebrow="Showcase"
-          title={
-            <>
-              Built something with <span className="italic text-clay">Claude?</span>
-            </>
-          }
-          lead="Share it with the community: a screenshot, a demo clip, what you need help with next."
-        />
+      <div className={`${WRAP} flex flex-col items-start gap-3 pb-4 pt-6`}>
+        <h1 className={H1}>Built something with Claude?</h1>
+        <p className={`${LEAD} max-w-[620px]`}>
+          Share it with the community: a screenshot, a demo clip, what you need help with next.
+        </p>
       </div>
 
-      <section className={`${WRAP} py-10`} aria-label="Showcase post form">
-        <Reveal>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="rounded-2xl border border-sand bg-paper-card p-6">
-              <h2 className="mb-5 font-newsreader text-[22px] text-ink">The basics</h2>
+      <section className={`${WRAP} pb-12 pt-2`} aria-label="Showcase post form">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className={FORM_CARD}>
+              <h2 className={`${CARD_TITLE} mb-4`}>The basics</h2>
               <div className="space-y-4">
                 <KaribuSelect
                   id="showcase-type"
@@ -436,7 +431,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                   </Field>
                   {isShowcase && (
                     <div className="mt-2">
-                      <p className="mb-1.5 font-inter text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                      <p className={GROUP_LABEL}>
                         Add a GIF
                       </p>
                       <GifPicker
@@ -451,14 +446,14 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             </div>
 
             {isShowcase && (
-              <div className="rounded-2xl border border-sand bg-paper-card p-6">
-                <h2 className="mb-4 font-newsreader text-[22px] text-ink">Media</h2>
+              <div className={FORM_CARD}>
+                <h2 className={`${CARD_TITLE} mb-4`}>Media</h2>
                 <MediaUploader value={media} onChange={setMedia} csrfToken={csrfToken} disabled={isPending} />
                 {fieldErrors.media && <FieldError msg={fieldErrors.media} />}
 
                 {imageMedia.length > 0 && (
                   <div className="mt-4">
-                    <p className="mb-2 font-inter text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                    <p className={GROUP_LABEL}>
                       Cover image
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -471,12 +466,12 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                           aria-label={`Use as cover image${m.alt ? `: ${m.alt}` : ""}${
                             effectiveCoverImageUrl === m.url ? " (selected)" : ""
                           }`}
-                          className={`overflow-hidden rounded-lg border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${
+                          className={`size-16 overflow-hidden rounded-ctl border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${
                             effectiveCoverImageUrl === m.url ? "border-clay" : "border-transparent"
                           }`}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- R2-hosted upload thumbnail, not a Next-optimizable local asset */}
-                          <img src={m.url} alt={m.alt || ""} className="h-16 w-16 object-cover" />
+                          <img src={m.url} alt={m.alt || ""} className="size-full object-cover" />
                         </button>
                       ))}
                     </div>
@@ -486,8 +481,8 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
               </div>
             )}
 
-            <div className="rounded-2xl border border-sand bg-paper-card p-6">
-              <h2 className="mb-4 font-newsreader text-[22px] text-ink">Links &amp; event</h2>
+            <div className={FORM_CARD}>
+              <h2 className={`${CARD_TITLE} mb-4`}>Links &amp; event</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={isProject ? "Demo URL" : "Project URL"} error={fieldErrors.url}>
                   {(control) => (
@@ -529,8 +524,8 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
               )}
             </div>
 
-            <div className="rounded-2xl border border-sand bg-paper-card p-6">
-              <h2 className="mb-4 font-newsreader text-[22px] text-ink">Tags</h2>
+            <div className={FORM_CARD}>
+              <h2 className={`${CARD_TITLE} mb-4`}>Tags</h2>
               <Field label="Add tags" hint="Press Enter or comma to add each one. Up to 10." error={fieldErrors.tags}>
                 {(control) => (
                   <TagInputField list={tags} placeholder="e.g. nextjs, mcp, agriculture" maxLength={30} control={control} />
@@ -539,8 +534,8 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             </div>
 
             {isProject && (
-              <div className="rounded-2xl border border-sand bg-paper-card p-6">
-                <h2 className="mb-4 font-newsreader text-[22px] text-ink">Stack</h2>
+              <div className={FORM_CARD}>
+                <h2 className={`${CARD_TITLE} mb-4`}>Stack</h2>
                 <Field label="Add stack items" hint="Press Enter or comma to add each one. Up to 12." error={fieldErrors.stack}>
                   {(control) => (
                     <TagInputField list={stack} placeholder="e.g. Next.js, Claude, Postgres" maxLength={40} control={control} />
@@ -550,9 +545,9 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             )}
 
             {type === "SHOWCASE" && (
-              <div className="rounded-2xl border border-sand bg-paper-card p-6">
-                <h2 className="mb-1 font-newsreader text-[22px] text-ink">What do you need?</h2>
-                <p className="mb-4 font-inter text-xs text-ink-muted">Optional. Pick what would help you move this forward.</p>
+              <div className={FORM_CARD}>
+                <h2 className={`${CARD_TITLE} mb-1`}>What do you need?</h2>
+                <p className="mb-4 font-inter text-small text-ink-muted">Optional. Pick what would help you move this forward.</p>
                 <div className="flex flex-wrap gap-2">
                   {NEEDS_OPTIONS.map((key) => (
                     <button
@@ -560,7 +555,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                       type="button"
                       onClick={() => toggleNeed(key)}
                       aria-pressed={needs.includes(key)}
-                      className={`min-h-11 rounded-full border px-3.5 py-1.5 font-inter text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 ${
+                      className={`min-h-11 rounded-full border px-4 font-inter text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 ${
                         needs.includes(key)
                           ? "border-clay bg-paper-card font-semibold text-clay"
                           : "border-sand-2 text-ink-soft hover:border-clay/50"
@@ -574,9 +569,9 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             )}
 
             {!isProject && (
-              <div className="rounded-2xl border border-sand bg-paper-card p-6">
-                <h2 className="mb-1 font-newsreader text-[22px] text-ink">Built with</h2>
-                <p className="mb-4 font-inter text-xs text-ink-muted">Optional. The models, skills and MCPs behind it.</p>
+              <div className={FORM_CARD}>
+                <h2 className={`${CARD_TITLE} mb-1`}>Built with</h2>
+                <p className="mb-4 font-inter text-small text-ink-muted">Optional. The models, skills and MCPs behind it.</p>
                 <div className="space-y-4">
                   <Field label="Models" hint="Press Enter or comma to add each one.">
                     {(control) => (
@@ -613,30 +608,29 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-error/30 bg-error/10 p-4 font-inter text-sm text-error"
+                className="flex items-start gap-2.5 rounded-card border border-error/30 bg-error/10 p-4 font-inter text-small text-error"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 {error}
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
-              disabled={isPending || !csrfToken}
-              className={`${BTN_PRIMARY} w-full disabled:cursor-not-allowed disabled:opacity-50`}
+              loading={isPending}
+              disabled={!csrfToken}
+              reason="Getting the form ready. Refresh the page if this stays."
+              className="w-full"
             >
               {isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Publishing...
-                </>
+                "Publishing..."
               ) : (
                 <>
-                  <Send className="h-4 w-4" /> {isProject ? "Submit for review" : "Publish to the showcase"}
+                  <Send className="size-4" aria-hidden="true" /> {isProject ? "Submit for review" : "Publish to the showcase"}
                 </>
               )}
-            </button>
+            </Button>
           </form>
-        </Reveal>
       </section>
     </>
   )
@@ -673,16 +667,16 @@ function TagInputField({
           {list.items.map((item) => (
             <li
               key={item}
-              className="inline-flex items-center gap-1.5 rounded-full border border-sand-2 bg-paper px-2.5 py-1 font-inter text-xs text-ink-soft"
+              className="inline-flex items-center gap-1.5 rounded-full border border-sand-2 bg-paper py-1 pl-3 pr-1 font-inter text-small text-ink-soft"
             >
               {item}
               <button
                 type="button"
                 onClick={() => list.remove(item)}
-                className="-my-2.5 -mr-2 inline-flex h-11 w-11 items-center justify-center text-ink-muted transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                className="inline-flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
                 aria-label={`Remove ${item}`}
               >
-                <X className="h-3 w-3" aria-hidden="true" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -697,15 +691,11 @@ function TagInputField({
           onKeyDown={list.onKeyDown}
           maxLength={maxLength}
           placeholder={placeholder}
-          className={CONTROL}
+          className={`${CONTROL} min-w-0`}
         />
-        <button
-          type="button"
-          onClick={list.add}
-          className="flex min-h-11 items-center gap-1 rounded-lg border border-sand-2 px-3 py-2 font-inter text-xs text-ink-soft transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
-        >
-          <Plus className="h-3 w-3" aria-hidden="true" /> Add
-        </button>
+        <Button variant="outline" onClick={list.add} className="shrink-0">
+          <Plus className="size-4" aria-hidden="true" /> Add
+        </Button>
       </div>
     </div>
   )
@@ -713,7 +703,7 @@ function TagInputField({
 
 function FieldError({ msg, id }: { msg: string; id?: string }) {
   return (
-    <p id={id} role="alert" className="mt-1 font-inter text-xs text-error">
+    <p id={id} role="alert" className="mt-1 font-inter text-small text-error">
       {msg}
     </p>
   )

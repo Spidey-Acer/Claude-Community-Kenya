@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getConversationsPageBySlug } from "@/lib/conversations/queries";
 import { SITE_CONFIG } from "@/lib/constants";
+import { SectionHeading, WRAP } from "@/components/karibu/kit";
 import { ConversationsHero } from "@/components/karibu/conversations/ConversationsHero";
 import { StatWall } from "@/components/karibu/conversations/StatWall";
 import { ContributionColumns } from "@/components/karibu/conversations/ContributionColumns";
@@ -20,8 +21,6 @@ import { ReportSection } from "@/components/karibu/conversations/ReportSection";
 // anyway.
 export const dynamic = "force-dynamic";
 
-const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10";
-
 export async function generateMetadata({
   params,
 }: {
@@ -31,12 +30,12 @@ export async function generateMetadata({
   const page = await getConversationsPageBySlug(slug);
 
   if (!page) {
-    return { title: "Conversation Not Found | Claude Community Kenya" };
+    return { title: "Conversation Not Found" };
   }
 
   const url = `${SITE_CONFIG.url}/conversations/${slug}`;
   return {
-    title: `${page.event.title} | Claude Community Kenya`,
+    title: page.event.title,
     description: page.heroSubline,
     alternates: { canonical: url },
     openGraph: {
@@ -71,39 +70,39 @@ export default async function ConversationsEventPage({
         ]}
       />
 
-      {page.result && <ResultBanner result={page.result} ctaUrl={page.impactLabLumaUrl} />}
+      <div className={`${WRAP} pb-12 pt-6 lg:pt-12`}>
+        <div className="space-y-12 lg:max-w-3xl">
+          <ConversationsHero
+            heroHeadline={page.heroHeadline}
+            heroSubline={page.heroSubline}
+            date={page.event.date}
+            time={page.event.time}
+            venue={page.event.venue}
+            city={page.event.city}
+            lumaUrl={page.event.lumaUrl}
+          />
 
-      <ReportSection reportSummary={page.reportSummary} reportUrl={page.reportUrl} />
+          {page.result && <ResultBanner result={page.result} ctaUrl={page.impactLabLumaUrl} />}
 
-      <ConversationsHero
-        heroHeadline={page.heroHeadline}
-        heroSubline={page.heroSubline}
-        date={page.event.date}
-        time={page.event.time}
-        venue={page.event.venue}
-        city={page.event.city}
-        lumaUrl={page.event.lumaUrl}
-      />
+          <ReportSection reportSummary={page.reportSummary} reportUrl={page.reportUrl} />
 
-      <StatWall stats={page.framingStats} />
+          <StatWall stats={page.framingStats} />
 
-      <ContributionColumns
-        tableQuestions={page.tableQuestions}
-        contributionsByQuestionKey={page.contributionsByQuestionKey}
-      />
+          <ContributionColumns
+            tableQuestions={page.tableQuestions}
+            contributionsByQuestionKey={page.contributionsByQuestionKey}
+          />
 
-      {page.contributionsOpen && page.tableQuestions.length > 0 && (
-        <section className={`${WRAP} pb-14`} aria-label="Contribute a problem statement">
-          <div className="mb-6 font-inter text-xs font-bold uppercase tracking-[0.14em] text-ink-faint">
-            Add your voice
-          </div>
-          <div className="mx-auto max-w-[640px]">
-            <ContributionForm eventSlug={page.event.slug} tableQuestions={page.tableQuestions} />
-          </div>
-        </section>
-      )}
+          {page.contributionsOpen && page.tableQuestions.length > 0 && (
+            <section aria-labelledby="conversations-contribute-heading">
+              <SectionHeading id="conversations-contribute-heading" title="Add your voice" />
+              <ContributionForm eventSlug={page.event.slug} tableQuestions={page.tableQuestions} />
+            </section>
+          )}
 
-      <SeedDrawer seedProblems={page.seedProblems} />
+          <SeedDrawer seedProblems={page.seedProblems} />
+        </div>
+      </div>
     </>
   );
 }

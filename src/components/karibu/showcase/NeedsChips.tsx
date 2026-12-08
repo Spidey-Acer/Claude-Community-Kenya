@@ -21,7 +21,7 @@ export function NeedsChips({ needs, activeNeed }: NeedsChipsProps) {
   return (
     // A real <ul> — a role="listitem" override on a <Link> replaces its link
     // role, so screen readers stopped announcing these as links at all.
-    <ul className="flex flex-wrap gap-1.5" aria-label="Looking for">
+    <ul className="flex flex-wrap gap-2" aria-label="Looking for">
       {needs.map((need) => {
         const isActive = activeNeed === need
         return (
@@ -30,7 +30,7 @@ export function NeedsChips({ needs, activeNeed }: NeedsChipsProps) {
               href={`/showcase?need=${need}`}
               aria-current={isActive ? "true" : undefined}
               className={cn(
-                "rounded-full border px-2.5 py-1 font-inter text-[11.5px] font-medium transition-colors",
+                "inline-flex min-h-11 items-center rounded-full border px-4 font-inter text-small font-medium transition-colors",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2",
                 isActive
                   ? "border-clay bg-clay/10 text-clay"

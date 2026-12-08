@@ -13,7 +13,7 @@ import Link from "next/link";
 import { Heart, MessageCircle, Sparkles } from "lucide-react";
 import type { ShowcasePostView } from "@/lib/showcase/queries";
 import { NEED_LABELS, TYPE_LABELS } from "@/lib/showcase/constants";
-import { CARD, META } from "./tokens";
+import { BADGE_CLAY, CARD, META } from "./tokens";
 
 interface WorkCardProps {
   submission: ShowcasePostView;
@@ -31,9 +31,12 @@ function topReactions(counts: Record<string, number>, limit = 3): Array<[string,
 
 export function WorkCard({ submission, compact = false }: WorkCardProps) {
   return (
-    <Link href={`/showcase/${submission.slug}`} className={CARD}>
-      {/* Covers are member uploads, usually near-square; contained on a matte so nothing is cropped. */}
-      <div className="frame-base frame-plate w-full shrink-0">
+    <Link href={`/showcase/${submission.slug}`} className={`${CARD} min-w-0`}>
+      {/* Covers are member uploads, usually near-square; contained on a matte so nothing is cropped.
+          With no cover the tile is dropped on phones (no blank square) and kept from md up so grid rows line up. */}
+      <div
+        className={`frame-base frame-plate w-full shrink-0 ${submission.coverImageUrl ? "" : "hidden md:block"}`}
+      >
         {submission.coverImageUrl ? (
           <Image
             src={submission.coverImageUrl}
@@ -50,19 +53,19 @@ export function WorkCard({ submission, compact = false }: WorkCardProps) {
           )
         )}
       </div>
-      <div className="flex flex-1 flex-col p-5">
-        <p className="mb-1.5 font-inter text-xs font-medium uppercase tracking-[0.08em] text-ink-muted">
+      <div className="flex min-w-0 flex-1 flex-col p-5">
+        <p className="mb-1.5 font-inter text-caption font-semibold text-ink-muted">
           {TYPE_LABELS[submission.type]}
         </p>
         {!compact && submission.eventName && (
-          <p className="mb-1.5 font-inter text-xs font-medium uppercase tracking-[0.08em] text-clay">
+          <p className="mb-1.5 break-words font-inter text-caption font-semibold text-clay">
             From {submission.eventName}
           </p>
         )}
-        <h3 className="mb-1.5 font-newsreader text-[20px] leading-tight text-ink transition-colors group-hover:text-clay">
+        <h3 className="mb-1.5 break-words font-display text-subtitle font-medium leading-tight text-ink transition-colors group-hover:text-clay">
           {submission.title}
         </h3>
-        <p className="mb-3 line-clamp-3 flex-1 font-inter text-[14.5px] leading-[1.55] text-ink-soft">
+        <p className="mb-3 line-clamp-3 flex-1 font-inter text-small text-ink-soft">
           {submission.shortDescription}
         </p>
         {!compact && <NeedsBadges needs={submission.needs} />}
@@ -81,7 +84,7 @@ function NeedsBadges({ needs }: { needs: ShowcasePostView["needs"] }) {
       {needs.map((need) => (
         <span
           key={need}
-          className="rounded-full border border-clay/30 bg-clay/10 px-2.5 py-1 font-inter text-[11px] font-medium text-clay"
+          className={BADGE_CLAY}
         >
           {NEED_LABELS[need]}
         </span>
@@ -95,7 +98,7 @@ function EngagementStrip({ submission }: { submission: ShowcasePostView }) {
   const reactions = topReactions(submission.reactionCounts);
   return (
     <div className="mt-3 flex items-center justify-between border-t border-sand pt-3">
-      <div className="flex items-center gap-4 font-inter text-[12.5px] text-ink-muted">
+      <div className="flex items-center gap-4 font-inter text-caption text-ink-muted">
         <span className="flex items-center gap-1 font-medium">
           <Heart className="h-3.5 w-3.5" aria-hidden="true" />
           {submission.upvoteCount}
@@ -108,7 +111,7 @@ function EngagementStrip({ submission }: { submission: ShowcasePostView }) {
         </span>
       </div>
       {reactions.length > 0 && (
-        <div className="flex items-center gap-1.5 font-inter text-[12.5px] text-ink-muted" aria-label="Top reactions">
+        <div className="flex items-center gap-1.5 font-inter text-caption text-ink-muted" aria-label="Top reactions">
           {reactions.map(([emoji, count]) => (
             <span key={emoji} className="tabular-nums">
               {emoji}

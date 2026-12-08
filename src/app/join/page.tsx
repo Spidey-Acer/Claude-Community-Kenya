@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { SITE_CONFIG } from "@/lib/constants";
+import { SITE_CONFIG, SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuJoin } from "@/components/karibu/KaribuJoin";
+
+const JOIN_DESCRIPTION = `${SITE_SELF_DESCRIPTION} Meetups in Nairobi, Mombasa and Kisumu.`;
 
 export const metadata: Metadata = {
   title: `Join | ${SITE_CONFIG.name}`,
   description:
-    "Join Kenya's independent, volunteer-run Claude developer community. Attend meetups in Nairobi and Mombasa, learn Claude Code, and build with AI.",
+    JOIN_DESCRIPTION,
   alternates: {
     canonical: `${SITE_CONFIG.url}/join`,
   },
   openGraph: {
     title: `Join | ${SITE_CONFIG.name}`,
     description:
-      "Join Kenya's independent, volunteer-run Claude developer community. Attend meetups in Nairobi and Mombasa, learn Claude Code, and build with AI.",
+      JOIN_DESCRIPTION,
     url: `${SITE_CONFIG.url}/join`,
     siteName: SITE_CONFIG.name,
     type: "website",

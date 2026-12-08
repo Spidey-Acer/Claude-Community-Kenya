@@ -1,51 +1,73 @@
 /**
- * ResourceLinks — the "#links" section of /resources: the curated link
- * directory from src/data/resources.ts, grouped by category. Moved here from
- * the old /resources/links page, which now redirects to /resources#links.
- * Server component (the data is static).
+ * ResourceLinks: the "#links" section of /resources, the curated link
+ * directory from src/data/resources.ts grouped by category. Each group shows
+ * its first three links; the rest sit behind a native `<details>` "Show all",
+ * so the page stays short on a phone and still works with no JavaScript. Link
+ * text is the resource name, never the raw URL. Server component.
  */
 
 import { Reveal } from "@/components/karibu/motion/Reveal";
+import { LEAD, NewTabNote, SUBHEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
 import { getResourceCategories, getResourcesByCategory } from "@/data/resources";
+import type { Resource } from "@/data/resources";
 
-const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10";
+const VISIBLE_LINKS = 3;
+const LINK_ROW =
+  "flex min-h-11 items-center break-words py-2 font-inter text-body text-ink transition-colors hover:text-clay active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
+
+/** Renders one resource as a single tappable link row. */
+function LinkRow({ resource }: { resource: Resource }) {
+  return (
+    <li id={resource.id} className="scroll-mt-24">
+      <a href={resource.url} target="_blank" rel="noopener noreferrer" className={LINK_ROW}>
+        <span className="min-w-0">{resource.title}</span>
+        <NewTabNote />
+      </a>
+    </li>
+  );
+}
+
+/** Renders one resource category: its heading and the links in it, with the overflow behind a toggle. */
+function LinkGroup({ category }: { category: string }) {
+  const resources = getResourcesByCategory(category);
+  const shown = resources.slice(0, VISIBLE_LINKS);
+  const rest = resources.slice(VISIBLE_LINKS);
+  return (
+    <div className="min-w-0">
+      <h3 className={`${SUBHEAD} mb-1`}>{category}</h3>
+      <ul className="divide-y divide-sand border-y border-sand">
+        {shown.map((resource) => (
+          <LinkRow key={resource.id} resource={resource} />
+        ))}
+      </ul>
+      {rest.length > 0 && (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center font-inter text-body font-semibold text-clay hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay [&::-webkit-details-marker]:hidden">
+            Show all<span className="sr-only">{` ${category} links`}</span>
+          </summary>
+          <ul className="divide-y divide-sand border-b border-sand">
+            {rest.map((resource) => (
+              <LinkRow key={resource.id} resource={resource} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
 
 export function ResourceLinks() {
   const categories = getResourceCategories();
-
   return (
-    <section id="links" className={`${WRAP} scroll-mt-24 py-14`} aria-label="Curated links">
-      <div className="mb-8 max-w-[640px]">
-        <h2 className="mb-2 font-newsreader text-[28px] font-normal leading-[1.1] tracking-[-0.01em] text-ink">
-          Curated links
-        </h2>
-        <p className="font-inter text-[15px] leading-[1.55] text-ink-soft">
-          Tools, docs and communities worth bookmarking, picked for Kenyan developers.
-        </p>
-      </div>
-      <div className="space-y-10">
-        {categories.map((category, categoryIndex) => (
-          <Reveal key={category} index={categoryIndex % 6}>
-            <h3 className="mb-4 font-inter text-[13px] font-semibold uppercase tracking-[0.14em] text-clay">
-              {category}
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {getResourcesByCategory(category).map((resource) => (
-                <a
-                  key={resource.id}
-                  id={resource.id}
-                  href={resource.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex scroll-mt-24 flex-col gap-1 rounded-2xl border border-sand bg-paper-card p-5 transition-colors hover:border-clay"
-                >
-                  <span className="font-inter text-[15px] font-semibold text-ink group-hover:text-clay">
-                    {resource.title}
-                  </span>
-                  <span className="truncate font-inter text-[13px] text-ink-muted">{resource.url}</span>
-                </a>
-              ))}
-            </div>
+    <section id="links" aria-labelledby="links-heading" className={`${WRAP} scroll-mt-24 py-10 sm:py-12`}>
+      <SectionHeading id="links-heading" title="Curated links" />
+      <p className={`${LEAD} mb-6 max-w-[640px]`}>
+        Tools, docs and communities worth bookmarking, picked for Kenyan developers.
+      </p>
+      <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        {categories.map((category, index) => (
+          <Reveal key={category} index={index % 6} className="min-w-0">
+            <LinkGroup category={category} />
           </Reveal>
         ))}
       </div>

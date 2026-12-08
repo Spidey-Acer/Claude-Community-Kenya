@@ -7,16 +7,16 @@ import { getEvents } from "@/lib/data";
 export const revalidate = 1800;
 
 export const metadata: Metadata = {
-  title: "Events | Claude Community Kenya",
+  title: "Events",
   description:
-    "Claude developer meetups, workshops, and career talks in Nairobi and Mombasa. Join Claude Community Kenya events.",
+    "Claude developer meetups, workshops, and career talks in Nairobi, Mombasa and Kisumu. Join Claude Community Kenya events.",
   alternates: {
     canonical: "https://www.claudekenya.org/events",
   },
   openGraph: {
     title: "Events | Claude Community Kenya",
     description:
-      "Claude developer meetups, workshops, and career talks in Nairobi and Mombasa. Join Claude Community Kenya events.",
+      "Claude developer meetups, workshops, and career talks in Nairobi, Mombasa and Kisumu. Join Claude Community Kenya events.",
     url: "https://www.claudekenya.org/events",
     siteName: "Claude Community Kenya",
     type: "website",

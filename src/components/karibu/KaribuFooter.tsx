@@ -10,16 +10,22 @@
  *
  * The bottom padding carries the clearance for the fixed phone tabs, so no
  * other element needs to reserve that space.
+ *
+ * Desktop (lg+, Peter's desktop-pass ruling 7 Dec 2026): one grid of four
+ * columns. Brand over the email sign-up on the left; Explore, Take part and
+ * Follow as three link columns beside it; the small print in a ruled bottom
+ * bar. Phones keep the stacked order above, unchanged.
  */
 
 import Link from "next/link";
 import Image from "next/image";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { NewTabNote, WRAP } from "@/components/karibu/kit";
+import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuNewsletterForm } from "@/components/karibu/KaribuNewsletterForm";
 import { FOOTER_EXPLORE, FOOTER_GET_INVOLVED, type FooterLink } from "@/components/karibu/footer-links";
 
-const ROW_LINK = "flex min-h-11 items-center font-inter text-small text-ink transition-colors hover:text-clay";
+const ROW_LINK = "flex min-h-11 items-center font-inter text-small text-ink transition-colors hover:text-clay lg:min-h-9";
 const GROUP_HEADING = "font-inter text-caption font-semibold text-ink-muted";
 
 export function KaribuFooter() {
@@ -37,9 +43,9 @@ export function KaribuFooter() {
   return (
     <footer className="border-t border-sand bg-paper-alt">
       <div
-        className={`${WRAP} flex flex-col gap-5 pb-[calc(2rem+var(--spacing-tabs)+env(safe-area-inset-bottom))] pt-8 [body:has([data-action-bar])_&]:pb-[calc(2rem+var(--spacing-tabs)+76px+env(safe-area-inset-bottom))] lg:pb-8 lg:[body:has([data-action-bar])_&]:pb-8`}
+        className={`${WRAP} flex flex-col gap-5 pb-[calc(2rem+var(--spacing-tabs)+env(safe-area-inset-bottom))] pt-8 [body:has([data-action-bar])_&]:pb-[calc(2rem+var(--spacing-tabs)+76px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(340px,1.6fr)_2fr_1fr] lg:grid-rows-[auto_1fr_auto] lg:gap-x-12 lg:gap-y-8 lg:pb-10 lg:pt-14 lg:[body:has([data-action-bar])_&]:pb-10`}
       >
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
           <div className="flex items-center gap-2.5">
             <Image
               src="/images/cck-logo.webp"
@@ -51,18 +57,18 @@ export function KaribuFooter() {
             <span className="font-display text-body font-medium text-ink">Claude Community Kenya</span>
           </div>
           <p className="max-w-[460px] font-inter text-small text-ink-soft">
-            An independent, volunteer-run community for people in Kenya learning and building with Claude.
+            {SITE_SELF_DESCRIPTION}
           </p>
         </div>
 
-        <nav id="site-links" aria-label="Footer" className="grid scroll-mt-16 grid-cols-2 gap-x-4">
+        <nav id="site-links" aria-label="Footer" className="grid scroll-mt-16 grid-cols-2 gap-x-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-x-12">
           <FooterGroup title="Explore" items={FOOTER_EXPLORE} />
           <FooterGroup title="Take part" items={FOOTER_GET_INVOLVED} />
         </nav>
 
-        <div>
+        <div className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
           <h2 className={GROUP_HEADING}>Follow</h2>
-          <ul className="flex flex-wrap gap-x-5">
+          <ul className="flex flex-wrap gap-x-5 lg:flex-col lg:flex-nowrap">
             {socials.map((social) => (
               <li key={social.label}>
                 <a href={social.href} target="_blank" rel="noopener noreferrer" className={ROW_LINK}>
@@ -74,15 +80,17 @@ export function KaribuFooter() {
           </ul>
         </div>
 
-        <KaribuNewsletterForm />
+        <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
+          <KaribuNewsletterForm />
+        </div>
 
-        <div className="flex flex-col gap-2 font-inter text-caption text-ink-muted">
-          <p>
+        <div className="flex flex-col gap-2 font-inter text-caption text-ink-muted lg:col-span-3 lg:row-start-3 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:border-t lg:border-sand lg:pt-6">
+          <p className="lg:max-w-[780px]">
             Independently operated. Anthropic-supported via the Claude Community Ambassadors program (event
             funding + API credits). Views expressed here are community-held, not Anthropic&apos;s positions.
             &ldquo;Claude&rdquo; is a trademark of Anthropic PBC.
           </p>
-          <p>© 2026 Claude Community Kenya. A community, not a product.</p>
+          <p className="lg:shrink-0">© 2026 Claude Community Kenya. A community, not a product.</p>
         </div>
       </div>
     </footer>

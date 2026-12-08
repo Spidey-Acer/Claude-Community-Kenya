@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import { Masthead, Section } from "@/components/karibu/kit";
-import { GuideCard } from "@/components/karibu/GuideCard";
-import { KaribuLearnGrid, type LearnCard } from "@/components/karibu/KaribuLearn";
+import { H1, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
+import { GuideRow } from "@/components/karibu/GuideRow";
+import { GuideRows, LearnFaq, SuggestedPath, type LearnCard } from "@/components/karibu/KaribuLearn";
 import { ResourceLinks } from "@/components/karibu/ResourceLinks";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getPublishedGuides } from "@/lib/data";
@@ -10,14 +9,14 @@ import { getPublishedGuides } from "@/lib/data";
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "Resources | Claude Community Kenya",
+  title: "Learn",
   description:
     "Master Claude Code, the Claude API, and AI workflows. Free tutorials, courses, and learning paths curated for Kenyan developers.",
   alternates: {
     canonical: "https://www.claudekenya.org/resources",
   },
   openGraph: {
-    title: "Resources | Claude Community Kenya",
+    title: "Learn | Claude Community Kenya",
     description:
       "Master Claude Code, the Claude API, and AI workflows. Free tutorials, courses, and learning paths curated for Kenyan developers.",
     url: "https://www.claudekenya.org/resources",
@@ -30,42 +29,36 @@ const resourceCards: readonly LearnCard[] = [
   {
     title: "Getting Started",
     href: "/resources/getting-started",
-    icon: "rocket",
     description:
       "New to Claude? Start here. Learn what Claude is and how to begin.",
   },
   {
     title: "Claude Code",
     href: "/resources/claude-code",
-    icon: "terminal",
     description:
       "Master the CLI tool that's changing how developers build software.",
   },
   {
     title: "Advanced Workflows",
     href: "/resources/workflows",
-    icon: "git-branch",
     description:
       "Agentic patterns, plan mode, git worktrees, and production strategies.",
   },
   {
     title: "Courses & Learning Paths",
     href: "/resources/courses",
-    icon: "graduation",
     description:
       "Free structured courses from Anthropic — from API basics to advanced tool use.",
   },
   {
     title: "Claude API Guide",
     href: "/resources/api-guide",
-    icon: "code",
     description:
       "Complete API reference — authentication, models, streaming, tool use, and code examples.",
   },
   {
     title: "Production Guide",
     href: "/resources/production-guide",
-    icon: "zap",
     description:
       "Deploy Claude to production — error handling, rate limits, cost optimization, and security.",
   },
@@ -79,40 +72,33 @@ export default async function ResourcesPage() {
 
   return (
     <>
-      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Resources" }]} />
+      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Learn" }]} />
 
-      <Masthead
-        eyebrow="Learn"
-        title="Learn Claude, from your first prompt to production."
-        lead="Notes, guides and courses from the community, free to download and share."
-        media={
-          <Image
-            src="/images/community/laptops.webp"
-            alt="Members building on their laptops at a CCK meetup"
-            fill
-            priority
-            sizes="(min-width: 1024px) 440px, 100vw"
-            className="object-cover"
-          />
-        }
-      />
+      <header className={`${WRAP} pb-2 pt-8 sm:pt-12`}>
+        <div data-hero-rise="">
+          <h1 className={`${H1} mb-3`}>Learn</h1>
+          <p className={`${LEAD} max-w-[620px]`}>
+            Notes, guides and courses from the community, free to download and share.
+          </p>
+        </div>
+      </header>
+
+      <SuggestedPath />
+      <GuideRows cards={resourceCards} />
 
       {guides.length > 0 && (
-        <Section
-          id="guides"
-          eyebrow="Guides"
-          title="Guides and notes"
-          lead="Written up by the community, from a first afternoon with Claude to running it in production."
-        >
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <section id="guides" aria-labelledby="guides-heading" className={`${WRAP} py-6 sm:py-10`}>
+          <SectionHeading id="guides-heading" title="Guides and notes" />
+          <ul className="divide-y divide-sand border-y border-sand">
             {guides.map((guide) => (
-              <GuideCard key={guide.slug} guide={guide} />
+              <GuideRow key={guide.slug} guide={guide} />
             ))}
-          </div>
-        </Section>
+          </ul>
+        </section>
       )}
 
-      <KaribuLearnGrid cards={resourceCards} afterCards={<ResourceLinks />} />
+      <ResourceLinks />
+      <LearnFaq />
     </>
   );
 }

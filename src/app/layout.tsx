@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { getSocialLinks } from "@/lib/social-links";
 import { getBandData } from "@/lib/band-data";
 import { buildBandCopy } from "@/components/karibu/band-copy";
+import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import "./globals.css";
 import { serializeJsonLd } from "@/lib/json-ld"
 
@@ -70,7 +71,7 @@ export const metadata: Metadata = {
     template: "%s | Claude Community Kenya",
   },
   description:
-    "Anthropic-supported Claude developer community — building, learning, and shipping with Claude.",
+    SITE_SELF_DESCRIPTION,
   keywords: [
     "Claude",
     "Claude AI",
@@ -124,7 +125,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Claude Community Kenya",
     description:
-      "Kenya's independent, volunteer-run Claude developer community. Building, learning, and shipping with Claude.",
+      SITE_SELF_DESCRIPTION,
     url: "https://www.claudekenya.org",
     siteName: "Claude Community Kenya",
     locale: "en_KE",
@@ -134,7 +135,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Claude Community Kenya",
     description:
-      "Kenya's independent, volunteer-run Claude developer community. Building, learning, and shipping with Claude.",
+      SITE_SELF_DESCRIPTION,
     images: ["/opengraph-image"],
   },
   robots: {
@@ -150,7 +151,7 @@ const jsonLd = {
   url: "https://www.claudekenya.org",
   logo: "https://www.claudekenya.org/images/cck-logo.webp",
   description:
-    "Anthropic-supported Claude developer community — building, learning, and shipping with Claude.",
+    SITE_SELF_DESCRIPTION,
   sameAs: [
     "https://twitter.com/ClaudeCommunityKE",
     "https://discord.gg/CkD9QWjsHm",

@@ -24,7 +24,7 @@ function timeAgo(dateStr: string): string {
 export function CommentList({ comments }: CommentListProps) {
   if (comments.length === 0) {
     return (
-      <p className="font-inter text-sm text-ink-muted">
+      <p className="font-inter text-body text-ink-soft">
         No comments yet. Be the first to share your thoughts.
       </p>
     )
@@ -35,22 +35,22 @@ export function CommentList({ comments }: CommentListProps) {
       {comments.map((comment) => (
         <li
           key={comment.id}
-          className="rounded-xl border border-sand bg-paper-card p-4"
+          className="min-w-0 rounded-card border border-sand bg-paper-card p-4"
         >
           <div className="mb-2 flex items-center gap-2">
-            <span className="font-inter text-sm font-semibold text-ink">
+            <span className="font-inter text-small font-semibold text-ink">
               {comment.authorName}
             </span>
             {/* Relative time re-computes at hydration; a minute rollover
              * between server render and hydration is expected, not a bug. */}
             <span
               suppressHydrationWarning
-              className="font-inter text-xs text-ink-muted"
+              className="font-inter text-caption text-ink-muted"
             >
               {timeAgo(comment.createdAt)}
             </span>
           </div>
-          <p className="whitespace-pre-wrap break-words font-inter text-sm leading-relaxed text-ink-soft">
+          <p className="whitespace-pre-wrap break-words font-inter text-body text-ink-soft">
             {comment.content}
           </p>
         </li>

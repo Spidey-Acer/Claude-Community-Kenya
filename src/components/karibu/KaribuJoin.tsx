@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import Image from "next/image";
-import { BTN_OUTLINE, BTN_PRIMARY, CARD, LINK, Masthead, NewTabNote, Section, WRAP } from "@/components/karibu/kit";
+import { Button, CARD, LINK, Masthead, NewTabNote, Section, WRAP } from "@/components/karibu/kit";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { CtaBand } from "@/components/karibu/CtaBand";
 import { FaqAccordion } from "@/components/karibu/FaqAccordion";
@@ -39,7 +39,6 @@ export function KaribuJoin() {
   return (
     <>
       <Masthead
-        eyebrow="Join"
         title="Say hello and you're one of us."
         lead="Free, no application. Introduce yourself and start building with a community across Kenya."
         media={
@@ -48,55 +47,53 @@ export function KaribuJoin() {
             alt="A full room at a CCK workshop"
             fill
             priority
-            sizes="(min-width: 1024px) 440px, 100vw"
+            sizes="(min-width: 1024px) 560px, 100vw"
             className="object-cover"
           />
         }
       >
         <div className="mt-6 flex flex-wrap gap-3">
           {whatsapp && (
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={BTN_PRIMARY}>
+            <Button href={whatsapp} external>
               Join on WhatsApp
-              <NewTabNote />
-            </a>
+            </Button>
           )}
           {discord && (
-            <a href={discord} target="_blank" rel="noopener noreferrer" className={BTN_OUTLINE}>
+            <Button href={discord} external variant="outline">
               Join Discord
-              <NewTabNote />
-            </a>
+            </Button>
           )}
         </div>
       </Masthead>
 
-      <Section eyebrow="How it works" title="Three steps">
+      <Section id="steps" title="Three steps">
         <ol className="grid gap-4 sm:grid-cols-3">
           {STEPS.map((s) => (
-            <li key={s.n} className="rounded-2xl border border-sand bg-paper-card p-7">
-              <div className="mb-3 font-newsreader text-[32px] text-clay">{s.n}</div>
-              <h3 className="mb-1.5 font-inter text-[17px] font-semibold text-ink">{s.title}</h3>
-              <p className="font-inter text-[14.5px] leading-[1.55] text-ink-soft">{s.body}</p>
+            <li key={s.n} className="rounded-card border border-sand bg-paper-card p-6">
+              <div className="mb-3 font-display text-title text-clay">{s.n}</div>
+              <h3 className="mb-1.5 font-inter text-body font-semibold text-ink">{s.title}</h3>
+              <p className="font-inter text-small text-ink-soft">{s.body}</p>
             </li>
           ))}
         </ol>
       </Section>
 
-      <Section eyebrow="Find your city" title="Meet the community in person">
+      <Section id="cities" title="Meet the community in person">
         <div className="grid gap-4 sm:grid-cols-3">
           {cities.map((c) => (
             <a key={c.name} href={c.href} target="_blank" rel="noopener noreferrer" className={CARD}>
               <div className="flex items-center justify-between p-6">
                 <div>
-                  <div className="font-newsreader text-[24px] text-ink">{c.name}</div>
-                  <div className="font-inter text-[13px] text-ink-muted">{c.note}</div>
+                  <div className="font-display text-subtitle font-medium text-ink">{c.name}</div>
+                  <div className="font-inter text-caption text-ink-muted">{c.note}</div>
                 </div>
-                <span className="font-inter text-sm font-semibold text-clay">{c.cta}</span>
+                <span className="font-inter text-small font-semibold text-clay">{c.cta}</span>
               <NewTabNote />
               </div>
             </a>
           ))}
         </div>
-        <p className="mt-4 font-inter text-[13.5px] text-ink-muted">
+        <p className="mt-4 font-inter text-small text-ink-muted">
           Not in these cities?{" "}
           <Link href="/get-involved?role=volunteer" className="font-semibold text-clay hover:text-clay-dark">
             Request a chapter
@@ -104,8 +101,8 @@ export function KaribuJoin() {
         </p>
       </Section>
 
-      <Section eyebrow="Before you say hello" title="Quick answers">
-        <div className="max-w-3xl">
+      <Section id="quick-answers" title="Quick answers">
+        <div className="max-w-3xl lg:max-w-none">
           <FaqAccordion items={JOIN_FAQS} variant="card" />
         </div>
         <Link href="/faq" className={`${LINK} mt-2`}>

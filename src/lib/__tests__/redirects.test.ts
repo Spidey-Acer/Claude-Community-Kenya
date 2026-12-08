@@ -10,6 +10,8 @@ describe("public redirects", () => {
     ["/community/some-tool/", "/showcase/some-tool"],
     ["/submit-project", "/showcase/submit"],
     ["/submit-project/", "/showcase/submit"],
+    ["/projects", "/showcase"],
+    ["/projects/", "/showcase"],
     ["/gallery", "/events"],
     ["/gallery/kenyas-first-claude-code-meetup", "/events/kenyas-first-claude-code-meetup"],
     ["/newsletter", "/blog"],
@@ -54,8 +56,7 @@ describe("public redirects", () => {
   })
 
   it("leaves kept routes alone", () => {
-    for (const p of ["/events/x", "/blog/y", "/showcase/z", "/conversations/abc", "/impact-lab/cohort-1", "/resources/claude-code",
-      "/projects"]) {
+    for (const p of ["/events/x", "/blog/y", "/showcase/z", "/conversations/abc", "/impact-lab/cohort-1", "/resources/claude-code"]) {
       expect(resolveRedirect(p)).toBeNull()
     }
   })

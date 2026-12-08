@@ -8,7 +8,7 @@ import { ShowcaseFeed } from "@/components/karibu/showcase/ShowcaseFeed"
 export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: "Showcase | Claude Community Kenya",
+  title: "Showcase",
   description:
     "What the Claude Community Kenya is building — projects, demos, tools, prompts and workflows from members across the country.",
   alternates: { canonical: "https://www.claudekenya.org/showcase" },

@@ -10,6 +10,11 @@ export const SITE_CONFIG = {
   twitterHandle: "@ClaudeCommunityKE",
 } as const;
 
+// ─── Self-description ───
+// The one-sentence answer to "what is this community?". Reuse it; do not reword it per page.
+export const SITE_SELF_DESCRIPTION =
+  "An independent, volunteer-run community for people in Kenya learning and building with Claude.";
+
 // ─── Navigation Links ───
 export interface NavLink {
   label: string;
@@ -48,7 +53,6 @@ export const NAV_LINKS: ReadonlyArray<NavLink> = [
     href: "/showcase",
     children: [
       { label: "Showcase", href: "/showcase", description: "What members are building right now — share yours." },
-      { label: "Projects", href: "/projects", description: "Selected work from across the community." },
       { label: "Team", href: "/about#team", description: "Organisers, ambassadors, and contributors." },
     ],
   },
@@ -76,7 +80,6 @@ export const FOOTER_SECTIONS = [
     links: [
       { label: "Home", href: "/" },
       { label: "Events", href: "/events" },
-      { label: "Projects", href: "/projects" },
       { label: "Showcase", href: "/showcase" },
       { label: "Blog", href: "/blog" },
       { label: "FAQ", href: "/faq" },
