@@ -9,7 +9,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { GuideView } from "@/lib/data";
 import { GUIDE_AUDIENCE_LABELS, guideMetaLine, type GuideAudience } from "@/lib/guides";
-import { withDownload } from "@/lib/supabase";
+import { withDownload } from "@/lib/download-url";
 
 /** Renders one published guide as a row: a link to its page plus a separate PDF download link. */
 export function GuideRow({ guide }: { guide: GuideView }) {

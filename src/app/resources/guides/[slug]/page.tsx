@@ -4,7 +4,7 @@ import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { DigitalDocumentSchema } from "@/components/schema/DigitalDocumentSchema";
 import { getGuideBySlug, getPublishedGuideSlugs } from "@/lib/data";
 import { GUIDE_AUDIENCE_LABELS, guideMetaLine, type GuideAudience } from "@/lib/guides";
-import { withDownload } from "@/lib/supabase";
+import { withDownload } from "@/lib/download-url";
 import { ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
 import { BTN_PRIMARY, META } from "@/components/karibu/kit";
 import { formatDate } from "@/lib/utils";
