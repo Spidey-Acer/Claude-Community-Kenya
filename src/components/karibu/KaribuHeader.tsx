@@ -36,7 +36,7 @@ export function KaribuHeader() {
             priority
             className="h-[34px] w-[34px] shrink-0 rounded-full"
           />
-          <span className="min-w-0 truncate font-display text-body font-medium text-ink">
+          <span className="min-w-0 truncate font-display text-body font-medium text-ink lg:text-subtitle">
             Claude Community Kenya
           </span>
         </Link>
@@ -50,7 +50,7 @@ export function KaribuHeader() {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center px-3 font-inter text-small font-medium transition-colors ${
+                    className={`inline-flex min-h-11 items-center px-3 font-inter text-small font-medium transition-colors lg:text-body ${
                       active ? "text-clay" : "text-ink-soft hover:text-clay"
                     }`}
                   >
@@ -62,7 +62,7 @@ export function KaribuHeader() {
           </ul>
           <Link
             href={isAuthed ? "/dashboard" : "/login"}
-            className="inline-flex min-h-11 items-center px-3 font-inter text-small font-medium text-ink-soft transition-colors hover:text-clay"
+            className="inline-flex min-h-11 items-center px-3 font-inter text-small font-medium text-ink-soft transition-colors hover:text-clay lg:text-body"
           >
             {isAuthed ? "Dashboard" : "Sign in"}
           </Link>

@@ -77,10 +77,10 @@ function BlogList({ posts, activeTag }: { posts: readonly BlogPostView[]; active
           <EmptyState title="No posts under that topic." body="Choose All to see every post." />
         ) : (
           <Reveal>
-            <ul className="divide-y divide-sand border-y border-sand">
+            <ul className="divide-y divide-sand border-y border-sand lg:grid lg:grid-cols-3 lg:gap-4 lg:divide-y-0 lg:border-y-0">
               {shown.map((post) => (
                 <li key={post.slug}>
-                  <PostCard post={post} />
+                  <PostCard post={post} tile />
                 </li>
               ))}
             </ul>
@@ -109,7 +109,7 @@ export function KaribuBlog({ posts }: { posts: readonly BlogPostView[] }) {
             alt="A member presenting at a CCK event"
             fill
             priority
-            sizes="(min-width: 1024px) 440px, 100vw"
+            sizes="(min-width: 1024px) 560px, 100vw"
             className="object-cover"
           />
         }

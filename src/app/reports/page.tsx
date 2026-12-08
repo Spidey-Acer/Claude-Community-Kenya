@@ -199,10 +199,10 @@ export default async function ReportsIndexPage() {
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Reports" }]} />
       <div className={`${WRAP} pb-12 pt-6 lg:pt-12`}>
-        <div className="space-y-12 lg:max-w-3xl">
+        <div className="space-y-12">
           <header className="space-y-4">
             <h1 className={H1}>What we published</h1>
-            <p className={LEAD}>
+            <p className={`${LEAD} lg:max-w-[65ch]`}>
               Write-ups and results from Impact Labs and Claude Conversations, published after each event.
             </p>
           </header>
