@@ -3,6 +3,11 @@
  * and "City · Type" in the middle, a 56px cover at the right when the event has
  * one (no cover means no placeholder). The whole row is one link at least 64px
  * tall. A long title breaks inside the row instead of widening the page.
+ *
+ * As a tile (lg grid) the cover goes square on top, because event posters are
+ * square artwork with text near the edges that a wide crop would cut. A tile
+ * with no cover shows a plain square naming the city instead, so a row of
+ * tiles keeps one rhythm. Phones never see that panel.
  */
 
 import Image from "next/image";
@@ -46,9 +51,16 @@ export function EventRow({ event, href, tile = false }: EventRowProps) {
       </div>
       {cover ? (
         <div
-          className={`relative size-14 overflow-hidden rounded-ctl bg-paper-alt ${tile ? "lg:order-first lg:aspect-video lg:h-auto lg:w-full" : ""}`}
+          className={`relative size-14 overflow-hidden rounded-ctl bg-paper-alt ${tile ? "lg:order-first lg:aspect-square lg:h-auto lg:w-full" : ""}`}
         >
           <Image src={cover} alt="" fill sizes={tile ? "(min-width: 1024px) 380px, 56px" : "56px"} className="object-cover" />
+        </div>
+      ) : tile ? (
+        <div
+          aria-hidden="true"
+          className="hidden lg:order-first lg:flex lg:aspect-square lg:w-full lg:items-center lg:justify-center lg:rounded-ctl lg:bg-paper-alt"
+        >
+          <span className="font-display text-title font-medium text-ink-muted">{event.city}</span>
         </div>
       ) : null}
     </Link>
