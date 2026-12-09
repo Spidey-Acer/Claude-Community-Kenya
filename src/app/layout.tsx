@@ -13,6 +13,7 @@ import { buildBandCopy } from "@/components/karibu/band-copy";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import "./globals.css";
 import { SPLASH_PREPAINT_SCRIPT } from "@/redesign/intro/Splash";
+import { RevealInit } from "@/redesign/ui/RevealInit";
 import { serializeJsonLd } from "@/lib/json-ld"
 
 // The five fonts are stored in src/app/fonts (latin files from Google Fonts) and loaded with
@@ -303,6 +304,7 @@ export default async function RootLayout({
       <body className="antialiased">
         <GoogleAnalytics />
         <WebVitals />
+        <RevealInit />
         <ConditionalLayout
           audienceState={audienceState}
           showKaribu={showKaribu}

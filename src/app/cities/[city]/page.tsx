@@ -63,7 +63,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
           <h2 id="city-facts" className="sr-only">{chapter.city} at a glance</h2>
           <dl className="grid gap-3 sm:grid-cols-3">
             {[
-              { k: "Events so far", v: String(events.length) },
+              ...(events.length ? [{ k: "Events so far", v: String(events.length) }] : []),
               { k: "Coming up", v: upcoming.length ? String(upcoming.length) : "Date to be announced" },
               { k: "Where we meet", v: venues.length ? venues.slice(0, 3).join(" · ") : "Venue to be announced" },
             ].map((f) => (

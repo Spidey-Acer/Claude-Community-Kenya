@@ -28,11 +28,11 @@ export function NextTicket({ next }: { next: Event | null }) {
     // clickable element would be covered, the ticket steps aside until the spot is clear.
     const sample = () => {
       raf = 0;
-      if (!desktop.matches) { blocked = false; return apply(); }
       // The resting spot plus a 10px safety margin on every side.
       const M = 10;
+      // Resting spot, even while the ticket is slid away: bottom-left on desktop, full width at the bottom on phones.
       const w = el.offsetWidth + M * 2, h = el.offsetHeight + M * 2;
-      const left = 20 - M, bottom = window.innerHeight - 20 + M, top = bottom - h;
+      const left = (desktop.matches ? 20 : 0) - M, bottom = window.innerHeight - (desktop.matches ? 20 : 0) + M, top = bottom - h;
       const vpArea = window.innerWidth * window.innerHeight;
       blocked = false;
       // A 24px grid, so even a small logo or icon under the ticket is found.

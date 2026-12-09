@@ -30,10 +30,10 @@ export default async function Home() {
   // (notes/page-summaries.md: "Seventy builders, thirty-six teams, nineteen projects").
   const stats: StatItem[] = [
     { value: events.length, label: "Events so far", source: "Live events list" },
-    { value: cities || 3, label: "Cities", source: "Nairobi, Mombasa, Kisumu" },
-    { value: counted.length ? Math.max(...counted) : 70, label: "Builders at one Impact Lab", source: "AI Mashinani, July 2026" },
+    { value: cities, label: "Cities", source: "Nairobi, Mombasa, Kisumu" },
+    { value: counted.length ? Math.max(...counted) : 0, label: "Builders at one Impact Lab", source: "AI Mashinani, July 2026" },
     { value: 19, label: "Projects shipped in one night", source: "Fable 5.1 Build Day" },
-  ];
+  ].filter((s) => s.value > 0);
 
   return (
     <>
@@ -41,7 +41,7 @@ export default async function Home() {
       <KeHero />
       <CountyMaps />
       <Fixtures events={events} next={next} seasonLabel="2026" />
-      <StatsStrip stats={stats} />
+      {stats.length > 0 && <StatsStrip stats={stats} />}
       <People team={team} id="players-title" surface="cck-grain bg-paper-alt" className="pb-12 sm:pb-16" />
       {/* Hidden at Chrisben's request, round 7: "Your turn. Pick your role." stays in the code but does not render. */}
       {/* <RoleDeck /> */}

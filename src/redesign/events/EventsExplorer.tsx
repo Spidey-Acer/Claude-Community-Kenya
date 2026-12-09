@@ -45,7 +45,7 @@ export function EventsExplorer({ events }: { events: Event[] }) {
     <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
       <div>
         <div className="flex flex-col gap-4 cck-card tone-paper p-4 sm:p-5">
-          <ChipRow label="City" options={cities} value={city} onChange={setCity} counts={counts} />
+          <ChipRow label="City" options={cities} value={city} onChange={setCity} counts={events.length ? counts : undefined} />
           <ChipRow label="Format" options={kinds} value={kind} onChange={setKind} />
           {day && (
             <p className="flex items-center gap-3 text-sm text-ink-soft">
@@ -55,12 +55,14 @@ export function EventsExplorer({ events }: { events: Event[] }) {
           )}
         </div>
 
-        <p className="mt-6 text-sm text-ink-muted" aria-live="polite">{list.length} {list.length === 1 ? "event" : "events"}</p>
+        {list.length > 0 && (
+          <p className="mt-6 text-sm text-ink-muted" aria-live="polite">{list.length} {list.length === 1 ? "event" : "events"}</p>
+        )}
 
         {groups.length === 0 ? (
           <div className="mt-6 rounded-[var(--card-radius)] border border-dashed border-[var(--tone-paper-edge)] p-10 text-center">
             <p className="font-display text-3xl text-ink">Nothing here yet.</p>
-            <p className="mt-2 text-ink-soft">No events match those filters. Try another city or format.</p>
+            <p className="mt-2 text-ink-soft">{events.length === 0 ? "Events will appear here soon." : "No events match those filters. Try another city or format."}</p>
             <button type="button" onClick={() => { setCity("All"); setKind("All"); setDay(null); }} className="mt-5 font-semibold text-clay underline underline-offset-4">Reset filters</button>
           </div>
         ) : (

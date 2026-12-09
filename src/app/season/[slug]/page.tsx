@@ -40,7 +40,10 @@ export default async function SeasonPage({ params }: { params: Promise<{ slug: s
       <section className="py-24">
         <Container size="lg">
           <Eyebrow>Calendar</Eyebrow>
-          <ol className="mt-8 space-y-4">
+          {season.calendar.length === 0 && (
+            <p className="mt-8 rounded-[var(--card-radius)] border border-dashed border-ink/15 px-6 py-12 text-center text-ink-soft">The season calendar will appear here soon.</p>
+          )}
+          <ol className="mt-8 space-y-4 empty:hidden">
             {season.calendar.map((c, i) => (
               <li key={c.eventSlug}>
                 <Link href={`/events/${c.eventSlug}`} className="group grid grid-cols-[80px_1fr] items-center gap-6 cck-card tone-paper p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] sm:grid-cols-[110px_1fr_auto] sm:p-7">

@@ -16,7 +16,10 @@ export default async function ReportsPage() {
       <PageHero eyebrow="Reports" title={<>What happened, <em className="font-display text-clay">in numbers.</em></>} lead="Impact Lab results, build-day winners and the published write-ups from Claude Conversations." />
       <section className="pb-24">
         <Container>
-          <ol className="grid gap-5 md:grid-cols-2">
+          {reports.length === 0 && (
+            <p className="rounded-[var(--card-radius)] border border-dashed border-ink/15 px-6 py-16 text-center text-ink-soft">Reports will appear here soon.</p>
+          )}
+          <ol className="grid gap-5 empty:hidden md:grid-cols-2">
             {reports.map((r, i) => {
               const inner = (
                 <>

@@ -17,18 +17,29 @@ export default async function GalleryPage() {
   return (
     <>
       <PageHero eyebrow="Gallery" title={<>The faces <em className="font-display text-clay">of CCK.</em></>} lead="Every photo here is from a real community event. Select one to see it larger.">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">{realPhotos.length} photos · {eventAlbums.length} event albums</p>
+        {(realPhotos.length > 0 || eventAlbums.length > 0) && (
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">
+            {[realPhotos.length > 0 && `${realPhotos.length} ${realPhotos.length === 1 ? "photo" : "photos"}`, eventAlbums.length > 0 && `${eventAlbums.length} event ${eventAlbums.length === 1 ? "album" : "albums"}`].filter(Boolean).join(" · ")}
+          </p>
+        )}
       </PageHero>
       <section className="pb-20">
         <Container>
           {/* TODO(r2): photos come from the R2 bucket; see getAlbums() in src/lib/repository.ts */}
-          <PhotoWall photos={realPhotos} />
+          {realPhotos.length > 0 ? (
+            <PhotoWall photos={realPhotos} />
+          ) : (
+            <p className="rounded-[var(--card-radius)] border border-dashed border-ink/15 px-6 py-16 text-center text-ink-soft">Photos from our meetups will appear here soon.</p>
+          )}
         </Container>
       </section>
       <section className="bg-paper-alt py-24">
         <Container>
           <SectionHeader eyebrow="Albums" title="By event" lead="Event albums fill up as organisers upload photos after each meetup." />
-          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {eventAlbums.length === 0 && (
+            <p className="mt-10 rounded-[var(--card-radius)] border border-dashed border-ink/15 px-6 py-12 text-center text-ink-soft">No event albums yet.</p>
+          )}
+          <ul className="mt-10 grid gap-5 empty:hidden sm:grid-cols-2 lg:grid-cols-4">
             {eventAlbums.map((a) => {
               const ev = events.find((e) => e.slug === a.eventSlug)!;
               const ready = a.photos.filter((p) => p.src).length;

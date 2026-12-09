@@ -20,7 +20,10 @@ export default async function BlogPage() {
               <PostCard post={lead} large />
             </div>
           )}
-          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">{rest.map((p) => <PostCard key={p.id} post={p} />)}</div>
+          {!lead && (
+            <p className="rounded-[var(--card-radius)] border border-dashed border-ink/15 px-6 py-16 text-center text-ink-soft">Blog posts will appear here soon.</p>
+          )}
+          <div className="mt-8 grid gap-6 empty:hidden md:grid-cols-2 lg:grid-cols-3">{rest.map((p) => <PostCard key={p.id} post={p} />)}</div>
         </Container>
       </section>
       <CtaBand title="Have a story to tell?" lead="Recaps, guides and build logs from members are welcome. Pitch it to us and we will help you shape it." />
