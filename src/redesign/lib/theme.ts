@@ -14,6 +14,7 @@ export function currentTheme(): Theme {
 
 export function setTheme(t: Theme) {
   const d = document.documentElement;
+  try { localStorage.setItem(THEME_KEY, t); } catch { /* private mode: the choice lasts this visit */ }
   // Turn off every CSS transition for the switch, so no element fades between the two palettes.
   const freeze = document.createElement("style");
   freeze.appendChild(document.createTextNode("*,*::before,*::after{transition:none!important}"));
@@ -25,7 +26,6 @@ export function setTheme(t: Theme) {
   d.style.colorScheme = t;
   void window.getComputedStyle(document.body).backgroundColor;
   requestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()));
-  try { localStorage.setItem(THEME_KEY, t); } catch { /* private mode: the choice lasts this visit */ }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", t === "dark" ? "#262624" : "#a84e2d");
   window.dispatchEvent(new CustomEvent("cck:theme", { detail: t }));

@@ -294,7 +294,7 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){var d=document.documentElement;d.classList.add('js');var t='dark';try{var s=localStorage.getItem('cck-theme');if(s==='light')t='light';else if(s==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';}catch(e){}d.setAttribute('data-theme',t);d.classList.remove(t==='dark'?'light':'dark');d.classList.add(t);})();",
+              "(function(){var d=document.documentElement;d.classList.add('js');var t='dark';try{var s=localStorage.getItem('cck-theme');if(s==='light')t='light';else if(s==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';}catch(e){}d.setAttribute('data-theme',t);d.classList.remove(t==='dark'?'light':'dark');d.classList.add(t);new MutationObserver(function(){try{var s=localStorage.getItem('cck-theme');t=s==='light'||(s==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';}catch(e){}if(d.getAttribute('data-theme')!==t||d.classList.contains(t==='dark'?'light':'dark')){d.classList.remove(t==='dark'?'light':'dark');d.classList.add(t);d.setAttribute('data-theme',t);}}).observe(d,{attributes:true,attributeFilter:['class','data-theme']});})();",
           }}
         />
         {/* Our redesign: the Claude splash intro decides before paint whether to play. */}
