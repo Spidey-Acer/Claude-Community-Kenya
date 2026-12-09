@@ -15,12 +15,17 @@
 #
 #   bash scripts/prod-migrate.sh          # show the plan
 #   bash scripts/prod-migrate.sh --yes    # apply it
+#
+# Host: the VPS is reached over the tailnet by the SSH alias `spidey-ts`
+# (root on the VPS's Tailscale address, set in ~/.ssh/config). Public port 22
+# times out, so the old public IP no longer works. To use another host, set
+# CCK_VPS, e.g. CCK_VPS=root@<host> bash scripts/prod-migrate.sh
 set -euo pipefail
 
 APPLY=no
 [ "${1:-}" = "--yes" ] && APPLY=yes
 
-VPS=root@173.249.39.147
+VPS="${CCK_VPS:-spidey-ts}"
 PGC=cck_postgres
 LOCAL_PORT=15433
 DB=cck

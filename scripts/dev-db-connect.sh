@@ -12,9 +12,13 @@
 # the box and use whichever works. Nothing is ever echoed.
 #
 # Run from the repo root:  bash scripts/dev-db-connect.sh
+#
+# Host: the VPS is reached over the tailnet by the SSH alias `spidey-ts`
+# (root on the VPS's Tailscale address, set in ~/.ssh/config). Public port 22
+# times out. To use another host, set CCK_VPS=root@<host>.
 set -euo pipefail
 
-VPS=root@173.249.39.147
+VPS="${CCK_VPS:-spidey-ts}"
 PGC=cck_postgres
 LOCAL_PORT=15433
 DB=cck_preview
