@@ -30,7 +30,6 @@ import {
   WorkCard,
   WRAP,
 } from "@/components/karibu/kit";
-import { FLAG_PHOTOS } from "@/components/karibu/photos";
 import { PhotoFlag } from "@/components/karibu/PhotoFlag";
 
 const LIST = "divide-y divide-sand border-y border-sand";
@@ -58,7 +57,11 @@ export function KaribuHome({
   featured,
   latestReport,
   faqItems,
-}: HomeData) {
+  flagPhotos,
+}: HomeData & {
+  /** The hero ribbon photos, with any an admin has hidden already left out. */
+  flagPhotos: readonly string[];
+}) {
   return (
     <>
       {/* The hero is a dark band. Phones: the waving photo ribbon runs edge to
@@ -75,7 +78,7 @@ export function KaribuHome({
           </div>
           <div className="order-first mb-5 lg:absolute lg:inset-y-0 lg:left-[46%] lg:right-0 lg:order-none lg:mb-0 lg:flex lg:flex-col lg:justify-center">
             <PhotoFlag
-              photos={FLAG_PHOTOS}
+              photos={flagPhotos}
               label="Photos from Claude Community Kenya meetups, workshops and build days"
               controlsClassName="px-5 md:px-10 lg:px-0 lg:pl-[18%]"
               footer={

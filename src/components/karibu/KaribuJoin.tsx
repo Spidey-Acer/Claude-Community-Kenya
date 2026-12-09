@@ -26,7 +26,12 @@ const JOIN_FAQS = JOIN_FAQ_IDS.map((id) => faqs.find((f) => f.id === id)).filter
   (f): f is NonNullable<typeof f> => f != null,
 );
 
-export function KaribuJoin() {
+export function KaribuJoin({
+  mastheadPhoto,
+}: {
+  /** Static photos, with any an admin has hidden already left out (null). */
+  mastheadPhoto: string | null;
+}) {
   const { whatsapp, discord, lumaNairobi, lumaMombasa } = useSocialLinks();
   // Only cities whose link actually resolved (DB or constant fallback) show
   // a card — a city with neither is omitted rather than a dead link.
@@ -42,14 +47,16 @@ export function KaribuJoin() {
         title="Say hello and you're one of us."
         lead="Free, no application. Introduce yourself and start building with a community across Kenya."
         media={
-          <Image
-            src="/images/community/workshop-room.webp"
-            alt="A full room at a CCK workshop"
-            fill
-            priority
-            sizes="(min-width: 1024px) 560px, 100vw"
-            className="object-cover"
-          />
+          mastheadPhoto ? (
+            <Image
+              src={mastheadPhoto}
+              alt="A full room at a CCK workshop"
+              fill
+              priority
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="object-cover"
+            />
+          ) : undefined
         }
       >
         <div className="mt-6 flex flex-wrap gap-3">

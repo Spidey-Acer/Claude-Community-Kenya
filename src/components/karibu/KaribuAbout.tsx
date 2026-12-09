@@ -37,10 +37,15 @@ export function KaribuAbout({
   team,
   timelineEntries,
   photos,
+  mastheadPhoto,
+  firstMeetupPhoto,
 }: {
   team: TeamMemberView[];
   timelineEntries: TimelineEntry[];
   photos: PhotoView[];
+  /** Static photos, with any an admin has hidden already left out (null). */
+  mastheadPhoto: string | null;
+  firstMeetupPhoto: string | null;
 }) {
   const activeTeam = team.filter((m) => m.active !== false);
   const lifePhotos = communityLifePhotos(photos);
@@ -51,19 +56,21 @@ export function KaribuAbout({
         title="We're a free, founder-led community."
         lead={SITE_SELF_DESCRIPTION}
         media={
-          <Image
-            src="/images/community/founder-talk.webp"
-            alt="Peter Kibet speaking at a CCK event"
-            fill
-            priority
-            sizes="(min-width: 1024px) 560px, 100vw"
-            className="object-cover"
-          />
+          mastheadPhoto ? (
+            <Image
+              src={mastheadPhoto}
+              alt="Peter Kibet speaking at a CCK event"
+              fill
+              priority
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="object-cover"
+            />
+          ) : undefined
         }
       />
 
       <Section id="story" title="How CCK started">
-        <div className="grid gap-12 md:grid-cols-2">
+        <div className={firstMeetupPhoto ? "grid gap-12 md:grid-cols-2" : ""}>
           <div>
             <p className={`${LEAD} mb-4`}>
               It began with a handful of people in Nairobi swapping notes on what
@@ -78,11 +85,13 @@ export function KaribuAbout({
               curious about AI, there&apos;s a warm, capable room waiting for you.
             </p>
           </div>
-          <FramedPhoto
-            src="/images/community/first-meetup.webp"
-            alt="A Claude Community Kenya founding meetup"
-            caption="First meetup · Jan 2026"
-          />
+          {firstMeetupPhoto && (
+            <FramedPhoto
+              src={firstMeetupPhoto}
+              alt="A Claude Community Kenya founding meetup"
+              caption="First meetup · Jan 2026"
+            />
+          )}
         </div>
       </Section>
 

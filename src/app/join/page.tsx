@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { SITE_CONFIG, SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuJoin } from "@/components/karibu/KaribuJoin";
+import { loadPublicPhotos } from "@/lib/hidden-photos";
 
 const JOIN_DESCRIPTION = `${SITE_SELF_DESCRIPTION} Meetups in Nairobi, Mombasa and Kisumu.`;
 
@@ -22,11 +23,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function JoinPage() {
+export const revalidate = 3600;
+
+export default async function JoinPage() {
+  const staticPhotos = await loadPublicPhotos();
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Join" }]} />
-      <KaribuJoin />
+      <KaribuJoin mastheadPhoto={staticPhotos.masthead.join} />
     </>
   );
 }

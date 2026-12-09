@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { KaribuHome } from "@/components/karibu/KaribuHome";
 import { loadHomeData } from "@/lib/home/home-data";
+import { loadPublicPhotos } from "@/lib/hidden-photos";
 
 export const metadata: Metadata = {
   alternates: { canonical: "https://www.claudekenya.org" },
@@ -27,6 +28,6 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function Home() {
-  const homeData = await loadHomeData();
-  return <KaribuHome {...homeData} />;
+  const [homeData, photos] = await Promise.all([loadHomeData(), loadPublicPhotos()]);
+  return <KaribuHome {...homeData} flagPhotos={photos.flag} />;
 }

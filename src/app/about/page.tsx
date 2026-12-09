@@ -3,6 +3,7 @@ import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getTeamMembers, getEvents, getGalleryPhotos } from "@/lib/data";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuAbout } from "@/components/karibu/KaribuAbout";
+import { loadPublicPhotos } from "@/lib/hidden-photos";
 
 function formatTimelineDate(iso: string): string {
   // iso comes in as YYYY-MM-DD (already mapped by getEvents)
@@ -42,10 +43,13 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function AboutPage() {
-  const [team, allEvents, photos] = await Promise.all([
+  // loadPublicPhotos has no catch on purpose: a failed read must not show a
+  // hidden photo (see src/lib/hidden-photos.ts).
+  const [team, allEvents, photos, staticPhotos] = await Promise.all([
     getTeamMembers().catch(() => []),
     getEvents().catch(() => []),
     getGalleryPhotos().catch(() => []),
+    loadPublicPhotos(),
   ]);
 
   // Timeline = past events, oldest first. Source of truth: admin-managed DB.
@@ -62,7 +66,13 @@ export default async function AboutPage() {
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "About" }]} />
-      <KaribuAbout team={team} timelineEntries={timelineEntries} photos={photos} />
+      <KaribuAbout
+        team={team}
+        timelineEntries={timelineEntries}
+        photos={photos}
+        mastheadPhoto={staticPhotos.masthead.about}
+        firstMeetupPhoto={staticPhotos.firstMeetup}
+      />
     </>
   );
 }

@@ -27,7 +27,16 @@ export interface FaqCategory {
   command: string;
 }
 
-export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCategory[] }) {
+export function KaribuFaq({
+  faqs,
+  categories,
+  mastheadPhoto,
+}: {
+  faqs: FAQ[];
+  categories: FaqCategory[];
+  /** Static photos, with any an admin has hidden already left out (null). */
+  mastheadPhoto: string | null;
+}) {
   const [query, setQuery] = useState("");
   const { discord } = useSocialLinks();
 
@@ -45,14 +54,16 @@ export function KaribuFaq({ faqs, categories }: { faqs: FAQ[]; categories: FaqCa
         title="Questions, answered."
         lead="Everything you need to know about Claude Community Kenya: who we are, how our events work, and getting started with Claude."
         media={
-          <Image
-            src="/images/community/mic-question.webp"
-            alt="A member asking a question at a CCK event"
-            fill
-            priority
-            sizes="(min-width: 1024px) 560px, 100vw"
-            className="object-cover"
-          />
+          mastheadPhoto ? (
+            <Image
+              src={mastheadPhoto}
+              alt="A member asking a question at a CCK event"
+              fill
+              priority
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="object-cover"
+            />
+          ) : undefined
         }
       />
 
