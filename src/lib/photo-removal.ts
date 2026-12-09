@@ -15,6 +15,18 @@ export const PHOTO_PLACES = [
 
 export type PhotoPlace = (typeof PHOTO_PLACES)[number];
 
+/** Longest page link the form accepts. */
+export const LINK_MAX = 300;
+
+/**
+ * Longest description the form accepts. With the longest place and link and
+ * the fixed lines, the message stays under the contact endpoint's 3000 cap.
+ */
+export const DESCRIPTION_MAX = 2500;
+
+/** The contact endpoint's message cap (/api/contact). */
+export const CONTACT_MESSAGE_MAX = 3000;
+
 /** Every removal request carries this subject, so admins can spot them in the inbox. */
 export const PHOTO_REMOVAL_SUBJECT = "Photo removal request";
 

@@ -9,7 +9,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { AlertTriangle, CheckCircle, Send } from "lucide-react";
 import { Button, Field, INPUT, INPUT_INVALID } from "@/components/karibu/kit";
-import { PHOTO_PLACES, photoRemovalMessage } from "@/lib/photo-removal";
+import { DESCRIPTION_MAX, LINK_MAX, PHOTO_PLACES, photoRemovalMessage } from "@/lib/photo-removal";
 
 /** Input classes: the kit `INPUT`, with the red border Field asks for on `aria-invalid`. */
 const FIELD_CLASS = `${INPUT} ${INPUT_INVALID}`;
@@ -112,7 +112,7 @@ export function KaribuPhotoRemovalForm() {
 
       <Field label="Link to the page (optional)">
         {(field) => (
-          <input {...field} name="link" type="url" inputMode="url" placeholder="https://www.claudekenya.org/..." className={FIELD_CLASS} />
+          <input {...field} name="link" type="url" maxLength={LINK_MAX} inputMode="url" placeholder="https://www.claudekenya.org/..." className={FIELD_CLASS} />
         )}
       </Field>
 
@@ -122,7 +122,7 @@ export function KaribuPhotoRemovalForm() {
         error={fieldErrors.message}
       >
         {(field) => (
-          <textarea {...field} name="description" required minLength={10} maxLength={2500} rows={4} className={`${FIELD_CLASS} resize-y`} />
+          <textarea {...field} name="description" required minLength={10} maxLength={DESCRIPTION_MAX} rows={4} className={`${FIELD_CLASS} resize-y`} />
         )}
       </Field>
 

@@ -28,6 +28,9 @@ const ROWS = 3;
 /** Row offsets into the photo list, chosen so no photo repeats across a column or its neighbours. */
 const ROW_OFFSETS = [0, 5, 11] as const;
 
+/** The top tile of the first few columns loads eagerly: one of them can be the page's largest paint. */
+const PRELOAD_COLUMNS = 4;
+
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function subscribeReducedMotion(onChange: () => void): () => void {
@@ -82,7 +85,14 @@ export function PhotoFlag({ photos, label, footer, controlsClassName = "" }: Pho
               <div key={`${copy}-${i}`} className={styles.column} aria-hidden={copy === 1 ? true : undefined}>
                 {column.map((src, row) => (
                   <div key={row} className={styles.tile}>
-                    <Image src={src} alt="" fill sizes="(min-width: 1024px) 148px, 92px" className="object-cover" />
+                    <Image
+                      src={src}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 148px, 92px"
+                      preload={copy === 0 && i < PRELOAD_COLUMNS && row === 0}
+                      className="object-cover"
+                    />
                   </div>
                 ))}
               </div>
