@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, JetBrains_Mono, IBM_Plex_Sans, Inter, Inter_Tight } from "next/font/google";
+import localFont from "next/font/local";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
@@ -15,16 +15,20 @@ import "./globals.css";
 import { SPLASH_PREPAINT_SCRIPT } from "@/redesign/intro/Splash";
 import { serializeJsonLd } from "@/lib/json-ld"
 
-const jetbrainsMono = JetBrains_Mono({
+// The five fonts are stored in src/app/fonts (latin files from Google Fonts) and loaded with
+// next/font/local. This avoids a build-time download from Google Fonts, which sometimes made
+// Vercel builds fail (vercel/next.js#99114).
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
+  weight: "100 800",
   display: "swap",
 });
 
-const ibmPlexSans = IBM_Plex_Sans({
+const ibmPlexSans = localFont({
+  src: "./fonts/ibm-plex-sans-latin.woff2",
   variable: "--font-ibm-plex-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
   display: "swap",
 });
 
@@ -33,28 +37,28 @@ const ibmPlexSans = IBM_Plex_Sans({
 // Open Font Licence, self-hosted via next/font (no CDN). Inter Tight takes the
 // --font-display variable the Karibu components already read, so Fraunces and
 // Newsreader are no longer loaded.
-const interTight = Inter_Tight({
+const interTight = localFont({
+  src: "./fonts/inter-tight-latin.woff2",
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500"],
-  style: ["normal"],
+  weight: "500",
+  style: "normal",
   display: "swap",
 });
 
 // Fraunces italic, weight 300: only for the sitewide orange strip above the navbar, as on their live site.
-const fraunces = Fraunces({
+const fraunces = localFont({
+  src: "./fonts/fraunces-italic-latin.woff2",
   variable: "--font-band",
-  subsets: ["latin"],
-  weight: ["300"],
-  style: ["italic"],
+  weight: "300",
+  style: "italic",
   display: "swap",
 });
 
-const inter = Inter({
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  style: ["normal"],
+  weight: "400 500",
+  style: "normal",
   display: "swap",
 });
 
