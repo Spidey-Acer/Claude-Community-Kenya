@@ -26,7 +26,6 @@ export function Footer() {
   const socialOverrides: Record<string, string | null> = {
     Discord: links.discord,
     WhatsApp: links.whatsapp,
-    Twitter: links.twitter,
   };
   const footerSections = FOOTER_SECTIONS.map((section) => ({
     ...section,
@@ -200,7 +199,6 @@ export function Footer() {
           {/* Social links — omitted entirely when not configured, no dead hrefs */}
           <div className="flex items-center gap-4">
             {[
-              { label: "Twitter", href: links.twitter },
               { label: "Discord", href: links.discord },
               { label: "WhatsApp", href: links.whatsapp },
               { label: "LinkedIn", href: links.linkedin },

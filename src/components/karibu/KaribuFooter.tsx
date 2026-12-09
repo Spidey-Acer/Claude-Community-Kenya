@@ -33,7 +33,6 @@ export function KaribuFooter() {
   const socials = [
     { label: "WhatsApp", href: links.whatsapp },
     { label: "Discord", href: links.discord },
-    { label: "Twitter / X", href: links.twitter },
     { label: "LinkedIn", href: links.linkedin },
     { label: "Instagram", href: links.instagram },
     { label: "YouTube", href: links.youtube },
