@@ -43,7 +43,7 @@ export function KaribuFooter() {
   return (
     <footer className="border-t border-sand bg-paper-alt">
       <div
-        className={`${WRAP} flex flex-col gap-5 pb-[calc(2rem+var(--spacing-tabs)+env(safe-area-inset-bottom))] pt-8 [body:has([data-action-bar])_&]:pb-[calc(2rem+var(--spacing-tabs)+76px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(340px,1.6fr)_2fr_1fr] lg:grid-rows-[auto_1fr_auto] lg:gap-x-12 lg:gap-y-8 lg:pb-10 lg:pt-14 lg:[body:has([data-action-bar])_&]:pb-10`}
+        className={`${WRAP} flex flex-col gap-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 [body:has([data-action-bar])_&]:pb-[calc(2rem+76px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(340px,1.6fr)_2fr_1fr] lg:grid-rows-[auto_1fr_auto] lg:gap-x-12 lg:gap-y-8 lg:pb-10 lg:pt-14 lg:[body:has([data-action-bar])_&]:pb-10`}
       >
         <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
           <div className="flex items-center gap-2.5">

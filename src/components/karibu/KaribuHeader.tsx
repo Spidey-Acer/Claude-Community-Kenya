@@ -79,7 +79,7 @@ export function KaribuHeader() {
               priority
               className="size-[34px] shrink-0 rounded-full"
             />
-            <span className="min-w-0 truncate font-display text-body text-ink lg:text-subtitle">
+            <span className="block min-w-0 max-w-[9.5rem] whitespace-normal font-display text-[15px] leading-[1.1] text-ink sm:max-w-none sm:whitespace-nowrap sm:truncate sm:text-body sm:leading-normal lg:text-subtitle">
               Claude Community Kenya
             </span>
           </Link>
@@ -122,7 +122,7 @@ export function KaribuHeader() {
           <NavbarItem>
             <Link
               href={JOIN_NAV.href}
-              className="inline-flex h-10 items-center rounded-full bg-band-bg px-5 font-inter text-small font-medium text-on-band transition-colors hover:bg-band-bg-hover"
+              className="inline-flex h-10 items-center rounded-full bg-band-bg px-4 font-inter sm:px-5 text-small font-medium text-on-band transition-colors hover:bg-band-bg-hover"
             >
               {JOIN_NAV.label}
             </Link>

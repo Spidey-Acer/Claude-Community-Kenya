@@ -49,10 +49,10 @@ function Cell({ supporter }: { supporter: Supporter }) {
     <Image
       src={supporter.logo}
       alt={supporter.name}
-      width={140}
-      height={32}
+      width={150}
+      height={22}
       style={{ width: "auto", height: "22px" }}
-      className={`object-contain ${supporter.invertInDark ? "anthropic-mark" : ""}`}
+      className={`max-w-full object-contain ${supporter.invertInDark ? "anthropic-mark" : ""}`}
     />
   ) : (
     <span className="text-center font-newsreader text-body leading-[1.15] text-ink">

@@ -34,7 +34,7 @@ const enforcementSteps = [
 const H2_CLASS = "mb-3 mt-8 font-display text-subtitle font-medium text-ink";
 const BODY_CLASS = "font-inter text-body text-ink-soft";
 const LIST_CLASS = `list-inside list-disc space-y-2 marker:text-clay ${BODY_CLASS}`;
-const LINK_CLASS = "font-semibold text-clay hover:text-clay-dark wrap-anywhere";
+const LINK_CLASS = "font-semibold text-ink underline decoration-clay decoration-2 underline-offset-2 hover:text-clay-dark wrap-anywhere";
 
 export function CodeOfConductContent() {
   return (

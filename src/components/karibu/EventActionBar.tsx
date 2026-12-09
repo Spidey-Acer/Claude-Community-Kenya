@@ -1,6 +1,6 @@
 /**
  * EventActionBar: the register button kept in reach on a phone while
- * registration is open. Fixed just above the bottom tabs, hidden from `lg` up
+ * registration is open. Fixed to the bottom of the screen, hidden from `lg` up
  * where the rail's own button is visible. A plain component with no hooks.
  *
  * `data-action-bar` is the hook the footer uses to add bottom padding while
@@ -21,7 +21,7 @@ export function EventActionBar({ dateLabel, registerUrl }: EventActionBarProps) 
   return (
     <div
       data-action-bar=""
-      className="fixed inset-x-0 bottom-[calc(var(--spacing-tabs)+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 border-t border-sand bg-paper px-5 py-3 lg:hidden"
+      className="fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-30 flex items-center gap-3 border-t border-sand bg-paper px-5 py-3 lg:hidden"
     >
       <p className="min-w-0 shrink-0 font-inter text-small font-semibold text-ink">{dateLabel}</p>
       <Button href={registerUrl} external className="min-w-0 flex-1">

@@ -205,7 +205,7 @@
 
   /* ─── Karibu rebuilt: shared size scale (phone first) ───
    * Utilities: text-display|title|subtitle|body|small|caption (+ -sm / -lg
-   * steps), rounded-ctl|card|panel, h-ctl|h-header|h-tabs. Nothing under 13px. */
+   * steps), rounded-ctl|card|panel, h-ctl|h-header. Nothing under 13px. */
   --text-display: 34px;
   --text-display--line-height: 1.08;
   --text-display-sm: 44px;
@@ -232,9 +232,6 @@
 
   --spacing-ctl: 52px;
   --spacing-header: 56px;
-  /* UI redesign: the phone bottom tabs are replaced by the navbar menu, so
-   * nothing needs clearance for them any more. */
-  --spacing-tabs: 0px;
 }
 
 /* ─── Pro Theme (Anthropic Brand) ─── */
