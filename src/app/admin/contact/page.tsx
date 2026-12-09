@@ -15,6 +15,8 @@ import {
   Inbox,
   Trash2,
 } from "lucide-react"
+import Link from "next/link"
+import { PHOTO_REMOVAL_SUBJECT } from "@/lib/photo-removal"
 
 interface ContactMessage {
   id: string
@@ -357,6 +359,14 @@ export default function ContactAdminPage() {
                 {/* Subject & Message */}
                 <div className="space-y-2">
                   <div className="text-xs font-mono font-semibold text-[#888]">{selectedMessage.subject}</div>
+                  {selectedMessage.subject === PHOTO_REMOVAL_SUBJECT && (
+                    <Link
+                      href="/admin/photos/hidden"
+                      className="inline-block text-[11px] font-mono text-[#00ff41] hover:underline"
+                    >
+                      Hide a site photo →
+                    </Link>
+                  )}
                   <div className="bg-[#111] border border-[#1a1a1a] rounded p-4">
                     <p className="text-[12px] font-mono text-[#ccc] leading-relaxed whitespace-pre-wrap">
                       {selectedMessage.message}

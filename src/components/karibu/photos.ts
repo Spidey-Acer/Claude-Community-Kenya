@@ -1,21 +1,17 @@
 import type { PhotoView } from "@/lib/data";
 
 /**
- * Shared real-photo helpers for the Karibu pages.
- *
- * Optimized event photos live in /public/images/community (see _manifest.json).
+ * The registry of every static site photo (the files in
+ * /public/images/community). Public pages never use one of these paths
+ * directly: they get them through loadPublicPhotos() in
+ * src/lib/hidden-photos.ts, which leaves out any photo an admin has hidden
+ * at /admin/photos/hidden. A test fails if a path under /images/community
+ * appears anywhere else in src, so a new photo cannot skip that filter.
  */
 
-export const HERO_PHOTO = "/images/community/hero-crowd.webp";
-
-/**
- * What HERO_PHOTO actually depicts. Rendered as a visible credit on the hero,
- * because an announcement chip sits on this photo and without a credit the
- * chip reads as a caption — which is how a Mombasa crowd spent a week on the
- * homepage implying it was a Nairobi hackathon. If you swap the photo above,
- * update this line in the same commit.
- */
-export const HERO_PHOTO_CREDIT = "Mombasa AI & Career Talk";
+function communityPhoto(name: string): string {
+  return `/images/community/${name}.webp`;
+}
 
 /**
  * The home hero's waving photo ribbon (PhotoFlag): 48 real event photos, so
@@ -74,42 +70,22 @@ export const FLAG_PHOTOS: readonly string[] = [
   "mombasa-2",
   "group-standing",
   "workshop-space",
-].map((name) => `/images/community/${name}.webp`);
+].map(communityPhoto);
 
-/** Portrait/gallery photos for the community-in-action collage. */
-export const GALLERY_PHOTOS = {
-  tall: "/images/community/mural-laptops.webp",
-  topRight: "/images/community/audience.webp",
-  bottomRight: "/images/community/group-standing.webp",
+/** The photo beside each page's masthead title. */
+export const MASTHEAD_PHOTOS = {
+  about: communityPhoto("founder-talk"),
+  blog: communityPhoto("presenting"),
+  faq: communityPhoto("mic-question"),
+  join: communityPhoto("workshop-room"),
 } as const;
 
-/** The founding meetup photo — "Who we are" on home and /about. */
-export const FIRST_MEETUP_PHOTO = "/images/community/first-meetup.webp";
+/** The founding meetup photo: "How CCK started" on /about. */
+export const FIRST_MEETUP_PHOTO = communityPhoto("first-meetup");
 
-/** Poster for the "Community in action" phone-framed reel slot. No video
- * file exists yet (2026-09-05 spec, Decision 2) — this is the still shown
- * until one does. */
-export const REEL_POSTER_PHOTO = GALLERY_PHOTOS.tall;
-
-/**
- * "Faces of the community" grid — every real, already-optimized event photo
- * on disk (see /public/images/community). All 12 are named tiles, not a
- * pool indexed by position, so each keeps a caption that's actually true of
- * it.
- */
-export const FACES_PHOTOS: { src: string; alt: string }[] = [
-  { src: "/images/community/audience.webp", alt: "An engaged audience at a CCK meetup" },
-  { src: "/images/community/laptops.webp", alt: "Members building on their laptops at a CCK event" },
-  { src: "/images/community/group-standing.webp", alt: "A CCK community group photo" },
-  { src: "/images/community/mombasa-1.webp", alt: "Attendees at a CCK Mombasa event" },
-  { src: "/images/community/presenting.webp", alt: "A member presenting at a CCK event" },
-  { src: "/images/community/workshop-room.webp", alt: "A full room at a CCK workshop" },
-  { src: "/images/community/networking.webp", alt: "Members networking between sessions" },
-  { src: "/images/community/duo.webp", alt: "Two members working together at a CCK event" },
-  { src: "/images/community/mic-question.webp", alt: "A member asking a question at a CCK event" },
-  { src: "/images/community/crowd-nairobi.webp", alt: "A crowd at a CCK Nairobi event" },
-  { src: "/images/community/founder-talk.webp", alt: "Peter Kibet speaking at a CCK event" },
-  { src: "/images/community/mombasa-2.webp", alt: "Attendees at a CCK Mombasa event" },
+/** Every static photo a public page can show, each once. */
+export const PUBLIC_STATIC_PHOTOS: readonly string[] = [
+  ...new Set([...FLAG_PHOTOS, ...Object.values(MASTHEAD_PHOTOS), FIRST_MEETUP_PHOTO]),
 ];
 
 /**

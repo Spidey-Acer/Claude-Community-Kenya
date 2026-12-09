@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { faqs } from "@/data/faq";
 import { KaribuFaq } from "@/components/karibu/KaribuFaq";
+import { loadPublicPhotos } from "@/lib/hidden-photos";
 import { serializeJsonLd } from "@/lib/json-ld"
 
 export const metadata: Metadata = {
@@ -52,7 +53,10 @@ const faqJsonLd = {
   })),
 };
 
-export default function FaqPage() {
+export const revalidate = 3600;
+
+export default async function FaqPage() {
+  const staticPhotos = await loadPublicPhotos();
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "FAQ" }]} />
@@ -60,7 +64,7 @@ export default function FaqPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
-      <KaribuFaq faqs={faqs} categories={categories} />
+      <KaribuFaq faqs={faqs} categories={categories} mastheadPhoto={staticPhotos.masthead.faq} />
     </>
   );
 }

@@ -97,21 +97,30 @@ function FilteredBlogList({ posts }: { posts: readonly BlogPostView[] }) {
   return <BlogList posts={posts} activeTag={tag ? normalizeTag(tag) : null} />;
 }
 
-export function KaribuBlog({ posts }: { posts: readonly BlogPostView[] }) {
+export function KaribuBlog({
+  posts,
+  mastheadPhoto,
+}: {
+  posts: readonly BlogPostView[];
+  /** Static photos, with any an admin has hidden already left out (null). */
+  mastheadPhoto: string | null;
+}) {
   return (
     <>
       <Masthead
         title="Notes from the community."
         lead="Tutorials, meetup recaps and developer stories from Kenya's Claude community, written by the people building with it."
         media={
-          <Image
-            src="/images/community/presenting.webp"
-            alt="A member presenting at a CCK event"
-            fill
-            priority
-            sizes="(min-width: 1024px) 560px, 100vw"
-            className="object-cover"
-          />
+          mastheadPhoto ? (
+            <Image
+              src={mastheadPhoto}
+              alt="A member presenting at a CCK event"
+              fill
+              priority
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="object-cover"
+            />
+          ) : undefined
         }
       />
 

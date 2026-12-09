@@ -3,6 +3,7 @@ import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { SITE_CONFIG } from "@/lib/constants";
 import { getBlogPosts } from "@/lib/data";
 import { KaribuBlog } from "@/components/karibu/KaribuBlog";
+import { loadPublicPhotos } from "@/lib/hidden-photos";
 
 export const revalidate = 3600;
 
@@ -24,12 +25,16 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-  const posts = await getBlogPosts().catch(() => []);
+  // loadPublicPhotos never throws; it fails closed (see src/lib/hidden-photos.ts).
+  const [posts, staticPhotos] = await Promise.all([
+    getBlogPosts().catch(() => []),
+    loadPublicPhotos(),
+  ]);
 
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Blog" }]} />
-      <KaribuBlog posts={posts} />
+      <KaribuBlog posts={posts} mastheadPhoto={staticPhotos.masthead.blog} />
     </>
   );
 }

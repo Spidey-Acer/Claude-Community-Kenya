@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { deleteImage } from "@/lib/supabase"
 import { deleteObject, deletePhotoObjects } from "@/lib/gallery/r2"
 import { withCsrfProtection } from "@/lib/csrf"
+import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 
 const updateSchema = z.object({
@@ -117,6 +118,17 @@ export async function DELETE(
   }
 
   await prisma.meetupPhoto.delete({ where: { id } })
+
+  // The id only: no caption, alt text or photographer name outlives the photo.
+  await logAudit({
+    userId: check.user.id,
+    userName: check.user.name,
+    userEmail: check.user.email,
+    action: "DELETE",
+    entity: "MeetupPhoto",
+    entityId: id,
+    ...getRequestMetadata(_req),
+  })
 
   if (photo.storageKey && photo.eventId) {
     const event = await prisma.event.findUnique({
