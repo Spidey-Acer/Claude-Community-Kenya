@@ -34,3 +34,6 @@ export const heroVideo = {
   source: "https://www.pexels.com/video/29069413/ (Sunset Over Nairobi Cityscape, Aerial View)",
   licence: PEXELS,
 } as const;
+
+/** The real community photos the gallery wall shows, as in our original redesign. */
+export const realPhotos: Photo[] = Object.values(media);

@@ -21,6 +21,7 @@ export const site = {
     { href: "/events", label: "Events" },
     { href: "/resources", label: "Learn" },
     { href: "/showcase", label: "Showcase" },
+    { href: "/gallery", label: "Gallery" },
     { href: "/season", label: "Season" },
     { href: "/blog", label: "Blog" },
     { href: "/reports", label: "Reports" },

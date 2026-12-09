@@ -5,7 +5,8 @@ import { People } from "@/redesign/sections/People";
 import { BeadRing } from "@/redesign/patterns/Patterns";
 import { Photo } from "@/redesign/ui/Photo";
 import { Container, Eyebrow, SectionHeader } from "@/redesign/ui/Primitives";
-import { getEvents, getTeam } from "@/redesign/lib/repository";
+import { getEvents } from "@/redesign/lib/repository";
+import { team } from "@/redesign/data/team";
 import { formatDate } from "@/redesign/lib/format";
 import { loadMedia } from "@/redesign/lib/visible-media";
 
@@ -20,7 +21,7 @@ const values = [
 const partners = ["Hackhouse Africa", "Blockchain Centre", "Zone01 Kisumu", "Technical University of Mombasa"];
 
 export default async function AboutPage() {
-  const [team, events, media] = await Promise.all([getTeam(), getEvents(), loadMedia()]);
+  const [events, media] = await Promise.all([getEvents(), loadMedia()]);
   const timeline = [...events].reverse();
   return (
     <>

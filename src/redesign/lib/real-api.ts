@@ -77,3 +77,8 @@ export function realVolunteerApply(v: { name: string; email: string; role: strin
 export function realIdeaSubmit(v: { title: string; description: string; stage: string; seekingRoles: string[]; timeline?: string; contactName: string; contactEmail: string }) {
   return post("/api/ideas/submit", v);
 }
+
+/** POST /api/contact (their contactSchema: name, email, subject, message). */
+export function realContactMessage(v: { name: string; email: string; subject: string; message: string }) {
+  return post("/api/contact", v);
+}

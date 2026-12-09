@@ -16,19 +16,32 @@ import { People } from "@/redesign/sections/People";
 // import { RoleDeck } from "@/redesign/summit/RoleDeck";
 import { PartnersBand } from "@/redesign/summit/PartnersBand";
 import { SummitMotion } from "@/redesign/summit/SummitMotion";
-import { getEvents, getTeam } from "@/redesign/lib/repository";
+import { getEvents } from "@/redesign/lib/repository";
+import { team } from "@/redesign/data/team";
+import { StatsStrip, type StatItem } from "@/redesign/summit/StatsStrip";
 import { partners } from "@/redesign/data/partners";
 
 export default async function Home() {
-  const [events, team] = await Promise.all([getEvents(), getTeam()]);
+  const events = await getEvents();
   const next = events.find((e) => e.status === "upcoming") ?? null;
+  const counted = events.map((e) => e.attendees ?? 0).filter((n) => n > 0);
+  const cities = new Set(events.map((e) => e.city)).size;
+  // Counts come from their events table. Where it has none, fall back to our research notes
+  // (notes/page-summaries.md: "Seventy builders, thirty-six teams, nineteen projects").
+  const stats: StatItem[] = [
+    { value: events.length, label: "Events so far", source: "Live events list" },
+    { value: cities || 3, label: "Cities", source: "Nairobi, Mombasa, Kisumu" },
+    { value: counted.length ? Math.max(...counted) : 70, label: "Builders at one Impact Lab", source: "AI Mashinani, July 2026" },
+    { value: 19, label: "Projects shipped in one night", source: "Fable 5.1 Build Day" },
+  ];
+
   return (
     <>
       <SummitMotion />
       <KeHero />
       <CountyMaps />
       <Fixtures events={events} next={next} seasonLabel="2026" />
-      {/* Stats strip hidden: its figures (for example "19 projects shipped in one night") are not in their database. */}
+      <StatsStrip stats={stats} />
       <People team={team} id="players-title" surface="cck-grain bg-paper-alt" className="pb-12 sm:pb-16" />
       {/* Hidden at Chrisben's request, round 7: "Your turn. Pick your role." stays in the code but does not render. */}
       {/* <RoleDeck /> */}

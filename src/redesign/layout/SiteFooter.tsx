@@ -7,9 +7,9 @@ import { Wordmark } from "./Logo";
 import { Newsletter } from "./Newsletter";
 
 const cols = [
-  { title: "Explore", links: [{ href: "/events", label: "Events" }, { href: "/resources", label: "Learn" }, { href: "/showcase", label: "Showcase" }, { href: "/blog", label: "Blog" }, { href: "/reports", label: "Reports" }] },
-  { title: "Community", links: [{ href: "/about", label: "About" }, { href: "/join", label: "Join" }, { href: "/get-involved", label: "Get involved" }, { href: "/season", label: "Season" }, { href: "/faq", label: "FAQ" }] },
-  { title: "Fine print", links: [{ href: "/code-of-conduct", label: "Code of conduct" }, { href: "/account/data", label: "Your data" }] },
+  { title: "Explore", links: [{ href: "/events", label: "Events" }, { href: "/resources", label: "Learn" }, { href: "/showcase", label: "Showcase" }, { href: "/gallery", label: "Gallery" }, { href: "/blog", label: "Blog" }, { href: "/reports", label: "Reports" }, { href: "/projects", label: "Projects" }] },
+  { title: "Community", links: [{ href: "/about", label: "About" }, { href: "/team", label: "Team" }, { href: "/join", label: "Join" }, { href: "/get-involved", label: "Get involved" }, { href: "/season", label: "Season" }, { href: "/faq", label: "FAQ" }] },
+  { title: "Fine print", links: [{ href: "/code-of-conduct", label: "Code of conduct" }, { href: "/privacy", label: "Privacy" }, { href: "/account/data", label: "Your data" }] },
 ];
 
 export function SiteFooter() {
