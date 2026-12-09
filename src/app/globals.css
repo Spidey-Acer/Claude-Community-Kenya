@@ -1160,3 +1160,8 @@ html.cck-menu-open [data-sticky-bottom] {
 .karibu .bg-paper-card.border-sand-2 {
   border-color: var(--tone-paper-edge);
 }
+
+/* The sitewide orange strip above the navbar keeps its original italic serif (Fraunces), as on their live site. */
+[data-marquee] p {
+  font-family: var(--font-band), ui-serif, Georgia, "Times New Roman", serif;
+}

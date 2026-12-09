@@ -15,13 +15,15 @@ import { KeNavMark } from "./Logo";
 import { openSearch } from "./SearchPalette";
 import { ThemeToggle } from "./ThemeToggle";
 import { SiteMobileMenu } from "./SiteMobileMenu";
+import { Marquee } from "@/components/karibu/Marquee";
+import type { BandCopy } from "@/components/karibu/band-copy";
 import { isChromelessRoute } from "./FooterGate";
 
 const SearchIcon = ({ className }: { className: string }) => (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
 );
 
-export function SiteHeader() {
+export function SiteHeader({ bandCopy }: { bandCopy: BandCopy }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [openedOn, setOpenedOn] = useState(pathname);
@@ -81,12 +83,8 @@ export function SiteHeader() {
       <a href="#main-content" className="sr-only z-[100] rounded-full bg-ink px-4 py-2 text-paper-card focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to main content
       </a>
-      <div className="bg-clay text-paper-card">
-        <p className="mx-auto max-w-7xl px-5 py-2 text-center font-display text-[13.5px] sm:px-8">
-          <span aria-hidden="true" className="mr-2 not-italic">✳</span>
-          Kenya&apos;s independent Claude builder community<span className="hidden sm:inline">. Nairobi, Mombasa, Kisumu.</span>
-        </p>
-      </div>
+      {/* Their original orange strip (Marquee), with their live sentence from band-copy.ts. */}
+      <Marquee {...bandCopy} />
       <div ref={shell} data-site-header className="sticky top-0 z-50">
         <Navbar
           maxWidth="xl"

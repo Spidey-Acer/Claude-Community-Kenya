@@ -37,7 +37,8 @@ describe("Marquee", () => {
     const html = renderToString(createElement(Marquee, { text: "Plain." }));
     expect(html).not.toContain("2014");
     expect(html).not.toContain("uppercase");
+    // 9 December 2026: the strip is back to its original italic serif, as on their live site (Chrisben).
     // UI redesign: the band sentence is upright (no italics on the public site).
-    expect(html).not.toContain("italic");
+    expect(html).toContain("italic");
   });
 });

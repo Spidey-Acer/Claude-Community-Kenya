@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SiteHeader } from "@/redesign/layout/SiteHeader";
+import type { BandCopy } from "@/components/karibu/band-copy";
 import { SiteFooter } from "@/redesign/layout/SiteFooter";
 import { FooterGate } from "@/redesign/layout/FooterGate";
 import { HeroProvider } from "@/redesign/layout/HeroProvider";
@@ -34,11 +35,13 @@ export function ConditionalLayout({
   audienceState,
   showKaribu,
   socialLinks,
+  bandCopy,
 }: {
   children: React.ReactNode;
   audienceState: AudienceState;
   showKaribu: boolean;
   socialLinks: SocialLinks;
+  bandCopy: BandCopy;
 }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
@@ -70,7 +73,7 @@ export function ConditionalLayout({
                 <ErrorModalProvider>
                   <div className="karibu cck-rd min-h-dvh">
                     <Splash />
-                    <SiteHeader />
+                    <SiteHeader bandCopy={bandCopy} />
                     <main id="main-content">{children}</main>
                     <FooterGate>
                       <SiteFooter />

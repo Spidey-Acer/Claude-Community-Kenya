@@ -363,6 +363,8 @@ html.lenis, html.lenis body { height: auto; }
 :root { --font-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
 @layer base {
   html .cck-rd * { font-style: normal !important; }
+  /* Their sitewide strip keeps its italic serif, as on their live site. */
+  html .cck-rd [data-marquee] p { font-style: italic !important; }
   html .cck-rd *:not(.cck-poster, .cck-poster *) { letter-spacing: -0.01em !important; }
   .cck-rd :is(b, strong, th) { font-weight: 500; }
   .cck-rd :is(code, pre, kbd, samp) { font-family: var(--font-code); }
