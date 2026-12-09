@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-  // loadPublicPhotos has no catch on purpose (see src/lib/hidden-photos.ts).
+  // loadPublicPhotos never throws; it fails closed (see src/lib/hidden-photos.ts).
   const [posts, staticPhotos] = await Promise.all([
     getBlogPosts().catch(() => []),
     loadPublicPhotos(),

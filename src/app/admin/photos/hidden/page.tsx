@@ -57,6 +57,11 @@ export default async function HiddenPhotosPage() {
             file still exists at its address until a developer deletes it in a follow-up commit. After that
             commit, show the photo again here to clear its entry.
           </p>
+          <p>
+            The flag photos (the home page strip) are copies of album photos, so a removal request also
+            needs the album copy deleted at{" "}
+            <Link href="/admin/photos" className="text-[#00ff41] hover:underline">Album photos</Link>.
+          </p>
           <p className="text-[#555]">
             Album photos on event pages are not listed here. Delete those from{" "}
             <Link href="/admin/photos" className="text-[#00ff41] hover:underline">Album photos</Link>.

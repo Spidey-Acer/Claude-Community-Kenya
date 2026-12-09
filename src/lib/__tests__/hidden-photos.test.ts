@@ -89,9 +89,17 @@ describe("loadPublicPhotos", () => {
     expect(photos.flag).toHaveLength(FLAG_PHOTOS.length - 1)
   })
 
-  it("does not fail open: a read error throws instead of showing every photo", async () => {
+  it("fails closed: a read error leaves every slot empty or null, and the page still renders", async () => {
     vi.mocked(prisma.hiddenPhoto.findMany).mockRejectedValueOnce(new Error("db down"))
-    await expect(loadPublicPhotos()).rejects.toThrow("db down")
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    const photos = await loadPublicPhotos()
+    expect(photos).toEqual({
+      flag: [],
+      masthead: { about: null, blog: null, faq: null, join: null },
+      firstMeetup: null,
+    })
+    expect(logged).toHaveBeenCalledOnce()
+    logged.mockRestore()
   })
 })
 

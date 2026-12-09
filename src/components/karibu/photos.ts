@@ -21,7 +21,7 @@ function communityPhoto(name: string): string {
  * stripped). Ordered round-robin by event so neighbouring tiles differ.
  * Anyone can ask for theirs to come off via /photos/remove.
  */
-export const FLAG_PHOTOS: readonly string[] = [] = [
+export const FLAG_PHOTOS: readonly string[] = [
   "hero-crowd",
   "flag-a31",
   "flag-b9",

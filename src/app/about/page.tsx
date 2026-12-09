@@ -43,8 +43,8 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function AboutPage() {
-  // loadPublicPhotos has no catch on purpose: a failed read must not show a
-  // hidden photo (see src/lib/hidden-photos.ts).
+  // loadPublicPhotos never throws: a failed read hides every static photo
+  // rather than showing a hidden one (see src/lib/hidden-photos.ts).
   const [team, allEvents, photos, staticPhotos] = await Promise.all([
     getTeamMembers().catch(() => []),
     getEvents().catch(() => []),

@@ -2,10 +2,11 @@
  * Static site photos an admin has hidden (Part B of the photo removal work).
  *
  * Public pages get their static photos only through loadPublicPhotos(), which
- * drops every path listed in the hidden_photos table. It does NOT fail open:
- * if the table cannot be read the render throws, and ISR keeps serving the
- * last good page (which already has the photo hidden). A database outage must
- * never bring a hidden photo back, so there is no .catch(() => []) here.
+ * drops every path listed in the hidden_photos table. It fails closed: if the
+ * table cannot be read, every static photo is treated as hidden, so the page
+ * still renders, without photos. There is no cached copy to fall back on
+ * (the root layout reads cookies, so every public page renders per request),
+ * and a database outage must never bring a hidden photo back.
  *
  * Album photos (meetup_photos) are not handled here: an admin deletes those
  * from /admin/photos/[id].
@@ -63,7 +64,15 @@ export function resolvePublicPhotos(hidden: ReadonlySet<string>): PublicPhotos {
   }
 }
 
-/** What every public page calls. Throws if the hidden list cannot be read. */
+/**
+ * What every public page calls. Never throws: when the hidden list cannot be
+ * read it logs the error and hides every static photo (fail closed).
+ */
 export async function loadPublicPhotos(): Promise<PublicPhotos> {
-  return resolvePublicPhotos(await getHiddenPhotoSrcs())
+  try {
+    return resolvePublicPhotos(await getHiddenPhotoSrcs())
+  } catch (error) {
+    console.error("[HiddenPhotos] Could not read hidden_photos; hiding every static photo:", error)
+    return resolvePublicPhotos(new Set(PUBLIC_STATIC_PHOTOS))
+  }
 }
