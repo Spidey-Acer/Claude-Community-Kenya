@@ -53,12 +53,11 @@ export function SearchPalette({ items }: { items: SearchItem[] }) {
       overlayClassName="fixed inset-0 z-[300] bg-night/45 backdrop-blur-[2px]"
       contentClassName="fixed left-1/2 top-[12vh] z-[301] w-[min(94vw,40rem)] -translate-x-1/2 overflow-hidden rounded-[1.5rem] border border-sand-2 bg-paper-card shadow-[0_40px_80px_-30px_rgba(35,32,27,0.6)] animate-rise"
     >
-      <div className="kikoi h-1.5" aria-hidden="true" />
       <div className="flex items-center gap-3 border-b border-sand-2 px-5">
         <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-ink-muted" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
         <Command.Input
-          placeholder="Search events in Nairobi, Claude Code guides, blog posts…"
-          className="h-14 w-full bg-transparent text-[16px] text-ink placeholder:text-ink-faint focus:outline-none"
+          placeholder="Search pages"
+          className="h-14 w-full bg-transparent text-[16px] text-ink placeholder:text-ink-faint outline-none focus:outline-none focus-visible:outline-none!"
         />
         <kbd className="hidden rounded-md border border-sand-2 bg-paper px-1.5 py-0.5 font-mono text-[11px] text-ink-muted sm:block">Esc</kbd>
       </div>
