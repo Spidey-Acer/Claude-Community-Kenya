@@ -35,7 +35,7 @@ export function Newsletter() {
         </button>
       </div>
       {errors.email && <p className="text-sm font-medium text-clay-light">{errors.email}</p>}
-      <p className="text-xs text-on-dark-faint">We use your email only for community updates. Read the <Link href="/privacy" className="underline underline-offset-2 hover:text-on-dark">privacy notice</Link>.</p>
+      <p className="text-xs text-on-dark-faint">We use your email only for community updates. See <Link href="/account/data" className="underline underline-offset-2 hover:text-on-dark">your data</Link>.</p>
     </form>
   );
 }

@@ -59,7 +59,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
               {event.photos.some((p) => p.src) && (
                 <div className="mt-14">
-                  <div className="flex items-end justify-between"><Eyebrow>Photos</Eyebrow><Link href="/gallery" className="text-sm font-semibold text-clay hover:underline">Open the gallery →</Link></div>
+                  <Eyebrow>Photos</Eyebrow>
                   {/* TODO(r2): event photos from R2 under events/<slug>/ */}
                   <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {event.photos.filter((p) => p.src).slice(0, 6).map((p) => <Photo key={p.id} photo={p} className="aspect-[4/3] rounded-[var(--card-radius)]" sizes="(min-width: 640px) 20vw, 50vw" />)}
