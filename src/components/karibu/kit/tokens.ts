@@ -17,6 +17,9 @@ export const WRAP = "mx-auto max-w-[1180px] px-5 md:px-10";
 export const EYEBROW = "font-inter text-caption font-semibold text-clay";
 export const H1 =
   "break-words font-display text-display font-medium tracking-tight text-ink sm:text-display-sm lg:text-display-lg";
+/** H1 for a `PANEL_DARK` band (the home hero): same type, light text. */
+export const H1_ON_DARK =
+  "break-words font-display text-display font-medium tracking-tight text-on-panel-dark sm:text-display-sm lg:text-display-lg";
 export const H2 = "font-display text-title font-medium tracking-tight text-ink sm:text-title-sm";
 /** H2 for a `PANEL_DARK` slab: same type, light text (a second text colour class on H2 would fight `text-ink`). */
 export const H2_ON_DARK = "font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm";

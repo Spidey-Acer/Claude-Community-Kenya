@@ -13,6 +13,7 @@ import {
   X,
   Send,
   Inbox,
+  Trash2,
 } from "lucide-react"
 
 interface ContactMessage {
@@ -81,6 +82,7 @@ export default function ContactAdminPage() {
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [actionSuccess, setActionSuccess] = useState<string | null>(null)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const fetchMessages = useCallback(async (page = 1) => {
     setLoading(true)
@@ -140,7 +142,38 @@ export default function ContactAdminPage() {
     })
   }
 
+  /** Deletes the message for good. Only super admins hold contact:delete; others see the 403 as an error. */
+  async function handleDelete(id: string) {
+    setError(null)
+    setActionSuccess(null)
+
+    startTransition(async () => {
+      try {
+        const csrfRes = await fetch("/api/csrf-token")
+        const { csrfToken } = await csrfRes.json() as { csrfToken: string }
+
+        const res = await fetch(`/api/admin/contact/${id}`, {
+          method: "DELETE",
+          headers: { "x-csrf-token": csrfToken },
+        })
+        const data = await res.json() as { success: boolean; error?: string }
+        if (!res.ok) throw new Error(res.status === 403 ? "Only a super admin can delete messages" : data.error || "Failed to delete")
+
+        setActionSuccess("Message deleted")
+        setSelectedMessage(null)
+        setConfirmingDelete(false)
+        void fetchMessages(pagination.page)
+
+        setTimeout(() => setActionSuccess(null), 3000)
+      } catch (err) {
+        setConfirmingDelete(false)
+        setError(err instanceof Error ? err.message : "Something went wrong")
+      }
+    })
+  }
+
   function handleSelectMessage(msg: ContactMessage) {
+    setConfirmingDelete(false)
     setSelectedMessage(msg)
     setReplyText("")
     setError(null)
@@ -292,6 +325,7 @@ export default function ContactAdminPage() {
                 <button
                   onClick={() => {
                     setSelectedMessage(null)
+                    setConfirmingDelete(false)
                     setReplyText("")
                   }}
                   className="p-1 rounded hover:bg-[#1e1e1e] text-[#555] hover:text-[#888] transition-all"
@@ -402,6 +436,39 @@ export default function ContactAdminPage() {
                   </div>
                 </div>
               )}
+
+              {/* Delete: two steps, so one stray click cannot erase a message */}
+              <div className="px-5 py-3 border-t border-[#1e1e1e] flex items-center justify-end gap-2">
+                {confirmingDelete ? (
+                  <>
+                    <span className="mr-auto text-[11px] font-mono text-[#ff3333]">Delete this message for good?</span>
+                    <button
+                      onClick={() => setConfirmingDelete(false)}
+                      disabled={isPending}
+                      className="px-3 py-2 border border-[#333]/30 rounded text-[11px] font-mono font-semibold text-[#888] hover:bg-[#1e1e1e] transition-all disabled:opacity-50"
+                    >
+                      Keep
+                    </button>
+                    <button
+                      onClick={() => void handleDelete(selectedMessage.id)}
+                      disabled={isPending}
+                      className="flex items-center gap-1.5 px-3 py-2 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/40 rounded text-[11px] font-mono font-semibold text-[#ff3333] transition-all disabled:opacity-50"
+                    >
+                      {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                      Delete
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => setConfirmingDelete(true)}
+                    disabled={isPending}
+                    className="flex items-center gap-1.5 px-3 py-2 border border-[#333]/30 rounded text-[11px] font-mono font-semibold text-[#555] hover:text-[#ff3333] hover:border-[#ff3333]/40 transition-all disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Delete message
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>

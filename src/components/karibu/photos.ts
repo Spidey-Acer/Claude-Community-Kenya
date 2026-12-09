@@ -17,6 +17,65 @@ export const HERO_PHOTO = "/images/community/hero-crowd.webp";
  */
 export const HERO_PHOTO_CREDIT = "Mombasa AI & Career Talk";
 
+/**
+ * The home hero's waving photo ribbon (PhotoFlag): 48 real event photos, so
+ * the ribbon fills 16 columns of 3 with each photo once. The 16 original
+ * community photos plus 32 album photos picked on 9 Dec 2026 (crowds and
+ * workshops only: no children, no single face filling the frame, EXIF
+ * stripped). Ordered round-robin by event so neighbouring tiles differ.
+ * Anyone can ask for theirs to come off via /photos/remove.
+ */
+export const FLAG_PHOTOS: readonly string[] = [
+  "hero-crowd",
+  "flag-a31",
+  "flag-b9",
+  "flag-c7",
+  "flag-d4",
+  "flag-e5",
+  "flag-f4",
+  "flag-g4",
+  "flag-h1",
+  "flag-i2",
+  "laptops",
+  "flag-a53",
+  "flag-b27",
+  "flag-c13",
+  "flag-d9",
+  "flag-f15",
+  "flag-g6",
+  "flag-h12",
+  "flag-i8",
+  "mic-question",
+  "flag-a71",
+  "flag-b53",
+  "flag-c54",
+  "flag-d17",
+  "flag-f23",
+  "flag-h65",
+  "flag-i26",
+  "mombasa-1",
+  "flag-a97",
+  "flag-b62",
+  "flag-d20",
+  "flag-f44",
+  "flag-h115",
+  "flag-i27",
+  "workshop-room",
+  "flag-a113",
+  "flag-h171",
+  "duo",
+  "crowd-nairobi",
+  "presenting",
+  "networking",
+  "first-meetup",
+  "mural-laptops",
+  "audience",
+  "founder-talk",
+  "mombasa-2",
+  "group-standing",
+  "workshop-space",
+].map((name) => `/images/community/${name}.webp`);
+
 /** Portrait/gallery photos for the community-in-action collage. */
 export const GALLERY_PHOTOS = {
   tall: "/images/community/mural-laptops.webp",

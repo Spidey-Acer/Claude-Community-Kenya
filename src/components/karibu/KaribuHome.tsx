@@ -1,18 +1,18 @@
 /**
  * KaribuHome: the Home page, rebuilt phone first on the shared kit.
  *
- * Order: hero (headline, next-event ticket, buttons) -> one clean photo ->
- * season (or last event) -> what we do -> built by members -> latest report ->
- * how to join -> questions. Below lg the sections sit in one WRAP with 48px
- * between them; at lg the hero is a full-bleed photo with the text over a scrim
- * and the sections have 96px between them (Peter's ruling, 7 Dec 2026).
+ * Order: hero (a dark band: a waving ribbon of real event photos, the headline,
+ * next-event ticket and buttons) -> season (or last event) -> what we do ->
+ * built by members -> latest report -> how to join -> questions. Below lg the
+ * ribbon runs edge to edge above the words; at lg the words sit left and the
+ * ribbon flies off the right edge (Peter's pick, 9 Dec 2026: the dark flag
+ * band). Sections below the hero have 48px between them, 96px at lg.
  * No counts, no scroll-reveal wrappers: everything is visible without JS.
  *
  * A server component: data arrives as props from `src/app/page.tsx` and every
- * join button points at `/join`. Only FaqAccordion is a client component.
+ * join button points at `/join`. FaqAccordion and PhotoFlag are the client parts.
  */
 
-import Image from "next/image";
 import Link from "next/link";
 import type { Event } from "@/lib/types";
 import type { Season } from "@/data/seasons";
@@ -22,17 +22,16 @@ import {
   Button,
   EventRow,
   EventTicket,
-  H1,
-  LEAD,
+  H1_ON_DARK,
   LINK,
   PANEL_DARK,
-  Photo,
   SectionHeading,
   splitTitleCity,
   WorkCard,
   WRAP,
 } from "@/components/karibu/kit";
-import { HERO_PHOTO, HERO_PHOTO_CREDIT } from "@/components/karibu/photos";
+import { FLAG_PHOTOS } from "@/components/karibu/photos";
+import { PhotoFlag } from "@/components/karibu/PhotoFlag";
 
 const LIST = "divide-y divide-sand border-y border-sand";
 const GROUP_LABEL = "mb-1 font-inter text-small font-semibold text-ink-muted";
@@ -62,23 +61,32 @@ export function KaribuHome({
 }: HomeData) {
   return (
     <>
-      {/* Phone and tablet: words, then a clean photo, in the wrap. Desktop: the
-       * photo fills the band edge to edge and the words sit over a scrim. */}
-      <div className="relative lg:flex lg:min-h-[640px] lg:items-end">
-        <HeroBackdrop />
-        <div className={`${WRAP} relative pb-12 pt-6 lg:w-full lg:pb-16 lg:pt-12`}>
-          <div className="grid gap-12">
+      {/* The hero is a dark band. Phones: the waving photo ribbon runs edge to
+       * edge on top, the words sit under it. Desktop: words on the left, the
+       * ribbon flies off the right edge of the screen. */}
+      <div className="relative isolate overflow-hidden bg-panel-dark">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-48 -right-40 -z-10 h-[520px] w-[860px] rounded-full bg-clay/25 blur-3xl"
+        />
+        <div className="flex flex-col pb-12 pt-4 lg:min-h-[640px] lg:justify-center lg:py-16">
+          <div className={`${WRAP} w-full`}>
             <Hero nextEvent={nextEvent} />
-            <section aria-label="Photo from a community event" className="lg:hidden">
-              <Photo
-                src={HERO_PHOTO}
-                alt="Claude Community Kenya members at a meetup"
-                caption={HERO_PHOTO_CREDIT}
-                ratio="4/3"
-                priority
-                sizes="100vw"
-              />
-            </section>
+          </div>
+          <div className="order-first mb-5 lg:absolute lg:inset-y-0 lg:left-[46%] lg:right-0 lg:order-none lg:mb-0 lg:flex lg:flex-col lg:justify-center">
+            <PhotoFlag
+              photos={FLAG_PHOTOS}
+              label="Photos from Claude Community Kenya meetups, workshops and build days"
+              controlsClassName="px-5 md:px-10 lg:px-0 lg:pl-[18%]"
+              footer={
+                <Link
+                  href="/photos/remove"
+                  className="inline-flex min-h-11 items-center font-inter text-small text-on-panel-dark-muted underline decoration-on-panel-dark-muted/50 underline-offset-4 transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light"
+                >
+                  Want a photo of you removed?
+                </Link>
+              }
+            />
           </div>
         </div>
       </div>
@@ -100,36 +108,13 @@ export function KaribuHome({
   );
 }
 
-/* ─────────────────────────── 1a. Desktop hero backdrop ─────────────────────────── */
-
-/**
- * The lg-only photo behind the hero text: HERO_PHOTO fills the band, two fixed
- * `scrim` gradients (bottom and left, where the text sits) darken it so the
- * light text clears WCAG AA even over a bright patch, and the photo credit
- * sits small in the bottom corner. `hidden` below lg, so phones and tablets
- * never see it. Decorative: the same photo and alt text are in the section
- * that shows below lg.
- */
-function HeroBackdrop() {
-  return (
-    <div aria-hidden="true" className="absolute inset-0 hidden overflow-hidden lg:block">
-      <Image src={HERO_PHOTO} alt="" fill sizes="100vw" className="object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/70 to-scrim/50" />
-      <div className="absolute inset-0 bg-gradient-to-r from-scrim/60 via-scrim/50 to-transparent" />
-      <p className="absolute bottom-3 right-10 font-inter text-caption text-scrim-text-soft">
-        {HERO_PHOTO_CREDIT}
-      </p>
-    </div>
-  );
-}
-
 /* ─────────────────────────── 1. Hero ─────────────────────────── */
 
 function Hero({ nextEvent }: { nextEvent: Event | null }) {
   return (
-    <section className="space-y-5 lg:max-w-[680px]">
-      <h1 className={`${H1} lg:text-scrim-text`}>Learn Claude with people near you.</h1>
-      <p className={`${LEAD} max-w-[620px] lg:text-scrim-text-soft`}>
+    <section className="space-y-5 lg:max-w-[min(480px,40vw)]">
+      <h1 className={H1_ON_DARK}>Learn Claude with people near you.</h1>
+      <p className="max-w-[620px] font-inter text-body text-on-panel-dark-muted">
         Free, independent and run by volunteers. Meetups, workshops and a WhatsApp room that answers questions.
         Beginners are welcome.
       </p>
@@ -140,12 +125,12 @@ function Hero({ nextEvent }: { nextEvent: Event | null }) {
         <Button href="/join" className="w-full sm:w-auto">
           Join on WhatsApp
         </Button>
-        <Button variant="outline" href="/events" className="w-full sm:w-auto">
+        <Button variant="onDark" href="/events" className="w-full sm:w-auto">
           See events
         </Button>
       </div>
       {nextEvent ? null : (
-        <p className="text-small text-ink-muted lg:text-scrim-text-soft">
+        <p className="text-small text-on-panel-dark-muted">
           No event is scheduled right now. The WhatsApp group hears first.
         </p>
       )}
