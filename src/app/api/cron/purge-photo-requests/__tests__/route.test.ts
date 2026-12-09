@@ -68,6 +68,12 @@ describe("purge-photo-requests secret", () => {
     expect(prisma.contactMessage.deleteMany).not.toHaveBeenCalled()
   })
 
+  it("returns 500 and deletes nothing when CRON_SECRET is only whitespace", async () => {
+    vi.stubEnv("CRON_SECRET", "   ")
+    expect((await cron("Bearer    ")).status).toBe(500)
+    expect(prisma.contactMessage.deleteMany).not.toHaveBeenCalled()
+  })
+
   it("returns 401 and deletes nothing for a missing, wrong or same-length wrong header", async () => {
     expect((await cron()).status).toBe(401)
     expect((await cron("Bearer wrong")).status).toBe(401)

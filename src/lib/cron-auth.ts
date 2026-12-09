@@ -16,7 +16,8 @@ function hasValidBearer(header: string | null, secret: string): boolean {
 
 /** Returns the error response to send, or null when the request is the cron. */
 export function rejectUnlessCron(request: Request): NextResponse | null {
-  const secret = process.env.CRON_SECRET
+  // A secret of only spaces counts as unset.
+  const secret = process.env.CRON_SECRET?.trim()
   if (!secret) {
     return NextResponse.json(
       { success: false, error: "CRON_SECRET is not configured" },

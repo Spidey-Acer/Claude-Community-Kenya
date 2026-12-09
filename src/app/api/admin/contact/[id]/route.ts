@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
 import { MessageStatus } from "@/generated/prisma/client"
+import { PHOTO_REMOVAL_SUBJECT } from "@/lib/photo-removal"
 
 const updateSchema = z.object({
   status: z.nativeEnum(MessageStatus),
@@ -93,7 +94,8 @@ export async function PATCH(
  * Deletes one contact message for good: the "ask us and we delete it" path
  * behind the photo-removal page, and any other request to erase a message.
  * Needs contact:delete (super admins only); every other role gets 403. The
- * audit entry records the id and subject, never the sender's name or email.
+ * audit entry records the id and whether it was a photo removal request, never
+ * the subject (free text the sender wrote) or the sender's name or email.
  */
 export async function DELETE(
   request: NextRequest,
@@ -121,7 +123,7 @@ export async function DELETE(
     action: "DELETE",
     entity: "ContactMessage",
     entityId: id,
-    changes: { subject: existing.subject },
+    changes: { photoRemoval: existing.subject === PHOTO_REMOVAL_SUBJECT },
     ...getRequestMetadata(request),
   })
 

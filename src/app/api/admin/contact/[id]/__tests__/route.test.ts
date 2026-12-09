@@ -59,14 +59,26 @@ describe("DELETE /api/admin/contact/[id]", () => {
     expect(prisma.contactMessage.delete).not.toHaveBeenCalled()
   })
 
-  it("lets a super admin delete, and audits the subject without the sender's details", async () => {
+  it("lets a super admin delete, and audits only whether it was a photo removal request", async () => {
     signIn("SUPER_ADMIN")
     const response = await callDelete()
     expect(response.status).toBe(200)
     expect(prisma.contactMessage.delete).toHaveBeenCalledWith({ where: { id: "msg1" } })
     const entry = vi.mocked(logAudit).mock.calls[0][0]
     expect(entry).toMatchObject({ action: "DELETE", entity: "ContactMessage", entityId: "msg1" })
-    expect(entry.changes).toEqual({ subject: "Photo removal request" })
+    expect(entry.changes).toEqual({ photoRemoval: true })
+  })
+
+  it("never copies a free-text subject into the audit log", async () => {
+    signIn("SUPER_ADMIN")
+    vi.mocked(prisma.contactMessage.findUnique).mockResolvedValue({
+      id: "msg1",
+      subject: "Jane Doe 0700 000 000",
+    } as never)
+    expect((await callDelete()).status).toBe(200)
+    const entry = vi.mocked(logAudit).mock.calls[0][0]
+    expect(entry.changes).toEqual({ photoRemoval: false })
+    expect(JSON.stringify(entry)).not.toContain("Jane")
   })
 
   it("returns 404 for an unknown id", async () => {
