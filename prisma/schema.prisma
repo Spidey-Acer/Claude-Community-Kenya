@@ -413,6 +413,19 @@ model EventGuest {
   @@map("event_guests")
 }
 
+// ─── Hidden static photos ────────────────────────────────────────────────────
+
+/// A static site photo (a path under /public/images/community) that admins have
+/// taken off every public page. An empty table hides nothing. Album photos are
+/// not listed here: they are deleted from /admin/photos instead. Who hid what,
+/// and when, is in the audit log; the request itself is the contact message.
+model HiddenPhoto {
+  src       String   @id // e.g. "/images/community/flag-a31.webp"
+  createdAt DateTime @default(now())
+
+  @@map("hidden_photos")
+}
+
 // ─── Meetup Photos ───────────────────────────────────────────────────────────
 
 model MeetupPhoto {
