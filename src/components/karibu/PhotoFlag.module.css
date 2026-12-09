@@ -1,0 +1,159 @@
+/*
+ * PhotoFlag: an endless ribbon of event photos that drifts left and ripples
+ * like a flag. Two motions, both compositor-only (transform and opacity):
+ *
+ *   1. The track drifts left by half its width, then repeats. The track holds
+ *      the columns twice, so the loop has no seam.
+ *   2. Each column rises and falls, tilts and darkens on a 6 s cycle. Columns
+ *      start at staggered points in that cycle (negative delays), so the
+ *      ripple travels across the ribbon: one wave every 8 columns.
+ *
+ * The delays repeat every 16 columns (nth-child(16n+k)) to match the 16
+ * photo columns, so the second copy of the track waves in step with the first.
+ *
+ * Paused (the button, or prefers-reduced-motion with no explicit play), the
+ * columns freeze at their staggered points: the ribbon holds a still curve.
+ */
+
+.viewport {
+  position: relative;
+  overflow: hidden;
+  /* Room for the ripple to rise and fall without clipping the tiles. */
+  padding-block: 22px;
+  /* The ribbon fades in and out at the edges instead of hitting a hard cut. */
+  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  gap: 10px;
+  animation: drift 90s linear infinite;
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: ripple 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* The fold shading: a dark wash over the column that deepens in the troughs. */
+.column::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgb(20 16 12 / 0.55), rgb(20 16 12 / 0.15));
+  pointer-events: none;
+  animation: fold 6s ease-in-out infinite;
+  animation-delay: inherit;
+}
+
+.tile {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7);
+}
+
+@media (min-width: 1024px) {
+  .viewport {
+    padding-block: 40px;
+    mask-image: linear-gradient(to right, transparent 0, #000 18%, #000 94%, transparent 100%);
+  }
+  .track,
+  .column {
+    gap: 12px;
+  }
+  .tile {
+    width: 148px;
+    height: 148px;
+    border-radius: 14px;
+  }
+  .column::after {
+    border-radius: 14px;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes ripple {
+  0%,
+  100% {
+    transform: translate3d(0, -18px, 0) rotate(-2.5deg) scale(1);
+  }
+  50% {
+    transform: translate3d(0, 18px, 0) rotate(2.5deg) scale(0.94);
+  }
+}
+
+@keyframes fold {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* One full wave every 8 columns: each column starts 0.75 s further on. */
+.column:nth-child(16n + 1) { animation-delay: 0s; }
+.column:nth-child(16n + 2) { animation-delay: -0.75s; }
+.column:nth-child(16n + 3) { animation-delay: -1.5s; }
+.column:nth-child(16n + 4) { animation-delay: -2.25s; }
+.column:nth-child(16n + 5) { animation-delay: -3s; }
+.column:nth-child(16n + 6) { animation-delay: -3.75s; }
+.column:nth-child(16n + 7) { animation-delay: -4.5s; }
+.column:nth-child(16n + 8) { animation-delay: -5.25s; }
+.column:nth-child(16n + 9) { animation-delay: -6s; }
+.column:nth-child(16n + 10) { animation-delay: -6.75s; }
+.column:nth-child(16n + 11) { animation-delay: -7.5s; }
+.column:nth-child(16n + 12) { animation-delay: -8.25s; }
+.column:nth-child(16n + 13) { animation-delay: -9s; }
+.column:nth-child(16n + 14) { animation-delay: -9.75s; }
+.column:nth-child(16n + 15) { animation-delay: -10.5s; }
+.column:nth-child(16n + 16) { animation-delay: -11.25s; }
+
+.root[data-motion="paused"] .track,
+.root[data-motion="paused"] .column,
+.root[data-motion="paused"] .column::after {
+  animation-play-state: paused;
+}
+
+/*
+ * Reduced motion. globals.css cuts every animation to 0.01ms under this query,
+ * which would snap the ribbon flat. Restore the real durations here (a class
+ * selector outranks that universal one), then hold them paused: each column
+ * freezes at its own point in the ripple, so the ribbon keeps a still curve.
+ * Play still works, because the visitor asked for it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation-duration: 90s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .column,
+  .column::after {
+    animation-duration: 6s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .root:not([data-motion="playing"]) .track,
+  .root:not([data-motion="playing"]) .column,
+  .root:not([data-motion="playing"]) .column::after {
+    animation-play-state: paused;
+  }
+}

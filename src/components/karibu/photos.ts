@@ -17,6 +17,31 @@ export const HERO_PHOTO = "/images/community/hero-crowd.webp";
  */
 export const HERO_PHOTO_CREDIT = "Mombasa AI & Career Talk";
 
+/**
+ * The home hero's waving photo ribbon (PhotoFlag). Only photos cleared for
+ * public use go here: today the 16 optimized event photos in
+ * /public/images/community. New album photos join once Peter has picked them,
+ * and anyone can ask for theirs to come off via /photos/remove.
+ */
+export const FLAG_PHOTOS: readonly string[] = [
+  "hero-crowd",
+  "laptops",
+  "mic-question",
+  "mombasa-1",
+  "workshop-room",
+  "duo",
+  "crowd-nairobi",
+  "presenting",
+  "networking",
+  "first-meetup",
+  "mural-laptops",
+  "audience",
+  "founder-talk",
+  "mombasa-2",
+  "group-standing",
+  "workshop-space",
+].map((name) => `/images/community/${name}.webp`);
+
 /** Portrait/gallery photos for the community-in-action collage. */
 export const GALLERY_PHOTOS = {
   tall: "/images/community/mural-laptops.webp",
