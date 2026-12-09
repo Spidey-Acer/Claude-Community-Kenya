@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "../../src/styles/glitch.css";
 @import "../../src/styles/terminal-effects.css";
+@import "./redesign-css/carryover.css";
 /* UI redesign: HeroUI (MIT) for the site navbar, themed in hero.ts. Dark is class based (html.dark). */
 @plugin "./hero.ts";
 @source "../../node_modules/@heroui/theme/dist/**/*.{js,mjs}";
