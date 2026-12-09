@@ -51,8 +51,8 @@ export function AuthShell({
 
           <div className="flex items-center justify-between gap-4 pt-4 text-[12px] text-ink-muted sm:text-[13px]">
             <p>Copyright © 2026 Claude Community Kenya.</p>
-            <Link href="/privacy" className="shrink-0 hover:text-ink hover:underline hover:underline-offset-4">
-              Privacy Policy
+            <Link href="/account/data" className="shrink-0 hover:text-ink hover:underline hover:underline-offset-4">
+              Your data
             </Link>
           </div>
         </div>
