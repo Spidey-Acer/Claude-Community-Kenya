@@ -1,105 +1,60 @@
 import type { Metadata } from "next";
-import { H1, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
-import { GuideRow } from "@/components/karibu/GuideRow";
-import { GuideRows, LearnFaq, SuggestedPath, type LearnCard } from "@/components/karibu/KaribuLearn";
-import { ResourceLinks } from "@/components/karibu/ResourceLinks";
-import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { getPublishedGuides } from "@/lib/data";
+import { CtaBand, PageHero } from "@/redesign/sections/Shared";
+import { Container } from "@/redesign/ui/Primitives";
+import { ResourcesLibrary } from "@/redesign/resources/ResourcesLibrary";
+import { getGuides } from "@/redesign/lib/repository";
+import { curated, guideLevels, type Resource } from "@/redesign/data/resources";
 
-export const revalidate = 600;
+export const metadata: Metadata = { title: "Learn", description: "Six short guides, plus the official Claude docs, courses and tools we use, in one library." };
 
-export const metadata: Metadata = {
-  title: "Learn",
-  description:
-    "Master Claude Code, the Claude API, and AI workflows. Free tutorials, courses, and learning paths curated for Kenyan developers.",
-  alternates: {
-    canonical: "https://www.claudekenya.org/resources",
-  },
-  openGraph: {
-    title: "Learn | Claude Community Kenya",
-    description:
-      "Master Claude Code, the Claude API, and AI workflows. Free tutorials, courses, and learning paths curated for Kenyan developers.",
-    url: "https://www.claudekenya.org/resources",
-    siteName: "Claude Community Kenya",
-    type: "website",
-  },
-};
-
-const resourceCards: readonly LearnCard[] = [
-  {
-    title: "Getting Started",
-    href: "/resources/getting-started",
-    description:
-      "New to Claude? Start here. Learn what Claude is and how to begin.",
-  },
-  {
-    title: "Claude Code",
-    href: "/resources/claude-code",
-    description:
-      "Master the CLI tool that's changing how developers build software.",
-  },
-  {
-    title: "Advanced Workflows",
-    href: "/resources/workflows",
-    description:
-      "Agentic patterns, plan mode, git worktrees, and production strategies.",
-  },
-  {
-    title: "Courses & Learning Paths",
-    href: "/resources/courses",
-    description:
-      "Free structured courses from Anthropic — from API basics to advanced tool use.",
-  },
-  {
-    title: "Claude API Guide",
-    href: "/resources/api-guide",
-    description:
-      "Complete API reference — authentication, models, streaming, tool use, and code examples.",
-  },
-  {
-    title: "Production Guide",
-    href: "/resources/production-guide",
-    description:
-      "Deploy Claude to production — error handling, rate limits, cost optimization, and security.",
-  },
+const LEARN = [
+  { slug: "getting-started", title: "Getting Started", reason: "New to Claude? Start here. Learn what Claude is and how to begin." },
+  { slug: "claude-code", title: "Claude Code", reason: "Master the command-line tool that is changing how developers build software." },
+  { slug: "workflows", title: "Advanced Workflows", reason: "Agentic patterns, plan mode, git worktrees and production strategies." },
+  { slug: "courses", title: "Courses and Learning Paths", reason: "Free structured courses from Anthropic, from API basics to advanced tool use." },
+  { slug: "api-guide", title: "Claude API Guide", reason: "Authentication, models, streaming, tool use and code examples." },
+  { slug: "production-guide", title: "Production Guide", reason: "Deploy Claude to production: error handling, rate limits, cost and security." },
 ];
 
 export default async function ResourcesPage() {
-  // DB is unreachable at build time in some environments (see sitemap.ts and
-  // blog/[slug]/page.tsx for the same guard) — an empty guides list degrades
-  // to the section's empty state rather than failing the build.
-  const guides = await getPublishedGuides().catch(() => []);
-
+  const guides = await getGuides();
+  // The fork's six learn pages (src/app/resources/*), with the descriptions from their own Learn page.
+  const learnItems: Resource[] = LEARN.map((l) => ({
+    id: `learn-${l.slug}`,
+    kind: "guide",
+    level: guideLevels[l.slug] ?? "build",
+    title: l.title,
+    reason: l.reason,
+    href: `/resources/${l.slug}`,
+    external: false,
+    meta: "Guide",
+    featured: l.slug === "getting-started" || l.slug === "claude-code",
+  }));
+  // Published community guides from the Guide table (downloads at /resources/guides/[slug]).
+  const guideItems: Resource[] = [
+    ...learnItems,
+    ...guides.map((g) => ({
+      id: `guide-${g.slug}`,
+      kind: "guide" as const,
+      level: "build" as const,
+      title: g.title,
+      reason: g.summary,
+      href: `/resources/guides/${g.slug}`,
+      external: false,
+      meta: "Download",
+    })),
+  ];
+  // Featured order: Getting Started, Claude Code, then the official Claude Academy card.
+  const items = [...guideItems, ...curated];
   return (
     <>
-      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Learn" }]} />
-
-      <header className={`${WRAP} pb-2 pt-8 sm:pt-12`}>
-        <div data-hero-rise="">
-          <p className="mb-3 font-inter text-small font-medium text-clay">Learn</p>
-          <h1 className={`${H1} mb-3`}>Learn Claude, step by step.</h1>
-          <p className={`${LEAD} max-w-[620px]`}>
-            Notes, guides and courses from the community, free to download and share.
-          </p>
-        </div>
-      </header>
-
-      <SuggestedPath />
-      <GuideRows cards={resourceCards} />
-
-      {guides.length > 0 && (
-        <section id="guides" aria-labelledby="guides-heading" className={`${WRAP} py-6 sm:py-10`}>
-          <SectionHeading id="guides-heading" title="Guides and notes" />
-          <ul className="divide-y divide-sand border-y border-sand">
-            {guides.map((guide) => (
-              <GuideRow key={guide.slug} guide={guide} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <ResourceLinks />
-      <LearnFaq />
+      <PageHero eyebrow="Learn" title="Learn Claude, step by step." lead="Six short guides, plus the official Claude docs, courses and tools we use, in one place." />
+      <section className="bg-paper">
+        <Container className="pb-20">
+          <ResourcesLibrary items={items} />
+        </Container>
+      </section>
+      <CtaBand title="Learn faster in a room." lead="Workshops pair you with people who have done it before. Come to the next one." />
     </>
   );
 }

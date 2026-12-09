@@ -9,7 +9,7 @@ import type { PhotoView } from "@/lib/data";
  * appears anywhere else in src, so a new photo cannot skip that filter.
  */
 
-function communityPhoto(name: string): string {
+export function communityPhoto(name: string): string {
   return `/images/community/${name}.webp`;
 }
 

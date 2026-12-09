@@ -123,10 +123,16 @@ describe("static photo wiring", () => {
     expect(offenders).toEqual([])
   })
 
-  it.each(["app/page.tsx", "app/about/page.tsx", "app/blog/page.tsx", "app/faq/page.tsx", "app/join/page.tsx"])(
-    "%s loads its photos through loadPublicPhotos()",
+  // The redesigned /about and /join show static photos through loadMedia() (src/redesign/lib/visible-media.ts),
+  // which applies the same hidden_photos list and fails closed. Home, /blog and /faq no longer show static photos.
+  it.each(["app/about/page.tsx", "app/join/page.tsx"])(
+    "%s loads its photos through loadMedia()",
     (page) => {
-      expect(readFileSync(join(SRC, page), "utf8")).toMatch(/\bloadPublicPhotos\(\)/)
+      expect(readFileSync(join(SRC, page), "utf8")).toMatch(/\bloadMedia\(\)/)
     },
   )
+
+  it("loadMedia() reads the hidden_photos list", () => {
+    expect(readFileSync(join(SRC, "redesign/lib/visible-media.ts"), "utf8")).toMatch(/\bgetHiddenPhotoSrcs\(\)/)
+  })
 })

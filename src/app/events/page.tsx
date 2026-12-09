@@ -1,38 +1,53 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { KaribuEvents } from "@/components/karibu/KaribuEvents";
-import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { getEvents } from "@/lib/data";
+import { PageHero } from "@/redesign/sections/Shared";
+import { EventsExplorer } from "@/redesign/events/EventsExplorer";
+import { Container } from "@/redesign/ui/Primitives";
+import { ButtonLink } from "@/redesign/ui/Button";
+import { BeadRing } from "@/redesign/patterns/Patterns";
+import { getEvents, getUpcomingEvents } from "@/redesign/lib/repository";
+import { site } from "@/redesign/data/site";
 
-export const revalidate = 1800;
-
-export const metadata: Metadata = {
-  title: "Events",
-  description:
-    "Claude developer meetups, workshops, and career talks in Nairobi, Mombasa and Kisumu. Join Claude Community Kenya events.",
-  alternates: {
-    canonical: "https://www.claudekenya.org/events",
-  },
-  openGraph: {
-    title: "Events | Claude Community Kenya",
-    description:
-      "Claude developer meetups, workshops, and career talks in Nairobi, Mombasa and Kisumu. Join Claude Community Kenya events.",
-    url: "https://www.claudekenya.org/events",
-    siteName: "Claude Community Kenya",
-    type: "website",
-  },
-};
+export const metadata: Metadata = { title: "Events", description: "Meetups, workshops, hackathons and conversations across Nairobi, Mombasa and Kisumu." };
 
 export default async function EventsPage() {
-  const events = await getEvents().catch(() => []);
+  const [events, upcoming] = await Promise.all([getEvents(), getUpcomingEvents()]);
   return (
     <>
-      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Events" }]} />
-      {/* useSearchParams (?city=/?type= from the home page's track links)
-       * needs a Suspense boundary since this page is statically revalidated. */}
-      <Suspense>
-        <KaribuEvents events={events} />
-      </Suspense>
+      <PageHero eyebrow="Events" title={<>Find a room <em className="font-display text-clay">near you.</em></>} lead="Meetups, workshops, build days and conversations in Nairobi, Mombasa and Kisumu. Every one is free.">
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href={site.links.lumaNairobi} external arrow>Nairobi calendar on Luma</ButtonLink>
+          <ButtonLink href={site.links.lumaMombasa} external variant="secondary">Mombasa calendar</ButtonLink>
+        </div>
+      </PageHero>
+
+      <section aria-labelledby="upcoming" className="pb-10">
+        <Container>
+          <div className="relative isolate overflow-hidden cck-card tone-ink px-7 py-10 sm:px-12">
+            <BeadRing size={420} className="pointer-events-none absolute -right-24 -top-24 -z-10 opacity-20" />
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-clay-light">Upcoming</p>
+            {upcoming.length ? (
+              <h2 id="upcoming" className="mt-3 text-4xl text-on-dark">{upcoming.length} coming up</h2>
+            ) : (
+              <>
+                <h2 id="upcoming" className="mt-3 font-display text-5xl text-on-dark">See you at the next one.</h2>
+                <p className="mt-3 max-w-xl text-on-dark-soft">The next events are being planned. Join the WhatsApp group and you will hear first, or follow the Luma calendar to get the invite.</p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <ButtonLink href={site.links.whatsapp} external variant="light">Get a heads-up</ButtonLink>
+                  <ButtonLink href={site.links.lumaGlobal} external variant="ghostDark">All Claude community events</ButtonLink>
+                </div>
+              </>
+            )}
+          </div>
+        </Container>
+      </section>
+
+      <section aria-labelledby="past" className="pb-24 pt-10">
+        <Container>
+          <h2 id="past" className="mb-6 text-4xl text-ink">Past events</h2>
+          {/* TODO(luma): merge Luma events here; this list reads from getEvents() */}
+          <EventsExplorer events={events} />
+        </Container>
+      </section>
     </>
   );
 }

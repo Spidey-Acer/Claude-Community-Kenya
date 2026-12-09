@@ -1,29 +1,27 @@
 import type { Metadata } from "next";
-import { SITE_CONFIG } from "@/lib/constants";
-import { parseRole } from "@/lib/get-involved";
-import { KaribuGetInvolved } from "@/components/karibu/KaribuGetInvolved";
+import { CONTACT } from "@/lib/constants";
+import { PageHero } from "@/redesign/sections/Shared";
+import { GetInvolvedForms } from "@/redesign/forms/GetInvolvedForms";
+import { Container } from "@/redesign/ui/Primitives";
 
-const DESCRIPTION =
-  "Speak at a Claude Community Kenya meetup, volunteer with the team, or submit a project idea. One page, three ways to take part.";
+export const metadata: Metadata = { title: "Get involved", description: "Speak, volunteer or pitch an idea to Claude Community Kenya." };
 
-export const metadata: Metadata = {
-  title: `Get involved | ${SITE_CONFIG.name}`,
-  description: DESCRIPTION,
-  alternates: { canonical: `${SITE_CONFIG.url}/get-involved` },
-  openGraph: {
-    title: `Get involved | ${SITE_CONFIG.name}`,
-    description: DESCRIPTION,
-    url: `${SITE_CONFIG.url}/get-involved`,
-    siteName: SITE_CONFIG.name,
-    type: "website",
-  },
-};
-
-export default async function GetInvolvedPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ role?: string | string[] }>;
-}) {
-  const { role } = await searchParams;
-  return <KaribuGetInvolved initialRole={parseRole(role)} />;
+export default function GetInvolvedPage() {
+  return (
+    <>
+      <PageHero eyebrow="Get involved" title={<>Make the room <em className="font-display text-clay">better.</em></>} lead="Every event runs on members who speak, volunteer and bring ideas. Choose how you would like to help." />
+      <section className="pb-24">
+        <Container size="lg">
+          <GetInvolvedForms />
+          <a href={`mailto:${CONTACT.email}`} className="group mt-10 flex items-center justify-between gap-6 rounded-[var(--card-radius)] border border-dashed border-[var(--tone-paper-edge)] bg-paper-card p-6 hover:border-clay">
+            <span>
+              <span className="block font-serif text-2xl text-ink">Just want to tell us something?</span>
+              <span className="mt-1 block text-ink-soft">Email the organisers at {CONTACT.email}.</span>
+            </span>
+            <span className="shrink-0 font-semibold text-clay group-hover:underline">Send an email →</span>
+          </a>
+        </Container>
+      </section>
+    </>
+  );
 }

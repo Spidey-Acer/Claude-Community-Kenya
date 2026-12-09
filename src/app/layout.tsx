@@ -8,10 +8,9 @@ import { ensureVisitorId, getAudienceCookie } from "@/lib/karibu/cookies";
 import { type AudienceState } from "@/contexts/AudienceContext";
 import { prisma } from "@/lib/prisma";
 import { getSocialLinks } from "@/lib/social-links";
-import { getBandData } from "@/lib/band-data";
-import { buildBandCopy } from "@/components/karibu/band-copy";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import "./globals.css";
+import { SPLASH_PREPAINT_SCRIPT } from "@/redesign/intro/Splash";
 import { serializeJsonLd } from "@/lib/json-ld"
 
 const jetbrainsMono = JetBrains_Mono({
@@ -148,7 +147,6 @@ const jsonLd = {
   description:
     SITE_SELF_DESCRIPTION,
   sameAs: [
-    "https://twitter.com/ClaudeCommunityKE",
     "https://discord.gg/CkD9QWjsHm",
     "https://linkedin.com/company/claude-community-kenya",
   ],
@@ -163,28 +161,6 @@ const jsonLd = {
   },
 };
 
-const DEFAULT_CITIES = ["Nairobi", "Mombasa", "Kisumu"];
-
-/**
- * SiteSettings.citiesActive is a JSON column that has been written both as a
- * real array and as a JSON-encoded string. Anything else (null, an object,
- * malformed text) falls back to the default list — this runs in the root
- * layout, so a throw here would 500 every page on the site.
- */
-function parseCities(raw: unknown): string[] {
-  const isStringArray = (v: unknown): v is string[] =>
-    Array.isArray(v) && v.every((c) => typeof c === "string");
-  if (isStringArray(raw) && raw.length > 0) return raw;
-  if (typeof raw === "string") {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (isStringArray(parsed) && parsed.length > 0) return parsed;
-    } catch {
-      // fall through to the default
-    }
-  }
-  return DEFAULT_CITIES;
-}
 
 export default async function RootLayout({
   children,
@@ -226,17 +202,6 @@ export default async function RootLayout({
 
   const showKaribu = canaryHit && !hasCompletedKaribu && audienceCookie !== "skipped";
 
-  // ─── Sitewide band (Peter's canvas feedback, 2026-09-05: the clay strip
-  // moves above the nav on every page). It carries one live sentence, built
-  // from the latest and next events; see band-copy.ts for the three states.
-  const [tickerSettings, bandData] = await Promise.all([
-    prisma.siteSettings
-      .findUnique({ where: { id: "default" }, select: { citiesActive: true } })
-      .catch(() => null),
-    getBandData(),
-  ]);
-  const citiesActive = parseCities(tickerSettings?.citiesActive);
-  const bandCopy = buildBandCopy({ ...bandData, citiesActive });
 
   const audienceState: AudienceState = hasCompletedKaribu && session
     ? {
@@ -281,6 +246,8 @@ export default async function RootLayout({
               "(function(){var d=document.documentElement;d.classList.add('js');var t='dark';try{var s=localStorage.getItem('cck-theme');if(s==='light')t='light';else if(s==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';}catch(e){}d.setAttribute('data-theme',t);d.classList.remove(t==='dark'?'light':'dark');d.classList.add(t);})();",
           }}
         />
+        {/* Our redesign: the Claude splash intro decides before paint whether to play. */}
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_PREPAINT_SCRIPT }} />
       </head>
       <body className="antialiased">
         <GoogleAnalytics />
@@ -289,7 +256,6 @@ export default async function RootLayout({
           audienceState={audienceState}
           showKaribu={showKaribu}
           socialLinks={socialLinks}
-          bandCopy={bandCopy}
         >
           {children}
         </ConditionalLayout>

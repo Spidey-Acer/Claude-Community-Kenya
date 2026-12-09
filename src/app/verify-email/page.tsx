@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { AuthShell } from "@/components/karibu/AuthShell";
+import { AuthShell } from "@/redesign/auth/AuthShell";
 import { FormAlert } from "@/components/karibu/auth-form";
 import { Button } from "@/components/karibu/kit";
 
@@ -56,11 +56,11 @@ function VerifyInner() {
     status === "verifying"
       ? "Hold on while we confirm your address."
       : status === "success"
-        ? "Thanks for confirming. You're all set."
+        ? "Thank you. Your email is confirmed."
         : "Something went wrong with the link.";
 
   return (
-    <AuthShell heading={heading} lead={lead}>
+    <AuthShell title={heading} lead={lead}>
       {/* On error the FormAlert is the one live region; nesting role=alert in role=status would announce twice. */}
       <div
         role={status === "error" ? undefined : "status"}

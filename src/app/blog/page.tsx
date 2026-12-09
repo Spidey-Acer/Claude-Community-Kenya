@@ -1,40 +1,29 @@
 import type { Metadata } from "next";
-import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { SITE_CONFIG } from "@/lib/constants";
-import { getBlogPosts } from "@/lib/data";
-import { KaribuBlog } from "@/components/karibu/KaribuBlog";
-import { loadPublicPhotos } from "@/lib/hidden-photos";
+import { CtaBand, PageHero, PostCard } from "@/redesign/sections/Shared";
+import { Container } from "@/redesign/ui/Primitives";
+import { BeadRing } from "@/redesign/patterns/Patterns";
+import { getPosts } from "@/redesign/lib/repository";
 
-export const revalidate = 3600;
-
-export const metadata: Metadata = {
-  title: `Blog | ${SITE_CONFIG.name}`,
-  description:
-    "Claude Code tutorials, meetup recaps, and developer insights from Kenya's Claude community. Learn to build with Claude in Africa.",
-  alternates: {
-    canonical: `${SITE_CONFIG.url}/blog`,
-  },
-  openGraph: {
-    title: `Blog | ${SITE_CONFIG.name}`,
-    description:
-      "Claude Code tutorials, meetup recaps, and developer insights from Kenya's Claude community. Learn to build with Claude in Africa.",
-    url: `${SITE_CONFIG.url}/blog`,
-    siteName: SITE_CONFIG.name,
-    type: "website",
-  },
-};
+export const metadata: Metadata = { title: "Blog", description: "Guides, recaps and stories from the Claude Community Kenya." };
 
 export default async function BlogPage() {
-  // loadPublicPhotos never throws; it fails closed (see src/lib/hidden-photos.ts).
-  const [posts, staticPhotos] = await Promise.all([
-    getBlogPosts().catch(() => []),
-    loadPublicPhotos(),
-  ]);
-
+  const posts = await getPosts();
+  const [lead, ...rest] = posts;
   return (
     <>
-      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Blog" }]} />
-      <KaribuBlog posts={posts} mastheadPhoto={staticPhotos.masthead.blog} />
+      <PageHero eyebrow="Blog" title={<>Notes from <em className="font-display text-clay">the room.</em></>} lead="Guides, event recaps and stories from builders across Kenya." />
+      <section className="pb-24">
+        <Container>
+          {lead && (
+            <div className="relative isolate overflow-hidden rounded-[var(--card-radius)]">
+              <BeadRing size={460} className="pointer-events-none absolute -right-24 -top-24 -z-10 opacity-20" />
+              <PostCard post={lead} large />
+            </div>
+          )}
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">{rest.map((p) => <PostCard key={p.id} post={p} />)}</div>
+        </Container>
+      </section>
+      <CtaBand title="Have a story to tell?" lead="Recaps, guides and build logs from members are welcome. Pitch it to us and we will help you shape it." />
     </>
   );
 }
