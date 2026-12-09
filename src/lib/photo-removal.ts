@@ -53,3 +53,13 @@ export function photoRemovalMessage({ place, link, description }: PhotoRemovalIn
   lines.push("", "Which photo, and who to look for:", description.trim());
   return { subject: PHOTO_REMOVAL_SUBJECT, message: lines.join("\n") };
 }
+
+/** Days a handled removal request stays in the admin inbox before the purge cron deletes it. */
+export const PHOTO_REQUEST_RETENTION_DAYS = 90;
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Handled requests last updated strictly before this instant are due for deletion. */
+export function photoRequestRetentionCutoff(now: Date): Date {
+  return new Date(now.getTime() - PHOTO_REQUEST_RETENTION_DAYS * MS_PER_DAY);
+}

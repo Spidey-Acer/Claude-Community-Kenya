@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
+import { rejectUnlessCron } from "@/lib/cron-auth"
 import { prisma } from "@/lib/prisma"
 import { guestRetentionCutoff } from "@/lib/attending/retention"
 
@@ -13,25 +13,9 @@ import { guestRetentionCutoff } from "@/lib/attending/retention"
  * missing or wrong Authorization header means 401, and nothing is deleted in
  * either case. Logs a count only.
  */
-/** Constant-time bearer check; a different length is a mismatch, never compared. */
-function hasValidBearer(header: string | null, secret: string): boolean {
-  if (header === null) return false
-  const given = Buffer.from(header)
-  const expected = Buffer.from(`Bearer ${secret}`)
-  return given.length === expected.length && timingSafeEqual(given, expected)
-}
-
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET
-  if (!secret) {
-    return NextResponse.json(
-      { success: false, error: "CRON_SECRET is not configured" },
-      { status: 500 },
-    )
-  }
-  if (!hasValidBearer(request.headers.get("authorization"), secret)) {
-    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 })
-  }
+  const rejected = rejectUnlessCron(request)
+  if (rejected) return rejected
 
   const cutoff = guestRetentionCutoff(new Date())
   const { count } = await prisma.eventGuest.deleteMany({
