@@ -77,7 +77,7 @@ function BlogList({ posts, activeTag }: { posts: readonly BlogPostView[]; active
           <EmptyState title="No posts under that topic." body="Choose All to see every post." />
         ) : (
           <Reveal>
-            <ul className="divide-y divide-sand border-y border-sand lg:grid lg:grid-cols-3 lg:gap-4 lg:divide-y-0 lg:border-y-0">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
               {shown.map((post) => (
                 <li key={post.slug}>
                   <PostCard post={post} tile />

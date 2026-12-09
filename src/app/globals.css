@@ -1153,3 +1153,12 @@ html.cck-menu-open [data-action-bar],
 html.cck-menu-open [data-sticky-bottom] {
   visibility: hidden;
 }
+
+/* UI redesign: page-level panels that predate the card standard (plain
+ * paper-card boxes with a sand border) take the standard paper card edge, so
+ * every bordered box on the public site reads as one family. The 24px radius
+ * comes from --radius-card / --radius-panel above. */
+.karibu .bg-paper-card.border-sand,
+.karibu .bg-paper-card.border-sand-2 {
+  border-color: var(--tone-paper-edge);
+}
