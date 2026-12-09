@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb, EventCard } from "@/redesign/sections/Shared";
 import { EventPoster } from "@/redesign/ui/EventPoster";
