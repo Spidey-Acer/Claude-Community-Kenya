@@ -33,7 +33,7 @@ export function People({
       <Container>
         <div data-reveal className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 pb-10">
           <h2 id={id} className="m-0 flex-[999_1_560px] text-balance text-[clamp(40px,5vw,68px)] font-normal leading-none text-ink">
-            Run by people from your city.
+            Run by people from your community.
           </h2>
           <Link href={action.href} className="inline-flex min-h-12 items-center justify-center rounded-full border border-ink/30 px-6 text-[15px] font-medium text-ink transition-colors hover:border-ink/60 hover:bg-ink/5">
             {action.label}
@@ -41,7 +41,7 @@ export function People({
         </div>
 
         <p className="pb-3.5 text-sm font-medium text-ink-muted">Organisers</p>
-        <ul className="grid max-w-[1040px] grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-5">
+        <ul className="grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
           {people.map((m) => {
             const linkedIn = m.links.find((l) => l.label === "LinkedIn");
             return (
@@ -66,10 +66,10 @@ export function People({
               </li>
             );
           })}
-          <li data-reveal className="col-span-2 md:col-span-1">
+          <li data-reveal className="col-span-2 lg:col-span-1">
             <Link
               href="/get-involved?role=host"
-              className="flex aspect-[2/1] w-full flex-col items-center justify-center gap-2 rounded-[var(--card-radius)] border border-dashed border-ink/35 p-6 text-center text-ink transition-colors hover:border-clay hover:bg-ink/[.03] md:aspect-square"
+              className="flex aspect-[2/1] w-full flex-col items-center justify-center gap-2 rounded-[var(--card-radius)] border border-dashed border-ink/35 p-6 text-center text-ink transition-colors hover:border-clay hover:bg-ink/[.03] lg:aspect-square"
             >
               <svg viewBox="-20 -10 540 650" aria-hidden="true" className="h-14 w-auto shrink-0 sm:h-16">
                 <path d={KENYA_MAINLAND} fill="none" stroke="currentColor" strokeWidth="1.3" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
