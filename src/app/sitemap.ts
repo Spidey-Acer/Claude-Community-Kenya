@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/get-involved`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE_URL}/showcase/submit`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE_URL}/code-of-conduct`, changeFrequency: "yearly", priority: 0.4 },
+    { url: `${BASE_URL}/photos/remove`, changeFrequency: "yearly", priority: 0.3 },
     // NOTE: /login, /forgot-password, /reset-password, /verify-email,
     // /account/* deliberately omitted — auth/account pages should not be
     // indexed; the corresponding pages also export `robots: { index: false }`.
