@@ -27,6 +27,8 @@ import styles from "./PhotoFlag.module.css";
 const ROWS = 3;
 /** Row offsets into the photo list, chosen so no photo repeats across a column or its neighbours. */
 const ROW_OFFSETS = [0, 5, 11] as const;
+/** Columns in one ripple cycle (the nth-child(16n+k) delays in the CSS); fewer would leave a gap on wide screens. */
+const MIN_COLUMNS = 16;
 
 /** The top tile of the first few columns loads eagerly: one of them can be the page's largest paint. */
 const PRELOAD_COLUMNS = 4;
@@ -49,12 +51,23 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * Splits the photo list into columns of ROWS tiles. Column i takes the photos
- * at i + each row offset, wrapping round the list.
+ * Splits the photo list into columns of ROWS tiles.
+ *
+ * A list long enough to fill MIN_COLUMNS columns is laid out row by row, so
+ * every photo shows once: row r takes photos r * columns onward. A shorter
+ * list makes one column per photo, each taking the photos at i + each row
+ * offset, so the ribbon is still wide enough and repeats are spread apart.
  */
 export function flagColumns(photos: readonly string[]): string[][] {
-  if (photos.length === 0) return [];
-  return photos.map((_, i) => ROW_OFFSETS.slice(0, ROWS).map((offset) => photos[(i + offset) % photos.length]));
+  const count = photos.length;
+  if (count === 0) return [];
+  if (count < ROWS * MIN_COLUMNS) {
+    return photos.map((_, i) => ROW_OFFSETS.map((offset) => photos[(i + offset) % count]));
+  }
+  const columns = Math.ceil(count / ROWS);
+  return Array.from({ length: columns }, (_, i) =>
+    Array.from({ length: ROWS }, (_, row) => photos[(row * columns + i) % count]),
+  );
 }
 
 type Motion = "auto" | "playing" | "paused";
