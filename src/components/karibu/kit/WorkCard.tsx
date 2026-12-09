@@ -10,6 +10,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { toneClass, toneFor } from "@/lib/tones";
 import { Heart, MessageCircle, Sparkles } from "lucide-react";
 import type { ShowcasePostView } from "@/lib/showcase/queries";
 import { NEED_LABELS, TYPE_LABELS } from "@/lib/showcase/constants";
@@ -31,7 +32,7 @@ function topReactions(counts: Record<string, number>, limit = 3): Array<[string,
 
 export function WorkCard({ submission, compact = false }: WorkCardProps) {
   return (
-    <Link href={`/showcase/${submission.slug}`} className={`${CARD} min-w-0`}>
+    <Link href={`/showcase/${submission.slug}`} className={`${CARD} min-w-0 ${toneClass(toneFor(submission.slug))}`}>
       {/* Covers are member uploads, usually near-square; contained on a matte so nothing is cropped.
           With no cover the tile is dropped on phones (no blank square) and kept from md up so grid rows line up. */}
       <div

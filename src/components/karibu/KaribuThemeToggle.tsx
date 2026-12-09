@@ -7,16 +7,14 @@
  * attribute on <html>, read by the CSS in globals.css). Does not affect the
  * Terminal Noir `.persona-pro` theme, which stays permanently dark.
  *
- * Precedence: with no stored choice, the system `prefers-color-scheme` media
- * query drives the palette. Once a visitor clicks this toggle, the explicit
+ * Precedence (UI redesign): with no stored choice the site is dark. Once a visitor clicks this toggle, the explicit
  * choice is written to `data-theme` and persisted to localStorage, and wins
  * over the system preference from then on (see the layout.tsx init script
  * and the `:root[data-theme="..."]` rules in globals.css).
  *
  * Two looks: the default icon button (desktop header) and
  * `variant="segmented"`, a Light / Dark / System group for the phone menu
- * sheet. System removes the stored choice and the attribute so the media
- * query drives the palette again.
+ * sheet. System stores "system" and follows the device setting.
  */
 
 import { useEffect, useState } from "react";
@@ -28,8 +26,15 @@ type Theme = "light" | "dark";
 
 function getEffectiveTheme(): Theme {
   const attr = document.documentElement.getAttribute("data-theme");
-  if (attr === "dark" || attr === "light") return attr;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return attr === "light" ? "light" : "dark";
+}
+
+/** Write the theme to <html>: data-theme for the Karibu tokens, the class for the HeroUI navbar. */
+function paint(theme: Theme): void {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  root.classList.remove(theme === "dark" ? "light" : "dark");
+  root.classList.add(theme);
 }
 
 type Choice = Theme | "system";
@@ -43,22 +48,23 @@ const CHOICES: ReadonlyArray<{ value: Choice; label: string }> = [
 function readStoredChoice(): Choice {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === "light" || stored === "dark" ? stored : "system";
+    return stored === "light" || stored === "system" ? stored : "dark";
   } catch {
-    return "system";
+    return "dark";
   }
 }
 
-/** Apply a choice to <html> and storage. System clears both so the OS setting wins. */
+/** Apply a choice to <html> and storage. System follows the device setting. */
 function applyChoice(choice: Choice): void {
-  if (choice === "system") {
-    document.documentElement.removeAttribute("data-theme");
-  } else {
-    document.documentElement.setAttribute("data-theme", choice);
-  }
+  const theme: Theme =
+    choice === "system"
+      ? window.matchMedia("(prefers-color-scheme: light)").matches
+        ? "light"
+        : "dark"
+      : choice;
+  paint(theme);
   try {
-    if (choice === "system") localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, choice);
+    localStorage.setItem(STORAGE_KEY, choice);
   } catch {
     // localStorage unavailable (private mode): the attribute still applies for this page load.
   }
@@ -66,7 +72,7 @@ function applyChoice(choice: Choice): void {
 
 /** Light / Dark / System group for the menu sheet. */
 function SegmentedThemeToggle() {
-  const [choice, setChoice] = useState<Choice>("system");
+  const [choice, setChoice] = useState<Choice>("dark");
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the stored choice is only knowable in the browser
@@ -104,7 +110,7 @@ export function KaribuThemeToggle({ variant = "icon" }: { variant?: "icon" | "se
 
 function IconThemeToggle() {
   const [mounted, setMounted] = useState(false);
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- theme is only knowable in the browser
@@ -114,7 +120,7 @@ function IconThemeToggle() {
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
+    paint(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
@@ -129,7 +135,7 @@ function IconThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={mounted && theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft transition-colors hover:text-clay"
+      className="flex size-10 items-center justify-center rounded-full border border-sand-2 bg-paper-card text-ink-soft transition-colors hover:border-ink-faint hover:text-ink"
     >
       {mounted && theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
     </button>

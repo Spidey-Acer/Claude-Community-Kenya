@@ -8,7 +8,8 @@ describe("type scale", () => {
   it.each([
     ["--text-display", "34px"], ["--text-title", "26px"], ["--text-subtitle", "19px"],
     ["--text-body", "16px"], ["--text-small", "14px"], ["--text-caption", "13px"],
-    ["--radius-ctl", "8px"], ["--radius-card", "12px"], ["--radius-panel", "20px"],
+    // UI redesign card standard: 24px cards and panels, 14px controls.
+    ["--radius-ctl", "14px"], ["--radius-card", "24px"], ["--radius-panel", "24px"],
   ])("globals.css defines %s as %s", (name, value) => {
     expect(css).toMatch(new RegExp(`${name}:\\s*${value}`));
   });

@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "../../src/styles/glitch.css";
 @import "../../src/styles/terminal-effects.css";
+/* UI redesign: HeroUI (MIT) for the site navbar, themed in hero.ts. Dark is class based (html.dark). */
+@plugin "./hero.ts";
+@source "../../node_modules/@heroui/theme/dist/**/*.{js,mjs}";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ─── Terminal Noir Design System ─── */
 :root {
@@ -9,7 +13,7 @@
    * registers tokens for utilities but doesn't expose CSS vars at :root). */
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-display), ui-serif, Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   /* Backgrounds */
   --bg-primary: #0a0a0a;
@@ -110,7 +114,8 @@
   --on-band-soft: #F1E6D8;
   --on-band-light: #E6906F;
 
-  --font-newsreader-stack: var(--font-newsreader), ui-serif, Georgia, serif;
+  /* UI redesign: one heading face, Inter Tight 500 (loaded as --font-display). Newsreader is no longer loaded. */
+  --font-newsreader-stack: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-inter-stack: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   /* ─── Motion tokens (Karibu motion layer) ─── */
@@ -150,7 +155,7 @@
   /* Fonts */
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-display), ui-serif, Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   /* ─── Karibu identity tokens (warm-light redesign) ───
    * Additive Tailwind utilities: bg-paper, text-ink, border-sand, etc.
@@ -195,12 +200,12 @@
 
   --font-newsreader: var(--font-newsreader-stack);
   --font-inter: var(--font-inter-stack);
-  /* Fraunces, loaded in layout.tsx as the --font-display variable. */
-  --font-display: var(--font-display), Georgia, serif;
+  /* Inter Tight 500, loaded in layout.tsx as the --font-display variable. */
+  --font-display: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   /* ─── Karibu rebuilt: shared size scale (phone first) ───
    * Utilities: text-display|title|subtitle|body|small|caption (+ -sm / -lg
-   * steps), rounded-ctl|card|panel, h-ctl|h-header|h-tabs. Nothing under 13px. */
+   * steps), rounded-ctl|card|panel, h-ctl|h-header. Nothing under 13px. */
   --text-display: 34px;
   --text-display--line-height: 1.08;
   --text-display-sm: 44px;
@@ -220,13 +225,13 @@
   --text-caption: 13px;
   --text-caption--line-height: 1.4;
 
-  --radius-ctl: 8px;
-  --radius-card: 12px;
-  --radius-panel: 20px;
+  /* UI redesign card standard: 24px cards and panels, 14px controls. */
+  --radius-ctl: 14px;
+  --radius-card: 24px;
+  --radius-panel: 24px;
 
   --spacing-ctl: 52px;
   --spacing-header: 56px;
-  --spacing-tabs: 62px;
 }
 
 /* ─── Pro Theme (Anthropic Brand) ─── */
@@ -269,7 +274,7 @@
 .persona-pro h1:not(.karibu *),
 .persona-pro h2:not(.karibu *),
 .persona-pro h3:not(.karibu *) {
-  font-family: var(--font-display), ui-serif, Georgia, "Times New Roman", serif;
+  font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-weight: 500;
   letter-spacing: -0.025em;
   font-feature-settings: "ss01", "ss02";
@@ -285,7 +290,7 @@
 
 /* Pro: tighter optical tracking at huge sizes */
 .persona-pro .display-xl {
-  font-family: var(--font-display), ui-serif, Georgia, "Times New Roman", serif;
+  font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 0.95;
@@ -957,62 +962,38 @@ body::before {
   --ink: #e5e5e5;
 }
 
-/* ─── Karibu adaptive dark mode ───────────────────────────────────────────
- * Warm-dark overrides for the Karibu paper/ink/sand/clay tokens ONLY.
- * Precedence: system preference (prefers-color-scheme) applies by default;
- * an explicit user choice persisted via KaribuThemeToggle (data-theme attr
- * on <html>) always wins over the system preference in either direction.
- * Terminal Noir / persona-pro tokens (--bg-primary, --text-*, --green-*)
- * are untouched — this block only redefines --paper/--ink/--clay/--sand. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #1a1714;
-    --paper-card: #221d17;
-    --paper-alt: #2a231b;
-    --ink: #F4EEE3;
-    --ink-soft: #C7BEB0;
-    --ink-muted: #9a9082;
-    /* Was missing from this block entirely, so it kept its light-mode value
-     * while the backgrounds around it flipped. 4.91:1 on --paper. */
-    --ink-faint: #8f8574;
-    --clay: #d2704a;
-    --clay-dark: #A84E2D;
-    --clay-light: #E6906F;
-    --sand: #3a332a;
-    --sand-2: #473d31;
-    --success: #8FBF7C;
-    --error: #E28170;
-  }
-}
-
-:root[data-theme="dark"] {
-  --paper: #1a1714;
-  --paper-card: #221d17;
-  --paper-alt: #2a231b;
-  --ink: #F4EEE3;
-  --ink-soft: #C7BEB0;
-  --ink-muted: #9a9082;
-  --ink-faint: #8f8574;
-  --clay: #d2704a;
-  --clay-dark: #A84E2D;
-  --clay-light: #E6906F;
-  --sand: #3a332a;
-  --sand-2: #473d31;
+/* ─── Karibu dark mode: the default (UI redesign) ─────────────────────────
+ * Claude-style warm charcoal is the default theme. Light mode applies only
+ * when a visitor picks it (data-theme="light" on <html>, set before paint by
+ * the layout script and by KaribuThemeToggle). Values follow Claude's own
+ * published host tokens: background #262624 / #30302E / #1F1E1D, text
+ * #FAF9F5 / #C2C0B6. Terminal Noir / persona-pro tokens are untouched. */
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --paper: #262624;
+  --paper-card: #30302e;
+  --paper-alt: #1f1e1d;
+  --ink: #faf9f5;
+  --ink-soft: #c2c0b6;
+  --ink-muted: #a9a79e;
+  --ink-faint: #9c9a92;
+  --clay: #d97757;
+  --clay-dark: #c96442;
+  --clay-light: #e6906f;
+  --sand: #3d3d3a;
+  --sand-2: #4a4a46;
   --success: #8FBF7C;
-  --error: #E28170;
+  --error: #e5877c;
+  --panel-dark: #1f1e1d;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 /* ─── Anthropic wordmark: dark-theme legibility ───────────────────────────
  * The wordmark asset is a solid near-black mark on transparency, so it
- * vanishes on the dark paper-card. Invert it to a soft off-white in the
- * Karibu dark theme. Same precedence as the palette tokens above: system
- * preference by default, an explicit data-theme choice wins either way. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .anthropic-mark {
-    filter: invert(1);
-  }
-}
-:root[data-theme="dark"] .anthropic-mark {
+ * vanishes on the dark paper-card. Invert it in the dark theme (the default). */
+:root:not([data-theme="light"]) .anthropic-mark {
   filter: invert(1);
 }
 
@@ -1063,4 +1044,118 @@ body::before {
 @utility frame-avatar {
   aspect-ratio: 1 / 1;
   border-radius: 9999px;
+}
+
+/* ─────────────────────── UI redesign: card standard ───────────────────────
+ * One card for the whole public site: a solid tone fill, a 24px radius and a
+ * same-hue edge at 3:1 or more. Tones: paper, oat, lavender, sage, blush, clay
+ * and ink, each with a light value and a deep dark value. Inside a card the
+ * Karibu tokens (--ink, --sand, --clay, ...) are re-pointed at the card's tone,
+ * so existing utilities (text-ink, border-sand) stay legible on any tone.
+ * Helpers: src/lib/tones.ts and the Card / Chip parts in components/karibu/kit. */
+:root {
+  --card-radius: 1.5rem;
+  --card-radius-media: 1rem;
+  --card-pad: 1.5rem;
+  --card-pad-dense: 1.25rem;
+  --tone-paper-bg: #fbf7f0; --tone-paper-fg: #23201b; --tone-paper-soft: #5c5349; --tone-paper-edge: #8c8579; --tone-paper-accent: #8f4023;
+  --tone-oat-bg: #e6dccb; --tone-oat-fg: #141413; --tone-oat-soft: #4a443b; --tone-oat-edge: #a08048; --tone-oat-accent: #8f4023;
+  --tone-lavender-bg: #d6d3ea; --tone-lavender-fg: #141413; --tone-lavender-soft: #46415a; --tone-lavender-edge: #8f7cc9; --tone-lavender-accent: #7a3a20;
+  --tone-sage-bg: #cddbd1; --tone-sage-fg: #141413; --tone-sage-soft: #3b4a40; --tone-sage-edge: #6b9070; --tone-sage-accent: #7a3a20;
+  --tone-blush-bg: #f0d5ca; --tone-blush-fg: #141413; --tone-blush-soft: #55403a; --tone-blush-edge: #cd6d46; --tone-blush-accent: #7a3a20;
+  --tone-clay-bg: #d97757; --tone-clay-fg: #141413; --tone-clay-soft: #2b1a12; --tone-clay-edge: #d56844; --tone-clay-accent: #141413;
+  --tone-ink-bg: #1f1e1d; --tone-ink-fg: #faf9f5; --tone-ink-soft: #c2c0b6; --tone-ink-edge: #1f1e1d; --tone-ink-accent: #e6906f;
+}
+:root:not([data-theme="light"]) {
+  --tone-paper-bg: #30302e; --tone-paper-fg: #faf9f5; --tone-paper-soft: #c2c0b6; --tone-paper-edge: #7b7a73; --tone-paper-accent: #e6906f;
+  --tone-oat-bg: #3a362f; --tone-oat-fg: #faf9f5; --tone-oat-soft: #d3cec3; --tone-oat-edge: #787061; --tone-oat-accent: #efa587;
+  --tone-lavender-bg: #36334d; --tone-lavender-fg: #faf9f5; --tone-lavender-soft: #d2cde6; --tone-lavender-edge: #706b9d; --tone-lavender-accent: #f0ac90;
+  --tone-sage-bg: #2e3b31; --tone-sage-fg: #faf9f5; --tone-sage-soft: #c9d6c6; --tone-sage-edge: #5d7763; --tone-sage-accent: #efa587;
+  --tone-blush-bg: #4a332d; --tone-blush-fg: #faf9f5; --tone-blush-soft: #e6d0c8; --tone-blush-edge: #936559; --tone-blush-accent: #f3b49b;
+  --tone-clay-bg: #9c4a30; --tone-clay-fg: #faf9f5; --tone-clay-soft: #f6ddd2; --tone-clay-edge: #b35537; --tone-clay-accent: #faf9f5;
+  --tone-ink-bg: #141413; --tone-ink-fg: #faf9f5; --tone-ink-soft: #c2c0b6; --tone-ink-edge: #71716b; --tone-ink-accent: #e6906f;
+}
+@layer components {
+  .cck-card {
+    --t-bg: var(--tone-paper-bg); --t-fg: var(--tone-paper-fg); --t-soft: var(--tone-paper-soft); --t-edge: var(--tone-paper-edge); --t-accent: var(--tone-paper-accent);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    border-radius: var(--card-radius);
+    border: 1px solid var(--t-edge);
+    background: var(--t-bg);
+    color: var(--t-fg);
+    padding: var(--card-pad);
+    transition: background-color 150ms var(--ease-reversible), transform 150ms var(--ease-reversible);
+  }
+  .cck-card, .cck-card-tone {
+    --ink: var(--t-fg);
+    --ink-soft: var(--t-soft);
+    --ink-muted: var(--t-soft);
+    --ink-faint: var(--t-soft);
+    --sand: color-mix(in srgb, var(--t-fg) 14%, var(--t-bg));
+    --sand-2: color-mix(in srgb, var(--t-fg) 26%, transparent);
+    --paper-alt: color-mix(in srgb, var(--t-fg) 9%, var(--t-bg));
+    --paper-card: var(--t-bg);
+    --clay: var(--t-accent);
+    --clay-dark: var(--t-accent);
+  }
+  .tone-paper { --t-bg: var(--tone-paper-bg); --t-fg: var(--tone-paper-fg); --t-soft: var(--tone-paper-soft); --t-edge: var(--tone-paper-edge); --t-accent: var(--tone-paper-accent); }
+  .tone-oat { --t-bg: var(--tone-oat-bg); --t-fg: var(--tone-oat-fg); --t-soft: var(--tone-oat-soft); --t-edge: var(--tone-oat-edge); --t-accent: var(--tone-oat-accent); }
+  .tone-lavender { --t-bg: var(--tone-lavender-bg); --t-fg: var(--tone-lavender-fg); --t-soft: var(--tone-lavender-soft); --t-edge: var(--tone-lavender-edge); --t-accent: var(--tone-lavender-accent); }
+  .tone-sage { --t-bg: var(--tone-sage-bg); --t-fg: var(--tone-sage-fg); --t-soft: var(--tone-sage-soft); --t-edge: var(--tone-sage-edge); --t-accent: var(--tone-sage-accent); }
+  .tone-blush { --t-bg: var(--tone-blush-bg); --t-fg: var(--tone-blush-fg); --t-soft: var(--tone-blush-soft); --t-edge: var(--tone-blush-edge); --t-accent: var(--tone-blush-accent); }
+  .tone-clay { --t-bg: var(--tone-clay-bg); --t-fg: var(--tone-clay-fg); --t-soft: var(--tone-clay-soft); --t-edge: var(--tone-clay-edge); --t-accent: var(--tone-clay-accent); }
+  .tone-ink { --t-bg: var(--tone-ink-bg); --t-fg: var(--tone-ink-fg); --t-soft: var(--tone-ink-soft); --t-edge: var(--tone-ink-edge); --t-accent: var(--tone-ink-accent); }
+  .cck-card-dense { padding: var(--card-pad-dense); }
+  .cck-card-flush { padding: 0; overflow: hidden; }
+  .cck-card-hover:hover, a.cck-card:hover { background: color-mix(in srgb, var(--t-fg) 5%, var(--t-bg)); }
+  .cck-card-hover:focus-visible, a.cck-card:focus-visible { outline: 2px solid var(--clay-light, #e6906f); outline-offset: 3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .cck-card-hover:hover, a.cck-card:hover { transform: translateY(-2px); }
+  }
+  .cck-card-label { font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--t-soft); }
+  .cck-card-title { font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif; font-weight: 500; font-size: 1.5rem; line-height: 1.12; letter-spacing: -0.01em; color: var(--t-fg); text-wrap: balance; overflow-wrap: anywhere; }
+  .cck-card-body { font-size: 15px; line-height: 1.55; color: var(--t-soft); }
+  .cck-card-next { font-size: 14px; font-weight: 500; color: var(--t-fg); }
+  .cck-card-foot { margin-top: auto; }
+  .cck-card-media { position: relative; overflow: hidden; border-radius: var(--card-radius-media); background: color-mix(in srgb, var(--t-fg) 9%, var(--t-bg)); }
+  .cck-pill { display: inline-flex; align-items: center; gap: 0.375rem; border-radius: 9999px; padding: 0.25rem 0.625rem; font-size: 12px; font-weight: 500; line-height: 1.3; background: color-mix(in srgb, var(--t-fg, var(--ink)) 9%, transparent); color: var(--t-fg, var(--ink)); }
+}
+
+/* One heading face across the public site: Inter Tight 500. Body copy stays Inter
+ * at two weights only (400 and 500), so semibold and bold settle at 500. */
+.karibu :is(h1, h2, h3, h4) {
+  font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.karibu .font-semibold,
+.karibu .font-bold,
+.karibu strong,
+.karibu b {
+  font-weight: 500;
+}
+
+/* Phone menu open (UI redesign): the page behind is locked and any fixed
+ * bottom bar (the event action bar, the banner) steps out of the way. */
+html.cck-menu-open,
+html.cck-menu-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.cck-menu-open [data-action-bar],
+html.cck-menu-open [data-sticky-bottom] {
+  visibility: hidden;
+}
+
+/* UI redesign: page-level panels that predate the card standard (plain
+ * paper-card boxes with a sand border) take the standard paper card edge, so
+ * every bordered box on the public site reads as one family. The 24px radius
+ * comes from --radius-card / --radius-panel above. */
+.karibu .bg-paper-card.border-sand,
+.karibu .bg-paper-card.border-sand-2 {
+  border-color: var(--tone-paper-edge);
 }

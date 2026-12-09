@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, IBM_Plex_Sans, Fraunces, Newsreader, Inter } from "next/font/google";
+import { JetBrains_Mono, IBM_Plex_Sans, Inter, Inter_Tight } from "next/font/google";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
@@ -27,30 +27,24 @@ const ibmPlexSans = IBM_Plex_Sans({
   display: "swap",
 });
 
-const fraunces = Fraunces({
+// ─── Public site type (UI redesign) ───
+// Inter 400/500 for body copy, Inter Tight 500 for every heading. Both SIL
+// Open Font Licence, self-hosted via next/font (no CDN). Inter Tight takes the
+// --font-display variable the Karibu components already read, so Fraunces and
+// Newsreader are no longer loaded.
+const interTight = Inter_Tight({
   variable: "--font-display",
   subsets: ["latin"],
-  // The italic face is for the sitewide band's one sentence (Marquee). Without
-  // it the browser fakes an oblique from the upright.
-  style: ["normal", "italic"],
-  axes: ["SOFT", "opsz"],
-  display: "swap",
-});
-
-// ─── Karibu identity (warm-light redesign) ───
-// Newsreader = display serif, Inter = body. Self-hosted via next/font (no CDN).
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["500"],
+  style: ["normal"],
   display: "swap",
 });
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "500"],
+  style: ["normal"],
   display: "swap",
 });
 
@@ -59,8 +53,9 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F4EEE3" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1714" },
+    // Dark is the default theme for every visitor (UI redesign).
+    { media: "(prefers-color-scheme: light)", color: "#262624" },
+    { media: "(prefers-color-scheme: dark)", color: "#262624" },
   ],
 };
 
@@ -265,7 +260,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark persona-pro ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${fraunces.variable} ${newsreader.variable} ${inter.variable}`}
+      className={`dark persona-pro ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${interTight.variable} ${inter.variable}`}
     >
       <head>
         <script
@@ -276,13 +271,14 @@ export default async function RootLayout({
          * 1. Adds `.js` to <html> so the degrade-safe reveal CSS (globals.css)
          *    activates its hidden→visible transition. No JS → no `.js` →
          *    content stays fully visible (no legibility gated behind motion).
-         * 2. Sets data-theme only when the visitor made an explicit choice via
-         *    KaribuThemeToggle; absent that, the CSS prefers-color-scheme media
-         *    query in globals.css handles the system default. */}
+         * 2. Sets the theme: dark by default (UI redesign), light only when the
+         *    visitor picked it in KaribuThemeToggle (or picked System and the
+         *    device is in light mode). Writes data-theme for the Karibu tokens
+         *    and the dark/light class for the HeroUI navbar. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){document.documentElement.classList.add('js');try{var t=localStorage.getItem('cck-theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();",
+              "(function(){var d=document.documentElement;d.classList.add('js');var t='dark';try{var s=localStorage.getItem('cck-theme');if(s==='light')t='light';else if(s==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';}catch(e){}d.setAttribute('data-theme',t);d.classList.remove(t==='dark'?'light':'dark');d.classList.add(t);})();",
           }}
         />
       </head>

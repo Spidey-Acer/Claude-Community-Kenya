@@ -18,7 +18,7 @@ interface CtaBandProps {
 }
 
 const DISCORD_LINK =
-  "inline-flex min-h-ctl w-full items-center justify-center gap-2 rounded-ctl border border-on-band px-5 font-inter text-body font-semibold text-on-band transition-colors hover:bg-on-band/10 active:bg-on-band/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-band focus-visible:ring-offset-2 focus-visible:ring-offset-band-bg sm:w-auto";
+  "inline-flex min-h-ctl w-full items-center justify-center gap-2 rounded-full border border-ink text-ink px-5 font-inter text-body font-semibold transition-colors hover:bg-ink/10 active:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 sm:w-auto";
 
 export function CtaBand({
   heading = "Come build with us.",
@@ -28,19 +28,19 @@ export function CtaBand({
   const { whatsapp, discord } = useSocialLinks();
 
   return (
-    <div className={`space-y-4 rounded-panel bg-band-bg p-5 text-on-band sm:p-8 ${className ?? ""}`}>
+    <div className={`cck-card tone-clay !block space-y-4 sm:p-8 ${className ?? ""}`}>
       <div className="space-y-1">
-        <h2 className="font-display text-title font-medium tracking-tight sm:text-title-sm">{heading}</h2>
-        <p className="max-w-prose font-inter text-body">{body}</p>
+        <h2 className="cck-card-title sm:!text-title-sm">{heading}</h2>
+        <p className="cck-card-body max-w-prose">{body}</p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">
         {whatsapp && (
-          <Button variant="onBand" href={whatsapp} external className="w-full sm:w-auto">
+          <Button href={whatsapp} external className="w-full !bg-ink !text-[var(--t-bg)] hover:opacity-90 sm:w-auto">
             Join on WhatsApp
           </Button>
         )}
         {!whatsapp && !discord && (
-          <Button variant="onBand" href="/join" className="w-full sm:w-auto">
+          <Button href="/join" className="w-full !bg-ink !text-[var(--t-bg)] hover:opacity-90 sm:w-auto">
             Join the community
           </Button>
         )}

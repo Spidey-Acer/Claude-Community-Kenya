@@ -10,9 +10,10 @@
  */
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { toneClass, toneCycle } from "@/lib/tones";
 import { Reveal } from "@/components/karibu/motion/Reveal";
-import { Button, LEAD, SectionHeading, SUBHEAD, WRAP } from "@/components/karibu/kit";
+import { Button, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
 import { CtaBand } from "@/components/karibu/CtaBand";
 import { FaqAccordion } from "@/components/karibu/FaqAccordion";
 import { faqs } from "@/data/faq";
@@ -31,16 +32,17 @@ const PATH = [
   { title: "Come to a workshop", body: "Go further with people who'll help in person." },
 ];
 
-/** "Suggested path": three steps as a native ordered list, then the workshops link. */
+/** "Suggested path": three steps as toned cards in a native ordered list, then the workshops link. */
 export function SuggestedPath() {
   return (
     <section aria-labelledby="path-heading" className={`${WRAP} py-6 sm:py-10`}>
       <SectionHeading id="path-heading" title="Suggested path" />
-      <ol className="mb-3 list-decimal space-y-4 pl-7 marker:font-semibold marker:text-clay">
-        {PATH.map((step) => (
-          <li key={step.title} className="pl-1">
-            <p className={SUBHEAD}>{step.title}</p>
-            <p className="font-inter text-small text-ink-soft">{step.body}</p>
+      <ol className="mb-4 grid gap-3 md:grid-cols-3">
+        {PATH.map((step, index) => (
+          <li key={step.title} className={`cck-card ${index === 0 ? "tone-ink" : index === 1 ? "tone-clay" : "tone-paper"}`}>
+            <p className="cck-card-label">Step {index + 1}</p>
+            <p className="cck-card-title">{step.title}</p>
+            <p className="cck-card-body">{step.body}</p>
           </li>
         ))}
       </ol>
@@ -51,23 +53,21 @@ export function SuggestedPath() {
   );
 }
 
-/** The six reference guides as rows: title and one line, the whole row a link. */
+/** The six reference guides as toned cards (UI redesign): title and one line, the whole card a link. */
 export function GuideRows({ cards }: { cards: readonly LearnCard[] }) {
   return (
     <section id="start-here" aria-labelledby="start-here-heading" className={`${WRAP} py-6 sm:py-10`}>
       <SectionHeading id="start-here-heading" title="Pick where to begin" />
-      <ul className="divide-y divide-sand border-y border-sand">
-        {cards.map((card) => (
-          <li key={card.href}>
-            <Link
-              href={card.href}
-              className="flex min-h-16 items-center justify-between gap-3 py-3 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
-            >
-              <span className="min-w-0">
-                <span className="block break-words font-inter text-subtitle font-semibold text-ink">{card.title}</span>
-                <span className="block font-inter text-small text-ink-soft">{card.description}</span>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {cards.map((card, index) => (
+          <li key={card.href} className="min-w-0">
+            <Link href={card.href} className={`cck-card cck-card-hover h-full min-h-[168px] ${toneClass(toneCycle(index))}`}>
+              <span className="flex items-center justify-between gap-3">
+                <span className="cck-card-label">Guide</span>
+                <ArrowUpRight className="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
               </span>
-              <ChevronRight className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+              <span className="cck-card-title cck-card-foot block break-words">{card.title}</span>
+              <span className="cck-card-body block">{card.description}</span>
             </Link>
           </li>
         ))}

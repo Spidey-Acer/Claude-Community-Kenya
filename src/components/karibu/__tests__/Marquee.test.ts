@@ -37,6 +37,7 @@ describe("Marquee", () => {
     const html = renderToString(createElement(Marquee, { text: "Plain." }));
     expect(html).not.toContain("2014");
     expect(html).not.toContain("uppercase");
-    expect(html).toContain("italic");
+    // UI redesign: the band sentence is upright (no italics on the public site).
+    expect(html).not.toContain("italic");
   });
 });

@@ -2,8 +2,9 @@
 
 /**
  * KaribuEvents: the /events page, built for a phone. Order: title and lead, a
- * sticky filter bar (city chips plus a type select), "Coming up" as tickets
- * (or the empty state), then past events as dated rows grouped by month.
+ * sticky filter bar (city chips plus a type select), "Coming up" as toned
+ * event cards (or the empty state), then past events as cards grouped by
+ * month. UI redesign: cards follow the shared card standard, toned by city.
  *
  * Filter state lives in the URL (`?city=`, `?type=`) so a filtered view can be
  * shared. The choice is held in React state for an instant response and
@@ -29,8 +30,7 @@ import { CtaBand } from "@/components/karibu/CtaBand";
 import {
   Button,
   Clawd,
-  EventRow,
-  EventTicket,
+  EventCard,
   H1,
   LEAD,
   SectionHeading,
@@ -103,18 +103,19 @@ export function KaribuEvents({ events }: { events: Event[] }) {
 
   return (
     <>
-      <div className={`${WRAP} flex flex-col gap-2 pb-4 pt-6`}>
-        <h1 className={H1}>Events</h1>
-        <p className={LEAD}>
+      <div className={`${WRAP} flex flex-col gap-3 pb-6 pt-8 lg:pt-14`}>
+        <p className="font-inter text-small font-medium text-clay">Events</p>
+        <h1 className={H1}>Find a room near you.</h1>
+        <p className={`${LEAD} max-w-[620px]`}>
           Free, in-person gatherings in Nairobi, Mombasa and Kisumu. Bring a laptop and your curiosity.
         </p>
       </div>
 
-      <div className="sticky top-header z-10 border-b border-sand bg-paper">
+      <div className="sticky top-header z-10 bg-paper/95 backdrop-blur-sm">
         <div
           role="group"
           aria-label="Filter events"
-          className={`${WRAP} flex gap-2 overflow-x-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
+          className={`${WRAP} flex gap-2 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
         >
           <button
             type="button"
@@ -169,16 +170,18 @@ export function KaribuEvents({ events }: { events: Event[] }) {
       <section className={`${WRAP} pb-2 pt-6`} aria-labelledby="coming-up">
         <SectionHeading id="coming-up" title="Coming up" />
         {upcoming.length > 0 ? (
-          <div className="flex flex-col gap-3">
+          <ol className="flex flex-col gap-3">
             {upcoming.map((event) => (
-              <EventTicket
-                key={event.slug}
-                event={event}
-                href={`/events/${event.slug}`}
-                actionLabel={ACTION_LABEL[eventAction(event)]}
-              />
+              <li key={event.slug}>
+                <EventCard
+                  event={event}
+                  href={`/events/${event.slug}`}
+                  actionLabel={ACTION_LABEL[eventAction(event)]}
+                  upcoming
+                />
+              </li>
             ))}
-          </div>
+          </ol>
         ) : filtersHideUpcoming ? (
           <div className="flex flex-col items-start gap-2">
             <p className="font-inter text-body text-ink-soft">Nothing coming up matches these filters.</p>
@@ -187,16 +190,24 @@ export function KaribuEvents({ events }: { events: Event[] }) {
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col items-start gap-3 rounded-card border border-sand bg-paper-card p-5">
+          <div className="cck-card tone-ink items-start !gap-4 sm:!grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:!gap-6">
             <Clawd size="md" />
-            <p className="font-inter text-body text-ink-soft">
-              <span className="font-semibold text-ink">Nothing on the calendar yet.</span> The next one is being
-              planned. The WhatsApp group hears the moment it is live.
-            </p>
+            <div className="min-w-0">
+              <p className="cck-card-title">See you at the next one.</p>
+              <p className="cck-card-body mt-1">
+                Nothing is on the calendar yet. The next one is being planned, and the WhatsApp group hears the
+                moment it is live.
+              </p>
+            </div>
             {whatsapp ? (
-              <Button href={whatsapp} external className="w-full">
-                Get a heads-up on WhatsApp
-              </Button>
+              <a
+                href={whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-6 font-inter text-body font-medium text-[var(--t-bg)] transition-opacity hover:opacity-90 sm:w-auto"
+              >
+                Get a heads-up<span className="sr-only"> (opens in a new tab)</span>
+              </a>
             ) : null}
           </div>
         )}
@@ -218,14 +229,14 @@ export function KaribuEvents({ events }: { events: Event[] }) {
         )}
         {monthGroups.map((group) => (
           <div key={group.key} className="mb-6">
-            <h3 className="mb-1 font-inter text-small font-semibold text-ink-muted">{group.label}</h3>
-            <ul className="divide-y divide-sand border-y border-sand lg:grid lg:grid-cols-3 lg:gap-4 lg:divide-y-0 lg:border-y-0">
+            <h3 className="mb-3 border-b border-sand pb-2 font-inter text-small font-medium text-clay">{group.label}</h3>
+            <ol className="flex flex-col gap-3">
               {group.events.map((event) => (
                 <li key={event.slug}>
-                  <EventRow event={event} href={`/events/${event.slug}`} tile />
+                  <EventCard event={event} href={`/events/${event.slug}`} actionLabel="See what happened" />
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         ))}
         {!showAllPast && past.length > PAST_VISIBLE_COUNT ? (
