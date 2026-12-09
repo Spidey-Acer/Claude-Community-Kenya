@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Masthead, WRAP } from "@/components/karibu/kit";
 import { KaribuPhotoRemovalForm } from "@/components/karibu/KaribuPhotoRemovalForm";
+import { PHOTO_REQUEST_RETENTION_DAYS } from "@/lib/photo-removal";
 
 const DESCRIPTION =
-  "In a photo on this site and want it taken down? Tell us which one and a volunteer will remove it. No reason needed.";
+  "In a photo on this site and want it taken down? Tell us which one and an organiser will remove it. No reason needed.";
 
 export const metadata: Metadata = {
   title: "Remove a photo of you",
@@ -31,8 +32,14 @@ export default function PhotoRemovalPage() {
         <KaribuPhotoRemovalForm />
         <aside className="space-y-3 font-inter text-small text-ink-soft">
           <h2 className="font-display text-title font-medium text-ink">What happens next</h2>
-          <p>A volunteer reads the request, finds the photo and takes it off the site.</p>
+          <p>A CCK organiser reads the request, finds the photo and takes it off the site.</p>
           <p>We reply to the email you gave once it is done.</p>
+          <h2 className="pt-3 font-display text-title font-medium text-ink">What we keep</h2>
+          <p>
+            Your name, email and request are saved in the organisers&rsquo; inbox on this site and emailed to the
+            organisers. We delete the saved request {PHOTO_REQUEST_RETENTION_DAYS} days after we have handled it.
+            Ask us and we will delete it sooner.
+          </p>
           <p>
             Prefer to talk to someone? Ask in the{" "}
             <Link href="/join" className="text-clay underline underline-offset-4 hover:text-clay-dark">
