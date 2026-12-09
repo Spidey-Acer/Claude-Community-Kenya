@@ -76,7 +76,8 @@ export default async function ResourcesPage() {
 
       <header className={`${WRAP} pb-2 pt-8 sm:pt-12`}>
         <div data-hero-rise="">
-          <h1 className={`${H1} mb-3`}>Learn</h1>
+          <p className="mb-3 font-inter text-small font-medium text-clay">Learn</p>
+          <h1 className={`${H1} mb-3`}>Learn Claude, step by step.</h1>
           <p className={`${LEAD} max-w-[620px]`}>
             Notes, guides and courses from the community, free to download and share.
           </p>

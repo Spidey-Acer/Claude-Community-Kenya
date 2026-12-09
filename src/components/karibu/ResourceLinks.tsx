@@ -7,7 +7,8 @@
  */
 
 import { Reveal } from "@/components/karibu/motion/Reveal";
-import { LEAD, NewTabNote, SUBHEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
+import { LEAD, NewTabNote, SectionHeading, WRAP } from "@/components/karibu/kit";
+import { toneClass, toneFor } from "@/lib/tones";
 import { getResourceCategories, getResourcesByCategory } from "@/data/resources";
 import type { Resource } from "@/data/resources";
 
@@ -33,8 +34,9 @@ function LinkGroup({ category }: { category: string }) {
   const shown = resources.slice(0, VISIBLE_LINKS);
   const rest = resources.slice(VISIBLE_LINKS);
   return (
-    <div className="min-w-0">
-      <h3 className={`${SUBHEAD} mb-1`}>{category}</h3>
+    <div className={`cck-card cck-card-dense h-full !gap-1 ${toneClass(toneFor(category))}`}>
+      <p className="cck-card-label">{resources.length} {resources.length === 1 ? "link" : "links"}</p>
+      <h3 className="cck-card-title mb-1 !text-subtitle">{category}</h3>
       <ul className="divide-y divide-sand border-y border-sand">
         {shown.map((resource) => (
           <LinkRow key={resource.id} resource={resource} />
@@ -64,9 +66,9 @@ export function ResourceLinks() {
       <p className={`${LEAD} mb-6 max-w-[640px]`}>
         Tools, docs and communities worth bookmarking, picked for Kenyan developers.
       </p>
-      <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         {categories.map((category, index) => (
-          <Reveal key={category} index={index % 6} className="min-w-0">
+          <Reveal key={category} index={index % 6} className="min-w-0 [&>*]:h-full">
             <LinkGroup category={category} />
           </Reveal>
         ))}
