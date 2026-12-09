@@ -14,9 +14,17 @@ export function currentTheme(): Theme {
 
 export function setTheme(t: Theme) {
   const d = document.documentElement;
+  // Turn off every CSS transition for the switch, so no element fades between the two palettes.
+  const freeze = document.createElement("style");
+  freeze.appendChild(document.createTextNode("*,*::before,*::after{transition:none!important}"));
+  document.head.appendChild(freeze);
   d.classList.remove(t === "dark" ? "light" : "dark");
   d.classList.add(t);
+  // The fork's own tokens (Karibu dark mode) read data-theme, the redesign reads the class. Keep both in step.
+  d.setAttribute("data-theme", t);
   d.style.colorScheme = t;
+  void window.getComputedStyle(document.body).backgroundColor;
+  requestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()));
   try { localStorage.setItem(THEME_KEY, t); } catch { /* private mode: the choice lasts this visit */ }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", t === "dark" ? "#262624" : "#a84e2d");
