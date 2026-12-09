@@ -88,3 +88,42 @@ export async function PATCH(
 
   return NextResponse.json({ success: true, data: updated })
 }
+
+/**
+ * Deletes one contact message for good: the "ask us and we delete it" path
+ * behind the photo-removal page, and any other request to erase a message.
+ * Needs contact:delete (super admins only); every other role gets 403. The
+ * audit entry records the id and subject, never the sender's name or email.
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const csrfError = withCsrfProtection(request)
+  if (csrfError) return csrfError
+
+  const check = await checkApiPermission("contact", "delete")
+  if (!check.authorized) return check.response
+
+  const { id } = await params
+  const existing = await prisma.contactMessage.findUnique({
+    where: { id },
+    select: { id: true, subject: true },
+  })
+  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+
+  await prisma.contactMessage.delete({ where: { id } })
+
+  await logAudit({
+    userId: check.user.id,
+    userName: check.user.name,
+    userEmail: check.user.email,
+    action: "DELETE",
+    entity: "ContactMessage",
+    entityId: id,
+    changes: { subject: existing.subject },
+    ...getRequestMetadata(request),
+  })
+
+  return NextResponse.json({ success: true })
+}
