@@ -1,10 +1,9 @@
 /**
  * KaribuHome: the Home page, rebuilt phone first on the shared kit.
  *
- * Order: hero (a dark band: a waving ribbon of real event photos, a season
- * line with its dates and cities, the headline, next-event ticket and
- * buttons) -> season (or last event) -> what we do -> built by members ->
- * latest report -> how to join -> questions. Below lg the
+ * Order: hero (a dark band: a waving ribbon of real event photos, the headline,
+ * next-event ticket and buttons) -> season (or last event) -> what we do ->
+ * built by members -> latest report -> how to join -> questions. Below lg the
  * ribbon runs edge to edge above the words; at lg the words sit left and the
  * ribbon flies off the right edge (Peter's pick, 9 Dec 2026: the dark flag
  * band). Sections below the hero have 48px between them, 96px at lg.
@@ -16,7 +15,7 @@
 
 import Link from "next/link";
 import type { Event } from "@/lib/types";
-import { seasonDateRange, type Season } from "@/data/seasons";
+import type { Season } from "@/data/seasons";
 import type { HomeData, LatestReport } from "@/lib/home/home-data";
 import { FaqAccordion } from "@/components/karibu/FaqAccordion";
 import { toneCycle, toneClass } from "@/lib/tones";
@@ -74,7 +73,7 @@ export function KaribuHome({
         />
         <div className="flex flex-col pb-12 pt-4 lg:min-h-[640px] lg:justify-center lg:py-16">
           <div className={`${WRAP} w-full`}>
-            <Hero nextEvent={nextEvent} season={season} seasonLive={seasonLive} />
+            <Hero nextEvent={nextEvent} />
           </div>
           <div className="order-first mb-5 lg:absolute lg:inset-y-0 lg:left-[46%] lg:right-0 lg:order-none lg:mb-0 lg:flex lg:flex-col lg:justify-center">
             <PhotoFlag
@@ -113,30 +112,9 @@ export function KaribuHome({
 
 /* ─────────────────────────── 1. Hero ─────────────────────────── */
 
-interface HeroProps {
-  nextEvent: Event | null;
-  season: Season;
-  /** Only a live season gets the line above the headline; a finished one would date the page. */
-  seasonLive: boolean;
-}
-
-function Hero({ nextEvent, season, seasonLive }: HeroProps) {
+function Hero({ nextEvent }: { nextEvent: Event | null }) {
   return (
     <section className="space-y-5 lg:max-w-[min(480px,40vw)]">
-      {seasonLive ? (
-        <p className="font-inter text-small font-medium text-on-panel-dark-muted">
-          <Link
-            href={`/season/${season.slug}`}
-            className="inline-flex min-h-11 items-center text-clay-light underline decoration-clay-light/50 underline-offset-4 transition-colors hover:text-on-panel-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light"
-          >
-            {season.name}
-          </Link>
-          <span aria-hidden="true"> · </span>
-          <span className="sr-only">, </span>
-          {seasonDateRange(season)}
-          {season.cities.length > 0 ? ` · ${season.cities.join(" and ")}` : ""}
-        </p>
-      ) : null}
       <h1 className={H1_ON_DARK}>Learn Claude with people near you.</h1>
       <p className="max-w-[620px] font-inter text-body text-on-panel-dark-muted">
         Free, independent and run by volunteers. Meetups, workshops and a WhatsApp room that answers questions.
