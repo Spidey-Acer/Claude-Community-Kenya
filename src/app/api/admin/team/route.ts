@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 
@@ -23,13 +22,14 @@ const createSchema = z.object({
   featured: z.boolean().default(false),
 })
 
-export async function GET() {
-  const check = await checkApiPermission("team", "view")
-  if (!check.authorized) return check.response
-
-  const members = await prisma.teamMember.findMany({ orderBy: [{ order: "asc" }, { name: "asc" }] })
-  return NextResponse.json({ success: true, data: members })
-}
+export const GET = createHandler({
+  resource: "team",
+  action: "view",
+  handler: async () => {
+    const members = await prisma.teamMember.findMany({ orderBy: [{ order: "asc" }, { name: "asc" }] })
+    return NextResponse.json({ success: true, data: members })
+  },
+})
 
 export const POST = createHandler({
   resource: "team",

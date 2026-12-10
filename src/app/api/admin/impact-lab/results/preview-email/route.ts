@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
 import { buildResultsInputFromRun, loadTeamFeedback } from "@/lib/impact-lab/results/results-input"
@@ -65,11 +65,11 @@ import { announcementHeadline } from "@/lib/impact-lab/announcement-headline"
  * `announcementHeadline` above) — computed from the same `Placement` the
  * email itself renders from, never a second description of it.
  */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
+    const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
   // `resolveRubric`, not the code constant: an organiser-authored rubric for
   // this cohort must score this preview the same way it scores the live
   // judging screen and the eventual publish.
@@ -269,4 +269,5 @@ export async function GET(request: NextRequest) {
       headline: announcementHeadline(placement, effectiveMode),
     },
   })
-}
+  },
+})

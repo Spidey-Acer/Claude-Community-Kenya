@@ -1,25 +1,21 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { EventType, EventStatus, Audience, Intent } from "@/generated/prisma/client"
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("events", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "events",
+  action: "view",
+  handler: async ({ params }) => {
+    const event = await prisma.event.findUnique({ where: { id: params.id } })
+    if (!event) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const event = await prisma.event.findUnique({ where: { id } })
-  if (!event) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  return NextResponse.json({ success: true, data: event })
-}
+    return NextResponse.json({ success: true, data: event })
+  },
+})
 
 const updateSchema = z.object({
   title: z.string().min(3).max(200).transform(zodSanitizeString).optional(),

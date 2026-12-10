@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 
@@ -15,39 +14,40 @@ const statsUpdateSchema = z.object({
   websiteStatus: z.string().min(1).max(50).optional(),
 })
 
-export async function GET() {
-  const check = await checkApiPermission("settings", "view")
-  if (!check.authorized) return check.response
-
-  try {
-    let settings = await prisma.siteSettings.findUnique({
-      where: { id: "default" },
-    })
-
-    if (!settings) {
-      settings = await prisma.siteSettings.create({
-        data: {
-          id: "default",
-          discordMembers: 78,
-          whatsappMembers: 96,
-          linkedinMembers: 61,
-          eventsHeld: 5,
-          citiesActive: ["Nairobi", "Mombasa"],
-          resourceCount: 33,
-          websiteStatus: "live",
-        },
+export const GET = createHandler({
+  resource: "settings",
+  action: "view",
+  handler: async () => {
+    try {
+      let settings = await prisma.siteSettings.findUnique({
+        where: { id: "default" },
       })
-    }
 
-    return NextResponse.json({ success: true, data: settings })
-  } catch (error) {
-    console.error("[ADMIN_STATS] Failed to fetch stats:", error)
-    return NextResponse.json(
-      { success: false, error: "Failed to fetch stats" },
-      { status: 500 }
-    )
-  }
-}
+      if (!settings) {
+        settings = await prisma.siteSettings.create({
+          data: {
+            id: "default",
+            discordMembers: 78,
+            whatsappMembers: 96,
+            linkedinMembers: 61,
+            eventsHeld: 5,
+            citiesActive: ["Nairobi", "Mombasa"],
+            resourceCount: 33,
+            websiteStatus: "live",
+          },
+        })
+      }
+
+      return NextResponse.json({ success: true, data: settings })
+    } catch (error) {
+      console.error("[ADMIN_STATS] Failed to fetch stats:", error)
+      return NextResponse.json(
+        { success: false, error: "Failed to fetch stats" },
+        { status: 500 }
+      )
+    }
+  },
+})
 
 export const PATCH = createHandler({
   resource: "settings",

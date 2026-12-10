@@ -9,28 +9,20 @@
  * carries a row, only counts. A missing ATTENDING_HMAC_KEY fails closed
  * before anything is stored.
  */
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit } from "@/lib/rate-limit"
 import { hmacEmail, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { guestUploadSchema, normalizeApprovalStatus } from "@/lib/attending/guest-upload-schema"
-
-/** Starting value from the spec; Peter set no number. Per user, per route. */
-const ADMIN_LIMIT = { name: "ADMIN_EVENT_GUESTS", maxRequests: 10, windowInSeconds: 3600 } as const
-
-type RouteContext = { params: Promise<{ id: string }> }
-type Admin = { id: string; name: string; email: string }
 
 interface HashedGuest {
   emailHmac: string
   approvalStatus: string
 }
 
-function fail(error: string, status: number, headers?: Record<string, string>) {
-  return NextResponse.json({ success: false, error }, { status, headers })
+function fail(error: string, status: number) {
+  return NextResponse.json({ success: false, error }, { status })
 }
 
 /** Hashes each row, last occurrence of an email wins. Throws MissingHmacKeyError. */
@@ -54,73 +46,6 @@ function groupByStatus(guests: HashedGuest[]): Map<string, string[]> {
   return groups
 }
 
-/** Shared guards: CSRF, permission, per-user rate limit. Returns a response to send, or the admin. */
-async function guard(
-  request: NextRequest,
-  action: "edit" | "delete",
-  limiterName: string,
-): Promise<{ response: NextResponse } | { admin: Admin }> {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return { response: csrfError }
-
-  const check = await checkApiPermission("events", action)
-  if (!check.authorized) return { response: check.response }
-
-  const limit = await rateLimit(request, {
-    ...ADMIN_LIMIT,
-    identifier: () => `${limiterName}:${check.user.id}`,
-  })
-  if (!limit.success) {
-    return { response: fail("Too many requests. Please try again later.", 429, limit.headers) }
-  }
-  return { admin: check.user }
-}
-
-export async function POST(request: NextRequest, { params }: RouteContext) {
-  const guarded = await guard(request, "edit", "attending-upload")
-  if ("response" in guarded) return guarded.response
-
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return fail("Invalid request body", 400)
-  }
-  const parsed = guestUploadSchema.safeParse(body)
-  if (!parsed.success) return fail("Validation failed", 400)
-
-  const { id } = await params
-  const event = await prisma.event.findUnique({ where: { id }, select: { id: true } })
-  if (!event) return fail("Not found", 404)
-
-  let guests: HashedGuest[]
-  try {
-    guests = hashGuests(parsed.data.guests)
-  } catch (error) {
-    if (error instanceof MissingHmacKeyError) return fail("Guest list is not configured", 503)
-    throw error
-  }
-
-  let result: Awaited<ReturnType<typeof writeGuests>>
-  try {
-    result = await writeGuests(id, parsed.data.mode, guests)
-  } catch (error) {
-    // One transaction: nothing was written. Error name only, never row data.
-    console.error("attending guest write failed:", error instanceof Error ? error.name : "unknown")
-    return fail("Could not save the guest list", 500)
-  }
-  await logAudit({
-    userId: guarded.admin.id,
-    userName: guarded.admin.name,
-    action: "UPDATE",
-    entity: "EventGuest",
-    entityId: id,
-    changes: { mode: parsed.data.mode, received: parsed.data.guests.length, ...result },
-    ...getRequestMetadata(request),
-  })
-  return NextResponse.json({ success: true, mode: parsed.data.mode, ...result })
-}
-
 /** Writes in one transaction. Replace deletes first; merge never deletes. Counts only. */
 async function writeGuests(eventId: string, mode: "merge" | "replace", guests: HashedGuest[]) {
   const importedAt = new Date()
@@ -132,7 +57,6 @@ async function writeGuests(eventId: string, mode: "merge" | "replace", guests: H
       data: guests.map((guest) => ({ eventId, importedAt, ...guest })),
       skipDuplicates: true,
     }),
-    // Rows that already existed take the new status; rows just created already match.
     ...[...groups].map(([approvalStatus, emailHmacs]) =>
       prisma.eventGuest.updateMany({
         where: { eventId, emailHmac: { in: emailHmacs } },
@@ -145,24 +69,61 @@ async function writeGuests(eventId: string, mode: "merge" | "replace", guests: H
   return { deleted, created, updated: guests.length - created }
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
-  const guarded = await guard(request, "delete", "attending-wipe")
-  if ("response" in guarded) return guarded.response
+export const POST = createHandler<typeof guestUploadSchema, { id: string }>({
+  resource: "events",
+  action: "edit",
+  schema: guestUploadSchema,
+  rateLimit: { name: "attending-upload", maxRequests: 10, windowInSeconds: 3600 },
+  handler: async ({ request, user, params, body }) => {
+    const event = await prisma.event.findUnique({ where: { id: params.id }, select: { id: true } })
+    if (!event) return fail("Not found", 404)
 
-  const { id } = await params
-  // An unknown event id is a 404 with no audit entry, not a "deleted 0" success.
-  const event = await prisma.event.findUnique({ where: { id }, select: { id: true } })
-  if (!event) return fail("Not found", 404)
+    let guests: HashedGuest[]
+    try {
+      guests = hashGuests(body.guests)
+    } catch (error) {
+      if (error instanceof MissingHmacKeyError) return fail("Guest list is not configured", 503)
+      throw error
+    }
 
-  const { count } = await prisma.eventGuest.deleteMany({ where: { eventId: id } })
-  await logAudit({
-    userId: guarded.admin.id,
-    userName: guarded.admin.name,
-    action: "DELETE",
-    entity: "EventGuest",
-    entityId: id,
-    changes: { deleted: count },
-    ...getRequestMetadata(request),
-  })
-  return NextResponse.json({ success: true, deleted: count })
-}
+    let result: Awaited<ReturnType<typeof writeGuests>>
+    try {
+      result = await writeGuests(params.id, body.mode, guests)
+    } catch (error) {
+      console.error("attending guest write failed:", error instanceof Error ? error.name : "unknown")
+      return fail("Could not save the guest list", 500)
+    }
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      action: "UPDATE",
+      entity: "EventGuest",
+      entityId: params.id,
+      changes: { mode: body.mode, received: body.guests.length, ...result },
+      ...getRequestMetadata(request),
+    })
+    return NextResponse.json({ success: true, mode: body.mode, ...result })
+  },
+})
+
+export const DELETE = createHandler<undefined, { id: string }>({
+  resource: "events",
+  action: "delete",
+  rateLimit: { name: "attending-wipe", maxRequests: 10, windowInSeconds: 3600 },
+  handler: async ({ request, user, params }) => {
+    const event = await prisma.event.findUnique({ where: { id: params.id }, select: { id: true } })
+    if (!event) return fail("Not found", 404)
+
+    const { count } = await prisma.eventGuest.deleteMany({ where: { eventId: params.id } })
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      action: "DELETE",
+      entity: "EventGuest",
+      entityId: params.id,
+      changes: { deleted: count },
+      ...getRequestMetadata(request),
+    })
+    return NextResponse.json({ success: true, deleted: count })
+  },
+})

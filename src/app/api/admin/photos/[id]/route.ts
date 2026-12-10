@@ -1,6 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { deleteByUrl } from "@/lib/gallery/r2"
 import { deleteObject, deletePhotoObjects } from "@/lib/gallery/r2"
@@ -24,22 +23,19 @@ const updateSchema = z.object({
   takenAt: z.string().datetime().optional().nullable().transform(v => v ? new Date(v) : null),
 })
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("photos", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "photos",
+  action: "view",
+  handler: async ({ params }) => {
+    const photo = await prisma.meetupPhoto.findUnique({
+      where: { id: params.id },
+      include: { event: { select: { id: true, title: true } } },
+    })
+    if (!photo) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const photo = await prisma.meetupPhoto.findUnique({
-    where: { id },
-    include: { event: { select: { id: true, title: true } } },
-  })
-  if (!photo) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  return NextResponse.json({ success: true, data: photo })
-}
+    return NextResponse.json({ success: true, data: photo })
+  },
+})
 
 export const PATCH = createHandler({
   resource: "photos",

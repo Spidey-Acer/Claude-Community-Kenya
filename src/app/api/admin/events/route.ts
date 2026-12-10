@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
@@ -33,26 +32,27 @@ const eventSchema = z.object({
   intents: z.array(z.nativeEnum(Intent)).optional(),
 })
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("events", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "events",
+  action: "view",
+  handler: async ({ request }) => {
+    const { searchParams } = new URL(request.url)
+    const page = parseInt(searchParams.get("page") ?? "1")
+    const limit = parseInt(searchParams.get("limit") ?? "20")
+    const skip = (page - 1) * limit
 
-  const { searchParams } = new URL(request.url)
-  const page = parseInt(searchParams.get("page") ?? "1")
-  const limit = parseInt(searchParams.get("limit") ?? "20")
-  const skip = (page - 1) * limit
+    const [items, total] = await Promise.all([
+      prisma.event.findMany({ orderBy: { date: "desc" }, skip, take: limit }),
+      prisma.event.count(),
+    ])
 
-  const [items, total] = await Promise.all([
-    prisma.event.findMany({ orderBy: { date: "desc" }, skip, take: limit }),
-    prisma.event.count(),
-  ])
-
-  return NextResponse.json({
-    success: true,
-    data: items,
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
-  })
-}
+    return NextResponse.json({
+      success: true,
+      data: items,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    })
+  },
+})
 
 export const POST = createHandler({
   resource: "events",

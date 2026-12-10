@@ -3,37 +3,37 @@
 
 import { NextResponse } from "next/server"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { attachPageSchema } from "@/lib/conversations/schemas"
 import { DEFAULT_TABLE_QUESTIONS } from "@/lib/conversations/constants"
 
-export async function GET() {
-  const check = await checkApiPermission("conversations", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "conversations",
+  action: "view",
+  handler: async () => {
+    const events = await prisma.event.findMany({
+      orderBy: [{ date: "desc" }],
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        date: true,
+        venue: true,
+        type: true,
+        conversationsPage: { select: { id: true, contributionsOpen: true, result: true } },
+      },
+    })
 
-  const events = await prisma.event.findMany({
-    orderBy: [{ date: "desc" }],
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      date: true,
-      venue: true,
-      type: true,
-      conversationsPage: { select: { id: true, contributionsOpen: true, result: true } },
-    },
-  })
+    const sorted = [...events].sort((a, b) => {
+      if (a.type === "CONVERSATIONS" && b.type !== "CONVERSATIONS") return -1
+      if (a.type !== "CONVERSATIONS" && b.type === "CONVERSATIONS") return 1
+      return 0
+    })
 
-  const sorted = [...events].sort((a, b) => {
-    if (a.type === "CONVERSATIONS" && b.type !== "CONVERSATIONS") return -1
-    if (a.type !== "CONVERSATIONS" && b.type === "CONVERSATIONS") return 1
-    return 0
-  })
-
-  return NextResponse.json({ success: true, data: sorted })
-}
+    return NextResponse.json({ success: true, data: sorted })
+  },
+})
 
 export const POST = createHandler({
   resource: "conversations",

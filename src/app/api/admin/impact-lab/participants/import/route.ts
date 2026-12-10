@@ -3,7 +3,6 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { createHandler } from "@/lib/api-handler"
-import { rateLimit } from "@/lib/rate-limit"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { participantDraftSchema, type ParticipantDraft } from "@/lib/impact-lab/participant-schema"
 
@@ -141,21 +140,8 @@ export const POST = createHandler({
   resource: "impact-lab",
   action: "create",
   schema: importSchema,
+  rateLimit: { name: "impact-lab-import", maxRequests: 6, windowInSeconds: 60 },
   handler: async ({ request, user, body }) => {
-    // Key by user id, not IP — organisers share a venue NAT on event day.
-    const limit = await rateLimit(request, {
-      name: "impact-lab-import",
-      maxRequests: 6,
-      windowInSeconds: 60,
-      identifier: () => `impact-lab-import:${user.id}`,
-    })
-    if (!limit.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many imports. Please wait a minute." },
-        { status: 429, headers: limit.headers }
-      )
-    }
-
     const cohort = await resolveAdminCohort(body.cohort)
     const errors: { row: number; error: string }[] = []
 

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { runMatchingByTrack, normalizeParticipants } from "@/lib/matching"
 import { explainWithAi } from "@/lib/matching/ai-explanations"
@@ -26,22 +25,8 @@ export const maxDuration = 120
 export const POST = createHandler({
   resource: "impact-lab",
   action: "create",
+  rateLimit: { name: "impact-lab-explain", maxRequests: 20, windowInSeconds: 3600 },
   handler: async ({ request, user }) => {
-    // Key by user id, not IP: on event day every organiser shares the venue NAT,
-    // so an IP-keyed limit would throttle the whole team to a handful of calls.
-    const limit = await rateLimit(request, {
-      name: "impact-lab-explain",
-      maxRequests: 20,
-      windowInSeconds: 3600,
-      identifier: () => `impact-lab-explain:${user.id}`,
-    })
-    if (!limit.success) {
-      return NextResponse.json(
-        { success: false, error: "AI explanation rate limit reached. Try again later." },
-        { status: 429, headers: limit.headers }
-      )
-    }
-
     let body: { cohort?: string; settings?: unknown; expectedSignature?: string } = {}
     try {
       body = (await request.json()) ?? {}

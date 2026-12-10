@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { RateLimits } from "@/lib/rate-limit"
 import { runMatchingByTrack } from "@/lib/matching"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { toMatchParticipant } from "@/lib/impact-lab/mappers"
@@ -18,15 +18,8 @@ import { resultSignature } from "@/lib/impact-lab/signature"
 export const POST = createHandler({
   resource: "impact-lab",
   action: "create",
+  rateLimit: RateLimits.ADMIN,
   handler: async ({ request }) => {
-    const limit = await rateLimit(request, RateLimits.ADMIN)
-    if (!limit.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many requests. Please slow down." },
-        { status: 429, headers: limit.headers }
-      )
-    }
-
     let body: { cohort?: string; settings?: unknown } = {}
     try {
       body = (await request.json()) ?? {}

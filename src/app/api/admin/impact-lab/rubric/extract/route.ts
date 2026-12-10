@@ -3,7 +3,6 @@ import { z } from "zod"
 import { generateObject } from "ai"
 import { createAnthropic } from "@ai-sdk/anthropic"
 import { createHandler } from "@/lib/api-handler"
-import { rateLimit } from "@/lib/rate-limit"
 import {
   MAX_PASTE_LENGTH,
   derivedTotalOutOf,
@@ -130,20 +129,8 @@ export const POST = createHandler({
   resource: "impact-lab",
   action: "edit",
   schema: bodySchema,
+  rateLimit: { name: "impact-lab-rubric-extract", maxRequests: 20, windowInSeconds: 300 },
   handler: async ({ request, user, body }) => {
-    const rl = await rateLimit(request, {
-      name: "impact-lab-rubric-extract",
-      maxRequests: 20,
-      windowInSeconds: 300,
-      identifier: () => `impact-lab-rubric-extract:${user.id}`,
-    })
-    if (!rl.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many extractions. Wait a moment." },
-        { status: 429, headers: rl.headers }
-      )
-    }
-
     // Explicit delimiters so the boundary between our instructions and the paste
     // is unambiguous in the token stream, not just in prose.
     const prompt = `Extract the rubric from the text between the markers.

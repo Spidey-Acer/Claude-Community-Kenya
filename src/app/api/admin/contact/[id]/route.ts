@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { MessageStatus } from "@/generated/prisma/client"
@@ -12,19 +11,16 @@ const updateSchema = z.object({
   replyText: z.string().max(5000).optional(),
 })
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("contact", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "contact",
+  action: "view",
+  handler: async ({ params }) => {
+    const item = await prisma.contactMessage.findUnique({ where: { id: params.id } })
+    if (!item) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const item = await prisma.contactMessage.findUnique({ where: { id } })
-  if (!item) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  return NextResponse.json({ success: true, data: item })
-}
+    return NextResponse.json({ success: true, data: item })
+  },
+})
 
 export const PATCH = createHandler({
   resource: "contact",

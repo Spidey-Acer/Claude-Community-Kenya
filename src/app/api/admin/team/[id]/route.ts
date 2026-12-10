@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 
@@ -23,19 +22,16 @@ const updateSchema = z.object({
   featured: z.boolean().optional(),
 })
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("team", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "team",
+  action: "view",
+  handler: async ({ params }) => {
+    const member = await prisma.teamMember.findUnique({ where: { id: params.id } })
+    if (!member) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const member = await prisma.teamMember.findUnique({ where: { id } })
-  if (!member) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  return NextResponse.json({ success: true, data: member })
-}
+    return NextResponse.json({ success: true, data: member })
+  },
+})
 
 export const PATCH = createHandler({
   resource: "team",

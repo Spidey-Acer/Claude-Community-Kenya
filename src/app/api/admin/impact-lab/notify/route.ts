@@ -3,7 +3,6 @@ import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { rateLimit } from "@/lib/rate-limit"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { impactLabAccountEmail, sendEmailBatch, type BatchEmailItem } from "@/lib/email"
 
@@ -51,21 +50,8 @@ export const POST = createHandler({
   resource: "impact-lab",
   action: "create",
   schema: notifySchema,
+  rateLimit: { name: "impact-lab-notify", maxRequests: 4, windowInSeconds: 600 },
   handler: async ({ request, user, body }) => {
-    // Cohort-sized email blasts must not be spammable by a double-click storm.
-    const limit = await rateLimit(request, {
-      name: "impact-lab-notify",
-      maxRequests: 4,
-      windowInSeconds: 600,
-      identifier: () => `impact-lab-notify:${user.id}`,
-    })
-    if (!limit.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many notification blasts. Wait a few minutes." },
-        { status: 429, headers: limit.headers }
-      )
-    }
-
     const cohort = await resolveAdminCohort(body.cohort)
 
     const participants = await prisma.impactLabParticipant.findMany({

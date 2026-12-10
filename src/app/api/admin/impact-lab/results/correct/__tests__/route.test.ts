@@ -72,6 +72,8 @@ vi.mock("@/lib/csrf", () => ({ withCsrfProtection: vi.fn(() => null) }))
 
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: {} })),
+  perMember: vi.fn((config: unknown) => config),
+  tooManyRequests: vi.fn(() => new Response("Too many requests", { status: 429 })),
 }))
 
 vi.mock("@/lib/rbac", () => ({

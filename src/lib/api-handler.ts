@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import type { z } from "zod"
 import { withCsrfProtection } from "@/lib/csrf"
 import { checkApiPermission, type AdminResource, type Action, type ApiUser } from "@/lib/rbac"
+import { rateLimit, perMember, tooManyRequests, type RateLimitConfig } from "@/lib/rate-limit"
 
 type HandlerContext<
   TBody = undefined,
@@ -10,8 +11,7 @@ type HandlerContext<
   request: NextRequest
   user: ApiUser
   params: TParams
-  body: TBody
-}
+} & ([TBody] extends [undefined] ? {} : { body: TBody })
 
 type HandlerConfig<
   TSchema extends z.ZodType | undefined = undefined,
@@ -21,12 +21,13 @@ type HandlerConfig<
   action: Action
   csrf?: boolean
   schema?: TSchema
+  rateLimit?: Omit<RateLimitConfig, "identifier">
   handler: (
     ctx: HandlerContext<
       TSchema extends z.ZodType ? z.output<TSchema> : undefined,
       TParams
     >
-  ) => Promise<NextResponse>
+  ) => Promise<NextResponse | Response>
 }
 
 export function createHandler<
@@ -36,7 +37,7 @@ export function createHandler<
   return async (
     request: NextRequest,
     routeContext?: { params: Promise<TParams> }
-  ): Promise<NextResponse> => {
+  ): Promise<NextResponse | Response> => {
     if (config.csrf !== false) {
       const csrfError = withCsrfProtection(request)
       if (csrfError) return csrfError
@@ -44,6 +45,11 @@ export function createHandler<
 
     const check = await checkApiPermission(config.resource, config.action)
     if (!check.authorized) return check.response
+
+    if (config.rateLimit) {
+      const rl = await rateLimit(request, perMember(config.rateLimit as RateLimitConfig, check.user.id))
+      if (!rl.success) return tooManyRequests(rl)
+    }
 
     const params = routeContext ? await routeContext.params : ({} as TParams)
 
@@ -69,11 +75,8 @@ export function createHandler<
       body = validation.data
     }
 
-    return config.handler({
-      request,
-      user: check.user,
-      params,
-      body: body as never,
-    })
+    const ctx = { request, user: check.user, params } as Record<string, unknown>
+    if (config.schema) ctx.body = body
+    return config.handler(ctx as never)
   }
 }

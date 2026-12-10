@@ -3,8 +3,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
 import { withCsrfProtection } from "@/lib/csrf"
-import { checkApiPermission } from "@/lib/rbac"
-import { rateLimit } from "@/lib/rate-limit"
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { canTransition, validCohort, EVENT_STATUSES } from "@/lib/impact-lab/event-lifecycle"
 import {
@@ -91,10 +90,10 @@ const patchSchema = z.strictObject({
 /** GET: every event plus the organisations available to assign one to, the
  * events that have a Conversations page available to link, and the public
  * events a cohort can be attached to. */
-export async function GET() {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async () => {
   const [events, organisations, conversationsEvents, publicEvents] = await Promise.all([
     listEvents(),
     prisma.organisation
@@ -121,28 +120,17 @@ export async function GET() {
     success: true,
     data: { events: events.map(serialize), organisations, conversationsEvents, publicEvents },
   })
-}
+  },
+})
 
 /** POST — create a DRAFT event under an organisation. */
 export const POST = createHandler({
   resource: "impact-lab",
   action: "create",
   schema: createSchema,
+  rateLimit: { name: "impact-lab-events", maxRequests: 40, windowInSeconds: 300 },
   handler: async ({ request, user, body }) => {
     try {
-      const rl = await rateLimit(request, {
-        name: "impact-lab-events",
-        maxRequests: 40,
-        windowInSeconds: 300,
-        identifier: () => `impact-lab-events:${user.id}`,
-      })
-      if (!rl.success) {
-        return NextResponse.json(
-          { success: false, error: "Too many requests. Wait a moment." },
-          { status: 429, headers: rl.headers }
-        )
-      }
-
       const cohort = validCohort(body.cohort)
       if (!cohort) {
         return NextResponse.json(
@@ -253,12 +241,7 @@ async function handlePatch(request: NextRequest) {
     windowInSeconds: 300,
     identifier: () => `impact-lab-events:${access.user.id}`,
   })
-  if (!rl.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many requests. Wait a moment." },
-      { status: 429, headers: rl.headers }
-    )
-  }
+  if (!rl.success) return tooManyRequests(rl)
 
   const {
     status,

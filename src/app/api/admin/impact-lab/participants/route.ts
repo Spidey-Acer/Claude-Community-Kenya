@@ -1,16 +1,15 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { createHandler } from "@/lib/api-handler"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { participantDraftSchema } from "@/lib/impact-lab/participant-schema"
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const { searchParams } = new URL(request.url)
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
+    const { searchParams } = new URL(request.url)
   const cohort = await resolveAdminCohort(searchParams.get("cohort"))
 
   const participants = await prisma.impactLabParticipant.findMany({
@@ -19,7 +18,8 @@ export async function GET(request: NextRequest) {
   })
 
   return NextResponse.json({ success: true, data: participants })
-}
+  },
+})
 
 export const POST = createHandler({
   resource: "impact-lab",

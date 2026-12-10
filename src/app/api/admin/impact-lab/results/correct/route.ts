@@ -1,9 +1,7 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
-import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { buildResultsInputFromRun, looksLikePerTrackWinners } from "@/lib/impact-lab/results/results-input"
@@ -100,11 +98,11 @@ function parseIdListParam(raw: string | null): string[] {
  * in `preview-email/route.ts`. The POST below is the one place those rules
  * are enforced.
  */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
+    const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
@@ -174,27 +172,16 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({ success: true, data: { current, proposed } })
-}
+  },
+})
 
 // Same gate as publish: "edit", not "view" — MODERATOR must not reach a
 // route that rewrites the public results record.
 export const POST = createHandler({
   resource: "impact-lab",
   action: "edit",
+  rateLimit: { name: "impact-lab-correct", maxRequests: 10, windowInSeconds: 300 },
   handler: async ({ request, user }) => {
-    const rl = await rateLimit(request, {
-      name: "impact-lab-correct",
-      maxRequests: 10,
-      windowInSeconds: 300,
-      identifier: () => `impact-lab-correct:${user.id}`,
-    })
-    if (!rl.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many attempts. Wait a moment and try again." },
-        { status: 429, headers: rl.headers }
-      )
-    }
-
     const parsed = bodySchema.safeParse(await request.json().catch(() => null))
     if (!parsed.success) {
       return NextResponse.json(

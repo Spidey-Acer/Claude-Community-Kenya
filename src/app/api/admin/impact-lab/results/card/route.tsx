@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { cardProposalFromSearchParams, loadAdminCards } from "@/lib/impact-lab/card-admin"
 import { CARD_SIZES, renderCard, type CardSize } from "@/lib/impact-lab/card-render"
@@ -21,11 +21,11 @@ export const dynamic = "force-dynamic"
 
 const SIZES: CardSize[] = ["square", "portrait", "story", "og"]
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  const params = request.nextUrl.searchParams
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
+    const params = request.nextUrl.searchParams
   const cohort = await resolveAdminCohort(params.get("cohort"))
   const teamId = (params.get("teamId") ?? "").trim()
   if (teamId === "" || teamId.length > 64) {
@@ -57,4 +57,5 @@ export async function GET(request: NextRequest) {
   const headers = new Headers(image.headers)
   headers.set("Cache-Control", "private, no-store")
   return new Response(image.body, { status: 200, headers })
-}
+  },
+})

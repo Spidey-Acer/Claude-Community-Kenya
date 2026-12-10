@@ -1,9 +1,7 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
-import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
@@ -135,11 +133,11 @@ async function loadPublishedRun(cohort: string) {
  * can render queued/sent/failed on load and after each batch without relying
  * solely on the deltas a POST call returns.
  */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
+    const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
@@ -164,7 +162,8 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({ success: true, data: counts })
-}
+  },
+})
 
 // "edit" — sending mail to 93 people is at least as consequential as the
 // publish action that queues it, and MODERATOR (judge sign-in) must not
@@ -172,23 +171,8 @@ export async function GET(request: NextRequest) {
 export const POST = createHandler({
   resource: "impact-lab",
   action: "edit",
+  rateLimit: { name: "impact-lab-results-notify", maxRequests: 15, windowInSeconds: 300 },
   handler: async ({ request, user }) => {
-    // The UI presses "Send next 25" up to four times to clear 93 recipients,
-    // plus test sends — generous enough for that, tight enough to stop a
-    // double-click storm from hammering Resend.
-    const rl = await rateLimit(request, {
-      name: "impact-lab-notify",
-      maxRequests: 15,
-      windowInSeconds: 300,
-      identifier: () => `impact-lab-notify:${user.id}`,
-    })
-    if (!rl.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many attempts. Wait a moment and try again." },
-        { status: 429, headers: rl.headers }
-      )
-    }
-
     const parsed = bodySchema.safeParse(await request.json().catch(() => ({})))
     if (!parsed.success) {
       return NextResponse.json({ success: false, error: "Invalid request body." }, { status: 400 })

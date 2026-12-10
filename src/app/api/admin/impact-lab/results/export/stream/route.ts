@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { buildExportArtefact, ExportError } from "@/lib/impact-lab/exports/export-pipeline"
 
 /**
@@ -32,11 +32,11 @@ import { buildExportArtefact, ExportError } from "@/lib/impact-lab/exports/expor
  */
 export const maxDuration = 300
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  const encoder = new TextEncoder()
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
+    const encoder = new TextEncoder()
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (line: unknown): void => {
@@ -75,4 +75,5 @@ export async function GET(request: NextRequest) {
       "X-Accel-Buffering": "no",
     },
   })
-}
+  },
+})

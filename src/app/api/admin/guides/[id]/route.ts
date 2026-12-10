@@ -1,24 +1,20 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { updateGuideSchema } from "@/lib/guides"
 import { deleteByUrl } from "@/lib/gallery/r2"
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("guides", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "guides",
+  action: "view",
+  handler: async ({ params }) => {
+    const guide = await prisma.guide.findUnique({ where: { id: params.id } })
+    if (!guide) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const guide = await prisma.guide.findUnique({ where: { id } })
-  if (!guide) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  return NextResponse.json({ success: true, data: guide })
-}
+    return NextResponse.json({ success: true, data: guide })
+  },
+})
 
 export const PATCH = createHandler({
   resource: "guides",

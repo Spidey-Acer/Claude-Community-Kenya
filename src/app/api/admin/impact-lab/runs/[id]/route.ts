@@ -30,19 +30,16 @@ import {
   onStageSchema,
 } from "@/lib/impact-lab/run-operations"
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler<undefined, { id: string }>({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ params }) => {
+    const run = await prisma.impactLabMatchRun.findUnique({ where: { id: params.id }, select: RUN_SELECT })
+    if (!run) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const run = await prisma.impactLabMatchRun.findUnique({ where: { id }, select: RUN_SELECT })
-  if (!run) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  return NextResponse.json({ success: true, data: run })
-}
+    return NextResponse.json({ success: true, data: run })
+  },
+})
 
 const explanationSchema = z.object({
   teamId: z.string().max(40),

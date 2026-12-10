@@ -37,6 +37,8 @@ vi.mock("@/lib/csrf", () => ({
 
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: {} })),
+  perMember: vi.fn((config: unknown) => config),
+  tooManyRequests: vi.fn(() => new Response("Too many requests", { status: 429 })),
 }))
 
 vi.mock("@/lib/audit-log", () => ({

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { RateLimits } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { computeRematch, type MatchResult } from "@/lib/matching"
 import {
@@ -49,15 +49,8 @@ export const POST = createHandler({
   resource: "impact-lab",
   action: "approve",
   schema: rematchSchema,
+  rateLimit: RateLimits.ADMIN,
   handler: async ({ request, user, body }) => {
-    const limit = await rateLimit(request, RateLimits.ADMIN)
-    if (!limit.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many requests. Please slow down." },
-        { status: 429, headers: limit.headers }
-      )
-    }
-
     const cohort = await resolveAdminCohort(body.cohort)
     const write = body.write === true
 

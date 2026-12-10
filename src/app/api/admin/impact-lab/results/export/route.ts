@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { buildExportArtefact, ExportError } from "@/lib/impact-lab/exports/export-pipeline"
 
 /**
@@ -48,11 +48,11 @@ import { buildExportArtefact, ExportError } from "@/lib/impact-lab/exports/expor
  * one notch above reading the leaderboard.
  */
 export const maxDuration = 300
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  try {
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
+    try {
     const artefact = await buildExportArtefact(request)
     return new NextResponse(new Uint8Array(artefact.buffer), {
       headers: {
@@ -67,4 +67,5 @@ export async function GET(request: NextRequest) {
     }
     throw error
   }
-}
+  },
+})
