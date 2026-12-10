@@ -8,7 +8,7 @@ Kenya's independent, volunteer-run Claude developer community. Live at **claudek
 | Framework | Next.js 16, App Router, TypeScript strict |
 | Styling | Tailwind CSS v4 (`@theme` blocks) + CSS variables |
 | Motion | Framer Motion |
-| Database | PostgreSQL via Prisma 7 (24 models) |
+| Database | PostgreSQL via Prisma 7 (40 models) |
 | Auth | NextAuth v5 (credentials) |
 | Storage | Supabase Storage (uploads, avatars) |
 | Rate Limiting | Upstash Redis |

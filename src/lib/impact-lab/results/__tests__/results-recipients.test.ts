@@ -79,7 +79,7 @@ describe("publish route and publish screen use the one list", () => {
   })
 
   it("ResultsTab renders only the server's recipient number, never a numeric literal", () => {
-    const tab = stripComments(repoFile("src/components/admin/impact-lab/ResultsTab.tsx"))
+    const tab = stripComments(repoFile("src/components/admin/impact-lab/PublishPanel.tsx"))
     expect(tab).toContain("{readiness.recipients}")
     expect(tab).toContain("{publishStatus.recipients}")
     // No literal 93, 77 or "N recipients" typed beside the word.

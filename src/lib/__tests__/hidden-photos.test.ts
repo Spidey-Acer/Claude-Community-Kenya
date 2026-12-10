@@ -13,7 +13,7 @@ import {
   FLAG_PHOTOS,
   MASTHEAD_PHOTOS,
   PUBLIC_STATIC_PHOTOS,
-} from "@/components/karibu/photos"
+} from "@/lib/gallery/static-photos"
 import {
   isPublicStaticPhoto,
   loadPublicPhotos,
@@ -108,7 +108,7 @@ describe("static photo wiring", () => {
 
   it("keeps every /images/community/ path inside the registry", () => {
     const offenders = files
-      .filter((file) => rel(file) !== "components/karibu/photos.ts")
+      .filter((file) => !["components/karibu/photos.ts", "lib/gallery/static-photos.ts"].includes(rel(file)))
       .filter((file) => readFileSync(file, "utf8").includes("images/community"))
       .map(rel)
     expect(offenders).toEqual([])
@@ -117,7 +117,7 @@ describe("static photo wiring", () => {
   it("lets no public component read the photo lists directly, only through loadPublicPhotos", () => {
     const direct = /\b(FLAG_PHOTOS|MASTHEAD_PHOTOS|FIRST_MEETUP_PHOTO)\b/
     const offenders = files
-      .filter((file) => !["components/karibu/photos.ts", "lib/hidden-photos.ts"].includes(rel(file)))
+      .filter((file) => !["components/karibu/photos.ts", "lib/gallery/static-photos.ts", "lib/hidden-photos.ts"].includes(rel(file)))
       .filter((file) => direct.test(readFileSync(file, "utf8")))
       .map(rel)
     expect(offenders).toEqual([])
