@@ -46,7 +46,7 @@ export async function realSignUp(v: { name: string; email: string; password: str
     window.location.href = "/login";
     return;
   }
-  window.location.href = "/dashboard";
+  // No redirect here: SignupForm sends the new member to /verify-email.
 }
 
 export async function realForgotPassword(email: string): Promise<void> {

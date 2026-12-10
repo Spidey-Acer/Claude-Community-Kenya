@@ -7,12 +7,12 @@ import { AuthShell } from "@/redesign/auth/AuthShell";
 import { FormAlert } from "@/components/karibu/auth-form";
 import { Button } from "@/components/karibu/kit";
 
-type Status = "verifying" | "success" | "error";
+type Status = "check-inbox" | "verifying" | "success" | "error";
 
 function VerifyInner() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  const [status, setStatus] = useState<Status>("verifying");
+  const [status, setStatus] = useState<Status>(token ? "verifying" : "check-inbox");
   const [error, setError] = useState<string>("");
   const ranRef = useRef(false);
 
@@ -20,12 +20,9 @@ function VerifyInner() {
     if (ranRef.current) return;
     ranRef.current = true;
 
-    if (!token) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot guarded by ranRef
-      setStatus("error");
-      setError("Missing verification token.");
-      return;
-    }
+    // No token means the member has just signed up. Show a generic check-your-inbox message
+    // instead of treating it as a failed verification.
+    if (!token) return;
 
     (async () => {
       try {
@@ -51,8 +48,10 @@ function VerifyInner() {
   }, [token]);
 
   const heading =
+    status === "check-inbox" ? "Check your inbox" :
     status === "verifying" ? "Verifying your email" : status === "success" ? "Email verified" : "Verification failed";
   const lead =
+    status === "check-inbox" ? "We sent you a link to confirm your email address." :
     status === "verifying"
       ? "Hold on while we confirm your address."
       : status === "success"
@@ -67,6 +66,17 @@ function VerifyInner() {
         aria-live={status === "error" ? undefined : "polite"}
         className="space-y-4"
       >
+        {status === "check-inbox" && (
+          <>
+            <p className="font-inter text-body text-ink">
+              Open the verification email and follow the link inside. If it is not there, check your spam folder.
+            </p>
+            <Button href="/dashboard" variant="outline" className="w-full">
+              Go to dashboard
+            </Button>
+          </>
+        )}
+
         {status === "verifying" && (
           <p className="flex items-center gap-3 font-inter text-body text-ink-soft">
             <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />

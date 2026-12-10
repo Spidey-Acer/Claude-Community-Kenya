@@ -12,6 +12,7 @@ import { isEmail, useFormSubmit } from "@/redesign/forms/useFormSubmit";
 import { realForgotPassword, realResetPassword, realSignIn, realSignUp } from "@/redesign/lib/real-api";
 import { toast } from "@/redesign/states/Toast";
 import { cn } from "@/redesign/lib/format";
+import { afterSignInPath } from "@/redesign/lib/safe-callback";
 import { ClaudeThinking } from "@/redesign/ui/ClaudeThinking";
 import { announceAuth, celebrationPause } from "./stage/events";
 
@@ -121,7 +122,8 @@ function FormCard({ children }: { children: ReactNode }) {
   return <div>{children}</div>;
 }
 
-const callback = () => (typeof window === "undefined" ? "/dashboard" : new URLSearchParams(window.location.search).get("callbackUrl") || "/dashboard");
+// Only a same-site relative callbackUrl is followed; anything else falls back to /dashboard.
+const callback = () => (typeof window === "undefined" ? "/dashboard" : afterSignInPath(new URLSearchParams(window.location.search).get("callbackUrl"), window.location.origin));
 
 export function LoginForm() {
   const router = useRouter();
@@ -172,7 +174,8 @@ export function SignupForm() {
       await realSignUp(x);
       announceAuth("success");
       await celebrationPause();
-      router.push(`/verify-email?email=${encodeURIComponent(x.email)}`);
+      // The email stays out of the URL. The verify page shows a generic "check your inbox" message.
+      router.push("/verify-email");
     },
   );
   return (
