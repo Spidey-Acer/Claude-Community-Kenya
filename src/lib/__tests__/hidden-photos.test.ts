@@ -123,7 +123,7 @@ describe("static photo wiring", () => {
     expect(offenders).toEqual([])
   })
 
-  it.each(["app/page.tsx", "app/about/page.tsx", "app/blog/page.tsx", "app/faq/page.tsx", "app/join/page.tsx"])(
+  it.each(["app/page.tsx", "app/about/page.tsx", "app/blog/(list)/page.tsx", "app/faq/page.tsx", "app/join/page.tsx"])(
     "%s loads its photos through loadPublicPhotos()",
     (page) => {
       expect(readFileSync(join(SRC, page), "utf8")).toMatch(/\bloadPublicPhotos\(\)/)
