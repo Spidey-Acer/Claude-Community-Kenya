@@ -1,9 +1,7 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
-import { checkApiPermission } from "@/lib/rbac"
-import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { rubricForCohort } from "@/lib/impact-lab/judging/judging-rubrics"
@@ -63,11 +61,11 @@ function tableMissingResponse(error: unknown): NextResponse | null {
 }
 
 /** GET — the live rubric for a cohort, its source, and its frozen state. */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
+    const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
 
   const [stored, state] = await Promise.all([loadRubric(cohort), rubricFreezeState(cohort)])
   const rubric = stored ?? rubricForCohort(cohort)
@@ -101,27 +99,16 @@ export async function GET(request: NextRequest) {
       ...state,
     },
   })
-}
+  },
+})
 
 /** PUT — validate, freeze-check, upsert. The only write path for a rubric. */
 export const PUT = createHandler({
   resource: "impact-lab",
   action: "edit",
+  rateLimit: { name: "impact-lab-rubric", maxRequests: 40, windowInSeconds: 300 },
   handler: async ({ request, user }) => {
     try {
-      const rl = await rateLimit(request, {
-        name: "impact-lab-rubric",
-        maxRequests: 40,
-        windowInSeconds: 300,
-        identifier: () => `impact-lab-rubric:${user.id}`,
-      })
-      if (!rl.success) {
-        return NextResponse.json(
-          { success: false, error: "Too many requests. Wait a moment." },
-          { status: 429, headers: rl.headers }
-        )
-      }
-
       const body = await request.json().catch(() => null)
       const parsed = rubricInputSchema.safeParse(
         body && typeof body === "object" ? (body as { rubric?: unknown }).rubric : null

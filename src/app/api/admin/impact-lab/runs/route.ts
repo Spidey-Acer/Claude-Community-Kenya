@@ -1,6 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
@@ -111,11 +110,11 @@ function validateReviewedResult(
   return null
 }
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const { searchParams } = new URL(request.url)
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
+    const { searchParams } = new URL(request.url)
   const cohort = await resolveAdminCohort(searchParams.get("cohort"))
 
   // Only the fields the summary needs — skip the heavy participantsSnapshot and
@@ -149,7 +148,8 @@ export async function GET(request: NextRequest) {
   })
 
   return NextResponse.json({ success: true, data })
-}
+  },
+})
 
 /**
  * Save the current match as a frozen run. The result is recomputed server-side

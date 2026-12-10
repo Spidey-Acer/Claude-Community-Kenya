@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { checkApiPermission } from "@/lib/rbac"
-import { rateLimit } from "@/lib/rate-limit"
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit"
 import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
@@ -15,10 +14,10 @@ import {
  * admin panel can render the post-publish summary (and hide the button)
  * after a page reload rather than only right after the POST that did it.
  */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
   const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
@@ -45,7 +44,8 @@ export async function GET(request: NextRequest) {
       recipients,
     },
   })
-}
+  },
+})
 
 export const POST = createHandler({
   resource: "impact-lab",
@@ -68,12 +68,7 @@ export const POST = createHandler({
       windowInSeconds: 300,
       identifier: () => `impact-lab-publish${dryRun ? "-check" : ""}:${user.id}`,
     })
-    if (!rl.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many attempts. Wait a moment and try again." },
-        { status: 429, headers: rl.headers }
-      )
-    }
+    if (!rl.success) return tooManyRequests(rl)
 
     if (!dryRun && parsed.data.confirm !== "PUBLISH") {
       return NextResponse.json(

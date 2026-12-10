@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
@@ -17,16 +16,17 @@ const createSchema = z.object({
   takenAt: z.string().datetime().optional().nullable().transform(v => v ? new Date(v) : null),
 })
 
-export async function GET() {
-  const check = await checkApiPermission("photos", "view")
-  if (!check.authorized) return check.response
-
-  const photos = await prisma.meetupPhoto.findMany({
-    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
-    include: { event: { select: { id: true, title: true } } },
-  })
-  return NextResponse.json({ success: true, data: photos })
-}
+export const GET = createHandler({
+  resource: "photos",
+  action: "view",
+  handler: async () => {
+    const photos = await prisma.meetupPhoto.findMany({
+      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+      include: { event: { select: { id: true, title: true } } },
+    })
+    return NextResponse.json({ success: true, data: photos })
+  },
+})
 
 export const POST = createHandler({
   resource: "photos",
