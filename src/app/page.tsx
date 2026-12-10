@@ -26,13 +26,12 @@ export default async function Home() {
   const next = events.find((e) => e.status === "upcoming") ?? null;
   const counted = events.map((e) => e.attendees ?? 0).filter((n) => n > 0);
   const cities = new Set(events.map((e) => e.city)).size;
-  // Counts come from their events table. Where it has none, fall back to our research notes
-  // (notes/page-summaries.md: "Seventy builders, thirty-six teams, nineteen projects").
+  // Every figure comes from their events table. A count of 0 is left out, and with no events
+  // (for example when the database is unavailable) the whole strip is hidden. No fixed fallback numbers.
   const stats: StatItem[] = [
     { value: events.length, label: "Events so far", source: "Live events list" },
     { value: cities, label: "Cities", source: "Nairobi, Mombasa, Kisumu" },
     { value: counted.length ? Math.max(...counted) : 0, label: "Builders at one Impact Lab", source: "AI Mashinani, July 2026" },
-    { value: 19, label: "Projects shipped in one night", source: "Fable 5.1 Build Day" },
   ].filter((s) => s.value > 0);
 
   return (
