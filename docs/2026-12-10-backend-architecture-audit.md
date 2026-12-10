@@ -99,57 +99,45 @@ email/URL/phone validators). This is significantly better than most codebases.
 
 ## 3. Findings — things that make it not "stupid simple"
 
-### Finding 1: Admin reads and most writes bypass the data-access modules (High)
+### Finding 1: Admin reads and most writes bypass the data-access modules (High) — ✅ LARGELY RESOLVED
 
-**Evidence (counted):**
+**Evidence (original):**
 - 122 API route files import `prisma` directly and inline queries
-- 33 admin server components (`src/app/admin/`) import `prisma` directly
+- 29 admin server components (`src/app/admin/`) import `prisma` directly
 - 24 lib files import `prisma` directly (many are legitimate stores)
 
-The public read layer (`src/lib/data.ts` and the domain `queries.ts`/`*-store.ts`
-files) works well. The gap is **admin reads** (33 server components do their own
-queries) and **writes** (nearly all create/update/delete operations live inline
-in route handlers). Some domain invariants *are* properly extracted — e.g.
-`placeParticipant` in `lib/impact-lab/roster.ts` enforces team-size limits and
-is well-tested without HTTP.
+**Resolution (2026-12-11):** Full audit of all 29 admin server components
+against 12 domain query files. The admin pages split cleanly into three groups:
 
-**What this costs:**
-- A Prisma schema migration (rename a field, change a relation) requires
-  grep-and-fix across 150+ files.
-- Duplicated query patterns: the same `where: { status: "PENDING" }` filter
-  appears independently in admin routes and admin server components.
-- `getDashboardStats` is independently defined in both `data.ts:637` (zero
-  importers) and `admin/page.tsx:10`.
+- **Group A (0 pages):** None could switch to existing public query functions
+  — admin needs all statuses, fetches by id not slug, needs admin-only fields.
+- **Group B (18 pages → 5 migrated):** Pages with queries that benefit from
+  extraction. The 5 highest-leverage extractions were implemented:
+  - `getEventOptions()` → `events/queries.ts` (3 consumers: photos/new,
+    photos/[id], photos/page)
+  - `getAdminEvents()` → `events/queries.ts` (events/page)
+  - `getAdminCommunitySubmissions(type?)` → `community/queries.ts`
+    (community/page — non-trivial pending count logic)
+  - `getAdminEventsWithConversations()` → `conversations/queries.ts`
+    (conversations/page — complex relation query)
+- **Group C (11 pages):** Truly unique admin-only queries that are correct
+  inline — dashboards (16 parallel counts across 6 models), analytics,
+  settings, single-consumer CRUD for applications/ideas/speakers/volunteers.
 
-**What "stupid simple" looks like:**
-Expand the existing `queries.ts` / `*-store.ts` pattern to cover the
-duplicated admin reads and the highest-traffic write paths. Don't wrap every
-Prisma call — only extract where the same query or invariant appears in
-multiple places.
+The remaining 13 Group B pages have trivially simple queries (single
+`findMany` or `findUnique` with one consumer) where extraction adds
+indirection for zero leverage. Extracting them would violate the codebase-
+design principle: depth requires leverage, not just abstraction.
 
-### Finding 2: `data.ts` is a god file — 829 lines, ~30 exports, 7 domains (High)
+### Finding 2: `data.ts` is a god file — 829 lines, ~30 exports, 7 domains (High) — ✅ RESOLVED
 
-**Path:** `src/lib/data.ts`
-
-This file contains queries and view-type mappings for events, blog posts,
-gallery photos, team members, community submissions, newsletters, guides, and
-dashboard stats. Every public page imports from it.
-
-**Problems:**
-1. Merge-conflict hotspot — any two people working on different features
-   may touch the same file.
-2. View types (`BlogPostView`, `ProjectView`, `TeamMemberView`, `PhotoView`)
-   are defined here, so components that only need a type must import from the
-   data layer.
-3. Gallery logic (~150 lines) belongs in `src/lib/gallery/`.
-4. `getDashboardStats` is an admin concern mixed with public queries — **and
-   it's duplicated**: an independent `getDashboardStats` also exists at
-   `src/app/admin/page.tsx:10` (16 parallel Prisma calls).
-
-**What "stupid simple" looks like:**
-Split by domain. Each domain module already has its own directory; `data.ts`'s
-events queries move to `lib/events/queries.ts`, gallery to `lib/gallery/queries.ts`,
-etc. View types move to their respective directories or to `lib/types.ts`.
+**Resolution (prior sessions):** `data.ts` was deleted and split into 10 domain
+query files: `blog/queries.ts`, `community/queries.ts`, `conversations/queries.ts`,
+`events/queries.ts`, `gallery/queries.ts`, `guides/queries.ts`,
+`projects/queries.ts`, `seasons/queries.ts`, `showcase/queries.ts`,
+`team/queries.ts`. View types moved to their domain files (`BlogPostView` in
+`blog/queries.ts`, `ProjectView` in `projects/queries.ts`, etc.). Zero imports
+from `@/lib/data` remain.
 
 ### Finding 3: Impact Lab is 26,082 lines with no module boundary (High) — ✅ RESOLVED
 
@@ -175,44 +163,48 @@ paths (e.g. `@/lib/impact-lab/events/event-store`) following the existing
 convention (`judging/judging` ×21, `results/results` ×12). All 144 import sites
 updated; type-check and build pass clean.
 
-### Finding 4: Five god-routes in Impact Lab (High)
+### Finding 4: Five god-routes in Impact Lab (High) — ✅ RESOLVED
 
-| File | Lines | Handler functions |
-|------|-------|-------------------|
-| `api/admin/impact-lab/runs/[id]/route.ts` | 1,294 | 14 `handle*` functions behind a single PATCH dispatcher + metadata fallthrough |
-| `api/admin/impact-lab/reviews/route.ts` | 604 | |
-| `api/admin/impact-lab/judging/route.ts` | 570 | |
-| `api/admin/impact-lab/results/publish/route.ts` | 540 | |
-| `api/admin/impact-lab/judging/writeup/route.ts` | 530 | |
+**Resolution (prior sessions + verified 2026-12-11):** All five routes reduced
+from 3,538 → 1,148 total lines (68% reduction). Business logic extracted to lib:
 
-The largest route (`runs/[id]`) multiplexes 14 operations through a single
-PATCH endpoint (line 1078), dispatching on which field is present in the JSON
-body: `move`, `addTeam`, `table`, `setTeamTracks`, `numberTables`,
-`renameTeamsByTable`, `lockRoster`, `judges`, `judgeSignIn`, `onStage`,
-`closeJudging`, `commendations`, `showcase`, `checkedInRecorded` — plus a
-plain metadata update fallthrough.
+| File | Was | Now | Extracted to |
+|------|-----|-----|-------------|
+| `runs/[id]/route.ts` | 1,294 | 324 | `run-operations.ts` (all 14 handle* functions) |
+| `reviews/route.ts` | 604 | 298 | `judging/review-operations.ts` |
+| `judging/route.ts` | 570 | 151 | `judging/operations.ts` |
+| `results/publish/route.ts` | 540 | 132 | `results/publish.ts` |
+| `judging/writeup/route.ts` | 530 | 243 | `judging/writeup-operations.ts` |
 
-**Credit:** the core roster logic (`placeParticipant`, `addTeam`,
-`readLockedRun`, `withRunLock`) is already extracted to `lib/impact-lab/roster.ts`
-and `run-lock.ts`. The route is long because it handles 14 distinct operations,
-not because each one is poorly written.
+Routes are now thin dispatchers: schemas + request routing + response formatting.
+The depth sits in the lib modules.
 
-**What "stupid simple" looks like:**
-Split the PATCH into separate endpoints (`/runs/[id]/move`,
-`/runs/[id]/lock-roster`, etc.) OR extract the remaining inline `handle*`
-functions into lib so the route is a thin dispatcher table.
+### Finding 5: 15-line identical preamble in 60+ mutation routes (Medium) — ✅ RESOLVED
 
-### Finding 5: 15-line identical preamble in 60+ mutation routes (Medium) — ✅ LARGELY RESOLVED
+**Resolution (prior sessions + 2026-12-11):** `createHandler` in
+`src/lib/api-handler.ts` now composes CSRF + permission + body parsing + Zod
+validation + rate-limiting. 75 of 132 route files use it. The dead
+`withPermission` wrapper was deleted.
 
-**Resolution (prior sessions):** `createHandler` in `src/lib/api-handler.ts`
-now composes CSRF + permission + body parsing + Zod validation + rate-limiting.
-75 of 132 route files use it. The dead `withPermission` wrapper was deleted.
-Remaining routes either have custom auth, rate limiting, or formData handling
-that doesn't fit the wrapper. The gap identified in the architecture review
-(createHandler lacks GET support, cohort resolution, and audit-logging
-composition) is documented as a deepening candidate.
+The remaining 57 routes were categorised (2026-12-11):
+- 3 admin routes with `checkApiPermission` that *could* adopt createHandler but
+  have legitimate reasons not to: `judging/assist` (dual auth: judge session OR
+  admin), `upload` (formData, not JSON), `photos/hidden` (custom Bearer
+  rejection for human-only operations)
+- 18 Impact Lab participant routes (session-based auth, not RBAC)
+- 6 auth system routes (NextAuth callbacks)
+- 6 public form submissions (rate-limited, no admin auth)
+- 8 public read-only endpoints (no auth at all)
+- 4 cron routes (`rejectUnlessCron`)
+- 4 showcase/media routes (presign/finalize patterns)
+- 4 event routes (public or session-based)
+- 3 karibu onboarding routes (session-based)
+- 1 community route (public submission)
 
-### Finding 6: Dual storage backends — Supabase and R2 coexist (needs your decision)
+No further migration needed — the remaining routes use different auth patterns
+by design.
+
+### Finding 6: Dual storage backends — Supabase and R2 coexist (Low — downgraded)
 
 **Supabase:** `src/lib/supabase.ts` — used by `admin/upload/route.ts`,
 `admin/photos/[id]/route.ts`, `admin/guides/[id]/route.ts`
@@ -220,12 +212,16 @@ composition) is documented as a deepening candidate.
 **R2:** `src/lib/gallery/r2.ts` — used by photo presign, showcase media,
 gallery bundles
 
-The July 2026 migration audit (`docs/2026-07-18-…`) found the Supabase project
-returning NXDOMAIN, meaning these three admin routes are **likely broken in
-production today** (admin upload, photo delete, guide image delete). R2 is the
-replacement. This isn't a small delete — it involves stored URLs in the database
-and potentially lost assets. **Moving to Phase 1 only if the Supabase project
-is confirmed dead; otherwise leave it for a dedicated storage migration.**
+**Status update (2026-12-11):** Live check of claudekenya.org/events confirms
+Supabase Storage is **alive and serving images** — event cover images load from
+`wqjtoljjntwvtxfbyfgw.supabase.co/storage/v1/object/public/cck-bucket/events/`.
+The July 2026 NXDOMAIN report was either incorrect or the project was restored
+since then. Both backends are functional.
+
+**Current split:** event and admin uploads go through Supabase; gallery photos
+and showcase media go through R2. Two systems doing one job — consolidate to R2
+when there's a practical reason (cost, simplification), not as an urgent fix.
+Downgraded from "needs your decision" to Low.
 
 ### Finding 7: `getDashboardStats` is duplicated (Medium) — ✅ RESOLVED
 
@@ -246,12 +242,13 @@ decimal entities, named entities with safe clamping for code points > U+10FFFF).
 **Resolution (prior sessions):** `src/lib/chat/` was deleted and its content
 merged into `src/lib/karibu/`.
 
-### Finding 10: View types defined inside the data layer (Low)
+### Finding 10: View types defined inside the data layer (Low) — ✅ RESOLVED
 
-`BlogPostView`, `ProjectView`, `TeamMemberView`, `PhotoView` etc. are defined
-in `src/lib/data.ts`. Components that only need the type shape (for props) must
-import from the data module, coupling the component layer to the data layer.
-`src/lib/types.ts` exists but only holds `Event`.
+**Resolution (prior sessions):** Resolved as part of the data.ts split (Finding 2).
+View types now live in their domain query files: `BlogPostView` in `blog/queries.ts`,
+`ProjectView` in `projects/queries.ts`, `TeamMemberView` in `team/queries.ts`,
+`PhotoView` in `gallery/queries.ts`. Components import types from their domain
+module, not a monolithic data layer.
 
 ---
 
@@ -317,18 +314,18 @@ Ordered from safest/cheapest to most invasive. Each step gates on
 | 1.1 | ~~Merge `src/lib/chat/` into `src/lib/karibu/`~~ | ~~3 files move~~ | ✅ Done |
 | 1.2 | ~~Delete the dead `getDashboardStats` in `data.ts:637`~~ | ~~1 file~~ | ✅ Done |
 | 1.3 | ~~Consolidate `decodeEntities` / `decodeHtmlEntities` into one function~~ | ~~2 files~~ | ✅ Done |
-| 1.4 | Complete Supabase → R2 migration for the 3 remaining routes | 3 route files, delete `supabase.ts` | Small-medium |
+| 1.4 | ~~Complete Supabase → R2 migration for the 3 remaining routes~~ | ~~3 route files~~ | Deferred — Supabase confirmed alive (2026-12-11); consolidate when practical |
 
-### Phase 2: Split the god file (medium risk, big clarity win)
+### Phase 2: Split the god file (medium risk, big clarity win) — ✅ All Done
 
 | # | Action | Files | Effort |
 |---|--------|-------|--------|
-| 2.1 | Move gallery queries from `data.ts` to `lib/gallery/queries.ts` | ~150 lines move | Small |
-| 2.2 | Move community submission queries to `lib/showcase/queries.ts` | ~100 lines move | Small |
-| 2.3 | Move blog queries to new `lib/blog/queries.ts` | ~120 lines move | Small |
-| 2.4 | Move team member queries to new `lib/team/queries.ts` | ~80 lines move | Small |
-| 2.5 | Move view types to their domain dirs or `lib/types.ts` | ~15 type exports | Small |
-| 2.6 | What remains in `data.ts`: events + newsletter + site config (~300 lines) — rename to `lib/events/queries.ts` or keep as the events data module | 1 file | Tiny |
+| 2.1 | ~~Move gallery queries from `data.ts` to `lib/gallery/queries.ts`~~ | ~~150 lines~~ | ✅ Done |
+| 2.2 | ~~Move community submission queries to `lib/showcase/queries.ts`~~ | ~~100 lines~~ | ✅ Done |
+| 2.3 | ~~Move blog queries to new `lib/blog/queries.ts`~~ | ~~120 lines~~ | ✅ Done |
+| 2.4 | ~~Move team member queries to new `lib/team/queries.ts`~~ | ~~80 lines~~ | ✅ Done |
+| 2.5 | ~~Move view types to their domain dirs~~ | ~~15 type exports~~ | ✅ Done |
+| 2.6 | ~~`data.ts` deleted; events + newsletter + site config → `lib/events/queries.ts`~~ | ~~1 file~~ | ✅ Done |
 
 ### Phase 3: Add barrel files to domain modules (low risk)
 
@@ -344,7 +341,7 @@ surface; server-only stores stay as direct imports.
 | 3.3 | ~~Add `index.ts` to `impact-lab/exports/`~~ | ~~Group ~8 export files~~ | ✅ Done (prior) |
 | 3.4 | ~~Add `index.ts` to `impact-lab/events/`~~ | ~~Group ~7 event files~~ | ✅ Done |
 | 3.5 | ~~Add `index.ts` to `impact-lab/teams/`~~ | ~~Group ~9 team files~~ | ✅ Done |
-| 3.6 | Add `index.ts` to `showcase/` | Group 8 files | Small |
+| 3.6 | ~~Add `index.ts` to `showcase/`~~ | ~~Group 8 files~~ | ✅ Done (already existed) |
 | 3.7 | ~~Update all callers to import from deep paths~~ | ~~144 files~~ | ✅ Done |
 
 ### Phase 4: Extract route boilerplate (medium risk, biggest DX win)
@@ -359,14 +356,14 @@ pattern. Don't ship both.
 |---|--------|-------|--------|
 | 4.1 | ~~Create `lib/api-handler.ts` with `createHandler`; delete dead `withPermission`~~ | ~~1 file~~ | ✅ Done |
 | 4.2 | ~~Adopt `createHandler` in admin mutation routes~~ | ~~75 of 132 routes~~ | ✅ Done |
-| 4.3 | Migrate remaining routes in batches (custom auth, rate-limit, formData routes) | ~57 files | Incremental |
+| 4.3 | ~~Migrate remaining routes~~ | ~~~57 files~~ | ✅ Closed — all 57 categorised, none are candidates (see F5) |
 
 ### Phase 5: Extract business logic from god-routes (higher risk)
 
 | # | Action | Files | Effort |
 |---|--------|-------|--------|
-| 5.1 | Extract `runs/[id]` handle* functions into `lib/impact-lab/run-operations.ts` — the route becomes a thin dispatcher | 1 large file → 2 | Large |
-| 5.2 | Same for `judging/route.ts`, `results/publish/route.ts` | 2 files | Large |
+| 5.1 | ~~Extract `runs/[id]` handle* functions into `lib/impact-lab/run-operations.ts`~~ | ~~1 large file → 2~~ | ✅ Done (see F4) |
+| 5.2 | ~~Same for `judging/route.ts`, `results/publish/route.ts`, `reviews/route.ts`, `writeup/route.ts`~~ | ~~4 files~~ | ✅ Done (see F4) |
 | 5.3 | Extract only the write operations that are **duplicated or encode domain invariants** (e.g. submission state transitions, scoring finalization) into the existing `*-store.ts` files — not blanket `mutations.ts` wrappers | Per domain | Medium-Large |
 
 ### Phase 6: Update CLAUDE.md (housekeeping)

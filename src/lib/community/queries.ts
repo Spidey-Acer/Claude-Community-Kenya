@@ -108,6 +108,19 @@ export async function getCommunitySubmissionBySlug(
   return mapPrismaCommunitySubmission(row)
 }
 
+// ─── Admin Queries ─────────────────────────────────────────────────────────
+
+export async function getAdminCommunitySubmissions(type?: string) {
+  return Promise.all([
+    prisma.communitySubmission.findMany({
+      where: type ? { type: type as PrismaCommunitySubmission["type"] } : undefined,
+      orderBy: { createdAt: "desc" },
+      include: { _count: { select: { comments: true } }, event: { select: { title: true } } },
+    }),
+    prisma.communitySubmission.count({ where: { status: "PENDING" } }),
+  ] as const)
+}
+
 export async function getCommunityCommentsBySlug(
   slug: string
 ): Promise<CommunityCommentView[]> {

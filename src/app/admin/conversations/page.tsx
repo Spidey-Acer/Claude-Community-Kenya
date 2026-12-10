@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma"
+import { getAdminEventsWithConversations } from "@/lib/conversations/queries"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { AttachPageButton } from "@/components/admin/conversations/AttachPageButton"
 import { formatDate } from "@/lib/utils"
@@ -23,17 +23,7 @@ const TYPE_LABELS: Record<string, string> = {
  * type events are expected to attach a page, but the flow doesn't enforce it.
  */
 export default async function ConversationsAdminPage() {
-  const events = await prisma.event.findMany({
-    orderBy: { date: "desc" },
-    select: {
-      id: true,
-      title: true,
-      date: true,
-      type: true,
-      conversationsPage: { select: { id: true, result: true } },
-      _count: { select: { questionSessions: true } },
-    },
-  })
+  const events = await getAdminEventsWithConversations()
 
   const sorted = [...events].sort((a, b) => {
     if (a.type === "CONVERSATIONS" && b.type !== "CONVERSATIONS") return -1

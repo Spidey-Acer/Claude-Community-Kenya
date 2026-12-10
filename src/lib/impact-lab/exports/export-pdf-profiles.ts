@@ -24,7 +24,6 @@ import {
   MID_GRAY,
   OLIVE,
   PAPER,
-  RULE,
   SANS,
   SANS_BOLD,
   SANS_ITALIC,

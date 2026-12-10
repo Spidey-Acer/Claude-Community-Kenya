@@ -2,7 +2,6 @@ import { auth } from "@/auth"
 import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 import { hasBearerHeader, isServiceTokenRequest } from "@/lib/service-token"
-import type { NextRequest } from "next/server"
 
 export type UserRole = "SUPER_ADMIN" | "ADMIN" | "MODERATOR" | "MEMBER"
 

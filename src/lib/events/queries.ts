@@ -155,3 +155,16 @@ export async function getLatestPastEvent(): Promise<Event | null> {
   })
   return row ? mapPrismaEvent(row) : null
 }
+
+// ─── Admin Queries ─────────────────────────────────────────────────────────
+
+export async function getEventOptions() {
+  return prisma.event.findMany({
+    orderBy: { date: "desc" },
+    select: { id: true, title: true },
+  })
+}
+
+export async function getAdminEvents() {
+  return prisma.event.findMany({ orderBy: { date: "desc" } })
+}
