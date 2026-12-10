@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { KeNavMark } from "@/redesign/layout/Logo";
+import { LogoMark } from "@/redesign/layout/Logo";
 import { ThemeToggle } from "@/redesign/layout/ThemeToggle";
 import { openSearch } from "@/redesign/layout/SearchPalette";
 import { useScrollLock } from "@/redesign/hooks/useScrollLock";
@@ -106,7 +106,7 @@ export function MemberShell({ children, member, nextUp, title = "Home" }: { chil
             <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="grid size-8 place-items-center rounded-[6px] text-ink-soft hover:bg-[var(--dash-hover)] hover:text-ink lg:hidden">
               <DashIcon name="menu" />
             </button>
-            <Link href="/dashboard" aria-label="Member home" className="mr-1 inline-flex items-center lg:hidden"><KeNavMark className="h-[15px] w-auto text-ink" /></Link>
+            <Link href="/dashboard" aria-label="Member home" className="mr-1 inline-flex items-center lg:hidden"><LogoMark size={28} /></Link>
             <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-[13px] lg:flex">
               <Link href="/dashboard" className="text-ink-muted hover:text-ink">Member area</Link>
               <span aria-hidden="true" className="text-ink-faint">/</span>
@@ -167,7 +167,7 @@ function Sidebar({ path, rail, member, initials, nextUp, onToggle, onNavigate, o
       <div className={cn("flex h-8 items-center", rail ? "justify-center" : "justify-between pl-1.5")}>
         {!rail && (
           <Link href="/dashboard" onClick={onNavigate} className="inline-flex items-center gap-2 text-[14px] font-medium text-ink">
-            <KeNavMark className="h-[14px] w-auto text-ink" />
+            <LogoMark size={24} />
             <span className="sr-only">Claude Community Kenya, member home</span>
           </Link>
         )}

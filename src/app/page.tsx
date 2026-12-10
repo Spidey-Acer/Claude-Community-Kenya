@@ -1,6 +1,7 @@
 /**
  * Home, Summit Season direction (see world-class-references.md). Section order:
- * KE hero (the mark flies into the navbar) → county maps (Kisumu, Nairobi, Mombasa on 3D planes; the skiing Claude sinks into the fixtures) → fixtures → stats → people (organisers) → partners → footer (layout).
+ * portrait hero (three drifting columns of real community photos, after the Meet Your Legend cover; the KE video
+ * mark is retired, see components/karibu/PortraitHero.tsx) → county maps (Kisumu, Nairobi, Mombasa on 3D planes; the skiing Claude sinks into the fixtures) → fixtures → stats → people (organisers) → partners → footer (layout).
  * Round 7 (at Chrisben's request): removed the pinned city photo panels, the "Where we meet" text block, the manifesto and Welcome
  * block, the Build Day podium and the talks and learning section; "Pick your role" is commented out below, not deleted.
  * The people and partners sections share one surface (bg-paper-alt with grain).
@@ -9,7 +10,8 @@
  */
 import { CountyMaps } from "@/redesign/counties/CountyMaps";
 import { NextTicket } from "@/redesign/summit/NextTicket";
-import { KeHero } from "@/redesign/summit/KeHero";
+import { PortraitHero } from "@/components/karibu/PortraitHero";
+import { loadPublicPhotos } from "@/lib/hidden-photos";
 import { Fixtures } from "@/redesign/summit/Fixtures";
 import { People } from "@/redesign/sections/People";
 // Hidden at Chrisben's request, round 7. Uncomment this import and <RoleDeck /> below to bring it back.
@@ -22,7 +24,7 @@ import { StatsStrip, type StatItem } from "@/redesign/summit/StatsStrip";
 import { partners } from "@/redesign/data/partners";
 
 export default async function Home() {
-  const events = await getEvents();
+  const [events, photos] = await Promise.all([getEvents(), loadPublicPhotos()]);
   const next = events.find((e) => e.status === "upcoming") ?? null;
   const counted = events.map((e) => e.attendees ?? 0).filter((n) => n > 0);
   const cities = new Set(events.map((e) => e.city)).size;
@@ -37,7 +39,7 @@ export default async function Home() {
   return (
     <>
       <SummitMotion />
-      <KeHero />
+      <PortraitHero photos={photos.flag} />
       <CountyMaps />
       <Fixtures events={events} next={next} seasonLabel="2026" />
       {stats.length > 0 && <StatsStrip stats={stats} />}

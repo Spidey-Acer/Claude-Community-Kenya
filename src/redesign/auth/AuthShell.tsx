@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { KeNavMark } from "@/redesign/layout/Logo";
+import { Wordmark } from "@/redesign/layout/Logo";
 import { ThemeToggle } from "@/redesign/layout/ThemeToggle";
 import { AuthStage } from "./stage/AuthStage";
 
@@ -31,7 +31,7 @@ export function AuthShell({
         <div className="relative flex min-h-[calc(100dvh-1.5rem)] w-full flex-col px-6 py-7 sm:min-h-[calc(100dvh-2.5rem)] sm:px-10 sm:py-8 lg:min-h-[calc(100dvh-3rem)] lg:w-1/2 lg:px-14 lg:py-9">
           <div className="flex items-center justify-between gap-4">
             <Link href="/" aria-label="Claude Community Kenya, home" className="inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-clay">
-              <KeNavMark className="block h-9 w-auto text-ink sm:h-10" />
+              <Wordmark />
             </Link>
             <ThemeToggle />
           </div>

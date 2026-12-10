@@ -3,6 +3,8 @@
 /**
  * Site navbar, built on the HeroUI Navbar (v2, MIT) and themed with the brand tokens in
  * src/app/hero.ts. Same links, logo, ⌘K search trigger, Sign in or Dashboard, and Join button.
+ * The logo is the round mark plus the "Claude Community Kenya" wordmark again (the KE mark and its
+ * home-page hand-over are retired with the KE hero).
  * Round 15: the mobile menu is SiteMobileMenu, a full-viewport overlay (Escape, the close button or a link closes it).
  */
 import Link from "next/link";
@@ -11,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Navbar, NavbarBrand, NavbarContent, NavbarItem } from "@heroui/navbar";
 import { site } from "@/redesign/data/site";
 import { cn } from "@/redesign/lib/format";
-import { KeNavMark } from "./Logo";
+import { Wordmark } from "./Logo";
 import { openSearch } from "./SearchPalette";
 import { ThemeToggle } from "./ThemeToggle";
 import { SiteMobileMenu } from "./SiteMobileMenu";
@@ -31,18 +33,6 @@ export function SiteHeader({ bandCopy }: { bandCopy: BandCopy }) {
   // Round 15: the phone menu closes on navigation (compared during render, not in an effect).
   if (open && openedOn !== pathname) setOpen(false);
   const shell = useRef<HTMLDivElement>(null);
-  // Belt and braces for the home hero hand-over: away from the home page nothing may keep the bar logo hidden.
-  useEffect(() => {
-    if (pathname === "/") return;
-    const show = () => {
-      const logo = shell.current?.querySelector<HTMLElement>("[data-site-logo]");
-      logo?.style.removeProperty("opacity");
-      logo?.style.removeProperty("visibility");
-    };
-    show();
-    const id = requestAnimationFrame(show);
-    return () => cancelAnimationFrame(id);
-  }, [pathname]);
 
   // Round 15: the phone menu is a full-viewport overlay (SiteMobileMenu), so no offset is measured any more.
   const onMenuOpenChange = useCallback((next: boolean) => {
@@ -102,20 +92,12 @@ export function SiteHeader({ bandCopy }: { bandCopy: BandCopy }) {
           }}
         >
           <NavbarBrand className="shrink-0 grow-0 basis-auto">
-            {/* Round 8: the KE mark is the logo on every page; on the home page the hero mark shrinks into this slot. */}
             <Link
               href="/"
-              data-site-logo
-              // Only the home page hides the bar logo at first: its hero mark is the logo there and flies into
-              // this slot on scroll (the hero script then shows it). Every other page shows it straight away.
-              className={cn(
-                "block rounded-lg py-1 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-clay",
-                pathname === "/" && "motion-safe:invisible",
-              )}
+              className="block rounded-lg py-1 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-clay"
               aria-label="Claude Community Kenya home"
             >
-              <KeNavMark className="block h-[30px] w-auto text-ink sm:h-[34px]" />
-              <span className="sr-only">Claude Community Kenya</span>
+              <Wordmark />
             </Link>
           </NavbarBrand>
 
