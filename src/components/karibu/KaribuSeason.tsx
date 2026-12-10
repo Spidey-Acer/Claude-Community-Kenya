@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link"
-import type { Season } from "@/data/seasons"
+import { seasonDateRange, type Season } from "@/data/seasons"
 import { splitEvents, eventAction } from "@/lib/events/event-list"
 import { signupUrl } from "@/lib/seasons/calendar"
 import type { SeasonData } from "@/lib/seasons/queries"
@@ -39,19 +39,6 @@ interface OutputRow {
 interface KaribuSeasonProps {
   season: Season
   data: SeasonData
-}
-
-/** "16 October to 5 December 2026" from the season's inclusive `YYYY-MM-DD` bounds. */
-function seasonDateRange(season: Season): string {
-  const format = (day: string, withYear: boolean) =>
-    new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "long",
-      ...(withYear ? { year: "numeric" } : {}),
-      timeZone: "UTC",
-    })
-  const sameYear = season.start.slice(0, 4) === season.end.slice(0, 4)
-  return `${format(season.start, !sameYear)} to ${format(season.end, true)}`
 }
 
 /** Epoch ms for sorting; an unparseable date ranks last (oldest). */

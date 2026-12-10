@@ -34,6 +34,19 @@ export const SEASONS: Season[] = [
   },
 ]
 
+/** "16 October to 5 December 2026" from the season's inclusive `YYYY-MM-DD` bounds. */
+export function seasonDateRange(season: Season): string {
+  const format = (day: string, withYear: boolean) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      ...(withYear ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    })
+  const sameYear = season.start.slice(0, 4) === season.end.slice(0, 4)
+  return `${format(season.start, !sameYear)} to ${format(season.end, true)}`
+}
+
 /** True when `date` falls on a day from `season.start` through `season.end`. */
 function withinRange(season: Season, date: Date): boolean {
   const startMs = Date.parse(`${season.start}T00:00:00Z`)
