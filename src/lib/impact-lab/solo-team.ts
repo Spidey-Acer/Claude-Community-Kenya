@@ -34,7 +34,7 @@ import { withRunLock, writeRunResult } from "./run-lock"
 import { extractUnassignedIds, type TeamWithLeader } from "./roster"
 import { findTeamFor } from "./submission-state"
 import { submissionRequirementsForCohort } from "./submission-requirements"
-import { resolveTrack, type Track } from "./tracks"
+import { resolveTrack, type Track } from "./judging/tracks"
 
 /** What `ensureSoloTeam` did, for callers that care and for tests. */
 export type SoloPlacementOutcome =

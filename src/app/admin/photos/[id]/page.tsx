@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
-import { resolvePhotoUrls } from "@/lib/data"
+import { resolvePhotoUrls } from "@/lib/gallery/queries"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { PhotoEditForm } from "./PhotoEditForm"
 

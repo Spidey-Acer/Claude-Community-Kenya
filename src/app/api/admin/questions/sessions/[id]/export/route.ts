@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import type { SubmissionModerationStatus } from "@/generated/prisma/client"
 

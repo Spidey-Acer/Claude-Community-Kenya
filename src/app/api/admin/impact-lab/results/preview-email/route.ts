@@ -3,15 +3,15 @@ import { prisma } from "@/lib/prisma"
 import { checkApiPermission } from "@/lib/rbac"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
-import { buildResultsInputFromRun, loadTeamFeedback } from "@/lib/impact-lab/results-input"
-import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "@/lib/impact-lab/results"
+import { buildResultsInputFromRun, loadTeamFeedback } from "@/lib/impact-lab/results/results-input"
+import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "@/lib/impact-lab/results/results"
 import {
   isChampion,
   placementFor,
   placingsFollowScores,
   resultCardUrl,
-} from "@/lib/impact-lab/result-card"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+} from "@/lib/impact-lab/results/result-card"
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
 import { APP_URL, impactLabResultsEmail } from "@/lib/email"
 import { announcementHeadline } from "@/lib/impact-lab/announcement-headline"
 

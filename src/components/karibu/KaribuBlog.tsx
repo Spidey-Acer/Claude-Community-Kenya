@@ -11,7 +11,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogPostView } from "@/lib/blog/queries";
 import { normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { CtaBand } from "@/components/karibu/CtaBand";

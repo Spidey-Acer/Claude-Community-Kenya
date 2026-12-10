@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma"
-import { resolvePhotoUrls } from "@/lib/data"
+import { resolvePhotoUrls } from "@/lib/gallery/queries"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { Camera, Plus, CheckCircle2 } from "lucide-react"
 import Link from "next/link"

@@ -1,7 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { runMatchingByTrack } from "@/lib/matching"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
@@ -14,64 +13,62 @@ import { resultSignature } from "@/lib/impact-lab/signature"
  * saving happens via /runs. Returns the result plus a slim participant directory
  * so the UI can render member names without a second fetch.
  */
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+// Generating teams is an organiser action, not a read — a view-only moderator
+// must not be able to run it (explain additionally spends on the AI call).
+export const POST = createHandler({
+  resource: "impact-lab",
+  action: "create",
+  handler: async ({ request }) => {
+    const limit = await rateLimit(request, RateLimits.ADMIN)
+    if (!limit.success) {
+      return NextResponse.json(
+        { success: false, error: "Too many requests. Please slow down." },
+        { status: 429, headers: limit.headers }
+      )
+    }
 
-  // Generating teams is an organiser action, not a read — a view-only moderator
-  // must not be able to run it (explain additionally spends on the AI call).
-  const check = await checkApiPermission("impact-lab", "create")
-  if (!check.authorized) return check.response
+    let body: { cohort?: string; settings?: unknown } = {}
+    try {
+      body = (await request.json()) ?? {}
+    } catch {
+      // Empty body is fine — run with defaults.
+    }
 
-  const limit = await rateLimit(request, RateLimits.ADMIN)
-  if (!limit.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many requests. Please slow down." },
-      { status: 429, headers: limit.headers }
-    )
-  }
+    const cohort = await resolveAdminCohort(body.cohort)
 
-  let body: { cohort?: string; settings?: unknown } = {}
-  try {
-    body = (await request.json()) ?? {}
-  } catch {
-    // Empty body is fine — run with defaults.
-  }
+    let settings
+    try {
+      settings = resolveSettings(body.settings)
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Invalid settings" },
+        { status: 400 }
+      )
+    }
 
-  const cohort = await resolveAdminCohort(body.cohort)
+    // The event owns its tracks — the caller's settings never carry them, so
+    // they're filled in here rather than trusted from the request body.
+    const event = await getEventByCohort(cohort)
+    settings = { ...settings, tracks: event?.tracks ?? [] }
 
-  let settings
-  try {
-    settings = resolveSettings(body.settings)
-  } catch {
-    return NextResponse.json(
-      { success: false, error: "Invalid settings" },
-      { status: 400 }
-    )
-  }
+    const participants = await prisma.impactLabParticipant.findMany({
+      where: { cohort },
+    })
 
-  // The event owns its tracks — the caller's settings never carry them, so
-  // they're filled in here rather than trusted from the request body.
-  const event = await getEventByCohort(cohort)
-  settings = { ...settings, tracks: event?.tracks ?? [] }
+    const result = runMatchingByTrack(participants.map(toMatchParticipant), settings)
 
-  const participants = await prisma.impactLabParticipant.findMany({
-    where: { cohort },
-  })
+    const directory = participants.map((p) => ({
+      id: p.id,
+      fullName: p.fullName,
+      email: p.email,
+      primaryRole: p.primaryRole,
+      experienceLevel: p.experienceLevel,
+      consentToShareContact: p.consentToShareContact,
+    }))
 
-  const result = runMatchingByTrack(participants.map(toMatchParticipant), settings)
-
-  const directory = participants.map((p) => ({
-    id: p.id,
-    fullName: p.fullName,
-    email: p.email,
-    primaryRole: p.primaryRole,
-    experienceLevel: p.experienceLevel,
-    consentToShareContact: p.consentToShareContact,
-  }))
-
-  return NextResponse.json({
-    success: true,
-    data: { result, participants: directory, signature: resultSignature(result) },
-  })
-}
+    return NextResponse.json({
+      success: true,
+      data: { result, participants: directory, signature: resultSignature(result) },
+    })
+  },
+})

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 
 const HEADERS = [
   "fullName",

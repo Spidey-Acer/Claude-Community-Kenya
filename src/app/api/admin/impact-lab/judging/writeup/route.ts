@@ -3,7 +3,7 @@ import { z } from "zod"
 import { generateObject } from "ai"
 import { createAnthropic } from "@ai-sdk/anthropic"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
+import { createHandler } from "@/lib/api-handler"
 import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
@@ -14,8 +14,8 @@ import {
   serializeRubric,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+} from "@/lib/impact-lab/judging/judging"
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
 
 /**
  * Scoring a team from its written submission, for teams the panel did not see
@@ -274,119 +274,99 @@ export async function GET(request: NextRequest) {
  * says nothing about what actually broke. Wrapping the handler means a
  * failure arrives as readable JSON naming its own cause.
  */
-export async function POST(request: NextRequest) {
-  try {
-    return await handlePost(request)
-  } catch (error) {
-    console.error("[judging/writeup] unhandled failure", error)
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          error instanceof Error
-            ? `Writeup scoring failed: ${error.message}`
-            : "Writeup scoring failed for an unknown reason.",
-      },
-      { status: 500 }
-    )
-  }
-}
+// See GET above — gated on "edit" for the same reason.
+export const POST = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request, user }) => {
+    try {
+      const parsed = bodySchema.safeParse(await request.json().catch(() => null))
+      if (!parsed.success) {
+        return NextResponse.json(
+          { success: false, error: "Pick a team and an action." },
+          { status: 400 }
+        )
+      }
 
-async function handlePost(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+      const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+      const rubric = await resolveRubric(cohort)
 
-  // See GET above — gated on "edit" for the same reason.
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
+      const run = await prisma.impactLabMatchRun.findFirst({
+        where: { cohort, isFinal: true },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, result: true, judgingClosedAt: true },
+      })
+      if (!run) {
+        return NextResponse.json(
+          { success: false, error: "No final run to score against." },
+          { status: 409 }
+        )
+      }
 
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Pick a team and an action." },
-      { status: 400 }
-    )
-  }
+      // Once results are published, a new score can never reach them — same rule
+      // as the live-judging route.
+      if (run.judgingClosedAt) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Judging is closed — results have been published.",
+            code: "JUDGING_CLOSED",
+          },
+          { status: 409 }
+        )
+      }
 
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
-  const rubric = await resolveRubric(cohort)
+      const teams = extractFrozenTeams(run.result) ?? []
+      if (!teams.some((t) => t.id === parsed.data.teamId)) {
+        return NextResponse.json(
+          { success: false, error: "That team is not in the final run." },
+          { status: 404 }
+        )
+      }
 
-  const run = await prisma.impactLabMatchRun.findFirst({
-    where: { cohort, isFinal: true },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, judgingClosedAt: true },
-  })
-  if (!run) {
-    return NextResponse.json(
-      { success: false, error: "No final run to score against." },
-      { status: 409 }
-    )
-  }
+      const submission = await prisma.impactLabSubmission.findUnique({
+        where: { runId_teamId: { runId: run.id, teamId: parsed.data.teamId } },
+        select: {
+          projectName: true,
+          pitch: true,
+          description: true,
+          worksVsMocked: true,
+          claudeUsage: true,
+          track: true,
+          problemTackled: true,
+        },
+      })
+      if (!submission) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "This team has not submitted anything, so there is nothing to score.",
+            code: "NO_SUBMISSION",
+          },
+          { status: 404 }
+        )
+      }
 
-  // Once results are published, a new score can never reach them — same rule
-  // as the live-judging route.
-  if (run.judgingClosedAt) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Judging is closed — results have been published.",
-        code: "JUDGING_CLOSED",
-      },
-      { status: 409 }
-    )
-  }
+      if (parsed.data.action === "draft") {
+        const rl = await rateLimit(request, RateLimits.FORM)
+        if (!rl.success) {
+          return NextResponse.json(
+            { success: false, error: "Too many requests. Wait a moment." },
+            { status: 429, headers: rl.headers }
+          )
+        }
 
-  const teams = extractFrozenTeams(run.result) ?? []
-  if (!teams.some((t) => t.id === parsed.data.teamId)) {
-    return NextResponse.json(
-      { success: false, error: "That team is not in the final run." },
-      { status: 404 }
-    )
-  }
+        // Scales are stated per criterion, not once: on the Afretec rubric they run
+        // from 1–4 to 1–10, so a single global range would be wrong for six of the
+        // eight and the model would draft numbers the save path then rejects.
+        const criteria = rubric.criteria
+          .map(
+            (c) =>
+              `- ${c.key} — ${c.label} (score ${c.min}–${c.max}): ${c.guidance}`
+          )
+          .join("\n")
 
-  const submission = await prisma.impactLabSubmission.findUnique({
-    where: { runId_teamId: { runId: run.id, teamId: parsed.data.teamId } },
-    select: {
-      projectName: true,
-      pitch: true,
-      description: true,
-      worksVsMocked: true,
-      claudeUsage: true,
-      track: true,
-      problemTackled: true,
-    },
-  })
-  if (!submission) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: "This team has not submitted anything, so there is nothing to score.",
-        code: "NO_SUBMISSION",
-      },
-      { status: 404 }
-    )
-  }
-
-  if (parsed.data.action === "draft") {
-    const rl = await rateLimit(request, RateLimits.FORM)
-    if (!rl.success) {
-      return NextResponse.json(
-        { success: false, error: "Too many requests. Wait a moment." },
-        { status: 429, headers: rl.headers }
-      )
-    }
-
-    // Scales are stated per criterion, not once: on the Afretec rubric they run
-    // from 1–4 to 1–10, so a single global range would be wrong for six of the
-    // eight and the model would draft numbers the save path then rejects.
-    const criteria = rubric.criteria
-      .map(
-        (c) =>
-          `- ${c.key} — ${c.label} (score ${c.min}–${c.max}): ${c.guidance}`
-      )
-      .join("\n")
-
-    const prompt = `Score this team on these criteria (key — label (scale): guidance):
+        const prompt = `Score this team on these criteria (key — label (scale): guidance):
 ${criteria}
 
 The team's submission:
@@ -401,130 +381,144 @@ How they used Claude: ${submission.claudeUsage}
 
 No live demo and no live presentation were seen for this team.`
 
-    const draftSchema = buildDraftSchema(rubric)
-    const system = buildSystemPrompt(rubric)
+        const draftSchema = buildDraftSchema(rubric)
+        const system = buildSystemPrompt(rubric)
 
-    // Two attempts, with salvage between them: the malformed-envelope failure
-    // is stochastic (the same team drafts fine on another roll), so one retry
-    // resolves most of what salvage cannot.
-    let draft: z.infer<DraftSchema> | null = null
-    let lastError: unknown = null
-    for (let attempt = 0; attempt < 2 && !draft; attempt += 1) {
-      try {
-        const { object } = await generateObject({
-          model: anthropic(MODEL),
-          schema: draftSchema,
-          system,
-          prompt,
-          maxOutputTokens: 2_000,
-        })
-        draft = object
-      } catch (error) {
-        lastError = error
-        const text =
-          error instanceof Error && "text" in error
-            ? (error as { text?: unknown }).text
-            : undefined
-        if (typeof text === "string") {
-          const recovered = draftSchema.safeParse(salvageDraft(text))
-          if (recovered.success) {
-            console.warn("[judging/writeup] draft salvaged from malformed envelope")
-            draft = recovered.data
+        // Two attempts, with salvage between them: the malformed-envelope failure
+        // is stochastic (the same team drafts fine on another roll), so one retry
+        // resolves most of what salvage cannot.
+        let draft: z.infer<DraftSchema> | null = null
+        let lastError: unknown = null
+        for (let attempt = 0; attempt < 2 && !draft; attempt += 1) {
+          try {
+            const { object } = await generateObject({
+              model: anthropic(MODEL),
+              schema: draftSchema,
+              system,
+              prompt,
+              maxOutputTokens: 2_000,
+            })
+            draft = object
+          } catch (error) {
+            lastError = error
+            const text =
+              error instanceof Error && "text" in error
+                ? (error as { text?: unknown }).text
+                : undefined
+            if (typeof text === "string") {
+              const recovered = draftSchema.safeParse(salvageDraft(text))
+              if (recovered.success) {
+                console.warn("[judging/writeup] draft salvaged from malformed envelope")
+                draft = recovered.data
+              }
+            }
           }
         }
-      }
-    }
 
-    if (draft) {
-      // Round to the integers the UI and the save path expect, clamping to each
-      // criterion's OWN range — a shared ceiling would cap this rubric's 1–10
-      // criteria at whatever the narrowest one allows.
-      const rounded: Record<string, number> = {}
-      for (const criterion of rubric.criteria) {
-        const raw = draft.scores[criterion.key]
-        rounded[criterion.key] = Math.min(
-          criterion.max,
-          Math.max(
-            criterion.min,
-            Math.round(typeof raw === "number" ? raw : criterion.min)
+        if (draft) {
+          // Round to the integers the UI and the save path expect, clamping to each
+          // criterion's OWN range — a shared ceiling would cap this rubric's 1–10
+          // criteria at whatever the narrowest one allows.
+          const rounded: Record<string, number> = {}
+          for (const criterion of rubric.criteria) {
+            const raw = draft.scores[criterion.key]
+            rounded[criterion.key] = Math.min(
+              criterion.max,
+              Math.max(
+                criterion.min,
+                Math.round(typeof raw === "number" ? raw : criterion.min)
+              )
+            )
+          }
+          return NextResponse.json({
+            success: true,
+            data: { scores: rounded, reasoning: draft.reasoning },
+          })
+        }
+
+        {
+          const error = lastError
+          // A draft is a convenience, not a dependency — an organiser can always
+          // read the submission and score it by hand.
+          console.error("[judging/writeup] draft generation failed", error)
+          return NextResponse.json(
+            {
+              success: false,
+              error: "Could not draft scores for that team right now. Score it yourself — nothing is blocked.",
+            },
+            // 422, not 502: this domain is proxied through Cloudflare, which
+            // replaces an origin 502/504 with its own HTML error page. Our JSON
+            // body never reached the browser — the admin saw a JSON.parse error
+            // on "<!DOCTYPE" instead of this message. 4xx passes through intact.
+            { status: 422 }
           )
-        )
+        }
       }
-      return NextResponse.json({
-        success: true,
-        data: { scores: rounded, reasoning: draft.reasoning },
+
+      // action === "save" — the only branch that touches the database.
+      const scoresInput = parsed.data.scores
+      const scores: ScoreSheet = {}
+      for (const criterion of rubric.criteria) {
+        const value = scoresInput?.[criterion.key]
+        if (
+          typeof value !== "number" ||
+          !Number.isInteger(value) ||
+          value < criterion.min ||
+          value > criterion.max
+        ) {
+          // Name the criterion and its own range. "From 1 to 5" was already the
+          // wrong sentence for six of the eight Afretec criteria, and a save that
+          // fails without saying which field is wrong is a save nobody can fix.
+          return NextResponse.json(
+            {
+              success: false,
+              error: `${criterion.label} must be a whole number from ${criterion.min} to ${criterion.max} before saving.`,
+            },
+            { status: 400 }
+          )
+        }
+        scores[criterion.key] = value
+      }
+
+      const judgeEmail = `organiser:${user.email}`
+
+      await prisma.impactLabScore.upsert({
+        where: {
+          runId_teamId_judgeEmail: {
+            runId: run.id,
+            teamId: parsed.data.teamId,
+            judgeEmail,
+          },
+        },
+        create: {
+          cohort,
+          runId: run.id,
+          teamId: parsed.data.teamId,
+          judgeEmail,
+          judgeName: "Organiser review",
+          scores,
+          writeupOnly: true,
+        },
+        update: {
+          scores,
+          judgeName: "Organiser review",
+          writeupOnly: true,
+        },
       })
-    }
 
-    {
-      const error = lastError
-      // A draft is a convenience, not a dependency — an organiser can always
-      // read the submission and score it by hand.
-      console.error("[judging/writeup] draft generation failed", error)
+      return NextResponse.json({ success: true, data: { saved: true } })
+    } catch (error) {
+      console.error("[judging/writeup] unhandled failure", error)
       return NextResponse.json(
         {
           success: false,
-          error: "Could not draft scores for that team right now. Score it yourself — nothing is blocked.",
+          error:
+            error instanceof Error
+              ? `Writeup scoring failed: ${error.message}`
+              : "Writeup scoring failed for an unknown reason.",
         },
-        // 422, not 502: this domain is proxied through Cloudflare, which
-        // replaces an origin 502/504 with its own HTML error page. Our JSON
-        // body never reached the browser — the admin saw a JSON.parse error
-        // on "<!DOCTYPE" instead of this message. 4xx passes through intact.
-        { status: 422 }
+        { status: 500 }
       )
     }
-  }
-
-  // action === "save" — the only branch that touches the database.
-  const scoresInput = parsed.data.scores
-  const scores: ScoreSheet = {}
-  for (const criterion of rubric.criteria) {
-    const value = scoresInput?.[criterion.key]
-    if (
-      typeof value !== "number" ||
-      !Number.isInteger(value) ||
-      value < criterion.min ||
-      value > criterion.max
-    ) {
-      // Name the criterion and its own range. "From 1 to 5" was already the
-      // wrong sentence for six of the eight Afretec criteria, and a save that
-      // fails without saying which field is wrong is a save nobody can fix.
-      return NextResponse.json(
-        {
-          success: false,
-          error: `${criterion.label} must be a whole number from ${criterion.min} to ${criterion.max} before saving.`,
-        },
-        { status: 400 }
-      )
-    }
-    scores[criterion.key] = value
-  }
-
-  const judgeEmail = `organiser:${check.user.email}`
-
-  await prisma.impactLabScore.upsert({
-    where: {
-      runId_teamId_judgeEmail: {
-        runId: run.id,
-        teamId: parsed.data.teamId,
-        judgeEmail,
-      },
-    },
-    create: {
-      cohort,
-      runId: run.id,
-      teamId: parsed.data.teamId,
-      judgeEmail,
-      judgeName: "Organiser review",
-      scores,
-      writeupOnly: true,
-    },
-    update: {
-      scores,
-      judgeName: "Organiser review",
-      writeupOnly: true,
-    },
-  })
-
-  return NextResponse.json({ success: true, data: { saved: true } })
-}
+  },
+})

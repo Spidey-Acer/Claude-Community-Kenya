@@ -17,7 +17,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest } from "next/server"
-import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging"
+import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging/judging"
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -38,7 +38,7 @@ vi.mock("@/lib/impact-lab/event-store", () => ({
   resolveAdminCohort: vi.fn(async () => "impact-lab-03"),
 }))
 
-vi.mock("@/lib/impact-lab/rubric-store", () => ({
+vi.mock("@/lib/impact-lab/judging/rubric-store", () => ({
   resolveRubric: vi.fn(async () => IMPACT_LAB_RUBRIC),
 }))
 

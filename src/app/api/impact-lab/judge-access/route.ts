@@ -19,7 +19,7 @@ import {
   judgeAccessCode,
   judgeIdentity,
   type JudgeSession,
-} from "@/lib/impact-lab/judge-access"
+} from "@/lib/impact-lab/judging/judge-access"
 
 /**
  * Exchange the shared access code — plus either a typed name or a pick from

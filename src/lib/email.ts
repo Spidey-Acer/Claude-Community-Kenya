@@ -5,13 +5,13 @@
 
 import { Resend } from "resend"
 import { VOLUNTEER_ROLE_LABELS as SHARED_VOLUNTEER_ROLE_LABELS } from "@/lib/volunteer-roles"
-import type { JudgingRubric } from "@/lib/impact-lab/judging"
-import type { AnnouncedWinner, ResultsTrackWinner } from "@/lib/impact-lab/results"
+import type { JudgingRubric } from "@/lib/impact-lab/judging/judging"
+import type { AnnouncedWinner, ResultsTrackWinner } from "@/lib/impact-lab/results/results"
 import {
   REVIEW_PROVENANCE,
   REVIEW_SIGNATURE,
   type TeamJudgeNote,
-} from "@/lib/impact-lab/reviews"
+} from "@/lib/impact-lab/judging/reviews"
 import {
   CARD_BRONZE,
   CARD_GOLD,
@@ -25,7 +25,7 @@ import {
   teamPlaceLabel,
   titleCaseName,
   type Placement,
-} from "@/lib/impact-lab/result-card"
+} from "@/lib/impact-lab/results/result-card"
 
 // Lazy initialization — avoids build-time error when env var is not set
 let _resend: Resend | null = null

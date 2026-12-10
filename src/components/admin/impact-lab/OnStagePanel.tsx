@@ -20,7 +20,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
-import type { JudgeTeamRow } from "@/lib/impact-lab/judge-team"
+import type { JudgeTeamRow } from "@/lib/impact-lab/judging/judge-team"
 import { extractOnStage, type OnStage } from "@/lib/impact-lab/roster"
 import { apiGet, apiSend } from "./api"
 

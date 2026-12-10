@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
 import { useSkin } from "@/contexts/SkinContext";
-import type { ProjectView } from "@/lib/data";
+import type { ProjectView } from "@/lib/projects/queries";
 import { ExternalLink, Github } from "lucide-react";
 
 interface ProjectCardProps {

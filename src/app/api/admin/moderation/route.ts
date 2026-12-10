@@ -8,12 +8,10 @@ import { z } from "zod"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
+import { createHandler } from "@/lib/api-handler"
 import { moderationPatchSchema } from "@/lib/conversations/schemas"
 import type { SubmissionModerationStatus } from "@/generated/prisma/client"
 
-/** Mirrors the SubmissionModerationStatus enum — kept as a literal list here
- * so an unrecognized `?status=` value 400s instead of reaching Prisma. */
 const moderationStatusSchema = z.enum(["PENDING", "APPROVED", "FEATURED", "REJECTED"])
 
 interface QueueRow {
@@ -26,12 +24,9 @@ interface QueueRow {
   createdAt: Date
   eventId: string
   eventTitle: string
-  /** Session title for questions; the table question's key for contributions. */
   context: string
 }
 
-/** GET — merged queue, newest first. `?status=` defaults to PENDING;
- * `?eventId=` scopes to one event (questions scope through their session). */
 export async function GET(request: NextRequest) {
   const check = await checkApiPermission("conversations", "view")
   if (!check.authorized) return check.response
@@ -105,45 +100,30 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ success: true, data: rows, counts })
 }
 
-/** PATCH — one queue-row transition to APPROVED/FEATURED/REJECTED. Every
- * current status may move to any of the three targets (see
- * isValidModerationTransition) so a mis-tap at the venue is one tap to fix. */
-export async function PATCH(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const PATCH = createHandler({
+  resource: "conversations",
+  action: "approve",
+  schema: moderationPatchSchema,
+  handler: async ({ request, user, body }) => {
+    const { kind, id, status } = body
 
-  const check = await checkApiPermission("conversations", "approve")
-  if (!check.authorized) return check.response
+    const updated = kind === "question"
+      ? await prisma.eventQuestion.update({ where: { id }, data: { status }, select: { id: true, status: true } }).catch(() => null)
+      : await prisma.eventContribution.update({ where: { id }, data: { status }, select: { id: true, status: true } }).catch(() => null)
 
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
+    if (!updated) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const validation = moderationPatchSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
-  }
-  const { kind, id, status } = validation.data
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "UPDATE",
+      entity: kind === "question" ? "EventQuestion" : "EventContribution",
+      entityId: id,
+      changes: { status, kind },
+      ...getRequestMetadata(request),
+    })
 
-  // Select only what the client consumes (ModerationQueue.tsx's optimistic
-  // update reads res.ok and drops the row locally — it never reads
-  // response.data). Never ipHash: this row travels back to the browser.
-  const updated = kind === "question"
-    ? await prisma.eventQuestion.update({ where: { id }, data: { status }, select: { id: true, status: true } }).catch(() => null)
-    : await prisma.eventContribution.update({ where: { id }, data: { status }, select: { id: true, status: true } }).catch(() => null)
-
-  if (!updated) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "UPDATE",
-    entity: kind === "question" ? "EventQuestion" : "EventContribution",
-    entityId: id,
-    changes: { status, kind },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: updated })
-}
+    return NextResponse.json({ success: true, data: updated })
+  },
+})

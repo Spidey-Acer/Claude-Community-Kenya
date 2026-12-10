@@ -3,7 +3,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 import {
   SUBMISSION_CSV_HEADERS,
   submissionCsvRow,

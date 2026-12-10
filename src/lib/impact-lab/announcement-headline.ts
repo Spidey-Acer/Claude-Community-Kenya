@@ -5,7 +5,7 @@
  * its HTTP handlers.
  */
 import { resultsOrdinal } from "@/lib/email"
-import { placementTitle, type Placement } from "./result-card"
+import { placementTitle, type Placement } from "./results/result-card"
 
 /**
  * The one-line sentence an organiser reads before confirming a publish or a

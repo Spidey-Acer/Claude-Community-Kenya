@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
+import { createHandler } from "@/lib/api-handler"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 
 const createSchema = z.object({
@@ -17,9 +17,6 @@ const createSchema = z.object({
   takenAt: z.string().datetime().optional().nullable().transform(v => v ? new Date(v) : null),
 })
 
-/**
- * GET /api/admin/photos — List all photos with event relation, ordered by [order asc, createdAt desc].
- */
 export async function GET() {
   const check = await checkApiPermission("photos", "view")
   if (!check.authorized) return check.response
@@ -31,25 +28,12 @@ export async function GET() {
   return NextResponse.json({ success: true, data: photos })
 }
 
-/**
- * POST /api/admin/photos — Create a single photo record from JSON body.
- */
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("photos", "create")
-  if (!check.authorized) return check.response
-
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
-
-  const parsed = createSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: parsed.error.issues }, { status: 400 })
-  }
-
-  const photo = await prisma.meetupPhoto.create({ data: parsed.data })
-  return NextResponse.json({ success: true, data: photo }, { status: 201 })
-}
+export const POST = createHandler({
+  resource: "photos",
+  action: "create",
+  schema: createSchema,
+  handler: async ({ body }) => {
+    const photo = await prisma.meetupPhoto.create({ data: body })
+    return NextResponse.json({ success: true, data: photo }, { status: 201 })
+  },
+})

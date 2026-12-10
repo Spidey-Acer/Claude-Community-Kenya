@@ -24,7 +24,7 @@ import { dirname, resolve } from "node:path"
 import { PrismaClient } from "../src/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { DEFAULT_SETTINGS } from "../src/lib/matching"
-import { parseTracks } from "../src/lib/impact-lab/tracks"
+import { parseTracks } from "../src/lib/impact-lab/judging/tracks"
 import {
   buildParticipantRows,
   buildPreformedRun,

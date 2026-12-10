@@ -36,11 +36,11 @@ import { prisma } from "@/lib/prisma"
 import { validCohort } from "./event-lifecycle"
 import { getEventByCohort } from "./event-store"
 import { extractFrozenTeams } from "./member"
-import { resolveTeamTrack, trackLabelIndex, type TrackedTeam } from "./judging"
-import { cleanProse, markdownToPlainText } from "./export-data"
-import { isChampion, cardHonours, placementTitle, shortName, type CardCopyInput, type Honour } from "./result-card"
-import { isResultsSnapshot, isShowcased, placementFor, type ResultsSnapshot } from "./results"
-import { publishableReview, REVIEW_SIGNATURE, type ReviewGateInput } from "./reviews"
+import { resolveTeamTrack, trackLabelIndex, type TrackedTeam } from "./judging/judging"
+import { cleanProse, markdownToPlainText } from "./exports/export-data"
+import { isChampion, cardHonours, placementTitle, shortName, type CardCopyInput, type Honour } from "./results/result-card"
+import { isResultsSnapshot, isShowcased, placementFor, type ResultsSnapshot } from "./results/results"
+import { publishableReview, REVIEW_SIGNATURE, type ReviewGateInput } from "./judging/reviews"
 
 // ─── Public shape ────────────────────────────────────────────────────────────
 

@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogPostView } from "@/lib/blog/queries";
 import { tagLabel } from "@/lib/blog-tags";
 import { formatDate } from "@/lib/utils";
 import { BADGE_CLAY, BADGE_SAND, META } from "./tokens";

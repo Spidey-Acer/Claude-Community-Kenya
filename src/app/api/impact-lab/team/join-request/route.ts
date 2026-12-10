@@ -15,7 +15,7 @@ import {
   type JoinRequest,
 } from "@/lib/impact-lab/roster"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
-import { resolveTrack } from "@/lib/impact-lab/tracks"
+import { resolveTrack } from "@/lib/impact-lab/judging/tracks"
 import { submissionWindow } from "@/lib/impact-lab/submission-state"
 import type {
   JoinRequestInboxItem,

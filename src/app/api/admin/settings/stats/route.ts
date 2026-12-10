@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
+import { createHandler } from "@/lib/api-handler"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
 
 const statsUpdateSchema = z.object({
   discordMembers: z.number().int().min(0).optional(),
@@ -49,64 +49,45 @@ export async function GET() {
   }
 }
 
-export async function PATCH(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const PATCH = createHandler({
+  resource: "settings",
+  action: "edit",
+  schema: statsUpdateSchema,
+  handler: async ({ request, user, body }) => {
+    try {
+      const updated = await prisma.siteSettings.upsert({
+        where: { id: "default" },
+        update: body,
+        create: {
+          id: "default",
+          discordMembers: body.discordMembers ?? 0,
+          whatsappMembers: body.whatsappMembers ?? 0,
+          linkedinMembers: body.linkedinMembers ?? 0,
+          eventsHeld: body.eventsHeld ?? 0,
+          citiesActive: body.citiesActive ?? ["Nairobi", "Mombasa"],
+          resourceCount: body.resourceCount ?? 0,
+          websiteStatus: body.websiteStatus ?? "live",
+        },
+      })
 
-  const check = await checkApiPermission("settings", "edit")
-  if (!check.authorized) return check.response
+      await logAudit({
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+        action: "UPDATE",
+        entity: "SiteSettings",
+        entityId: "default",
+        changes: body,
+        ...getRequestMetadata(request),
+      })
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json(
-      { success: false, error: "Invalid request body" },
-      { status: 400 }
-    )
-  }
-
-  const validation = statsUpdateSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json(
-      { success: false, error: "Validation failed", details: validation.error.issues },
-      { status: 400 }
-    )
-  }
-
-  try {
-    const updated = await prisma.siteSettings.upsert({
-      where: { id: "default" },
-      update: validation.data,
-      create: {
-        id: "default",
-        discordMembers: validation.data.discordMembers ?? 0,
-        whatsappMembers: validation.data.whatsappMembers ?? 0,
-        linkedinMembers: validation.data.linkedinMembers ?? 0,
-        eventsHeld: validation.data.eventsHeld ?? 0,
-        citiesActive: validation.data.citiesActive ?? ["Nairobi", "Mombasa"],
-        resourceCount: validation.data.resourceCount ?? 0,
-        websiteStatus: validation.data.websiteStatus ?? "live",
-      },
-    })
-
-    await logAudit({
-      userId: check.user.id,
-      userName: check.user.name,
-      userEmail: check.user.email,
-      action: "UPDATE",
-      entity: "SiteSettings",
-      entityId: "default",
-      changes: validation.data,
-      ...getRequestMetadata(request),
-    })
-
-    return NextResponse.json({ success: true, data: updated })
-  } catch (error) {
-    console.error("[ADMIN_STATS] Failed to update stats:", error)
-    return NextResponse.json(
-      { success: false, error: "Failed to update stats" },
-      { status: 500 }
-    )
-  }
-}
+      return NextResponse.json({ success: true, data: updated })
+    } catch (error) {
+      console.error("[ADMIN_STATS] Failed to update stats:", error)
+      return NextResponse.json(
+        { success: false, error: "Failed to update stats" },
+        { status: 500 }
+      )
+    }
+  },
+})

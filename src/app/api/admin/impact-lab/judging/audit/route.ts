@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { checkApiPermission } from "@/lib/rbac"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { scoreTotal, totalOutOf } from "@/lib/impact-lab/judging"
+import { scoreTotal, totalOutOf } from "@/lib/impact-lab/judging/judging"
 import { extractJudges, judgeNameForIdentity } from "@/lib/impact-lab/roster"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
 
 /**
  * Per-judge audit. Staff only — deliberately not reachable by a code-gated

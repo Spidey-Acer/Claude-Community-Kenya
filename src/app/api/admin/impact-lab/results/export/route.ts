@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkApiPermission } from "@/lib/rbac"
-import { buildExportArtefact, ExportError } from "@/lib/impact-lab/export-pipeline"
+import { buildExportArtefact, ExportError } from "@/lib/impact-lab/exports/export-pipeline"
 
 /**
  * GET /api/admin/impact-lab/results/export?cohort=…&format=xlsx|pdf[&analyses=off][&contacts=off][&checkedIn=N]

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
+import { createHandler } from "@/lib/api-handler"
 import { withCsrfProtection } from "@/lib/csrf"
 import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit } from "@/lib/rate-limit"
@@ -13,7 +14,7 @@ import {
   type EventRecord,
 } from "@/lib/impact-lab/event-store"
 import { checkEventAccess } from "@/lib/impact-lab/event-access"
-import { trackSchema } from "@/lib/impact-lab/tracks"
+import { trackSchema } from "@/lib/impact-lab/judging/tracks"
 
 /**
  * Event CRUD for the admin dashboard. Creating an event needs the platform
@@ -123,107 +124,95 @@ export async function GET() {
 }
 
 /** POST — create a DRAFT event under an organisation. */
-export async function POST(request: NextRequest) {
-  try {
-    return await handlePost(request)
-  } catch (error) {
-    const missing = tableMissingResponse(error)
-    if (missing) return missing
-    throw error
-  }
-}
+export const POST = createHandler({
+  resource: "impact-lab",
+  action: "create",
+  schema: createSchema,
+  handler: async ({ request, user, body }) => {
+    try {
+      const rl = await rateLimit(request, {
+        name: "impact-lab-events",
+        maxRequests: 40,
+        windowInSeconds: 300,
+        identifier: () => `impact-lab-events:${user.id}`,
+      })
+      if (!rl.success) {
+        return NextResponse.json(
+          { success: false, error: "Too many requests. Wait a moment." },
+          { status: 429, headers: rl.headers }
+        )
+      }
 
-async function handlePost(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+      const cohort = validCohort(body.cohort)
+      if (!cohort) {
+        return NextResponse.json(
+          { success: false, error: "Cohort slug must be lowercase letters, digits and hyphens." },
+          { status: 400 }
+        )
+      }
+      if (await getEventByCohort(cohort)) {
+        return NextResponse.json(
+          { success: false, error: `An event already owns the slug "${cohort}".` },
+          { status: 409 }
+        )
+      }
 
-  const check = await checkApiPermission("impact-lab", "create")
-  if (!check.authorized) return check.response
+      const { organisationId, name, titleLead, titleAccent, dates, location, formatNote, groundRules, tracks } =
+        body
 
-  const rl = await rateLimit(request, {
-    name: "impact-lab-events",
-    maxRequests: 40,
-    windowInSeconds: 300,
-    identifier: () => `impact-lab-events:${check.user.id}`,
-  })
-  if (!rl.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many requests. Wait a moment." },
-      { status: 429, headers: rl.headers }
-    )
-  }
+      try {
+        await prisma.impactLabEvent.create({
+          data: {
+            organisationId,
+            cohort,
+            status: "DRAFT",
+            name,
+            titleLead,
+            titleAccent,
+            dates,
+            location,
+            formatNote,
+            groundRules: groundRules ?? null,
+            tracks: tracks ?? undefined,
+          },
+        })
+      } catch (error) {
+        const code = (error as { code?: string })?.code
+        // A second organiser can race the getEventByCohort check above with the
+        // same slug — the unique constraint is the real guard, this just turns
+        // it into the same 409 rather than an unhandled 500.
+        if (code === "P2002") {
+          return NextResponse.json(
+            { success: false, error: `An event already owns the slug "${cohort}".` },
+            { status: 409 }
+          )
+        }
+        if (code === "P2003") {
+          return NextResponse.json({ success: false, error: "Unknown organisation." }, { status: 400 })
+        }
+        throw error
+      }
 
-  const parsed = createSchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: parsed.error.issues[0]?.message ?? "Invalid event" },
-      { status: 400 }
-    )
-  }
-  const cohort = validCohort(parsed.data.cohort)
-  if (!cohort) {
-    return NextResponse.json(
-      { success: false, error: "Cohort slug must be lowercase letters, digits and hyphens." },
-      { status: 400 }
-    )
-  }
-  if (await getEventByCohort(cohort)) {
-    return NextResponse.json(
-      { success: false, error: `An event already owns the slug "${cohort}".` },
-      { status: 409 }
-    )
-  }
+      await logAudit({
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+        action: "CREATE",
+        entity: "ImpactLabEvent",
+        entityId: cohort,
+        changes: { cohort, organisationId, name, status: "DRAFT" },
+        ...getRequestMetadata(request),
+      })
 
-  const { organisationId, name, titleLead, titleAccent, dates, location, formatNote, groundRules, tracks } =
-    parsed.data
-
-  try {
-    await prisma.impactLabEvent.create({
-      data: {
-        organisationId,
-        cohort,
-        status: "DRAFT",
-        name,
-        titleLead,
-        titleAccent,
-        dates,
-        location,
-        formatNote,
-        groundRules: groundRules ?? null,
-        tracks: tracks ?? undefined,
-      },
-    })
-  } catch (error) {
-    const code = (error as { code?: string })?.code
-    // A second organiser can race the getEventByCohort check above with the
-    // same slug — the unique constraint is the real guard, this just turns
-    // it into the same 409 rather than an unhandled 500.
-    if (code === "P2002") {
-      return NextResponse.json(
-        { success: false, error: `An event already owns the slug "${cohort}".` },
-        { status: 409 }
-      )
+      const event = await getEventByCohort(cohort)
+      return NextResponse.json({ success: true, data: { event: event ? serialize(event) : null } })
+    } catch (error) {
+      const missing = tableMissingResponse(error)
+      if (missing) return missing
+      throw error
     }
-    if (code === "P2003") {
-      return NextResponse.json({ success: false, error: "Unknown organisation." }, { status: 400 })
-    }
-    throw error
-  }
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "CREATE",
-    entity: "ImpactLabEvent",
-    entityId: cohort,
-    changes: { cohort, organisationId, name, status: "DRAFT" },
-    ...getRequestMetadata(request),
-  })
-
-  const event = await getEventByCohort(cohort)
-  return NextResponse.json({ success: true, data: { event: event ? serialize(event) : null } })
-}
+  },
+})
 
 /** PATCH — edit branding and/or move an event through its lifecycle. */
 export async function PATCH(request: NextRequest) {

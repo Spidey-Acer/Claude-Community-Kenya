@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { createHandler } from "@/lib/api-handler"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
 import { zodSanitizeString, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { toSlug } from "@/lib/utils"
 import { BlogStatus, Audience, Intent } from "@/generated/prisma/client"
@@ -42,44 +42,33 @@ export async function GET(request: NextRequest) {
   })
 }
 
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const POST = createHandler({
+  resource: "blog",
+  action: "create",
+  schema: blogSchema,
+  handler: async ({ request, user, body }) => {
+    const slug = toSlug(body.title) + "-" + Date.now().toString(36)
 
-  const check = await checkApiPermission("blog", "create")
-  if (!check.authorized) return check.response
+    const post = await prisma.blogPost.create({
+      data: {
+        ...body,
+        slug,
+        authorId: user.id,
+        publishedAt: body.status === "PUBLISHED" ? new Date() : null,
+      },
+    })
 
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "CREATE",
+      entity: "BlogPost",
+      entityId: post.id,
+      changes: { title: body.title },
+      ...getRequestMetadata(request),
+    })
 
-  const validation = blogSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
-  }
-
-  const data = validation.data
-  const slug = toSlug(data.title) + "-" + Date.now().toString(36)
-
-  const post = await prisma.blogPost.create({
-    data: {
-      ...data,
-      slug,
-      authorId: check.user.id,
-      publishedAt: data.status === "PUBLISHED" ? new Date() : null,
-    },
-  })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "CREATE",
-    entity: "BlogPost",
-    entityId: post.id,
-    changes: { title: data.title },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: post }, { status: 201 })
-}
+    return NextResponse.json({ success: true, data: post }, { status: 201 })
+  },
+})

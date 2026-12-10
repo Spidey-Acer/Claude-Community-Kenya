@@ -9,7 +9,7 @@
  */
 
 import type { Team } from "@/lib/matching"
-import type { CsvCell } from "@/lib/impact-lab/csv"
+import type { CsvCell } from "@/lib/impact-lab/exports/csv"
 
 export type SubmissionWindowState = "open" | "closed"
 

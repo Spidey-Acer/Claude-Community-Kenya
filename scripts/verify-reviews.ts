@@ -15,9 +15,9 @@ import {
   presentableJudgeNote,
   publishableReview,
   REVIEW_SIGNATURE,
-} from "../src/lib/impact-lab/reviews"
-import { buildMemberPayload, buildSnapshot, type ResultsInput } from "../src/lib/impact-lab/results"
-import type { TeamStanding } from "../src/lib/impact-lab/judging"
+} from "../src/lib/impact-lab/judging/reviews"
+import { buildMemberPayload, buildSnapshot, type ResultsInput } from "../src/lib/impact-lab/results/results"
+import type { TeamStanding } from "../src/lib/impact-lab/judging/judging"
 
 let failures = 0
 

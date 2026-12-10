@@ -3,7 +3,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 import {
   resolveTeamTrack,
   standings,
@@ -12,8 +12,8 @@ import {
   trackWinners,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+} from "@/lib/impact-lab/judging/judging"
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
 
 /**
  * Column headers for one rubric.

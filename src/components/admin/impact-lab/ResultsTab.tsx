@@ -20,10 +20,10 @@ import {
 import { apiGet, apiSend } from "./api"
 import { collapseAll, expandAll, reviewExcerpt, toggleOpen, type OpenSet } from "./reviewCollapse"
 import { cn } from "@/lib/utils"
-import type { SerializedRubric, TeamStanding } from "@/lib/impact-lab/judging"
-import { buildRanking, buildTrackWinners, toPublicRanking, type ResultsInput } from "@/lib/impact-lab/results"
+import type { SerializedRubric, TeamStanding } from "@/lib/impact-lab/judging/judging"
+import { buildRanking, buildTrackWinners, toPublicRanking, type ResultsInput } from "@/lib/impact-lab/results/results"
 // Type-only: publish-readiness runs on the server (it reaches node:crypto via result-card).
-import type { CardPreview, ReadinessAck, ReadinessIssue } from "@/lib/impact-lab/publish-readiness"
+import type { CardPreview, ReadinessAck, ReadinessIssue } from "@/lib/impact-lab/results/publish-readiness"
 
 interface AwaitingTeam {
   teamId: string

@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
+import { createHandler } from "@/lib/api-handler"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 
 const createSchema = z.object({
@@ -31,22 +31,12 @@ export async function GET() {
   return NextResponse.json({ success: true, data: members })
 }
 
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("team", "create")
-  if (!check.authorized) return check.response
-
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
-
-  const parsed = createSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: parsed.error.issues }, { status: 400 })
-  }
-
-  const member = await prisma.teamMember.create({ data: parsed.data })
-  return NextResponse.json({ success: true, data: member }, { status: 201 })
-}
+export const POST = createHandler({
+  resource: "team",
+  action: "create",
+  schema: createSchema,
+  handler: async ({ body }) => {
+    const member = await prisma.teamMember.create({ data: body })
+    return NextResponse.json({ success: true, data: member }, { status: 201 })
+  },
+})

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSkin } from "@/contexts/SkinContext";
 import { cn } from "@/lib/utils";
-import type { ParsedAction } from "@/lib/chat/action-parser";
+import type { ParsedAction } from "@/lib/karibu/action-parser";
 
 export function ActionButton({ action }: { action: ParsedAction }) {
   const { skin } = useSkin();

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { SITE_CONFIG } from "@/lib/constants"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
-import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
+import { listPublishedRecapCohorts } from "@/lib/impact-lab/results/public-recap-store"
 import Link from "next/link"
 import {
   Button,

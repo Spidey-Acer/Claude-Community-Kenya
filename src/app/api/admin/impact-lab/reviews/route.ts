@@ -3,7 +3,7 @@ import { z } from "zod"
 import { generateObject } from "ai"
 import { createAnthropic } from "@ai-sdk/anthropic"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
+import { createHandler } from "@/lib/api-handler"
 import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
@@ -16,9 +16,9 @@ import {
   trackLabelIndex,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
-import { presentableJudgeNote, type TeamJudgeNote } from "@/lib/impact-lab/reviews"
+} from "@/lib/impact-lab/judging/judging"
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
+import { presentableJudgeNote, type TeamJudgeNote } from "@/lib/impact-lab/judging/reviews"
 
 /**
  * The Impact Lab review — one substantive written review per team, signed
@@ -357,248 +357,235 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ success: true, data: { teams } })
 }
 
-/** See the writeup route for why failures must leave as JSON, not throws. */
-export async function POST(request: NextRequest) {
-  try {
-    return await handlePost(request)
-  } catch (error) {
-    console.error("[impact-lab/reviews] unhandled failure", error)
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          error instanceof Error
-            ? `Reviews failed: ${error.message}`
-            : "Reviews failed for an unknown reason.",
-      },
-      { status: 500 }
-    )
-  }
-}
-
-async function handlePost(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  // "edit", not "view" — these words end up in front of participants, and
-  // MODERATOR (the judge sign-in role) must not be able to write or approve
-  // them.
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  // Generating 23 reviews takes ~6 batch calls; editing is many small saves.
-  const rl = await rateLimit(request, {
-    name: "impact-lab-reviews",
-    maxRequests: 60,
-    windowInSeconds: 300,
-    identifier: () => `impact-lab-reviews:${check.user.id}`,
-  })
-  if (!rl.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many requests. Wait a moment." },
-      { status: 429, headers: rl.headers }
-    )
-  }
-
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Pick an action." },
-      { status: 400 }
-    )
-  }
-  const body = parsed.data
-
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
-  const run = await loadFinalRun(cohort)
-  if (!run) {
-    return NextResponse.json(
-      { success: false, error: "No final run for this cohort." },
-      { status: 409 }
-    )
-  }
-
-  const audit = async (changes: Record<string, unknown>) =>
-    logAudit({
-      userId: check.user.id,
-      userName: check.user.name,
-      userEmail: check.user.email,
-      action: "UPDATE",
-      entity: "ImpactLabTeamReview",
-      entityId: run.id,
-      changes: { cohort, ...changes },
-      ...getRequestMetadata(request),
-    })
-
-  // ── save / approve / unapprove ─────────────────────────────────────────────
-  if (body.action !== "generate") {
-    const existing = await prisma.impactLabTeamReview.findUnique({
-      where: { runId_teamId: { runId: run.id, teamId: body.teamId } },
-      select: { id: true, text: true },
-    })
-
-    if (body.action === "save") {
-      const submission = await prisma.impactLabSubmission.findUnique({
-        where: { runId_teamId: { runId: run.id, teamId: body.teamId } },
-        select: { teamId: true },
+/**
+ * "edit", not "view" — these words end up in front of participants, and
+ * MODERATOR (the judge sign-in role) must not be able to write or approve
+ * them. See the writeup route for why failures must leave as JSON, not throws.
+ */
+export const POST = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  schema: bodySchema,
+  handler: async ({ request, user, body }) => {
+    try {
+      // Generating 23 reviews takes ~6 batch calls; editing is many small saves.
+      const rl = await rateLimit(request, {
+        name: "impact-lab-reviews",
+        maxRequests: 60,
+        windowInSeconds: 300,
+        identifier: () => `impact-lab-reviews:${user.id}`,
       })
-      if (!submission) {
+      if (!rl.success) {
         return NextResponse.json(
-          { success: false, error: "That team has no submission to review." },
-          { status: 404 }
+          { success: false, error: "Too many requests. Wait a moment." },
+          { status: 429, headers: rl.headers }
         )
       }
-      // An organiser's save keeps any existing approval: the editor and the
-      // approver are the same authority here, so clearing approval on every
-      // typo fix would only add a second click that teaches nothing.
-      await prisma.impactLabTeamReview.upsert({
-        where: { runId_teamId: { runId: run.id, teamId: body.teamId } },
-        create: {
-          cohort,
-          runId: run.id,
-          teamId: body.teamId,
-          text: body.text,
-          generatedBy: check.user.email,
-          editedAt: new Date(),
-          editedBy: check.user.email,
-        },
-        update: {
-          text: body.text,
-          editedAt: new Date(),
-          editedBy: check.user.email,
+
+      const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+      const run = await loadFinalRun(cohort)
+      if (!run) {
+        return NextResponse.json(
+          { success: false, error: "No final run for this cohort." },
+          { status: 409 }
+        )
+      }
+
+      const audit = async (changes: Record<string, unknown>) =>
+        logAudit({
+          userId: user.id,
+          userName: user.name,
+          userEmail: user.email,
+          action: "UPDATE",
+          entity: "ImpactLabTeamReview",
+          entityId: run.id,
+          changes: { cohort, ...changes },
+          ...getRequestMetadata(request),
+        })
+
+      // ── save / approve / unapprove ─────────────────────────────────────────────
+      if (body.action !== "generate") {
+        const existing = await prisma.impactLabTeamReview.findUnique({
+          where: { runId_teamId: { runId: run.id, teamId: body.teamId } },
+          select: { id: true, text: true },
+        })
+
+        if (body.action === "save") {
+          const submission = await prisma.impactLabSubmission.findUnique({
+            where: { runId_teamId: { runId: run.id, teamId: body.teamId } },
+            select: { teamId: true },
+          })
+          if (!submission) {
+            return NextResponse.json(
+              { success: false, error: "That team has no submission to review." },
+              { status: 404 }
+            )
+          }
+          // An organiser's save keeps any existing approval: the editor and the
+          // approver are the same authority here, so clearing approval on every
+          // typo fix would only add a second click that teaches nothing.
+          await prisma.impactLabTeamReview.upsert({
+            where: { runId_teamId: { runId: run.id, teamId: body.teamId } },
+            create: {
+              cohort,
+              runId: run.id,
+              teamId: body.teamId,
+              text: body.text,
+              generatedBy: user.email,
+              editedAt: new Date(),
+              editedBy: user.email,
+            },
+            update: {
+              text: body.text,
+              editedAt: new Date(),
+              editedBy: user.email,
+            },
+          })
+          await audit({ action: "save", teamId: body.teamId })
+          return NextResponse.json({ success: true, data: { saved: true } })
+        }
+
+        if (!existing) {
+          return NextResponse.json(
+            { success: false, error: "No review exists for that team yet." },
+            { status: 404 }
+          )
+        }
+
+        if (body.action === "approve" && existing.text.trim() === "") {
+          return NextResponse.json(
+            { success: false, error: "Cannot approve an empty review." },
+            { status: 400 }
+          )
+        }
+
+        await prisma.impactLabTeamReview.update({
+          where: { id: existing.id },
+          data:
+            body.action === "approve"
+              ? { approvedAt: new Date(), approvedBy: user.email }
+              : { approvedAt: null, approvedBy: null },
+        })
+        await audit({ action: body.action, teamId: body.teamId })
+        return NextResponse.json({ success: true, data: { saved: true } })
+      }
+
+      // ── generate ───────────────────────────────────────────────────────────────
+      const rubric = await resolveRubric(cohort)
+      const { submissions, contextFor } = await loadTeamContexts(
+        run.id,
+        run.result,
+        run.settings,
+        rubric
+      )
+      const existingReviews = await prisma.impactLabTeamReview.findMany({
+        where: { runId: run.id },
+        select: { teamId: true, editedAt: true, approvedAt: true },
+      })
+      const existingByTeam = new Map(existingReviews.map((r) => [r.teamId, r]))
+
+      if (body.teamId) {
+        const submission = submissions.find((s) => s.teamId === body.teamId)
+        if (!submission) {
+          return NextResponse.json(
+            { success: false, error: "That team has no submission to review." },
+            { status: 404 }
+          )
+        }
+        const existing = existingByTeam.get(body.teamId)
+        // A draft the organiser has touched — edited or approved — is their text
+        // now. Regenerating over it needs an explicit second decision.
+        if (existing && (existing.editedAt || existing.approvedAt) && !body.force) {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                "This review has been edited or approved. Regenerating will replace that text with a fresh draft — confirm to proceed.",
+              code: "REVIEW_PROTECTED",
+            },
+            { status: 409 }
+          )
+        }
+
+        const text = await generateReview(contextFor(submission), rubric)
+        if (text === null) {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                "Could not draft a review for that team right now. You can write it by hand — nothing is blocked.",
+            },
+            // 4xx so Cloudflare passes our JSON through — see the writeup route.
+            { status: 422 }
+          )
+        }
+
+        // A regenerated draft is unread text: it always re-enters the flow
+        // unedited and unapproved, whatever state the row held before.
+        await prisma.impactLabTeamReview.upsert({
+          where: { runId_teamId: { runId: run.id, teamId: body.teamId } },
+          create: { cohort, runId: run.id, teamId: body.teamId, text, generatedBy: MODEL },
+          update: {
+            text,
+            generatedBy: MODEL,
+            editedAt: null,
+            editedBy: null,
+            approvedAt: null,
+            approvedBy: null,
+          },
+        })
+        await audit({ action: "generate", teamId: body.teamId, forced: body.force === true })
+        return NextResponse.json({ success: true, data: { generated: 1, remaining: 0 } })
+      }
+
+      // Batch: only teams with no review row at all. Edited, approved, and even
+      // untouched existing drafts are never overwritten from the batch path —
+      // "generate all" fills gaps, it never destroys work.
+      const missing = submissions.filter((s) => !existingByTeam.has(s.teamId))
+      const batch = missing.slice(0, GENERATE_BATCH)
+
+      let generated = 0
+      const failedProjects: string[] = []
+      for (const submission of batch) {
+        const text = await generateReview(contextFor(submission), rubric)
+        if (text === null) {
+          failedProjects.push(submission.projectName)
+          continue
+        }
+        try {
+          await prisma.impactLabTeamReview.create({
+            data: { cohort, runId: run.id, teamId: submission.teamId, text, generatedBy: MODEL },
+          })
+          generated += 1
+        } catch {
+          // Unique violation — a concurrent call already drafted this team. Its
+          // text is fine; losing this duplicate costs nothing.
+        }
+      }
+
+      const remaining = missing.length - batch.length + failedProjects.length
+      await audit({ action: "generate-batch", generated, remaining, failed: failedProjects })
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          generated,
+          remaining,
+          failed: failedProjects,
         },
       })
-      await audit({ action: "save", teamId: body.teamId })
-      return NextResponse.json({ success: true, data: { saved: true } })
-    }
-
-    if (!existing) {
-      return NextResponse.json(
-        { success: false, error: "No review exists for that team yet." },
-        { status: 404 }
-      )
-    }
-
-    if (body.action === "approve" && existing.text.trim() === "") {
-      return NextResponse.json(
-        { success: false, error: "Cannot approve an empty review." },
-        { status: 400 }
-      )
-    }
-
-    await prisma.impactLabTeamReview.update({
-      where: { id: existing.id },
-      data:
-        body.action === "approve"
-          ? { approvedAt: new Date(), approvedBy: check.user.email }
-          : { approvedAt: null, approvedBy: null },
-    })
-    await audit({ action: body.action, teamId: body.teamId })
-    return NextResponse.json({ success: true, data: { saved: true } })
-  }
-
-  // ── generate ───────────────────────────────────────────────────────────────
-  const rubric = await resolveRubric(cohort)
-  const { submissions, contextFor } = await loadTeamContexts(
-    run.id,
-    run.result,
-    run.settings,
-    rubric
-  )
-  const existingReviews = await prisma.impactLabTeamReview.findMany({
-    where: { runId: run.id },
-    select: { teamId: true, editedAt: true, approvedAt: true },
-  })
-  const existingByTeam = new Map(existingReviews.map((r) => [r.teamId, r]))
-
-  if (body.teamId) {
-    const submission = submissions.find((s) => s.teamId === body.teamId)
-    if (!submission) {
-      return NextResponse.json(
-        { success: false, error: "That team has no submission to review." },
-        { status: 404 }
-      )
-    }
-    const existing = existingByTeam.get(body.teamId)
-    // A draft the organiser has touched — edited or approved — is their text
-    // now. Regenerating over it needs an explicit second decision.
-    if (existing && (existing.editedAt || existing.approvedAt) && !body.force) {
+    } catch (error) {
+      console.error("[impact-lab/reviews] unhandled failure", error)
       return NextResponse.json(
         {
           success: false,
           error:
-            "This review has been edited or approved. Regenerating will replace that text with a fresh draft — confirm to proceed.",
-          code: "REVIEW_PROTECTED",
+            error instanceof Error
+              ? `Reviews failed: ${error.message}`
+              : "Reviews failed for an unknown reason.",
         },
-        { status: 409 }
+        { status: 500 }
       )
     }
-
-    const text = await generateReview(contextFor(submission), rubric)
-    if (text === null) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            "Could not draft a review for that team right now. You can write it by hand — nothing is blocked.",
-        },
-        // 4xx so Cloudflare passes our JSON through — see the writeup route.
-        { status: 422 }
-      )
-    }
-
-    // A regenerated draft is unread text: it always re-enters the flow
-    // unedited and unapproved, whatever state the row held before.
-    await prisma.impactLabTeamReview.upsert({
-      where: { runId_teamId: { runId: run.id, teamId: body.teamId } },
-      create: { cohort, runId: run.id, teamId: body.teamId, text, generatedBy: MODEL },
-      update: {
-        text,
-        generatedBy: MODEL,
-        editedAt: null,
-        editedBy: null,
-        approvedAt: null,
-        approvedBy: null,
-      },
-    })
-    await audit({ action: "generate", teamId: body.teamId, forced: body.force === true })
-    return NextResponse.json({ success: true, data: { generated: 1, remaining: 0 } })
-  }
-
-  // Batch: only teams with no review row at all. Edited, approved, and even
-  // untouched existing drafts are never overwritten from the batch path —
-  // "generate all" fills gaps, it never destroys work.
-  const missing = submissions.filter((s) => !existingByTeam.has(s.teamId))
-  const batch = missing.slice(0, GENERATE_BATCH)
-
-  let generated = 0
-  const failedProjects: string[] = []
-  for (const submission of batch) {
-    const text = await generateReview(contextFor(submission), rubric)
-    if (text === null) {
-      failedProjects.push(submission.projectName)
-      continue
-    }
-    try {
-      await prisma.impactLabTeamReview.create({
-        data: { cohort, runId: run.id, teamId: submission.teamId, text, generatedBy: MODEL },
-      })
-      generated += 1
-    } catch {
-      // Unique violation — a concurrent call already drafted this team. Its
-      // text is fine; losing this duplicate costs nothing.
-    }
-  }
-
-  const remaining = missing.length - batch.length + failedProjects.length
-  await audit({ action: "generate-batch", generated, remaining, failed: failedProjects })
-
-  return NextResponse.json({
-    success: true,
-    data: {
-      generated,
-      remaining,
-      failed: failedProjects,
-    },
-  })
-}
+  },
+})

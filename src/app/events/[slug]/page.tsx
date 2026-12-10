@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { getEvents, getEventBySlug, getApprovedDemosByEventId, getEventPhotos } from "@/lib/data";
+import { getEvents, getEventBySlug, getApprovedDemosByEventId } from "@/lib/events/queries";
+import { getEventPhotos } from "@/lib/gallery/queries";
 import { SITE_CONFIG } from "@/lib/constants";
 import { KaribuEventDetail } from "@/components/karibu/KaribuEventDetail";
 import { serializeJsonLd } from "@/lib/json-ld"
 import { getOpenQuestionSession } from "@/lib/conversations/queries"
 import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
-import { findPublicEventResults, hasPublishedRecap } from "@/lib/impact-lab/public-recap-store"
+import { findPublicEventResults, hasPublishedRecap } from "@/lib/impact-lab/results/public-recap-store"
 import { loadEventProjects } from "@/lib/impact-lab/event-projects"
 
 export const revalidate = 1800;

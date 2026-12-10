@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { KaribuEvents } from "@/components/karibu/KaribuEvents";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { getEvents } from "@/lib/data";
+import { getEvents } from "@/lib/events/queries";
 
 export const revalidate = 1800;
 

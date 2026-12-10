@@ -7,12 +7,12 @@ import { prisma } from "@/lib/prisma";
 import { REQUIRE_EMAIL_VERIFICATION } from "@/lib/email-verification";
 import { validCohort, pickMemberEvent } from "@/lib/impact-lab/event-lifecycle";
 import { openRegistrationEvent, resolveMemberEvents } from "@/lib/impact-lab/event-store";
-import { resolveRubric } from "@/lib/impact-lab/rubric-store";
-import { totalOutOf } from "@/lib/impact-lab/judging";
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store";
+import { totalOutOf } from "@/lib/impact-lab/judging/judging";
 import { getConversationsReportForEvent } from "@/lib/conversations/queries";
 import { VerifyEmailBanner } from "../VerifyEmailBanner";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
-import { isResultsSnapshot, type ResultsSnapshot } from "@/lib/impact-lab/results";
+import { isResultsSnapshot, type ResultsSnapshot } from "@/lib/impact-lab/results/results";
 import { ImpactLabClient } from "./ImpactLabClient";
 import { resultsSubtitle } from "./resultsViewCopy";
 

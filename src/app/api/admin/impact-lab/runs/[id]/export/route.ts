@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 import type { ImpactLabParticipant } from "@/generated/prisma/client"
 import type { MatchParticipant, MatchResult } from "@/lib/matching"
 

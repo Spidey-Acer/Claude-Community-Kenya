@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { REQUIRE_EMAIL_VERIFICATION } from "@/lib/email-verification";
-import { getUpcomingEvents } from "@/lib/data";
+import { getUpcomingEvents } from "@/lib/events/queries";
 import { getSocialLinks } from "@/lib/social-links";
 import { openRegistrationEvent, resolveMemberEvent } from "@/lib/impact-lab/event-store";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";

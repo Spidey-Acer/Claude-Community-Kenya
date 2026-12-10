@@ -6,7 +6,7 @@
 
 import { z } from "zod"
 import { DEFAULT_SETTINGS, DEFAULT_WEIGHTS, type MatchSettings } from "@/lib/matching"
-import { trackSchema } from "./tracks"
+import { trackSchema } from "./judging/tracks"
 
 const weightsSchema = z
   .object({

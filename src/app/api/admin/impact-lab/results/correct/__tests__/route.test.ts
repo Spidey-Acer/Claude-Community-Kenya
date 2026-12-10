@@ -16,7 +16,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest } from "next/server"
-import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging"
+import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging/judging"
 
 const PUBLISHED_AT = new Date("2026-09-03T18:00:00.000Z")
 
@@ -95,7 +95,7 @@ vi.mock("@/lib/impact-lab/event-store", () => ({
   ] })),
 }))
 
-vi.mock("@/lib/impact-lab/rubric-store", () => ({
+vi.mock("@/lib/impact-lab/judging/rubric-store", () => ({
   resolveRubric: vi.fn(async () => IMPACT_LAB_RUBRIC),
 }))
 

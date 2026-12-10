@@ -37,7 +37,7 @@ vi.mock("@/lib/impact-lab/event-store", () => ({
 }))
 
 import { prisma } from "@/lib/prisma"
-import { JUDGE_COOKIE } from "@/lib/impact-lab/judge-access"
+import { JUDGE_COOKIE } from "@/lib/impact-lab/judging/judge-access"
 import { singleLiveCohort } from "@/lib/impact-lab/event-store"
 import { POST } from "../route"
 

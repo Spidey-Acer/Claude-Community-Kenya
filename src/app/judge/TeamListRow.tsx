@@ -1,7 +1,7 @@
 "use client";
 
-import type { JudgeTeamRow } from "@/lib/impact-lab/judge-team";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import type { JudgeTeamRow } from "@/lib/impact-lab/judging/judge-team";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
 import { FOCUS_RING, ON_STAGE_PILL } from "./judge-ui";
 
 /**

@@ -1,4 +1,4 @@
-import type { PhotoView } from "@/lib/data";
+import type { PhotoView } from "@/lib/gallery/queries";
 
 /**
  * The registry of every static site photo (the files in

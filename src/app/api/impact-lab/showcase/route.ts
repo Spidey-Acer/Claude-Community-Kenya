@@ -8,7 +8,7 @@ import { validCohort } from "@/lib/impact-lab/event-lifecycle"
 import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
 import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
 import { withRunLock } from "@/lib/impact-lab/run-lock"
-import { applyShowcasePatch, isResultsSnapshot } from "@/lib/impact-lab/results"
+import { applyShowcasePatch, isResultsSnapshot } from "@/lib/impact-lab/results/results"
 
 /**
  * A team's own consent to show its full submission — description, community

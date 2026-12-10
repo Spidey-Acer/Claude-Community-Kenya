@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogPostView } from "@/lib/blog/queries";
 import { formatDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { Calendar, Clock, User } from "lucide-react";

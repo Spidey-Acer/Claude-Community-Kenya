@@ -3,7 +3,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { cardProposalFromSearchParams, loadAdminCards } from "@/lib/impact-lab/card-admin"
 import { CARD_SIZES, renderCard, type CardSize } from "@/lib/impact-lab/card-render"
-import { cardHonours, parseHonourIndex } from "@/lib/impact-lab/result-card"
+import { cardHonours, parseHonourIndex } from "@/lib/impact-lab/results/result-card"
 
 /**
  * One team's share card as a PNG for the admin Cards tab — the same

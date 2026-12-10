@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { SITE_CONFIG } from "@/lib/constants";
-import { getBlogPosts } from "@/lib/data";
+import { getBlogPosts } from "@/lib/blog/queries";
 import { KaribuBlog } from "@/components/karibu/KaribuBlog";
 import { loadPublicPhotos } from "@/lib/hidden-photos";
 

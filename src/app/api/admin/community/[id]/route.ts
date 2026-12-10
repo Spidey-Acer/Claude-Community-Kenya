@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { createHandler } from "@/lib/api-handler"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
 import { zodSanitizeString, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 
 const updateSchema = z.object({
@@ -35,85 +35,62 @@ export async function GET(
   return NextResponse.json({ success: true, data: submission })
 }
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const PATCH = createHandler({
+  resource: "community",
+  action: "approve",
+  schema: updateSchema,
+  handler: async ({ request, user, params, body }) => {
+    const existing = await prisma.communitySubmission.findUnique({ where: { id: params.id } })
+    if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const check = await checkApiPermission("community", "approve")
-  if (!check.authorized) return check.response
+    const statusChanged = body.status && body.status !== existing.status
+    const reviewFields = statusChanged && (body.status === "APPROVED" || body.status === "REJECTED")
+      ? { reviewedBy: user.id, reviewedAt: new Date() }
+      : {}
 
-  const { id } = await params
+    const updated = await prisma.communitySubmission.update({
+      where: { id: params.id },
+      data: {
+        ...body,
+        ...reviewFields,
+      },
+    })
 
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "UPDATE",
+      entity: "CommunitySubmission",
+      entityId: params.id,
+      changes: { ...(body.status ? { status: body.status } : {}), ...(body.title ? { title: body.title } : {}) },
+      ...getRequestMetadata(request),
+    })
 
-  const validation = updateSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
-  }
+    return NextResponse.json({ success: true, data: updated })
+  },
+})
 
-  const existing = await prisma.communitySubmission.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+export const DELETE = createHandler({
+  resource: "community",
+  action: "delete",
+  handler: async ({ request, user, params }) => {
+    const existing = await prisma.communitySubmission.findUnique({ where: { id: params.id } })
+    if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const data = validation.data
+    await prisma.communitySubmission.delete({ where: { id: params.id } })
 
-  const statusChanged = data.status && data.status !== existing.status
-  const reviewFields = statusChanged && (data.status === "APPROVED" || data.status === "REJECTED")
-    ? { reviewedBy: check.user.id, reviewedAt: new Date() }
-    : {}
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "DELETE",
+      entity: "CommunitySubmission",
+      entityId: params.id,
+      changes: { title: existing.title },
+      ...getRequestMetadata(request),
+    })
 
-  const updated = await prisma.communitySubmission.update({
-    where: { id },
-    data: {
-      ...data,
-      ...reviewFields,
-    },
-  })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "UPDATE",
-    entity: "CommunitySubmission",
-    entityId: id,
-    changes: { ...(data.status ? { status: data.status } : {}), ...(data.title ? { title: data.title } : {}) },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: updated })
-}
-
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("community", "delete")
-  if (!check.authorized) return check.response
-
-  const { id } = await params
-  const existing = await prisma.communitySubmission.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  await prisma.communitySubmission.delete({ where: { id } })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "DELETE",
-    entity: "CommunitySubmission",
-    entityId: id,
-    changes: { title: existing.title },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, message: "Submission deleted" })
-}
+    return NextResponse.json({ success: true, message: "Submission deleted" })
+  },
+})

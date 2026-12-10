@@ -13,7 +13,7 @@ import { JoinRequestsInbox } from "./JoinRequestsInbox";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 import { useOwnTrack } from "./useOwnTrack";
 import { teamMembershipChanged } from "./team-membership-changed";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
 
 interface TeamResponse {
   success?: boolean;

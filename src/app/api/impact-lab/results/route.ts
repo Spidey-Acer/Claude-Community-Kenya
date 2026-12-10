@@ -9,13 +9,13 @@ import {
   buildMemberPayload,
   type ResultsSnapshot,
   type TeamFeedback,
-} from "@/lib/impact-lab/results"
-import { serializeRubric } from "@/lib/impact-lab/judging"
-import { resultCardUrl } from "@/lib/impact-lab/result-card"
-import { buildWinnerCards, buildYourTeamCards } from "@/lib/impact-lab/results-cards"
+} from "@/lib/impact-lab/results/results"
+import { serializeRubric } from "@/lib/impact-lab/judging/judging"
+import { resultCardUrl } from "@/lib/impact-lab/results/result-card"
+import { buildWinnerCards, buildYourTeamCards } from "@/lib/impact-lab/results/results-cards"
 import { APP_URL } from "@/lib/email"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
-import { presentableJudgeNote, publishableReview } from "@/lib/impact-lab/reviews"
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
+import { presentableJudgeNote, publishableReview } from "@/lib/impact-lab/judging/reviews"
 
 /**
  * The published result, for one participant — or, published results being
