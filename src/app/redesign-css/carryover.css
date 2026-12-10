@@ -597,3 +597,25 @@ html.dark { --lib-card: #30302e; --lib-edge: #7b7a73; --lib-hover: #383836; }
 /* Inter Tight 500 for library titles. Scoped on purpose: the global --font-display token is used by about 30 pages. */
 .cck-lib-title { font-family: var(--font-family-poster), var(--font-family-base), ui-sans-serif, system-ui, sans-serif; font-weight: 500; }
 
+
+@layer properties {
+/* Form fields in the redesign show one focus state only: the field border turns rust.
+ * The global :focus-visible outline above drew a second, inner orange rectangle inside HeroUI inputs
+ * (login, signup, forgot and reset password) and around the bordered fields on get involved and feedback.
+ * HeroUI inputs carry Tailwind's !outline-solid (outline-style: solid !important in @layer utilities).
+ * An important declaration inside a layer beats an unlayered important declaration, so this fix sits in
+ * @layer properties, the first layer Tailwind declares, where important rules win over every later layer. */
+body:has(.cck-rd) :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+body:has(.cck-rd) :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible {
+  outline: none !important;
+}
+}
+/* Fields that draw their own border: turn that border rust, and drop any extra focus ring. */
+body:has(.cck-rd) :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus {
+  border-color: var(--clay);
+  --tw-ring-shadow: 0 0 #0000;
+}
+/* HeroUI inputs: the bordered wrapper is the visible field, so it carries the focus state. */
+body:has(.cck-rd) [data-slot="input-wrapper"]:focus-within {
+  border-color: var(--clay);
+}
