@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import {
   buildResultsInputFromRun,
   looksLikePerTrackWinners,

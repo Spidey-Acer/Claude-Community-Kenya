@@ -2,14 +2,14 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { checkApiPermission } from "@/lib/rbac"
 import { readJudgeSession } from "@/lib/impact-lab/judging/judge-access"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { extractFrozenTeams } from "@/lib/impact-lab/member"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import type {
   JudgeSubmissionView,
   JudgeTeamMember,
   JudgeTeamRow,
 } from "@/lib/impact-lab/judging/judge-team"
-import type { TeamWithLeader } from "@/lib/impact-lab/roster"
+import type { TeamWithLeader } from "@/lib/impact-lab/teams/roster"
 import {
   resolveTeamTrack,
   scoreTotal,

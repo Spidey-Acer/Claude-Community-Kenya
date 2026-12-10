@@ -13,7 +13,7 @@
 
 import PDFDocument from "pdfkit"
 import { type ResultsExport } from "./export-data"
-import { brandingForCohort } from "../event-branding"
+import { brandingForCohort } from "../events/event-branding"
 import type { TeamAnalysis } from "./export-analysis"
 
 import { renderCover, reserveContentsPage, renderContents } from "./export-pdf-cover"

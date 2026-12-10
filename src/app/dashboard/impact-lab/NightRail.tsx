@@ -11,7 +11,7 @@
  * the record is simply not rendered.
  */
 
-import type { Judge } from "@/lib/impact-lab/roster";
+import type { Judge } from "@/lib/impact-lab/teams/roster";
 import { JudgesPanel } from "./JudgesPanel";
 import { splitLines, splitRules } from "./night-rail-copy";
 

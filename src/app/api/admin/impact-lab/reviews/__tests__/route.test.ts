@@ -34,7 +34,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   resolveAdminCohort: vi.fn(async () => "impact-lab-03"),
 }))
 

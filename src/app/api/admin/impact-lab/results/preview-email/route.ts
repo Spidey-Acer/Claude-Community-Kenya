@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { extractFrozenTeams } from "@/lib/impact-lab/member"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import { buildResultsInputFromRun, loadTeamFeedback } from "@/lib/impact-lab/results/results-input"
 import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "@/lib/impact-lab/results/results"
 import {

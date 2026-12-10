@@ -25,7 +25,7 @@ import { trackOf, type TeamStanding } from "../judging/judging"
 import type { Placement } from "./result-card"
 import type { WinnerCards, YourTeamCards } from "./results-cards"
 import { REVIEW_SIGNATURE, type TeamJudgeNote } from "../judging/reviews"
-import { compareTeamIds } from "../team-names"
+import { compareTeamIds } from "../teams/team-names"
 
 /** How a team's placing was arrived at. */
 export type ResultBasis = "announced" | "demo" | "submission"

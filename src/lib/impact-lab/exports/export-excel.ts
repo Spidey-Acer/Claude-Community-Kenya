@@ -26,7 +26,7 @@ import {
   type ExportTrackWinner,
   type ResultsExport,
 } from "./export-data"
-import { brandingForCohort } from "../event-branding"
+import { brandingForCohort } from "../events/event-branding"
 import { ANALYSIS_PROVENANCE, type TeamAnalysis } from "./export-analysis"
 
 // ─── Palette (Karibu - the public site's own warm-light tokens) ──────────────

@@ -31,7 +31,7 @@ import {
   parsePreformedInput,
   type PreformedInput,
   type PreformedRun,
-} from "../src/lib/impact-lab/preformed-teams"
+} from "../src/lib/impact-lab/teams/preformed-teams"
 
 const APPLY = process.argv.includes("--apply")
 const REPORT_FILE = resolve("scripts/output/preformed-teams-seed-report.txt")

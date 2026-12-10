@@ -2,8 +2,8 @@ import { z } from "zod"
 import { generateObject } from "ai"
 import { createAnthropic } from "@ai-sdk/anthropic"
 import { prisma } from "@/lib/prisma"
-import { extractFrozenTeams } from "@/lib/impact-lab/member"
-import { readSettingsTracks } from "@/lib/impact-lab/roster"
+import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
+import { readSettingsTracks } from "@/lib/impact-lab/teams/roster"
 import {
   resolveTeamTrack,
   standings,

@@ -23,7 +23,7 @@ import {
   renameTeamsByTable,
   type RosterState,
   type TeamWithLeader,
-} from "../../roster"
+} from "../../teams/roster"
 import type { Team } from "@/lib/matching"
 import type { Track } from "../tracks"
 

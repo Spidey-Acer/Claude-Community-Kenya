@@ -19,7 +19,7 @@ import {
   maxPoints,
   type JudgingRubric,
 } from "./judging-rubrics"
-import { compareTeamIds } from "../team-names"
+import { compareTeamIds } from "../teams/team-names"
 
 export type { JudgingCriterion, JudgingRubric, ScoringMode } from "./judging-rubrics"
 export {

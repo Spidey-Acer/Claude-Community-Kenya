@@ -46,7 +46,7 @@ import { KaribuWinnersSection } from "@/components/karibu/KaribuWinnersSection";
 import { KaribuProjectsSection } from "@/components/karibu/KaribuProjectsSection";
 import { EventBodyTabs } from "@/components/karibu/EventBodyTabs";
 import type { EventResults } from "@/lib/impact-lab/results/event-results";
-import type { EventProject } from "@/lib/impact-lab/event-projects";
+import type { EventProject } from "@/lib/impact-lab/events/event-projects";
 import type { OpenQuestionSessionView } from "@/lib/conversations/queries";
 
 interface AgendaEntry {

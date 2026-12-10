@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { createHandler } from "@/lib/api-handler"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { cardProposalFromSearchParams, loadAdminCards } from "@/lib/impact-lab/card-admin"
 
 /**

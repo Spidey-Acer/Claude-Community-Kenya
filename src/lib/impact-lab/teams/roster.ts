@@ -15,7 +15,7 @@
 import { z } from "zod"
 
 import { DEFAULT_MAX_TEAM_SIZE, type Team } from "@/lib/matching"
-import { parseTracks, type Track } from "./judging/tracks"
+import { parseTracks, type Track } from "../judging/tracks"
 
 /** The two fields of a run's `result` JSON that a roster edit can change. */
 export interface RosterState {

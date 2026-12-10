@@ -2,8 +2,8 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { createHandler } from "@/lib/api-handler"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { participantDraftSchema } from "@/lib/impact-lab/participant-schema"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { participantDraftSchema } from "@/lib/impact-lab/teams/participant-schema"
 
 export const GET = createHandler({
   resource: "impact-lab",

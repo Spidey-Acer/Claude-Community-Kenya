@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
 import type { JudgeTeamRow } from "@/lib/impact-lab/judging/judge-team"
-import { extractOnStage, type OnStage } from "@/lib/impact-lab/roster"
+import { extractOnStage, type OnStage } from "@/lib/impact-lab/teams/roster"
 import { apiGet, apiSend } from "./api"
 
 /** The slice of the judging payload this panel reads. */

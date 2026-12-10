@@ -3,7 +3,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
 import {
   GENERATE_BATCH,

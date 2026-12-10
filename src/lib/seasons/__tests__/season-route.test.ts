@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("@/lib/events/queries", () => ({ getEvents: vi.fn() }))
 vi.mock("@/lib/blog/queries", () => ({ getBlogPosts: vi.fn() }))
 vi.mock("@/lib/gallery/queries", () => ({ getGalleryPhotos: vi.fn() }))
-vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: vi.fn() }))
+vi.mock("@/lib/impact-lab/events/event-store", () => ({ linkedCohortForPublicEvent: vi.fn() }))
 vi.mock("@/lib/impact-lab/results/public-recap-store", () => ({ listPublishedRecapCohorts: vi.fn() }))
 vi.mock("@/lib/conversations/queries", () => ({ listPublishedConversationsReports: vi.fn() }))
 vi.mock("@/components/karibu/KaribuSeason", () => ({ KaribuSeason: () => null }))

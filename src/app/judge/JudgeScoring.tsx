@@ -17,7 +17,7 @@ import {
   type ScoreSheet,
 } from "@/lib/impact-lab/judging/judging";
 import { trackTone } from "@/lib/impact-lab/judging/track-tone";
-import type { OnStage } from "@/lib/impact-lab/roster";
+import type { OnStage } from "@/lib/impact-lab/teams/roster";
 import {
   CHIP,
   CHIP_OFF,

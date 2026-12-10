@@ -20,7 +20,7 @@ vi.mock("@/lib/prisma", () => ({
 // level; the store only needs the pure extractor.
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
 
-vi.mock("../../event-store", () => ({
+vi.mock("../../events/event-store", () => ({
   getEventByCohort: vi.fn(async () => ({
     name: "Impact Lab: AI Mashinani 02",
     dates: "Wed 2 Sep 2026",

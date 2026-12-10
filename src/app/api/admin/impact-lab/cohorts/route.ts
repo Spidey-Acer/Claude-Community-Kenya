@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { listEvents, defaultAdminCohort } from "@/lib/impact-lab/event-store"
+import { listEvents, defaultAdminCohort } from "@/lib/impact-lab/events/event-store"
 
 interface CohortSummary {
   cohort: string

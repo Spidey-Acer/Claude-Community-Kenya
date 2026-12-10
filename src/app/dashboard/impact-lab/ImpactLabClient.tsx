@@ -16,8 +16,8 @@ import type {
   MemberProfile,
   MemberTeamStatus,
   TeamRevealView,
-} from "@/lib/impact-lab/member";
-import type { Judge, OnStage } from "@/lib/impact-lab/roster";
+} from "@/lib/impact-lab/teams/member";
+import type { Judge, OnStage } from "@/lib/impact-lab/teams/roster";
 import { SOCIAL_LINKS } from "@/lib/constants";
 import { DeadlineCountdown } from "./DeadlineCountdown";
 import { MatchProfileForm, type MatchProfileTrack } from "./MatchProfileForm";

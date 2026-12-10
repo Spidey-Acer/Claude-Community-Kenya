@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server"
 import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { extractFrozenTeams } from "@/lib/impact-lab/member"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import { missingTeams } from "@/lib/impact-lab/submission-state"
 
 /**

@@ -122,6 +122,8 @@ User, Event, EventGuest, HiddenPhoto, MeetupPhoto, BlogPost, Guide, Project, Tea
 The Impact Lab is a hackathon/build-day platform (~26% of the codebase). It lives
 under `src/lib/impact-lab/` with sub-modules:
 
+- **events/** — Event tenancy: event-store, lifecycle, access control, branding, cohort guard
+- **teams/** — Participant schema, Luma import, roster, member profiles, team names, match settings
 - **judging/** — Rubric builder, scoring, standings, judge access, track routing
 - **results/** — Results publishing, snapshot building, corrections, notifications
 - **exports/** — PDF/CSV export formatting

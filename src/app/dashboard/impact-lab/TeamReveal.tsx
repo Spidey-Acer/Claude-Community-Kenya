@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, Lightbulb, Mail, PartyPopper, UserCheck, Users } from "lucide-react";
-import type { TeamRevealView } from "@/lib/impact-lab/member";
-import type { OnStage } from "@/lib/impact-lab/roster";
+import type { TeamRevealView } from "@/lib/impact-lab/teams/member";
+import type { OnStage } from "@/lib/impact-lab/teams/roster";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { useRouter } from "next/navigation";
 import { SubmitProject } from "./SubmitProject";

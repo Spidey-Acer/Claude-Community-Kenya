@@ -7,7 +7,7 @@ import {
   type JudgeBriefCriterion,
   type JudgeTab,
 } from "@/lib/impact-lab/judging/judge-brief";
-import type { OnStage } from "@/lib/impact-lab/roster";
+import type { OnStage } from "@/lib/impact-lab/teams/roster";
 import type { Track } from "@/lib/impact-lab/judging/tracks";
 import { CHIP, CHIP_OFF, CHIP_ON, EYEBROW, GHOST_BUTTON } from "./judge-ui";
 import { JudgeBrief, type JudgePanelMember } from "./JudgeBrief";

@@ -11,11 +11,11 @@ import {
   selectPlacementCandidates,
 } from "@/lib/matching/place-unassigned"
 import type { MatchSettings, Team } from "@/lib/matching"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { toMatchParticipant } from "@/lib/impact-lab/mappers"
 import { toRematchParticipant } from "@/lib/impact-lab/mappers"
-import { resolveSettings } from "@/lib/impact-lab/settings"
-import { extractFrozenTeams } from "@/lib/impact-lab/member"
+import { resolveSettings } from "@/lib/impact-lab/teams/settings"
+import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import { readLockedRun, withRunLock } from "@/lib/impact-lab/run-lock"
 
 const rematchSchema = z.object({

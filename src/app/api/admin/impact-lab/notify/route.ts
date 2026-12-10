@@ -3,7 +3,7 @@ import { z } from "zod"
 import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { impactLabAccountEmail, sendEmailBatch, type BatchEmailItem } from "@/lib/email"
 
 // A full-cohort blast is ~125 emails = 2 Resend batch calls; give the function

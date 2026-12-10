@@ -24,7 +24,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { PrismaClient } from "../src/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
-import { DEFAULT_COHORT } from "../src/lib/impact-lab/constants"
+import { DEFAULT_COHORT } from "../src/lib/impact-lab/events/constants"
 import { DEFAULT_SETTINGS } from "../src/lib/matching"
 import type { MatchResult, ScoreBreakdown, Team } from "../src/lib/matching"
 

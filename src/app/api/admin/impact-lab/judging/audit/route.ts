@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
 import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { scoreTotal, totalOutOf } from "@/lib/impact-lab/judging/judging"
-import { extractJudges, judgeNameForIdentity } from "@/lib/impact-lab/roster"
+import { extractJudges, judgeNameForIdentity } from "@/lib/impact-lab/teams/roster"
 import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
 
 /**

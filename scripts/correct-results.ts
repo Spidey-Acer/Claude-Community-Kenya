@@ -27,7 +27,7 @@
 
 import { PrismaClient } from "../src/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
-import { getEventByCohort } from "../src/lib/impact-lab/event-store"
+import { getEventByCohort } from "../src/lib/impact-lab/events/event-store"
 import { resolveRubric } from "../src/lib/impact-lab/judging/rubric-store"
 import { buildResultsInputFromRun, looksLikePerTrackWinners } from "../src/lib/impact-lab/results/results-input"
 import {

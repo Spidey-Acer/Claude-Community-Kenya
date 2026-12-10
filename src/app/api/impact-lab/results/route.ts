@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { DEFAULT_COHORT } from "@/lib/impact-lab/constants"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { listEvents, resolveMemberEvent } from "@/lib/impact-lab/event-store"
-import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
+import { DEFAULT_COHORT } from "@/lib/impact-lab/events/constants"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { listEvents, resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
+import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import {
   buildMemberPayload,
   type ResultsSnapshot,

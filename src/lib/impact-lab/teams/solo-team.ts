@@ -29,12 +29,12 @@ import { DEFAULT_SETTINGS } from "@/lib/matching"
 import type { MatchParticipant, MatchResult, ScoreBreakdown } from "@/lib/matching"
 import type { ImpactLabParticipant } from "@/generated/prisma/client"
 import { extractFrozenTeams } from "./member"
-import { toMatchParticipant } from "./mappers"
-import { withRunLock, writeRunResult } from "./run-lock"
+import { toMatchParticipant } from "../mappers"
+import { withRunLock, writeRunResult } from "../run-lock"
 import { extractUnassignedIds, type TeamWithLeader } from "./roster"
-import { findTeamFor } from "./submission-state"
-import { submissionRequirementsForCohort } from "./submission-requirements"
-import { resolveTrack, type Track } from "./judging/tracks"
+import { findTeamFor } from "../submission-state"
+import { submissionRequirementsForCohort } from "../submission-requirements"
+import { resolveTrack, type Track } from "../judging/tracks"
 
 /** What `ensureSoloTeam` did, for callers that care and for tests. */
 export type SoloPlacementOutcome =

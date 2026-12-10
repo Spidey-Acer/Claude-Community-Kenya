@@ -7,9 +7,9 @@ import { SITE_CONFIG } from "@/lib/constants";
 import { KaribuEventDetail } from "@/components/karibu/KaribuEventDetail";
 import { serializeJsonLd } from "@/lib/json-ld"
 import { getOpenQuestionSession } from "@/lib/conversations/queries"
-import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
+import { linkedCohortForPublicEvent } from "@/lib/impact-lab/events/event-store"
 import { findPublicEventResults, hasPublishedRecap } from "@/lib/impact-lab/results/public-recap-store"
-import { loadEventProjects } from "@/lib/impact-lab/event-projects"
+import { loadEventProjects } from "@/lib/impact-lab/events/event-projects"
 
 export const revalidate = 1800;
 

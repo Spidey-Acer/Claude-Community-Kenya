@@ -2,7 +2,7 @@ import {
   checkedInIsRecorded,
   type ResultsExport,
 } from "./export-data"
-import { type EventBranding } from "../event-branding"
+import { type EventBranding } from "../events/event-branding"
 import { drawStatTiles } from "./export-pdf-charts"
 import {
   CLAY,

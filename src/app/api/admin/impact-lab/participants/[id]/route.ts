@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { createHandler } from "@/lib/api-handler"
-import { participantUpdateSchema } from "@/lib/impact-lab/participant-schema"
+import { participantUpdateSchema } from "@/lib/impact-lab/teams/participant-schema"
 
 export const PATCH = createHandler<typeof participantUpdateSchema, { id: string }>({
   resource: "impact-lab",

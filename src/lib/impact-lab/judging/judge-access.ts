@@ -19,7 +19,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers"
 
-import { ROSTER_IDENTITY_PREFIX } from "../roster"
+import { ROSTER_IDENTITY_PREFIX } from "../teams/roster"
 
 export const JUDGE_COOKIE = "il_judge"
 

@@ -13,8 +13,8 @@
  */
 
 import { z } from "zod"
-import { DEFAULT_SETTINGS } from "../matching"
-import type { MatchParticipant, MatchResult, ScoreBreakdown, Team, TeamExplanation } from "../matching"
+import { DEFAULT_SETTINGS } from "@/lib/matching"
+import type { MatchParticipant, MatchResult, ScoreBreakdown, Team, TeamExplanation } from "@/lib/matching"
 
 export const COHORT_PATTERN = /^[a-z0-9][a-z0-9-]{0,59}$/
 

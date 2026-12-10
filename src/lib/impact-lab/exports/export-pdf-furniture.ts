@@ -1,4 +1,4 @@
-import { type EventBranding } from "../event-branding"
+import { type EventBranding } from "../events/event-branding"
 import { FAINT, RULE, SANS } from "./export-theme"
 import {
   type Doc,

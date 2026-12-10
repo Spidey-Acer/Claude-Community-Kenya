@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { csrfHeaders } from "@/lib/csrf-client";
-import type { OnStage } from "@/lib/impact-lab/roster";
+import type { OnStage } from "@/lib/impact-lab/teams/roster";
 import { FOCUS_RING, TIMER_COMPACT_HEIGHT } from "./judge-ui";
 
 interface TimerState {

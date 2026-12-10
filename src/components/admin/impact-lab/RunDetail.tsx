@@ -8,7 +8,7 @@ import {
   extractJoinRequests,
   extractJudgeSignIn,
   extractJudges,
-} from "@/lib/impact-lab/roster"
+} from "@/lib/impact-lab/teams/roster"
 import { trackTone } from "@/lib/impact-lab/judging/track-tone"
 import { RunJudgesPanel } from "./RunJudgesPanel"
 import type { MatchResult } from "./types"

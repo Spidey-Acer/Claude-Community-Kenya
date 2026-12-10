@@ -6,7 +6,7 @@ import {
   type ExportTeam,
   type ResultsExport,
 } from "./export-data"
-import { REPORT_PRODUCER, type EventBranding } from "../event-branding"
+import { REPORT_PRODUCER, type EventBranding } from "../events/event-branding"
 import { REVIEW_PROVENANCE, REVIEW_SIGNATURE } from "../judging/reviews"
 import {
   ANALYSIS_LABEL,

@@ -4,9 +4,9 @@ import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { runMatchingByTrack, type MatchResult } from "@/lib/matching"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { toMatchParticipant } from "@/lib/impact-lab/mappers"
-import { resolveSettings } from "@/lib/impact-lab/settings"
+import { resolveSettings } from "@/lib/impact-lab/teams/settings"
 import { resultSignature } from "@/lib/impact-lab/signature"
 
 const explanationSchema = z.object({

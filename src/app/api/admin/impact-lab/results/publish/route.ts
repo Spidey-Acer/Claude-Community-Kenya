@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit"
 import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import {
   publishBodySchema,
   executePublish,

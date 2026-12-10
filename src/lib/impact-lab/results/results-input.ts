@@ -12,7 +12,7 @@
  */
 
 import type { Prisma } from "@/generated/prisma/client"
-import { extractFrozenTeams } from "../member"
+import { extractFrozenTeams } from "../teams/member"
 import {
   resolveTeamTrack,
   scoreTotal,

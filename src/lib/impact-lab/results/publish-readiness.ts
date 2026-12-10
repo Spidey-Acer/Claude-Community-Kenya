@@ -27,7 +27,7 @@
 
 import { cardHeadline, cardHonours, isChampion, placementTitle } from "./result-card"
 import { buildSnapshot, placementFor, type ResultsInput, type ResultsSnapshot } from "./results"
-import { findDuplicateTeamNames } from "../team-names"
+import { findDuplicateTeamNames } from "../teams/team-names"
 
 /** Fewer judges than this and a team's average rests on too few opinions to rank silently. */
 export const DEFAULT_MIN_JUDGES = 2

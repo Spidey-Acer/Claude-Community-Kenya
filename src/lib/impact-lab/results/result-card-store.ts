@@ -13,8 +13,8 @@
  */
 
 import { prisma } from "@/lib/prisma"
-import { getEventByCohort } from "../event-store"
-import { extractFrozenTeams } from "../member"
+import { getEventByCohort } from "../events/event-store"
+import { extractFrozenTeams } from "../teams/member"
 import {
   isChampion,
   looksLikeResultCardSlug,

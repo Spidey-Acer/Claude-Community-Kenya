@@ -16,7 +16,7 @@
  */
 
 import { prisma } from "@/lib/prisma"
-import { extractOnStage, type OnStage } from "@/lib/impact-lab/roster"
+import { extractOnStage, type OnStage } from "@/lib/impact-lab/teams/roster"
 
 export const MIN_SECONDS = 30
 export const MAX_SECONDS = 3600

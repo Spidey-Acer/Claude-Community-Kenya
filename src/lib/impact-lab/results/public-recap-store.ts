@@ -8,9 +8,9 @@
  */
 
 import { prisma } from "@/lib/prisma"
-import { validCohort } from "../event-lifecycle"
-import { getEventByCohort, linkedCohortForPublicEvent } from "../event-store"
-import { extractFrozenTeams } from "../member"
+import { validCohort } from "../events/event-lifecycle"
+import { getEventByCohort, linkedCohortForPublicEvent } from "../events/event-store"
+import { extractFrozenTeams } from "../teams/member"
 import {
   championFromSnapshot,
   publicCheckedIn,

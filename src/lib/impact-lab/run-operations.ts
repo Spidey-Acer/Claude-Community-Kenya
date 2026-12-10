@@ -4,7 +4,7 @@ import { z } from "zod"
 import type { ApiUser } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { extractFrozenTeams } from "@/lib/impact-lab/member"
+import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import {
   addTeam,
   extractUnassignedIds,
@@ -16,8 +16,8 @@ import {
   type Judge,
   type JudgeSignInMode,
   type OnStage,
-} from "@/lib/impact-lab/roster"
-import { isTeamNameTaken } from "@/lib/impact-lab/team-names"
+} from "@/lib/impact-lab/teams/roster"
+import { isTeamNameTaken } from "@/lib/impact-lab/teams/team-names"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 import {
   applyShowcasePatch,
@@ -25,7 +25,7 @@ import {
   isResultsSnapshot,
   mergeCommendations,
 } from "@/lib/impact-lab/results/results"
-import { getEventByCohort } from "@/lib/impact-lab/event-store"
+import { getEventByCohort } from "@/lib/impact-lab/events/event-store"
 
 export const moveSchema = z.object({
   participantId: z.string().min(1).max(64),

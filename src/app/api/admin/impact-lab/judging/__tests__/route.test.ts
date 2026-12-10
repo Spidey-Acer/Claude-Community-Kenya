@@ -27,7 +27,7 @@ vi.mock("@/lib/impact-lab/judging/judge-access", () => ({
   readJudgeSession: vi.fn(async () => null),
 }))
 
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   resolveAdminCohort: vi.fn(async () => "impact-lab-02"),
   getEventByCohort: vi.fn(async () => null),
 }))

@@ -16,7 +16,7 @@ import {
   validCohort,
   type EventStatusValue,
 } from "./event-lifecycle"
-import { parseTracks, type Track } from "./judging/tracks"
+import { parseTracks, type Track } from "../judging/tracks"
 
 export interface EventRecord {
   id: string

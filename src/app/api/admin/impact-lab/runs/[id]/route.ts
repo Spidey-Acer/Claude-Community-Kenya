@@ -4,7 +4,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { judgeSchema, JUDGE_LIST_MAX } from "@/lib/impact-lab/roster"
+import { judgeSchema, JUDGE_LIST_MAX } from "@/lib/impact-lab/teams/roster"
 import {
   commendationsSchema,
   handleAddTeam,

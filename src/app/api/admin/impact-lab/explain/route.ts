@@ -4,9 +4,9 @@ import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { runMatchingByTrack, normalizeParticipants } from "@/lib/matching"
 import { explainWithAi } from "@/lib/matching/ai-explanations"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { toMatchParticipant } from "@/lib/impact-lab/mappers"
-import { resolveSettings } from "@/lib/impact-lab/settings"
+import { resolveSettings } from "@/lib/impact-lab/teams/settings"
 import { resultSignature } from "@/lib/impact-lab/signature"
 
 // One Claude call explains EVERY team in a single structured response — at

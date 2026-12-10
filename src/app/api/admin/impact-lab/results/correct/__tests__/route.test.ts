@@ -88,7 +88,7 @@ vi.mock("@/lib/audit-log", () => ({
   getRequestMetadata: vi.fn(() => ({ ipAddress: "127.0.0.1", userAgent: "vitest" })),
 }))
 
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   resolveAdminCohort: vi.fn(async () => "impact-lab-2026-09"),
   getEventByCohort: vi.fn(async () => ({ tracks: [
     { key: "elimu", label: "Elimu" },

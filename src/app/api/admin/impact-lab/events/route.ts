@@ -5,14 +5,14 @@ import { createHandler } from "@/lib/api-handler"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { canTransition, validCohort, EVENT_STATUSES } from "@/lib/impact-lab/event-lifecycle"
+import { canTransition, validCohort, EVENT_STATUSES } from "@/lib/impact-lab/events/event-lifecycle"
 import {
   eventHasParticipants,
   getEventByCohort,
   listEvents,
   type EventRecord,
-} from "@/lib/impact-lab/event-store"
-import { checkEventAccess } from "@/lib/impact-lab/event-access"
+} from "@/lib/impact-lab/events/event-store"
+import { checkEventAccess } from "@/lib/impact-lab/events/event-access"
 import { trackSchema } from "@/lib/impact-lab/judging/tracks"
 
 /**

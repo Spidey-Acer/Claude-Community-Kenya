@@ -4,8 +4,8 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { readJudgeSession } from "@/lib/impact-lab/judging/judge-access"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { defaultAdminCohort } from "@/lib/impact-lab/event-store"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { defaultAdminCohort } from "@/lib/impact-lab/events/event-store"
 import {
   DEFAULT_SECONDS,
   isValidSeconds,

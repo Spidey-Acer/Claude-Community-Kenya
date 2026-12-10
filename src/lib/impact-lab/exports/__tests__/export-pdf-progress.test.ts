@@ -16,7 +16,7 @@ import { IMPACT_LAB_RUBRIC } from "../../judging/judging"
 // `buildResultsPdf` awaits `brandingForCohort`, which — for a cohort this
 // event-store has never heard of — falls through to a DB lookup. Mocked out
 // so this test exercises pdfkit's real render path without needing Prisma.
-vi.mock("../../event-branding", () => ({
+vi.mock("../../events/event-branding", () => ({
   brandingForCohort: vi.fn(async () => ({
     titleLead: "Test:",
     titleAccent: "Cohort",

@@ -21,7 +21,7 @@
 
 import { createHmac } from "node:crypto"
 import type { ResultsSnapshot } from "./results"
-import { compareTeamIds } from "../team-names"
+import { compareTeamIds } from "../teams/team-names"
 
 /** Track placings that get the celebratory hero. Everything below is "built". */
 export const PODIUM_DEPTH = 3

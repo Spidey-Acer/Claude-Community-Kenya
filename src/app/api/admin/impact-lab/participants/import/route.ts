@@ -3,8 +3,8 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { createHandler } from "@/lib/api-handler"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { participantDraftSchema, type ParticipantDraft } from "@/lib/impact-lab/participant-schema"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { participantDraftSchema, type ParticipantDraft } from "@/lib/impact-lab/teams/participant-schema"
 
 // A large import must finish in one function invocation — give it headroom
 // beyond the default so a ~500-row upload doesn't time out mid-write.

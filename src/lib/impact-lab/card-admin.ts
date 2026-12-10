@@ -17,8 +17,8 @@
 
 import type { NextRequest } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { getEventByCohort } from "./event-store"
-import { extractFrozenTeams } from "./member"
+import { getEventByCohort } from "./events/event-store"
+import { extractFrozenTeams } from "./teams/member"
 import { cardHonours, isChampion, placementFor, toPublicResultCard, type Honour, type PublicResultCard } from "./results/result-card"
 import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "./results/results"
 import { buildResultsInputFromRun } from "./results/results-input"

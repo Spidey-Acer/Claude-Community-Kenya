@@ -17,8 +17,8 @@
 
 import { NextRequest } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { getEventByCohort, resolveAdminCohort } from "../event-store"
-import { extractFrozenTeams } from "../member"
+import { getEventByCohort, resolveAdminCohort } from "../events/event-store"
+import { extractFrozenTeams } from "../teams/member"
 import type { ScoreSheet } from "../judging/judging"
 import { resolveRubric } from "../judging/rubric-store"
 import { buildResultsExport, parseResultsSnapshot, type ExportSource } from "./export-data"
