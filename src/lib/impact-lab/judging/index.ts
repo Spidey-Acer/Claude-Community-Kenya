@@ -1,4 +1,4 @@
-export { JUDGE_COOKIE, JUDGE_ACCESS_CODE, codeMatches } from "./judge-access"
+export { JUDGE_COOKIE, judgeAccessCode, codeMatches } from "./judge-access"
 export { type JudgeTab, JUDGE_TAB_STORAGE_KEY, isJudgeTab } from "./judge-brief"
 export { type JudgeTeamMember, type JudgeSubmissionView, type JudgeTeamRow } from "./judge-team"
 export { type JudgingCriterion, type ScoringMode, type JudgingRubric } from "./judging-rubrics"
