@@ -29,16 +29,24 @@ const KARIBU_RATE_LIMIT = { name: "KARIBU_CHAT", maxRequests: 5, windowInSeconds
 const MAX_MESSAGES = 8;
 const MAX_MESSAGE_CHARS = 300;
 
-// Schema validates security constraints only — passthrough preserves the
-// full UIMessage shape (parts, id, etc.) that ai-sdk v6 sends from the client.
-const MessageSchema = z
-  .object({
-    // No "system": the only system prompt is the server's own.
-    role: z.enum(["user", "assistant"]),
-    content: z.string().max(MAX_MESSAGE_CHARS).optional(),
-    parts: z.array(z.any()).optional(),
-  })
-  .passthrough();
+// The client may send text and nothing else. A file part carries a URL the ai
+// SDK fetches server-side and hands to the model outside the size cap, and
+// tool/reasoning/source parts would let a visitor forge the assistant's own
+// turns. "step-start" is a content-free marker useChat adds to every assistant
+// message, so it is allowed. Unknown keys are stripped, so only these fields
+// reach convertToModelMessages.
+const TextPartSchema = z.object({
+  type: z.literal("text"),
+  text: z.string().max(MAX_MESSAGE_CHARS),
+});
+const StepStartPartSchema = z.object({ type: z.literal("step-start") });
+
+const MessageSchema = z.object({
+  id: z.string().max(100).optional(),
+  // No "system": the only system prompt is the server's own.
+  role: z.enum(["user", "assistant"]),
+  parts: z.array(z.discriminatedUnion("type", [TextPartSchema, StepStartPartSchema])).max(20),
+});
 
 const RequestSchema = z.object({
   messages: z.array(MessageSchema).max(MAX_MESSAGES, "Conversation too long."),
@@ -118,12 +126,10 @@ export async function POST(req: NextRequest) {
       return jsonError(firstError, 400);
     }
 
-    // Per-message size cap — checks both UIMessage parts and legacy content
+    // Per-message size cap over all of the message's text. The schema admits
+    // only text parts, so this is everything the model will read from it.
     for (const m of parsed.data.messages) {
-      const partsText = Array.isArray(m.parts)
-        ? m.parts.map((p) => (typeof p?.text === "string" ? p.text : "")).join("")
-        : "";
-      const text = (typeof m.content === "string" ? m.content : "") + partsText;
+      const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
       if (text.length > MAX_MESSAGE_CHARS) {
         return jsonError("Message too long.", 400);
       }
@@ -146,11 +152,10 @@ export async function POST(req: NextRequest) {
     const result = streamText({
       model: anthropic("claude-haiku-4-5-20251001"),
       system: systemPrompt,
-      // Pass the Zod-validated messages — not raw body.messages — so the
-      // `role` field is constrained to "user"|"assistant". The Zod
-      // schema uses `.passthrough()` so all UIMessage fields are preserved.
+      // Pass the Zod-validated messages — not raw body.messages — so roles
+      // are user|assistant and parts are text (or step markers) only.
       messages: await convertToModelMessages(
-        parsed.data.messages as Parameters<typeof convertToModelMessages>[0],
+        parsed.data.messages.map((m) => ({ id: m.id ?? "", role: m.role, parts: m.parts })),
       ),
       maxOutputTokens: 1500,
       tools: {
