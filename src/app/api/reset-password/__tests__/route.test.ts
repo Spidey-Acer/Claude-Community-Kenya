@@ -1,6 +1,7 @@
 // POST /api/reset-password: the submitted token is hashed with sha256 (hex)
-// and looked up by that hash, matching what /api/forgot-password stores. The
-// raw token is never used as a database key.
+// and matched by that hash, matching what /api/forgot-password stores. The
+// raw token is never used as a database key. The token is single-use even
+// under concurrency: checking it and consuming it is one conditional write.
 
 import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -12,7 +13,7 @@ vi.mock("@/lib/rate-limit", () => ({
   RateLimits: { PASSWORD_RESET: {} },
 }))
 vi.mock("@/lib/prisma", () => ({
-  prisma: { user: { findUnique: vi.fn(), update: vi.fn() } },
+  prisma: { user: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() } },
 }))
 vi.mock("bcryptjs", () => ({ default: { hash: vi.fn(async () => "bcrypt-hash") } }))
 
@@ -22,6 +23,36 @@ import { POST } from "../route"
 const RAW_TOKEN = "a".repeat(64)
 const STORED = createHash("sha256").update(RAW_TOKEN).digest("hex")
 const NEW_PASSWORD = "correct horse battery"
+
+type Row = {
+  id: string
+  active: boolean
+  passwordHash: string
+  passwordResetToken: string | null
+  passwordResetExpires: Date | null
+}
+type Where = {
+  id?: string
+  active?: boolean
+  passwordResetToken?: string
+  passwordResetExpires?: { gt: Date }
+}
+
+/** One user row with the behaviour of the real table for the calls the route makes. */
+let row: Row
+
+function matches(where: Where): boolean {
+  if (where.id !== undefined && where.id !== row.id) return false
+  if (where.active !== undefined && where.active !== row.active) return false
+  if (where.passwordResetToken !== undefined && where.passwordResetToken !== row.passwordResetToken)
+    return false
+  if (
+    where.passwordResetExpires &&
+    !(row.passwordResetExpires && row.passwordResetExpires > where.passwordResetExpires.gt)
+  )
+    return false
+  return true
+}
 
 function reset(token: string): NextRequest {
   return new NextRequest("http://localhost/api/reset-password", {
@@ -33,25 +64,41 @@ function reset(token: string): NextRequest {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  // Behaves like the unique index: only the stored hash finds the user.
-  vi.mocked(prisma.user.findUnique).mockImplementation((async (args: {
-    where: { passwordResetToken?: string }
-  }) =>
-    args.where.passwordResetToken === STORED
-      ? { id: "u1", active: true, passwordResetExpires: new Date(Date.now() + 60_000) }
-      : null) as never)
-  vi.mocked(prisma.user.update).mockResolvedValue({} as never)
+  row = {
+    id: "u1",
+    active: true,
+    passwordHash: "old-hash",
+    passwordResetToken: STORED,
+    passwordResetExpires: new Date(Date.now() + 60_000),
+  }
+  vi.mocked(prisma.user.findUnique).mockImplementation((async (args: { where: Where }) =>
+    matches(args.where) ? { ...row } : null) as never)
+  vi.mocked(prisma.user.update).mockImplementation((async (args: {
+    where: Where
+    data: Partial<Row>
+  }) => {
+    Object.assign(row, args.data)
+    return { ...row }
+  }) as never)
+  vi.mocked(prisma.user.updateMany).mockImplementation((async (args: {
+    where: Where
+    data: Partial<Row>
+  }) => {
+    if (!matches(args.where)) return { count: 0 }
+    Object.assign(row, args.data)
+    return { count: 1 }
+  }) as never)
 })
 
 describe("POST /api/reset-password token lookup", () => {
-  it("looks the user up by sha256 of the submitted token and resets", async () => {
+  it("matches the user by sha256 of the submitted token and resets", async () => {
     const res = await POST(reset(RAW_TOKEN))
 
     expect(res.status).toBe(200)
-    expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { passwordResetToken: STORED } })
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: "u1" },
-      data: { passwordHash: "bcrypt-hash", passwordResetToken: null, passwordResetExpires: null },
+    expect(row).toMatchObject({
+      passwordHash: "bcrypt-hash",
+      passwordResetToken: null,
+      passwordResetExpires: null,
     })
   })
 
@@ -59,6 +106,32 @@ describe("POST /api/reset-password token lookup", () => {
     const res = await POST(reset(STORED))
 
     expect(res.status).toBe(400)
-    expect(prisma.user.update).not.toHaveBeenCalled()
+    expect(row.passwordHash).toBe("old-hash")
+  })
+
+  it("refuses an expired token", async () => {
+    row.passwordResetExpires = new Date(Date.now() - 1_000)
+
+    const res = await POST(reset(RAW_TOKEN))
+
+    expect(res.status).toBe(400)
+    expect(row.passwordHash).toBe("old-hash")
+  })
+
+  it("refuses an inactive user", async () => {
+    row.active = false
+
+    const res = await POST(reset(RAW_TOKEN))
+
+    expect(res.status).toBe(400)
+    expect(row.passwordHash).toBe("old-hash")
+  })
+})
+
+describe("POST /api/reset-password single use", () => {
+  it("lets exactly one of two concurrent resets with the same token succeed", async () => {
+    const [a, b] = await Promise.all([POST(reset(RAW_TOKEN)), POST(reset(RAW_TOKEN))])
+
+    expect([a.status, b.status].sort()).toEqual([200, 400])
   })
 })
