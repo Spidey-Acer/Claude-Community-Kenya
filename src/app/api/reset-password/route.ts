@@ -41,13 +41,28 @@ export async function POST(request: NextRequest) {
 
   const { token, password } = parsed.data
 
+  const tokenHash = hashResetToken(token)
+  const invalid = () =>
+    NextResponse.json(
+      { success: false, error: "This reset link is invalid or has expired." },
+      { status: 400 }
+    )
+
+  // Cheap check first: bcrypt at cost 12 is ~800 ms, and a junk token must
+  // not buy one. This read is not the single-use gate; the updateMany is.
+  const candidate = await prisma.user.findUnique({
+    where: { passwordResetToken: tokenHash, passwordResetExpires: { gt: new Date() }, active: true },
+    select: { id: true },
+  })
+  if (!candidate) return invalid()
+
   const passwordHash = await bcrypt.hash(password, 12)
 
   // Check and consume the token in one conditional write, so two concurrent
   // requests with the same token cannot both succeed.
   const { count } = await prisma.user.updateMany({
     where: {
-      passwordResetToken: hashResetToken(token),
+      passwordResetToken: tokenHash,
       passwordResetExpires: { gt: new Date() },
       active: true,
     },
@@ -58,12 +73,7 @@ export async function POST(request: NextRequest) {
     },
   })
 
-  if (count === 0) {
-    return NextResponse.json(
-      { success: false, error: "This reset link is invalid or has expired." },
-      { status: 400 }
-    )
-  }
+  if (count === 0) return invalid()
 
   return NextResponse.json({
     success: true,

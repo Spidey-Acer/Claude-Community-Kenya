@@ -33,23 +33,43 @@ const MAX_MESSAGE_CHARS = 300;
 // SDK fetches server-side and hands to the model outside the size cap, and
 // tool/reasoning/source parts would let a visitor forge the assistant's own
 // turns. "step-start" is a content-free marker useChat adds to every assistant
-// message, so it is allowed. Unknown keys are stripped, so only these fields
-// reach convertToModelMessages.
+// message, so it is allowed. A failed record_visitor call leaves its tool part
+// on the assistant message and useChat sends it back, so an assistant message
+// may carry a tool-record_visitor part; it is accepted only to avoid a 400 and
+// is dropped before the model (see toModelInput). Unknown keys are stripped.
 const TextPartSchema = z.object({
   type: z.literal("text"),
   text: z.string().max(MAX_MESSAGE_CHARS),
 });
 const StepStartPartSchema = z.object({ type: z.literal("step-start") });
+const RecordVisitorPartSchema = z.object({ type: z.literal("tool-record_visitor") });
 
-const MessageSchema = z.object({
-  id: z.string().max(100).optional(),
+const MAX_PARTS = 20;
+
+const MessageSchema = z.discriminatedUnion("role", [
   // No "system": the only system prompt is the server's own.
-  role: z.enum(["user", "assistant"]),
-  parts: z.array(z.discriminatedUnion("type", [TextPartSchema, StepStartPartSchema])).max(20),
-});
+  z.object({
+    id: z.string().max(100).optional(),
+    role: z.literal("user"),
+    parts: z
+      .array(z.discriminatedUnion("type", [TextPartSchema, StepStartPartSchema]))
+      .min(1)
+      .max(MAX_PARTS),
+  }),
+  z.object({
+    id: z.string().max(100).optional(),
+    role: z.literal("assistant"),
+    parts: z
+      .array(
+        z.discriminatedUnion("type", [TextPartSchema, StepStartPartSchema, RecordVisitorPartSchema]),
+      )
+      .min(1)
+      .max(MAX_PARTS),
+  }),
+]);
 
 const RequestSchema = z.object({
-  messages: z.array(MessageSchema).max(MAX_MESSAGES, "Conversation too long."),
+  messages: z.array(MessageSchema).min(1).max(MAX_MESSAGES, "Conversation too long."),
 });
 
 /** Origins allowed to call the Karibu API routes. */
@@ -60,6 +80,23 @@ const ALLOWED_ORIGINS = new Set([
     ? ["http://localhost:3000", "http://127.0.0.1:3000"]
     : []),
 ]);
+
+type KaribuMessage = z.infer<typeof MessageSchema>;
+
+/**
+ * The UI messages handed to convertToModelMessages: text parts only, so step
+ * markers and any tool-record_visitor part from the client never reach the
+ * model. A message left with no text is dropped.
+ */
+function toModelInput(messages: KaribuMessage[]) {
+  return messages
+    .map((m) => ({
+      id: m.id ?? "",
+      role: m.role,
+      parts: m.parts.flatMap((p) => (p.type === "text" ? [{ type: "text" as const, text: p.text }] : [])),
+    }))
+    .filter((m) => m.parts.length > 0);
+}
 
 function isOriginAllowed(req: NextRequest): boolean {
   const origin = req.headers.get("origin");
@@ -126,13 +163,17 @@ export async function POST(req: NextRequest) {
       return jsonError(firstError, 400);
     }
 
-    // Per-message size cap over all of the message's text. The schema admits
-    // only text parts, so this is everything the model will read from it.
-    for (const m of parsed.data.messages) {
-      const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+    // Per-message size cap over all of the message's text. Only text parts
+    // reach the model, so this is everything it will read from the message.
+    const modelInput = toModelInput(parsed.data.messages);
+    for (const m of modelInput) {
+      const text = m.parts.map((p) => p.text).join("");
       if (text.length > MAX_MESSAGE_CHARS) {
         return jsonError("Message too long.", 400);
       }
+    }
+    if (modelInput.length === 0) {
+      return jsonError("No text to send.", 400);
     }
 
     // Daily spend cap (per-day, Upstash). Fail-open if Redis unavailable.
@@ -153,10 +194,8 @@ export async function POST(req: NextRequest) {
       model: anthropic("claude-haiku-4-5-20251001"),
       system: systemPrompt,
       // Pass the Zod-validated messages — not raw body.messages — so roles
-      // are user|assistant and parts are text (or step markers) only.
-      messages: await convertToModelMessages(
-        parsed.data.messages.map((m) => ({ id: m.id ?? "", role: m.role, parts: m.parts })),
-      ),
+      // are user|assistant and only text parts reach the model.
+      messages: await convertToModelMessages(modelInput),
       maxOutputTokens: 1500,
       tools: {
         record_visitor: tool({

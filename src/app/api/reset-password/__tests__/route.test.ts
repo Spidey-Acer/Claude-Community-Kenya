@@ -17,6 +17,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 vi.mock("bcryptjs", () => ({ default: { hash: vi.fn(async () => "bcrypt-hash") } }))
 
+import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 import { POST } from "../route"
 
@@ -125,6 +126,25 @@ describe("POST /api/reset-password token lookup", () => {
 
     expect(res.status).toBe(400)
     expect(row.passwordHash).toBe("old-hash")
+  })
+})
+
+// bcrypt at cost 12 is ~800 ms; a junk token must not buy one.
+describe("POST /api/reset-password cheap rejection", () => {
+  it("never hashes the new password for an unknown token", async () => {
+    const res = await POST(reset("c".repeat(64)))
+
+    expect(res.status).toBe(400)
+    expect(bcrypt.hash).not.toHaveBeenCalled()
+  })
+
+  it("never hashes the new password for an expired token", async () => {
+    row.passwordResetExpires = new Date(Date.now() - 1_000)
+
+    const res = await POST(reset(RAW_TOKEN))
+
+    expect(res.status).toBe(400)
+    expect(bcrypt.hash).not.toHaveBeenCalled()
   })
 })
 
