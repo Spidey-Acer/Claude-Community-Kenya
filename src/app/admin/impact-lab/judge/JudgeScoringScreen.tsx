@@ -7,7 +7,7 @@ import {
   isComplete,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging"
+} from "@/lib/impact-lab/judging/judging"
 import { TeamScoreCard, type Draft, type JudgeTeam } from "./TeamScoreCard"
 
 interface JudgingData {

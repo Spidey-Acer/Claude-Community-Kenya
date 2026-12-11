@@ -3,8 +3,8 @@ import { notFound } from "next/navigation"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { Button, H1, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit"
 import { SITE_CONFIG } from "@/lib/constants"
-import { findPublicRecap } from "@/lib/impact-lab/public-recap-store"
-import type { PublicRecap } from "@/lib/impact-lab/public-recap"
+import { findPublicRecap } from "@/lib/impact-lab/results/public-recap-store"
+import type { PublicRecap } from "@/lib/impact-lab/results/public-recap"
 
 /**
  * The public recap of one Impact Lab cohort — the page the winners reel

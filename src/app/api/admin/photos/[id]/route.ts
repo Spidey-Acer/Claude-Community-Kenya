@@ -1,10 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
-import { deleteImage } from "@/lib/supabase"
+import { deleteByUrl } from "@/lib/gallery/r2"
 import { deleteObject, deletePhotoObjects } from "@/lib/gallery/r2"
-import { withCsrfProtection } from "@/lib/csrf"
+import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 
@@ -24,53 +23,29 @@ const updateSchema = z.object({
   takenAt: z.string().datetime().optional().nullable().transform(v => v ? new Date(v) : null),
 })
 
-/**
- * GET /api/admin/photos/[id] — Fetch a single photo with its event relation.
- */
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("photos", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "photos",
+  action: "view",
+  handler: async ({ params }) => {
+    const photo = await prisma.meetupPhoto.findUnique({
+      where: { id: params.id },
+      include: { event: { select: { id: true, title: true } } },
+    })
+    if (!photo) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const photo = await prisma.meetupPhoto.findUnique({
-    where: { id },
-    include: { event: { select: { id: true, title: true } } },
-  })
-  if (!photo) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+    return NextResponse.json({ success: true, data: photo })
+  },
+})
 
-  return NextResponse.json({ success: true, data: photo })
-}
-
-/**
- * PATCH /api/admin/photos/[id] — Update photo metadata fields.
- */
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("photos", "edit")
-  if (!check.authorized) return check.response
-
-  const { id } = await params
-
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
-
-  const parsed = updateSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: parsed.error.issues }, { status: 400 })
-  }
-
-  const photo = await prisma.meetupPhoto.update({ where: { id }, data: parsed.data })
-  return NextResponse.json({ success: true, data: photo })
-}
+export const PATCH = createHandler({
+  resource: "photos",
+  action: "edit",
+  schema: updateSchema,
+  handler: async ({ params, body }) => {
+    const photo = await prisma.meetupPhoto.update({ where: { id: params.id }, data: body })
+    return NextResponse.json({ success: true, data: photo })
+  },
+})
 
 /**
  * DELETE /api/admin/photos/[id] — Remove the photo from storage then delete the DB record.
@@ -89,64 +64,56 @@ export async function PATCH(
  * `bundleKey` also hides the download button (`KaribuAlbum` only renders it
  * when a bundle URL is present) until a fresh zip is built.
  */
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const csrfError = withCsrfProtection(_req)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("photos", "delete")
-  if (!check.authorized) return check.response
-
-  const { id } = await params
-  const photo = await prisma.meetupPhoto.findUnique({
-    where: { id },
-    select: { url: true, storageKey: true, originalExt: true, eventId: true },
-  })
-  if (!photo) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  try {
-    if (photo.storageKey) {
-      await deletePhotoObjects(photo.storageKey, photo.originalExt)
-    } else {
-      await deleteImage(photo.url)
-    }
-  } catch (err) {
-    // Non-fatal: log and continue so the DB record is always cleaned up
-    process.stderr.write(`[photos/delete] storage cleanup failed for ${id}: ${String(err)}\n`)
-  }
-
-  await prisma.meetupPhoto.delete({ where: { id } })
-
-  // The id only: no caption, alt text or photographer name outlives the photo.
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "DELETE",
-    entity: "MeetupPhoto",
-    entityId: id,
-    ...getRequestMetadata(_req),
-  })
-
-  if (photo.storageKey && photo.eventId) {
-    const event = await prisma.event.findUnique({
-      where: { id: photo.eventId },
-      select: { bundleKey: true },
+export const DELETE = createHandler({
+  resource: "photos",
+  action: "delete",
+  handler: async ({ request, user, params }) => {
+    const photo = await prisma.meetupPhoto.findUnique({
+      where: { id: params.id },
+      select: { url: true, storageKey: true, originalExt: true, eventId: true },
     })
-    if (event?.bundleKey) {
-      try {
-        await deleteObject(event.bundleKey)
-      } catch (err) {
-        process.stderr.write(`[photos/delete] bundle cleanup failed for ${event.bundleKey}: ${String(err)}\n`)
-      }
-      await prisma.event.update({
-        where: { id: photo.eventId },
-        data: { bundleKey: null, bundleBytes: null, bundleGeneratedAt: null },
-      })
-    }
-  }
+    if (!photo) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  return NextResponse.json({ success: true })
-}
+    try {
+      if (photo.storageKey) {
+        await deletePhotoObjects(photo.storageKey, photo.originalExt)
+      } else {
+        await deleteByUrl(photo.url)
+      }
+    } catch (err) {
+      process.stderr.write(`[photos/delete] storage cleanup failed for ${params.id}: ${String(err)}\n`)
+    }
+
+    await prisma.meetupPhoto.delete({ where: { id: params.id } })
+
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "DELETE",
+      entity: "MeetupPhoto",
+      entityId: params.id,
+      ...getRequestMetadata(request),
+    })
+
+    if (photo.storageKey && photo.eventId) {
+      const event = await prisma.event.findUnique({
+        where: { id: photo.eventId },
+        select: { bundleKey: true },
+      })
+      if (event?.bundleKey) {
+        try {
+          await deleteObject(event.bundleKey)
+        } catch (err) {
+          process.stderr.write(`[photos/delete] bundle cleanup failed for ${event.bundleKey}: ${String(err)}\n`)
+        }
+        await prisma.event.update({
+          where: { id: photo.eventId },
+          data: { bundleKey: null, bundleBytes: null, bundleGeneratedAt: null },
+        })
+      }
+    }
+
+    return NextResponse.json({ success: true })
+  },
+})

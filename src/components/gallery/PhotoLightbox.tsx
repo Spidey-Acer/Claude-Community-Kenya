@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
-import type { PhotoView } from "@/lib/data";
+import type { PhotoView } from "@/lib/gallery/queries";
 
 interface PhotoLightboxProps {
   photos: PhotoView[];

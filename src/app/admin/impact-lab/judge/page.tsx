@@ -1,6 +1,6 @@
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { JudgeDashboard } from "./JudgeDashboard"
-import { defaultAdminCohort } from "@/lib/impact-lab/event-store"
+import { defaultAdminCohort } from "@/lib/impact-lab/events/event-store"
 
 export const dynamic = "force-dynamic"
 

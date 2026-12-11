@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { findTeamMatches, type LookupParticipant, type LookupTeam } from "../team-lookup"
+import { findTeamMatches, type LookupParticipant, type LookupTeam } from "../teams/team-lookup"
 
 const participants: LookupParticipant[] = [
   { id: "p1", fullName: "Amina Otieno", email: "amina@example.com" },

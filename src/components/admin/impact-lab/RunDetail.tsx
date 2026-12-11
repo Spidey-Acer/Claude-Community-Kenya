@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react"
 import { ChevronDown, ChevronRight, Download, Loader2 } from "lucide-react"
 import { apiGet, apiSend } from "./api"
-import { buildFinalList, type FinalListTeamInput } from "@/lib/impact-lab/final-list"
+import { buildFinalList, type FinalListTeamInput } from "@/lib/impact-lab/results/final-list"
 import {
   extractJoinRequests,
   extractJudgeSignIn,
   extractJudges,
-} from "@/lib/impact-lab/roster"
-import { trackTone } from "@/lib/impact-lab/track-tone"
+} from "@/lib/impact-lab/teams/roster"
+import { trackTone } from "@/lib/impact-lab/judging/track-tone"
 import { RunJudgesPanel } from "./RunJudgesPanel"
 import type { MatchResult } from "./types"
 

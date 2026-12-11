@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/roster";
+import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/teams/roster";
 
 interface JudgesResponse {
   success?: boolean;

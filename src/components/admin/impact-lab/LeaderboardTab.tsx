@@ -8,7 +8,7 @@ import {
   type JudgingCriterion,
   type JudgingRubric,
   type TeamStanding,
-} from "@/lib/impact-lab/judging"
+} from "@/lib/impact-lab/judging/judging"
 
 interface LeaderboardTeam {
   teamId: string

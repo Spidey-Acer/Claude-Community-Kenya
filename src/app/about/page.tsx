@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { getTeamMembers, getEvents, getGalleryPhotos } from "@/lib/data";
+import { getTeamMembers } from "@/lib/team/queries";
+import { getEvents } from "@/lib/events/queries";
+import { getGalleryPhotos } from "@/lib/gallery/queries";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuAbout } from "@/components/karibu/KaribuAbout";
 import { loadPublicPhotos } from "@/lib/hidden-photos";

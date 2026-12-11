@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Loader2, Search } from "lucide-react"
 import { apiGet } from "./api"
-import { findTeamMatches, type TeamLookupMatch } from "@/lib/impact-lab/team-lookup"
+import { findTeamMatches, type TeamLookupMatch } from "@/lib/impact-lab/teams/team-lookup"
 import type { MatchResult, ParticipantRow, RunSummary } from "./types"
 
 interface TeamLookupProps {

@@ -1,6 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
-import { withCsrfProtection } from "@/lib/csrf"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { buildEventBundle } from "@/lib/gallery/bundle"
 
 /**
@@ -17,25 +16,18 @@ import { buildEventBundle } from "@/lib/gallery/bundle"
  */
 export const maxDuration = 300
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ eventSlug: string }> },
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("photos", "edit")
-  if (!check.authorized) return check.response
-
-  const { eventSlug } = await params
-
-  try {
-    const result = await buildEventBundle(eventSlug)
-    return NextResponse.json({ success: true, data: result })
-  } catch (err) {
-    return NextResponse.json(
-      { success: false, error: err instanceof Error ? err.message : "Bundle failed" },
-      { status: 500 },
-    )
-  }
-}
+export const POST = createHandler<undefined, { eventSlug: string }>({
+  resource: "photos",
+  action: "edit",
+  handler: async ({ params }) => {
+    try {
+      const result = await buildEventBundle(params.eventSlug)
+      return NextResponse.json({ success: true, data: result })
+    } catch (err) {
+      return NextResponse.json(
+        { success: false, error: err instanceof Error ? err.message : "Bundle failed" },
+        { status: 500 },
+      )
+    }
+  },
+})

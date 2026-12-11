@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { cardProposalFromSearchParams, loadAdminCards } from "@/lib/impact-lab/card-admin"
 import { CARD_SIZES, renderCard, type CardSize } from "@/lib/impact-lab/card-render"
-import { cardHonours, parseHonourIndex } from "@/lib/impact-lab/result-card"
+import { cardHonours, parseHonourIndex } from "@/lib/impact-lab/results/result-card"
 
 /**
  * One team's share card as a PNG for the admin Cards tab — the same
@@ -21,11 +21,11 @@ export const dynamic = "force-dynamic"
 
 const SIZES: CardSize[] = ["square", "portrait", "story", "og"]
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  const params = request.nextUrl.searchParams
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
+    const params = request.nextUrl.searchParams
   const cohort = await resolveAdminCohort(params.get("cohort"))
   const teamId = (params.get("teamId") ?? "").trim()
   if (teamId === "" || teamId.length > 64) {
@@ -57,4 +57,5 @@ export async function GET(request: NextRequest) {
   const headers = new Headers(image.headers)
   headers.set("Cache-Control", "private, no-store")
   return new Response(image.body, { status: 200, headers })
-}
+  },
+})

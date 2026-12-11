@@ -9,8 +9,8 @@
  * immutable once published, so this is server-rendered with the page.
  */
 
-import type { EventProject } from "@/lib/impact-lab/event-projects";
-import { REVIEW_PROVENANCE_PUBLIC } from "@/lib/impact-lab/reviews";
+import type { EventProject } from "@/lib/impact-lab/events/event-projects";
+import { REVIEW_PROVENANCE_PUBLIC } from "@/lib/impact-lab/judging/reviews";
 
 const FIRST_PARAGRAPHS = 3;
 

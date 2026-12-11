@@ -1,8 +1,7 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 
 const updateSchema = z.object({
@@ -23,56 +22,32 @@ const updateSchema = z.object({
   featured: z.boolean().optional(),
 })
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("team", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "team",
+  action: "view",
+  handler: async ({ params }) => {
+    const member = await prisma.teamMember.findUnique({ where: { id: params.id } })
+    if (!member) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const member = await prisma.teamMember.findUnique({ where: { id } })
-  if (!member) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+    return NextResponse.json({ success: true, data: member })
+  },
+})
 
-  return NextResponse.json({ success: true, data: member })
-}
+export const PATCH = createHandler({
+  resource: "team",
+  action: "edit",
+  schema: updateSchema,
+  handler: async ({ params, body }) => {
+    const member = await prisma.teamMember.update({ where: { id: params.id }, data: body })
+    return NextResponse.json({ success: true, data: member })
+  },
+})
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("team", "edit")
-  if (!check.authorized) return check.response
-
-  const { id } = await params
-
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
-
-  const parsed = updateSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: parsed.error.issues }, { status: 400 })
-  }
-
-  const member = await prisma.teamMember.update({ where: { id }, data: parsed.data })
-  return NextResponse.json({ success: true, data: member })
-}
-
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const csrfError = withCsrfProtection(_req)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("team", "delete")
-  if (!check.authorized) return check.response
-
-  const { id } = await params
-  await prisma.teamMember.delete({ where: { id } })
-  return NextResponse.json({ success: true })
-}
+export const DELETE = createHandler({
+  resource: "team",
+  action: "delete",
+  handler: async ({ params }) => {
+    await prisma.teamMember.delete({ where: { id: params.id } })
+    return NextResponse.json({ success: true })
+  },
+})

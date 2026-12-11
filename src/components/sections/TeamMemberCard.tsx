@@ -1,6 +1,6 @@
 "use client"
 
-import type { TeamMemberView } from "@/lib/data";
+import type { TeamMemberView } from "@/lib/team/queries";
 import { cn } from "@/lib/utils";
 import { Linkedin, Github, Twitter, Globe } from "lucide-react";
 import Image from "next/image";

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getCommunitySubmissionBySlug, getCommunityCommentsBySlug } from "@/lib/data"
+import { getCommunitySubmissionBySlug, getCommunityCommentsBySlug } from "@/lib/community/queries"
 
 export async function GET(
   _request: NextRequest,
