@@ -16,7 +16,7 @@
 // Follows the mocking pattern from
 // src/app/api/admin/impact-lab/judging/__tests__/route.test.ts.
 
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { NextRequest } from "next/server"
 
 vi.mock("@/lib/prisma", () => ({
@@ -37,11 +37,20 @@ vi.mock("@/lib/impact-lab/event-store", () => ({
 }))
 
 import { prisma } from "@/lib/prisma"
-import { JUDGE_ACCESS_CODE, JUDGE_COOKIE } from "@/lib/impact-lab/judge-access"
+import { JUDGE_COOKIE } from "@/lib/impact-lab/judge-access"
 import { singleLiveCohort } from "@/lib/impact-lab/event-store"
 import { POST } from "../route"
 
 const COHORT = "impact-lab-02"
+
+// There is no built-in code; every test runs with this one configured.
+const JUDGE_ACCESS_CODE = "5150"
+beforeEach(() => {
+  vi.stubEnv("JUDGE_ACCESS_CODE", JUDGE_ACCESS_CODE)
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 const PANEL = [
   { id: "j1", name: "Favor Ruhiu", title: "Engineer", bio: "", kind: "panel", order: 1 },

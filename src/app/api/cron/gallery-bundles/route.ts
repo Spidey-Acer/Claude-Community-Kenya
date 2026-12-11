@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { rejectUnlessCron } from "@/lib/cron-auth"
 import { prisma } from "@/lib/prisma"
 import { buildEventBundle, isBundleStale } from "@/lib/gallery/bundle"
 
@@ -10,26 +11,19 @@ import { buildEventBundle, isBundleStale } from "@/lib/gallery/bundle"
  * Instead the zip is allowed to go stale and this catches it, so "download
  * all" is never quietly missing the photos added yesterday.
  *
- * One album per run. If several are stale they resolve over several nights,
- * which is fine for an archive and keeps a single invocation well inside its
- * ceiling. Ordering by oldest bundle first means nothing starves.
+ * One album built per run. If several are stale they resolve over several
+ * nights, which is fine for an archive and keeps a single invocation well
+ * inside its ceiling. Ordering by oldest bundle first means nothing starves,
+ * and an album that fails is skipped so it cannot hold the others back.
  */
 export const maxDuration = 300
 
 export async function GET(request: NextRequest) {
-  // Vercel Cron signs its calls with CRON_SECRET. Without this the endpoint is
-  // an unauthenticated way to make the server do the most expensive work it
-  // knows how to do, repeatedly.
-  const secret = process.env.CRON_SECRET
-  if (!secret) {
-    return NextResponse.json(
-      { success: false, error: "CRON_SECRET is not configured" },
-      { status: 500 },
-    )
-  }
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 })
-  }
+  // Vercel Cron signs its calls with the cron key. Without this the endpoint
+  // is an unauthenticated way to make the server do the most expensive work it
+  // knows how to do, repeatedly. Fails closed through the shared guard.
+  const rejected = rejectUnlessCron(request)
+  if (rejected) return rejected
 
   const candidates = await prisma.event.findMany({
     where: { photos: { some: { storageKey: { not: null } } } },
@@ -37,25 +31,31 @@ export async function GET(request: NextRequest) {
     orderBy: { bundleGeneratedAt: { sort: "asc", nulls: "first" } },
   })
 
+  // A failed album is logged and skipped. It keeps its old bundleGeneratedAt,
+  // so it sorts first again tomorrow; stopping on it would block every album
+  // behind it for good.
+  const failed: string[] = []
   for (const event of candidates) {
     if (!(await isBundleStale(event.id))) continue
     try {
       const result = await buildEventBundle(event.slug)
       return NextResponse.json({
         success: true,
-        data: { rebuilt: event.slug, ...result },
+        data: { rebuilt: event.slug, ...result, failed },
       })
     } catch (err) {
-      // One bad album must not stop the sweep reaching the others tomorrow.
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Rebuild failed for ${event.slug}: ${err instanceof Error ? err.message : String(err)}`,
-        },
-        { status: 500 },
+      failed.push(event.slug)
+      console.error(
+        `[cron/gallery-bundles] rebuild failed for ${event.slug}: ${err instanceof Error ? err.message : String(err)}`,
       )
     }
   }
 
+  if (failed.length > 0) {
+    return NextResponse.json(
+      { success: false, error: `Rebuild failed for ${failed.join(", ")}` },
+      { status: 500 },
+    )
+  }
   return NextResponse.json({ success: true, data: { rebuilt: null } })
 }

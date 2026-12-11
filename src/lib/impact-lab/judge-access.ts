@@ -23,20 +23,38 @@ import { ROSTER_IDENTITY_PREFIX } from "./roster"
 
 export const JUDGE_COOKIE = "il_judge"
 
-/** Overridable without a deploy; falls back to the code agreed for the event. */
-export const JUDGE_ACCESS_CODE = process.env.JUDGE_ACCESS_CODE || "2077"
+/**
+ * How long a judge session lasts, in seconds. The cookie's maxAge uses it, and
+ * readJudgeSession enforces it from the signed issued-at, so a copied cookie
+ * value stops working too, not just the browser's copy. Long enough to cover a
+ * night of demos and deliberation without a judge being logged out
+ * mid-scoring, short enough not to linger for weeks.
+ */
+export const JUDGE_SESSION_MAX_AGE_SECONDS = 60 * 60 * 12
+
+/** Tolerated clock difference between the instance that signed and the one reading. */
+const CLOCK_SKEW_SECONDS = 60
+
+/**
+ * The shared code, read from JUDGE_ACCESS_CODE on every call, or null when it
+ * is not configured. There is no built-in fallback: an unset (or whitespace
+ * only) code means judge sign-in is off, never that a known default works.
+ */
+export function judgeAccessCode(): string | null {
+  return process.env.JUDGE_ACCESS_CODE?.trim() || null
+}
 
 /**
  * The cookie is signed. Without a signature anyone could hand-craft the cookie
  * value and skip the code entirely, which would make the gate decorative.
+ * Throws when nothing is configured to sign with; readJudgeSession turns that
+ * into "no session" and the route refuses before it ever encodes one.
  */
-const SIGNING_SECRET =
-  process.env.AUTH_SECRET || process.env.CSRF_SECRET || JUDGE_ACCESS_CODE
-
 function sign(payload: string): string {
-  return createHmac("sha256", SIGNING_SECRET).update(payload).digest("base64url")
+  const key = process.env.AUTH_SECRET || process.env.CSRF_SECRET || judgeAccessCode()
+  if (!key) throw new Error("Judge access is not configured")
+  return createHmac("sha256", key).update(payload).digest("base64url")
 }
-
 
 /**
  * Constant-time-ish comparison. The code is short and the endpoint is rate
@@ -45,7 +63,8 @@ function sign(payload: string): string {
  */
 export function codeMatches(input: string): boolean {
   const a = input.trim()
-  const b = JUDGE_ACCESS_CODE
+  const b = judgeAccessCode()
+  if (!b) return false
   if (a.length !== b.length) return false
   let diff = 0
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
@@ -78,9 +97,10 @@ export interface JudgeSession {
 }
 
 /**
- * Read the judge session from the signed cookie, or null when absent or
- * malformed. Malformed is treated as absent rather than throwing: a stale
- * cookie must send someone back to the code screen, not error their page.
+ * Read the judge session from the signed cookie, or null when absent,
+ * malformed or older than JUDGE_SESSION_MAX_AGE_SECONDS. Malformed is treated
+ * as absent rather than throwing: a stale cookie must send someone back to the
+ * code screen, not error their page. A cookie with no issued-at is expired.
  */
 export async function readJudgeSession(): Promise<JudgeSession | null> {
   const store = await cookies()
@@ -98,8 +118,9 @@ export async function readJudgeSession(): Promise<JudgeSession | null> {
       Buffer.from(body, "base64url").toString("utf8")
     )
     if (typeof parsed !== "object" || parsed === null) return null
-    const { identity, displayName } = parsed as Record<string, unknown>
+    const { identity, displayName, iat } = parsed as Record<string, unknown>
     if (typeof identity !== "string" || typeof displayName !== "string") return null
+    if (!isFresh(iat)) return null
     // Two identity namespaces are legitimate: `name:` for a typed name and
     // `roster:` for a judge who picked themselves off the panel. Anything else
     // is a hand-crafted cookie and is treated as no session at all.
@@ -110,8 +131,20 @@ export async function readJudgeSession(): Promise<JudgeSession | null> {
   }
 }
 
-/** Encode a judge session for the cookie value. */
+/** True when `iat` is a signed issue time, in seconds, inside the session max age. */
+function isFresh(iat: unknown): boolean {
+  if (typeof iat !== "number" || !Number.isFinite(iat)) return false
+  const age = Date.now() / 1000 - iat
+  return age >= -CLOCK_SKEW_SECONDS && age <= JUDGE_SESSION_MAX_AGE_SECONDS
+}
+
+/** Encode a judge session, stamped with its issue time, for the cookie value. */
 export function encodeJudgeSession(session: JudgeSession): string {
-  const body = Buffer.from(JSON.stringify(session), "utf8").toString("base64url")
+  const payload = {
+    identity: session.identity,
+    displayName: session.displayName,
+    iat: Math.floor(Date.now() / 1000),
+  }
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url")
   return `${body}.${sign(body)}`
 }

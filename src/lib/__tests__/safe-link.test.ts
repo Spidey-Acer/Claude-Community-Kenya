@@ -29,6 +29,14 @@ describe("safeLinkTarget", () => {
     expect(safeLinkTarget("example.com", true)).toBeNull();
     expect(safeLinkTarget("   ", true)).toBeNull();
   });
+  it("rejects a backslash after the leading slash, which browsers read as //", () => {
+    expect(safeLinkTarget("/\\evil.example", true)).toBeNull();
+    expect(safeLinkTarget("/\\/evil.example", true)).toBeNull();
+    expect(safeLinkTarget("/\t\\evil.example", true)).toBeNull();
+    expect(safeLinkTarget("/events\\..\\\\evil.example", true)).toBeNull();
+    expect(safeImageSource("/\\evil.example/x.png")).toBeNull();
+    expect(safeLinkTarget("/events/2026", true)).toBe("/events/2026");
+  });
   it("rejects mailto when not allowed", () => {
     expect(safeLinkTarget("mailto:a@b.co", false)).toBeNull();
   });
