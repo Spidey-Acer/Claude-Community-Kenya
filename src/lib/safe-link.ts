@@ -2,8 +2,8 @@
  * safe-link: decides whether a link or image target taken from user-authored
  * markdown may reach an `href` or `src`. Allowed: `http:`, `https:`, optionally
  * `mailto:`, and site-relative targets (`/path`, `#anchor`). Everything else
- * (`javascript:`, `data:`, `vbscript:`, bare words, protocol-relative `//host`)
- * is rejected so the caller renders plain text instead.
+ * (`javascript:`, `data:`, `vbscript:`, bare words, protocol-relative `//host`
+ * and `/\host`) is rejected so the caller renders plain text instead.
  */
 
 const SCHEME_PATTERN = /^([a-z][a-z0-9+.-]*):/i;
@@ -18,6 +18,9 @@ export function safeLinkTarget(target: string, allowMailto: boolean): string | n
   // Read the target the way a browser would: "java\tscript:" is javascript:.
   const compact = trimmed.replace(HIDDEN_CHARACTERS, "");
   if (compact.startsWith("//")) return null;
+  // Browsers treat "\" as "/" in http(s) URLs, so "/\evil.example" is
+  // protocol-relative too. A site-relative path never needs a backslash.
+  if (compact.startsWith("/") && compact.includes("\\")) return null;
   if (compact.startsWith("/") || compact.startsWith("#")) return trimmed;
   const scheme = SCHEME_PATTERN.exec(compact);
   if (!scheme) return null;

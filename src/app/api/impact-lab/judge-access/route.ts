@@ -13,8 +13,10 @@ import {
 } from "@/lib/impact-lab/roster"
 import {
   JUDGE_COOKIE,
+  JUDGE_SESSION_MAX_AGE_SECONDS,
   codeMatches,
   encodeJudgeSession,
+  judgeAccessCode,
   judgeIdentity,
   type JudgeSession,
 } from "@/lib/impact-lab/judge-access"
@@ -53,9 +55,8 @@ const COOKIE_OPTIONS = {
   sameSite: "lax",
   secure: process.env.NODE_ENV === "production",
   path: "/",
-  // Long enough to cover a night of demos and deliberation without a judge
-  // being logged out mid-scoring, short enough not to linger for weeks.
-  maxAge: 60 * 60 * 12,
+  // The same limit readJudgeSession enforces on the signed issued-at.
+  maxAge: JUDGE_SESSION_MAX_AGE_SECONDS,
 } as const
 
 function fail(error: string, status: number, code?: string): NextResponse {
@@ -89,6 +90,12 @@ export async function POST(request: NextRequest) {
       { success: false, error: "Too many attempts. Wait a moment and try again." },
       { status: 429, headers: rl.headers }
     )
+  }
+
+  // Fails closed: with no code configured nobody signs in, and nothing falls
+  // back to a code someone might know.
+  if (!judgeAccessCode()) {
+    return fail("Judge access is not configured.", 500)
   }
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))

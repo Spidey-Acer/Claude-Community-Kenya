@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { hashResetToken } from "@/lib/reset-token"
 
 const schema = z.object({
   token: z.string().min(32).max(256),
@@ -40,7 +41,9 @@ export async function POST(request: NextRequest) {
 
   const { token, password } = parsed.data
 
-  const user = await prisma.user.findUnique({ where: { passwordResetToken: token } })
+  const user = await prisma.user.findUnique({
+    where: { passwordResetToken: hashResetToken(token) },
+  })
 
   if (
     !user ||

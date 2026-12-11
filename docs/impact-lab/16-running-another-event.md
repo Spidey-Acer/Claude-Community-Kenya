@@ -87,9 +87,10 @@ meaningful match score and the admin dashboard should not imply otherwise.
 
 6. **Rotate operational secrets.** These still live in Vercel, unlike the event
    itself:
-   - `JUDGE_ACCESS_CODE=<fresh code>` — **rotate this every event.** It defaults
-     to a literal in `judge-access.ts`, and anyone who learned the last event's
-     code can otherwise submit scores under any name they type.
+   - `JUDGE_ACCESS_CODE=<fresh code>` — **rotate this every event.** It has no
+     default: unset, judge sign-in answers 500 "not configured". Anyone who
+     learned the last event's code can otherwise submit scores under any name
+     they type.
    - `REQUIRE_EMAIL_VERIFICATION` — leave unset for a same-room event, where
      verification is friction at the door and the room is the identity check.
      Set it to `true` when people register remotely, since without it someone
