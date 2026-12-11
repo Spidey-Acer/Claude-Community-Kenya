@@ -33,7 +33,8 @@ const MAX_MESSAGE_CHARS = 300;
 // full UIMessage shape (parts, id, etc.) that ai-sdk v6 sends from the client.
 const MessageSchema = z
   .object({
-    role: z.enum(["user", "assistant", "system"]),
+    // No "system": the only system prompt is the server's own.
+    role: z.enum(["user", "assistant"]),
     content: z.string().max(MAX_MESSAGE_CHARS).optional(),
     parts: z.array(z.any()).optional(),
   })
@@ -146,7 +147,7 @@ export async function POST(req: NextRequest) {
       model: anthropic("claude-haiku-4-5-20251001"),
       system: systemPrompt,
       // Pass the Zod-validated messages — not raw body.messages — so the
-      // `role` field is constrained to "user"|"assistant"|"system". The Zod
+      // `role` field is constrained to "user"|"assistant". The Zod
       // schema uses `.passthrough()` so all UIMessage fields are preserved.
       messages: await convertToModelMessages(
         parsed.data.messages as Parameters<typeof convertToModelMessages>[0],
