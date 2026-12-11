@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { sendEmailVerificationEmail } from "@/lib/email"
+import { hashVerificationToken } from "@/lib/reset-token"
 
 const VERIFICATION_TTL_HOURS = 24
 
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { emailVerificationToken: token, emailVerificationExpires: expires },
+    data: { emailVerificationToken: hashVerificationToken(token), emailVerificationExpires: expires },
   })
 
   const baseUrl = process.env.NEXTAUTH_URL || "https://www.claudekenya.org"
