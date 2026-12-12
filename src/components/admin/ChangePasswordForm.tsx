@@ -5,6 +5,8 @@ import { signOut } from "next-auth/react"
 import { Lock, Loader2, CheckCircle, AlertTriangle } from "lucide-react"
 import { csrfHeaders } from "@/lib/csrf-client"
 
+const SIGNED_OUT_URL = "/admin/login?reason=password-changed"
+
 export function ChangePasswordForm() {
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
@@ -43,8 +45,14 @@ export function ChangePasswordForm() {
           setConfirmPassword("")
           // The change ended every session, this one included. Sign out
           // cleanly rather than re-issuing this session's token, which is
-          // what caused the old /admin <-> /admin/login loop.
-          await signOut({ callbackUrl: "/admin/login?reason=password-changed" })
+          // what caused the old /admin <-> /admin/login loop. The change has
+          // already succeeded, so a sign-out failure must not read as an
+          // error: the session is dead server-side, so just go to the login.
+          try {
+            await signOut({ callbackUrl: SIGNED_OUT_URL })
+          } catch {
+            window.location.assign(SIGNED_OUT_URL)
+          }
         }
       } catch {
         setError("Network error — please try again")

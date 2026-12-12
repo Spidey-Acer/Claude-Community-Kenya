@@ -4,7 +4,7 @@ import { z } from "zod"
 import bcrypt from "bcryptjs"
 import { cache } from "react"
 import { authConfig } from "./auth.config"
-import { createJwtCallback } from "@/lib/session-revocation"
+import { createJwtCallback, signInStamp, type UserStamp } from "@/lib/session-revocation"
 
 async function getPrisma() {
   const { prisma } = await import("@/lib/prisma")
@@ -16,13 +16,13 @@ async function getPrisma() {
  * repeated auth() calls a page and its layout make). Deliberately no cache
  * across requests: two instances disagreeing about a session could loop.
  */
-const loadPasswordChangedAt = cache(async (userId: string): Promise<Date | null> => {
+const loadUserStamp = cache(async (userId: string): Promise<UserStamp> => {
   const prisma = await getPrisma()
   const row = await prisma.user.findUnique({
     where: { id: userId },
     select: { passwordChangedAt: true },
   })
-  return row?.passwordChangedAt ?? null
+  return row ? { passwordChangedAt: row.passwordChangedAt } : null
 })
 
 export const { auth, signIn, signOut, handlers } = NextAuth({
@@ -84,6 +84,10 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
             email: user.email,
             name: `${user.firstName} ${user.lastName}`,
             role: user.role,
+            // From the same row as the hash just verified, so a reset that
+            // commits while bcrypt runs leaves this sign-in with a stale
+            // stamp and the session ends on its next read.
+            pwdAt: signInStamp(user),
           }
         } catch (error) {
           console.error("[auth] Authorize error:", error)
@@ -95,12 +99,12 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
   callbacks: {
     ...authConfig.callbacks,
     // Seeds the token at sign-in only. On later calls it returns the SAME token
-    // unchanged, or null when the password changed after this sign-in. It
+    // unchanged, or null when its pwdAt no longer matches the user's row. It
     // never mutates the token: rotating the JWT on every navigation made the
     // proxy and the Node page layer read different session states, which
     // produced an /admin ↔ /admin/login redirect loop in production. The
     // proxy stays DB-free; see src/lib/session-revocation.ts and route-gate.ts.
-    jwt: createJwtCallback({ loadPasswordChangedAt }),
+    jwt: createJwtCallback({ loadUserStamp }),
     async session({ session, token }) {
       if (session.user && typeof token.role === "string") {
         const u = session.user as {

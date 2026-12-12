@@ -1,6 +1,6 @@
 // Integration: the revocation jwt callback inside the real @auth/core request
 // handler, against GET /api/auth/session (what useSession() reads on /login).
-// A stale token must come back as a null session with the cookie cleared; a
+// A revoked token must come back as a null session with the cookie cleared; a
 // valid one must keep exactly the claims it had. A helper-only check would
 // leave this endpoint saying "authenticated" and recreate the
 // /login <-> /dashboard loop.
@@ -22,7 +22,7 @@ function config(changedAt: Date | null): AuthConfig {
     providers: [],
     session: { strategy: "jwt", maxAge: 24 * 60 * 60 },
     callbacks: {
-      jwt: createJwtCallback({ loadPasswordChangedAt: async () => changedAt }),
+      jwt: createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: changedAt }) }),
     },
   }
 }
@@ -33,10 +33,11 @@ const CLAIMS = {
   name: "A B",
   role: "ADMIN",
   sessionId: "s1",
+  loginTime: CHANGED_AT.getTime() + 60_000,
 }
 
-async function readSession(loginTime: number, changedAt: Date | null) {
-  const cookie = await encode({ token: { ...CLAIMS, loginTime }, secret: KEY, salt: COOKIE })
+async function readSession(pwdAt: number | null, changedAt: Date | null) {
+  const cookie = await encode({ token: { ...CLAIMS, pwdAt }, secret: KEY, salt: COOKIE })
   const res = await Auth(
     new Request("http://localhost/api/auth/session", { headers: { cookie: `${COOKIE}=${cookie}` } }),
     config(changedAt),
@@ -46,8 +47,8 @@ async function readSession(loginTime: number, changedAt: Date | null) {
 }
 
 describe("GET /api/auth/session with the revocation callback", () => {
-  it("returns a null session and clears the cookie for a token issued before the change", async () => {
-    const { body, setCookie } = await readSession(CHANGED_AT.getTime() - 60_000, CHANGED_AT)
+  it("returns a null session and clears the cookie when the stamp no longer matches", async () => {
+    const { body, setCookie } = await readSession(null, CHANGED_AT)
 
     expect(body).toBeNull()
     expect(setCookie).toMatch(new RegExp(`^${COOKIE}=;`))
@@ -55,15 +56,15 @@ describe("GET /api/auth/session with the revocation callback", () => {
   })
 
   it("keeps a valid token's claims exactly", async () => {
-    const loginTime = CHANGED_AT.getTime() + 60_000
-    const { body, setCookie } = await readSession(loginTime, CHANGED_AT)
+    const pwdAt = CHANGED_AT.getTime()
+    const { body, setCookie } = await readSession(pwdAt, CHANGED_AT)
 
     expect(body?.user?.email).toBe(CLAIMS.email)
     const reissued = setCookie.slice(`${COOKIE}=`.length).split(";")[0]
     const payload = await decode({ token: reissued, secret: KEY, salt: COOKIE })
-    expect(payload).toMatchObject({ ...CLAIMS, loginTime })
+    expect(payload).toMatchObject({ ...CLAIMS, pwdAt })
     const STAMPED_BY_ENCODE = new Set(["iat", "exp", "jti"])
     const claimKeys = Object.keys(payload ?? {}).filter((k) => !STAMPED_BY_ENCODE.has(k))
-    expect(claimKeys.sort()).toEqual(Object.keys({ ...CLAIMS, loginTime }).sort())
+    expect(claimKeys.sort()).toEqual(Object.keys({ ...CLAIMS, pwdAt }).sort())
   })
 })

@@ -1,28 +1,41 @@
-// A credential change ends every other session. The jwt callback built by
-// createJwtCallback() either returns the SAME token object, unchanged, or
-// null (which makes Auth.js clear the cookie). It never adds or rewrites a
-// claim on a non-sign-in call: rotating the token per request is what caused
-// the /admin <-> /admin/login loop in production.
+// A credential change ends every other session. Revocation is a version
+// check: at sign-in the token stores `pwdAt`, the user's passwordChangedAt as
+// read from the SAME row as the hash that was verified. Every later read
+// rejects the token unless that value still equals the database value. An
+// ordering check on loginTime is not enough: a sign-in that read the old hash
+// and was stamped after a reset committed would survive it.
+//
+// On a non-sign-in call the callback returns the SAME token object, unchanged,
+// or null. Rotating the token per request caused the /admin <-> /admin/login
+// loop in production.
 
 import { describe, expect, it, vi } from "vitest"
 import type { JWT } from "next-auth/jwt"
-import { createJwtCallback, isStale } from "../session-revocation"
+import { createJwtCallback, isRevoked, signInStamp } from "../session-revocation"
 
 const CHANGED_AT = new Date("2026-12-12T10:00:00.000Z")
-const BEFORE = CHANGED_AT.getTime() - 60_000
-const AFTER = CHANGED_AT.getTime() + 60_000
+const LATER = new Date("2026-12-12T11:00:00.000Z")
 
-describe("isStale", () => {
+describe("signInStamp", () => {
+  it("is the row's passwordChangedAt in ms, or null when never changed", () => {
+    expect(signInStamp({ passwordChangedAt: CHANGED_AT })).toBe(CHANGED_AT.getTime())
+    expect(signInStamp({ passwordChangedAt: null })).toBeNull()
+  })
+})
+
+describe("isRevoked", () => {
   it.each([
-    ["never changed, any login", BEFORE, null, false],
-    ["never changed, no loginTime", undefined, null, false],
-    ["login before the change", BEFORE, CHANGED_AT, true],
-    ["login after the change", AFTER, CHANGED_AT, false],
-    ["login at the exact change instant", CHANGED_AT.getTime(), CHANGED_AT, false],
-    ["no loginTime claim and a change on record", undefined, CHANGED_AT, true],
-    ["non-numeric loginTime and a change on record", "yesterday", CHANGED_AT, true],
-  ])("%s", (_label, loginTime, changedAt, expected) => {
-    expect(isStale(loginTime, changedAt)).toBe(expected)
+    ["never changed, token has null", null, { passwordChangedAt: null }, false],
+    ["equal stamps", CHANGED_AT.getTime(), { passwordChangedAt: CHANGED_AT }, false],
+    ["token null, database set since", null, { passwordChangedAt: CHANGED_AT }, true],
+    ["token older stamp, database newer", CHANGED_AT.getTime(), { passwordChangedAt: LATER }, true],
+    ["token newer than database (not equal)", LATER.getTime(), { passwordChangedAt: CHANGED_AT }, true],
+    ["old token with no claim, never changed", undefined, { passwordChangedAt: null }, false],
+    ["old token with no claim, changed since", undefined, { passwordChangedAt: CHANGED_AT }, true],
+    ["non-numeric claim, never changed", "x", { passwordChangedAt: null }, false],
+    ["user row missing (deleted)", null, null, true],
+  ])("%s", (_label, tokenStamp, row, expected) => {
+    expect(isRevoked(tokenStamp, row)).toBe(expected)
   })
 })
 
@@ -32,29 +45,45 @@ function token(extra: Partial<JWT> = {}): JWT {
     email: "a@example.com",
     name: "A B",
     role: "ADMIN",
-    loginTime: BEFORE,
+    loginTime: 1,
     sessionId: "s1",
+    pwdAt: CHANGED_AT.getTime(),
     ...extra,
   }
 }
 
 describe("createJwtCallback at sign-in", () => {
-  it("seeds role, loginTime and sessionId and does not read the database", async () => {
+  it("seeds role, loginTime, sessionId and pwdAt and does not read the database", async () => {
     const load = vi.fn()
-    const jwt = createJwtCallback({ loadPasswordChangedAt: load })
+    const jwt = createJwtCallback({ loadUserStamp: load })
     const t: JWT = { sub: "u1", email: "a@example.com" }
 
-    const out = await jwt({ token: t, user: { id: "u1", role: "MEMBER" } as never })
+    const out = await jwt({
+      token: t,
+      user: { id: "u1", role: "MEMBER", pwdAt: CHANGED_AT.getTime() } as never,
+    })
 
-    expect(out).toMatchObject({ role: "MEMBER", sessionId: expect.any(String) })
+    expect(out).toMatchObject({
+      role: "MEMBER",
+      sessionId: expect.any(String),
+      pwdAt: CHANGED_AT.getTime(),
+    })
     expect(typeof out?.loginTime).toBe("number")
     expect(load).not.toHaveBeenCalled()
+  })
+
+  it("stores pwdAt as null when the user never changed the credential", async () => {
+    const jwt = createJwtCallback({ loadUserStamp: vi.fn() })
+
+    const out = await jwt({ token: { sub: "u1" }, user: { id: "u1", role: "ADMIN", pwdAt: null } as never })
+
+    expect(out?.pwdAt).toBeNull()
   })
 })
 
 describe("createJwtCallback on a session read", () => {
-  it("returns the same object with identical keys and values for a valid token", async () => {
-    const jwt = createJwtCallback({ loadPasswordChangedAt: async () => new Date(BEFORE - 1) })
+  it("returns the same object with identical keys and values when the stamps are equal", async () => {
+    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT }) })
     const t = token()
     const snapshot = structuredClone(t)
 
@@ -65,25 +94,54 @@ describe("createJwtCallback on a session read", () => {
     expect(out).toEqual(snapshot)
   })
 
-  it("returns the same object when the password was never changed", async () => {
-    const jwt = createJwtCallback({ loadPasswordChangedAt: async () => null })
-    const t = token()
+  it("rejects a sign-in in flight when a reset commits before the next read", async () => {
+    // authorize() read the row before the reset: no stamp yet.
+    let row: { passwordChangedAt: Date | null } = { passwordChangedAt: null }
+    const jwt = createJwtCallback({ loadUserStamp: async () => row })
+    const signedIn = await jwt({
+      token: { sub: "u1" },
+      user: { id: "u1", role: "ADMIN", pwdAt: signInStamp(row) } as never,
+    })
+    // The reset commits after authorize() but the token's loginTime is newer.
+    row = { passwordChangedAt: new Date(Date.now() - 1_000) }
+
+    expect(await jwt({ token: signedIn as JWT })).toBeNull()
+  })
+
+  it("keeps an old token with no pwdAt claim while the credential was never changed", async () => {
+    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: null }) })
+    const t = token({ pwdAt: undefined })
+    delete t.pwdAt
 
     expect(await jwt({ token: t })).toBe(t)
   })
 
-  it("returns null for a token issued before the change", async () => {
-    const load = vi.fn(async () => CHANGED_AT)
-    const jwt = createJwtCallback({ loadPasswordChangedAt: load })
+  it("rejects an old token with no pwdAt claim once a change is on record", async () => {
+    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT }) })
+    const t = token()
+    delete t.pwdAt
+
+    expect(await jwt({ token: t })).toBeNull()
+  })
+
+  it("rejects a token issued before a later change", async () => {
+    const load = vi.fn(async () => ({ passwordChangedAt: LATER }))
+    const jwt = createJwtCallback({ loadUserStamp: load })
 
     expect(await jwt({ token: token() })).toBeNull()
     expect(load).toHaveBeenCalledWith("u1")
   })
 
+  it("rejects the token when the user row no longer exists", async () => {
+    const jwt = createJwtCallback({ loadUserStamp: async () => null })
+
+    expect(await jwt({ token: token() })).toBeNull()
+  })
+
   it("returns the token, and logs, when the database read throws (fail open)", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
     const jwt = createJwtCallback({
-      loadPasswordChangedAt: async () => {
+      loadUserStamp: async () => {
         throw new Error("P1001: cannot reach database")
       },
     })
@@ -96,7 +154,7 @@ describe("createJwtCallback on a session read", () => {
 
   it("does not read the database for a token with no subject", async () => {
     const load = vi.fn()
-    const jwt = createJwtCallback({ loadPasswordChangedAt: load })
+    const jwt = createJwtCallback({ loadUserStamp: load })
     const t = token({ sub: undefined })
 
     expect(await jwt({ token: t })).toBe(t)
