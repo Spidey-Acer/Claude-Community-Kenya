@@ -8,7 +8,7 @@ export default function NewTeamMemberPage() {
       <AdminHeader title="Add Team Member" />
       <div className="p-6 max-w-2xl">
         <div className="mb-4">
-          <Link href="/admin/team" className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors">
+          <Link href="/admin/team" className="flex items-center gap-1.5 text-xs font-body text-text-faint hover:text-text-secondary transition-colors">
             ← Back to Team
           </Link>
         </div>

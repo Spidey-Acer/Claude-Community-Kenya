@@ -166,14 +166,14 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError || !teams || !rubric) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError ?? "No data"}
       </div>
     )
@@ -182,10 +182,10 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">
           Teams awaiting a score
         </h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           These teams submitted work but no judge ever reached their table. Without a
           score they would be published with no result at all.
         </p>
@@ -194,14 +194,14 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
       {savedTeams.length > 0 && (
         <div
           role="status"
-          className="rounded border border-[#00ff41]/30 bg-[#00ff41]/10 p-3 text-[11px] font-mono text-[#00ff41]"
+          className="rounded border border-green-primary/30 bg-green-primary/10 p-3 text-[11px] font-body text-green-primary"
         >
           Saved as organiser review: {savedTeams.map((t) => t.teamName).join(", ")}
         </div>
       )}
 
       {teams.length === 0 ? (
-        <p className="p-8 text-center text-sm font-mono text-[#555]">
+        <p className="p-8 text-center text-sm font-body text-text-faint">
           Every submitted team has a score.
         </p>
       ) : (
@@ -220,19 +220,19 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
           return (
             <div
               key={team.teamId}
-              className="space-y-4 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4"
+              className="space-y-4 rounded-lg border border-border-default bg-bg-secondary p-4"
             >
               <div>
-                <p className="text-[12px] font-mono font-semibold text-[#e0e0e0]">
+                <p className="text-[12px] font-body font-semibold text-text-primary">
                   {team.teamName}
                 </p>
-                <p className="text-[11px] font-mono text-[#888]">{team.projectName}</p>
-                <div className="mt-1 flex flex-wrap gap-3 text-[11px] font-mono">
+                <p className="text-[11px] font-body text-text-dim">{team.projectName}</p>
+                <div className="mt-1 flex flex-wrap gap-3 text-[11px] font-body">
                   <a
                     href={team.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#00d4ff] underline"
+                    className="text-cyan underline"
                   >
                     repo
                   </a>
@@ -241,7 +241,7 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
                       href={team.demoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#00d4ff] underline"
+                      className="text-cyan underline"
                     >
                       demo link
                     </a>
@@ -251,11 +251,11 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
 
               <div className="grid gap-2 sm:grid-cols-2">
                 {Object.entries(team.submission).map(([label, value]) => (
-                  <div key={label} className="rounded border border-[#1e1e1e] bg-[#111] p-3">
-                    <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+                  <div key={label} className="rounded border border-border-default bg-bg-card p-3">
+                    <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
                       {label}
                     </p>
-                    <p className="mt-1 whitespace-pre-wrap text-[11px] font-mono text-[#ccc]">
+                    <p className="mt-1 whitespace-pre-wrap text-[11px] font-mono text-text-secondary">
                       {value}
                     </p>
                   </div>
@@ -266,13 +266,13 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
                 type="button"
                 onClick={() => void draft(team.teamId)}
                 disabled={state.drafting}
-                className="flex items-center gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+                className="flex items-center gap-2 rounded border border-cyan/30 bg-cyan/10 px-3 py-2 text-[11px] font-body uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/20 disabled:opacity-40"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {state.drafting ? "Drafting…" : "Draft with Claude"}
               </button>
 
-              <p className="text-[11px] font-mono text-[#ffb000]">
+              <p className="text-[11px] font-body text-amber">
                 Claude drafts. You decide. Nothing is saved until you press Save.
               </p>
 
@@ -284,10 +284,10 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
                   >
                     <label
                       htmlFor={`${team.teamId}-${criterion.key}`}
-                      className="text-[11px] font-mono text-[#e0e0e0]"
+                      className="text-[11px] font-body text-text-primary"
                     >
                       {criterion.label}
-                      <span className="ml-1 text-[#555]">· {criterion.weight}pts</span>
+                      <span className="ml-1 text-text-faint">· {criterion.weight}pts</span>
                     </label>
                     <input
                       id={`${team.teamId}-${criterion.key}`}
@@ -297,9 +297,9 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
                       step={1}
                       value={state.scores[criterion.key] ?? ""}
                       onChange={(e) => setScore(team.teamId, criterion.key, e.target.value)}
-                      className="w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+                      className="w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
                     />
-                    <p className="text-[11px] font-mono text-[#888]">
+                    <p className="text-[11px] font-body text-text-dim">
                       {state.reasoning[criterion.key] ?? ""}
                     </p>
                   </div>
@@ -311,13 +311,13 @@ function AwaitingScoreSection({ cohort }: { cohort: string }) {
                   type="button"
                   onClick={() => void save(team.teamId)}
                   disabled={!canSave || state.saving}
-                  className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+                  className="flex items-center gap-2 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-2 text-[11px] font-body uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-40"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {state.saving ? "Saving…" : "Save"}
                 </button>
                 {state.error && (
-                  <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+                  <span role="alert" className="text-[11px] font-body text-red">
                     {state.error}
                   </span>
                 )}
@@ -471,13 +471,13 @@ function TrackPickerGrid({
         const selected = byTrack[track.label] ?? ""
         return (
           <label key={track.key} className="block">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+            <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
               {track.label} — winner
             </span>
             <select
               value={selected}
               onChange={(e) => onSelect(track.label, e.target.value)}
-              className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
             >
               <option value="">— not announced —</option>
               {options.map((t) => (
@@ -565,10 +565,10 @@ function AnnouncementSelector({
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           What was announced
         </span>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[11px] font-body text-text-primary">
           <input
             type="radio"
             name="announcement-mode"
@@ -578,11 +578,11 @@ function AnnouncementSelector({
               setModeTouched(true)
               setMode("tracks")
             }}
-            className="accent-[#00ff41]"
+            className="accent-green-primary"
           />
           One winner per track
         </label>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[11px] font-body text-text-primary">
           <input
             type="radio"
             name="announcement-mode"
@@ -591,11 +591,11 @@ function AnnouncementSelector({
               setModeTouched(true)
               setMode("podium")
             }}
-            className="accent-[#00ff41]"
+            className="accent-green-primary"
           />
           An overall podium (1st, 2nd, 3rd)
         </label>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[11px] font-body text-text-primary">
           <input
             type="radio"
             name="announcement-mode"
@@ -605,12 +605,12 @@ function AnnouncementSelector({
               setModeTouched(true)
               setMode("champion")
             }}
-            className="accent-[#00ff41]"
+            className="accent-green-primary"
           />
           A champion, plus a winner per track
         </label>
         {tracks.length === 0 && (
-          <span className="text-[10px] font-mono text-[#555]">
+          <span className="text-[10px] font-body text-text-faint">
             (no tracks declared for this event — Events tab)
           </span>
         )}
@@ -620,7 +620,7 @@ function AnnouncementSelector({
         <div className="grid gap-3 sm:grid-cols-3">
           {PODIUM_LABELS.map((label, i) => (
             <label key={label} className="block">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+              <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
                 {label}
               </span>
               <select
@@ -630,7 +630,7 @@ function AnnouncementSelector({
                   next[i] = e.target.value
                   setPodium(next)
                 }}
-                className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+                className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
               >
                 <option value="">— not announced —</option>
                 {eligibleTeams.map((t) => (
@@ -662,13 +662,13 @@ function AnnouncementSelector({
       {mode === "champion" && (
         <div className="space-y-3">
           <label className="block max-w-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+            <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
               Champion (announced)
             </span>
             <select
               value={champion}
               onChange={(e) => setChampion(e.target.value)}
-              className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
             >
               <option value="">— not announced —</option>
               {eligibleTeams.map((t) => (
@@ -690,7 +690,7 @@ function AnnouncementSelector({
       )}
 
       {mode === "podium" && announcedTeamIds.length !== 3 && (
-        <p className="text-[11px] font-mono text-[#ffb000]">
+        <p className="text-[11px] font-body text-amber">
           {announcedTeamIds.length} of the usual 3 announced winners selected. Publishing with
           fewer (or none) ranks everyone by score alone — confirm this is intended before
           continuing.
@@ -698,14 +698,14 @@ function AnnouncementSelector({
       )}
 
       {mode === "champion" && champion === "" && (
-        <p className="text-[11px] font-mono text-[#ffb000]">
+        <p className="text-[11px] font-body text-amber">
           Pick the announced champion before publishing.
         </p>
       )}
       {mode === "champion" &&
         champion !== "" &&
         byTrack[trackByTeamId.get(champion) ?? ""] !== champion && (
-          <p className="text-[11px] font-mono text-[#ffb000]">
+          <p className="text-[11px] font-body text-amber">
             The champion&apos;s own track ({trackByTeamId.get(champion) ?? "unknown"}) needs the
             champion picked as its winner above too, or publishing will be refused.
           </p>
@@ -714,7 +714,7 @@ function AnnouncementSelector({
       {confirmPodium && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff3333]"
+          className="flex items-start gap-2 rounded border border-red/30 bg-red/10 p-3 text-[11px] font-body text-red"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
@@ -832,20 +832,20 @@ function AnnouncementHeadlines({
   if (ids.length === 0) return null
 
   return (
-    <div className="space-y-1.5 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-[#00d4ff]">
+    <div className="space-y-1.5 rounded border border-cyan/30 bg-cyan/10 p-3">
+      <p className="text-[10px] font-body uppercase tracking-wider text-cyan">
         What each team will be told
       </p>
       {loading && (
-        <p className="text-[11px] font-mono text-[#888]">Reading back each team&apos;s email…</p>
+        <p className="text-[11px] font-body text-text-dim">Reading back each team&apos;s email…</p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+        <p role="alert" className="text-[11px] font-body text-red">
           {error}
         </p>
       )}
       {rows?.map((row) => (
-        <p key={row.teamId} className="text-[11px] font-mono text-[#e0e0e0]">
+        <p key={row.teamId} className="text-[11px] font-body text-text-primary">
           <span className="font-semibold">{row.projectName}</span> will be told: {row.headline}
         </p>
       ))}
@@ -898,14 +898,14 @@ function ReadinessPanel({
 }) {
   if (error) {
     return (
-      <div role="alert" className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div role="alert" className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         Could not run the pre-publish checks: {error}
       </div>
     )
   }
   if (!readiness) {
     return (
-      <p className="text-[11px] font-mono text-[#555]">
+      <p className="text-[11px] font-body text-text-faint">
         {checking ? "Running pre-publish checks…" : "Pre-publish checks have not run yet."}
       </p>
     )
@@ -915,40 +915,40 @@ function ReadinessPanel({
   const warns = readiness.issues.filter((i) => i.level === "warn")
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+    <div className="space-y-3 rounded-lg border border-border-default bg-bg-secondary p-4">
       <div className="flex items-center gap-2">
         {readiness.ready ? (
-          <CheckCircle2 className="h-4 w-4 text-[#00ff41]" />
+          <CheckCircle2 className="h-4 w-4 text-green-primary" />
         ) : (
-          <AlertTriangle className="h-4 w-4 text-[#ff3333]" />
+          <AlertTriangle className="h-4 w-4 text-red" />
         )}
-        <p className="text-[11px] font-mono font-semibold text-[#e0e0e0]">
+        <p className="text-[11px] font-body font-semibold text-text-primary">
           {readiness.ready
             ? "Pre-publish checks pass"
             : `${blocks.filter((b) => !b.acknowledged).length} check${
                 blocks.filter((b) => !b.acknowledged).length === 1 ? "" : "s"
               } block publishing`}
-          {checking && <span className="ml-2 font-normal text-[#555]">rechecking…</span>}
+          {checking && <span className="ml-2 font-normal text-text-faint">rechecking…</span>}
         </p>
       </div>
 
       {[...blocks, ...warns].map((issue, i) => (
         <div
           key={`${issue.code}-${i}`}
-          className={`rounded border p-2 text-[11px] font-mono ${
+          className={`rounded border p-2 text-[11px] font-body ${
             issue.level === "warn" || issue.acknowledged
-              ? "border-[#ffb000]/30 bg-[#ffb000]/10 text-[#ffb000]"
-              : "border-[#ff3333]/30 bg-[#ff3333]/10 text-[#ff3333]"
+              ? "border-amber/30 bg-amber/10 text-amber"
+              : "border-red/30 bg-red/10 text-red"
           }`}
         >
           <p>{issue.message}</p>
           {issue.ack && (
-            <label className="mt-2 flex items-start gap-2 text-[#888]">
+            <label className="mt-2 flex items-start gap-2 text-text-dim">
               <input
                 type="checkbox"
                 checked={acks[issue.ack]}
                 onChange={(e) => onAck(issue.ack as ReadinessAck, e.target.checked)}
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#ffb000]"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-amber"
               />
               <span>{ACK_LABELS[issue.ack]}</span>
             </label>
@@ -956,45 +956,45 @@ function ReadinessPanel({
         </div>
       ))}
 
-      <p className="text-[11px] font-mono text-[#888]">
-        <span className="font-semibold text-[#00ff41]">{readiness.recipients}</span> recipient
+      <p className="text-[11px] font-body text-text-dim">
+        <span className="font-semibold text-green-primary">{readiness.recipients}</span> recipient
         {readiness.recipients === 1 ? "" : "s"} will be queued for the results email (counted by
         the server, the same way publishing queues them).
       </p>
 
       {readiness.cards.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-[10px] font-mono uppercase tracking-wider text-[#555]">
+          <summary className="cursor-pointer text-[10px] font-body uppercase tracking-wider text-text-faint">
             What each card and certificate will print ({readiness.cards.length})
           </summary>
-          <div className="mt-2 overflow-x-auto rounded border border-[#1e1e1e]">
+          <div className="mt-2 overflow-x-auto rounded border border-border-default">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#1e1e1e]">
+                <tr className="border-b border-border-default">
                   {["Team", "Project", "Track", "Title", "Judges", "Headline"].map((h) => (
                     <th
                       key={h}
-                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-body font-semibold uppercase tracking-wider text-text-faint"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#141414]">
+              <tbody className="divide-y divide-border-default">
                 {readiness.cards.map((c) => (
                   <tr key={c.teamId}>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">
-                      {c.teamName} <span className="text-[#555]">({c.teamId})</span>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">
+                      {c.teamName} <span className="text-text-faint">({c.teamId})</span>
                     </td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#e0e0e0]">{c.projectName}</td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">{c.track}</td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">
+                    <td className="px-3 py-2 text-[11px] font-body text-text-primary">{c.projectName}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">{c.track}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">
                       {c.title}
                       {c.overallRank !== null ? ` · #${c.overallRank}` : ""}
                     </td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">{c.judgeCount ?? "-"}</td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#e0e0e0]">{c.headlines.join(" / ")}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">{c.judgeCount ?? "-"}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-primary">{c.headlines.join(" / ")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1197,14 +1197,14 @@ function PublishPanel({
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError || !judging) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError ?? "No data"}
       </div>
     )
@@ -1212,7 +1212,7 @@ function PublishPanel({
 
   if (!judging.finalRunId) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
+      <p className="p-8 text-center text-sm font-body text-text-faint">
         No final run to publish yet — mark a run final to start judging.
       </p>
     )
@@ -1221,16 +1221,16 @@ function PublishPanel({
   if (publishStatus?.published) {
     return (
       <div className="space-y-4">
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Publish results</h2>
-        <div className="flex items-start gap-3 rounded-lg border border-[#00ff41]/30 bg-[#00ff41]/10 p-4">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#00ff41]" />
+        <h2 className="text-sm font-body font-semibold text-text-primary">Publish results</h2>
+        <div className="flex items-start gap-3 rounded-lg border border-green-primary/30 bg-green-primary/10 p-4">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-primary" />
           <div>
-            <p className="text-[12px] font-mono font-semibold text-[#00ff41]">
+            <p className="text-[12px] font-body font-semibold text-green-primary">
               Results published
               {publishStatus.publishedAt &&
                 ` on ${new Date(publishStatus.publishedAt).toLocaleString()}`}
             </p>
-            <p className="mt-1 text-[11px] font-mono text-[#888]">
+            <p className="mt-1 text-[11px] font-body text-text-dim">
               {publishStatus.recipients} recipient{publishStatus.recipients === 1 ? "" : "s"}{" "}
               queued for the results email. Announced the wrong winners? Use the correction
               panel below the send section — it never sends a second email.
@@ -1260,8 +1260,8 @@ function PublishPanel({
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Publish results</h2>
-          <p className="mt-1 text-[11px] font-mono text-[#888]">
+          <h2 className="text-sm font-body font-semibold text-text-primary">Publish results</h2>
+          <p className="mt-1 text-[11px] font-body text-text-dim">
             A one-way door. This closes submissions and judging, freezes the result, and
             queues one email per recipient. It cannot be undone or run twice.
           </p>
@@ -1272,7 +1272,7 @@ function PublishPanel({
         <button
           type="button"
           onClick={() => void load()}
-          className="shrink-0 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-[#888] hover:bg-[#222]"
+          className="shrink-0 rounded border border-border-default bg-bg-elevated px-3 py-1.5 text-[10px] font-body uppercase tracking-wider text-text-dim hover:bg-bg-elevated"
         >
           Refresh
         </button>
@@ -1281,10 +1281,10 @@ function PublishPanel({
       {unscoredSubmitted.length > 0 && (
         <div
           role="alert"
-          className={`flex items-start gap-2 rounded border p-3 text-[11px] font-mono ${
+          className={`flex items-start gap-2 rounded border p-3 text-[11px] font-body ${
             allowUnscored
-              ? "border-[#ffb000]/30 bg-[#ffb000]/10 text-[#ffb000]"
-              : "border-[#ff3333]/30 bg-[#ff3333]/10 text-[#ff3333]"
+              ? "border-amber/30 bg-amber/10 text-amber"
+              : "border-red/30 bg-red/10 text-red"
           }`}
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -1299,12 +1299,12 @@ function PublishPanel({
       )}
 
       {unscoredSubmitted.length > 0 && (
-        <label className="flex items-start gap-2 text-[11px] font-mono text-[#888]">
+        <label className="flex items-start gap-2 text-[11px] font-body text-text-dim">
           <input
             type="checkbox"
             checked={allowUnscored}
             onChange={(e) => setAllowUnscored(e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#ffb000]"
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-amber"
           />
           <span>
             Publish with unscored teams as participants ({unscoredSubmitted.length}{" "}
@@ -1322,18 +1322,18 @@ function PublishPanel({
       />
 
       {preview && (
-        <div className="space-y-4 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <div className="space-y-4 rounded-lg border border-border-default bg-bg-secondary p-4">
+          <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
             Preview — exactly what participants will see, by position only
           </p>
 
           {preview.overall.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap">
-              <Trophy className="h-3.5 w-3.5 shrink-0 text-[#ffb000]" />
+              <Trophy className="h-3.5 w-3.5 shrink-0 text-amber" />
               {preview.overall.map((row) => (
                 <span
                   key={row.teamId}
-                  className="rounded border border-[#ffb000]/30 bg-[#ffb000]/10 px-2 py-1 text-[11px] font-mono text-[#ffb000]"
+                  className="rounded border border-amber/30 bg-amber/10 px-2 py-1 text-[11px] font-body text-amber"
                 >
                   #{row.rank} {row.projectName}
                 </span>
@@ -1343,37 +1343,37 @@ function PublishPanel({
 
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {preview.trackWinners.map((w) => (
-              <div key={w.track} className="rounded border border-[#1e1e1e] bg-[#111] p-2">
-                <p className="truncate text-[9px] font-mono uppercase tracking-wider text-[#555]">
+              <div key={w.track} className="rounded border border-border-default bg-bg-card p-2">
+                <p className="truncate text-[9px] font-body uppercase tracking-wider text-text-faint">
                   {w.track}
                 </p>
-                <p className="truncate text-[11px] font-mono text-[#e0e0e0]">{w.projectName}</p>
+                <p className="truncate text-[11px] font-body text-text-primary">{w.projectName}</p>
               </div>
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded border border-[#1e1e1e]">
+          <div className="overflow-x-auto rounded border border-border-default">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#1e1e1e]">
+                <tr className="border-b border-border-default">
                   {["Position", "Project", "Track"].map((h) => (
                     <th
                       key={h}
-                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-body font-semibold uppercase tracking-wider text-text-faint"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#141414]">
+              <tbody className="divide-y divide-border-default">
                 {preview.ranking.map((row) => (
                   <tr key={row.teamId}>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#555]">{row.rank}</td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#e0e0e0]">
+                    <td className="px-3 py-2 text-[11px] font-body text-text-faint">{row.rank}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-primary">
                       {row.projectName}
                     </td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">{row.track}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">{row.track}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1399,7 +1399,7 @@ function PublishPanel({
       />
 
       <label className="block max-w-xs">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           Type PUBLISH to confirm
         </span>
         <input
@@ -1407,7 +1407,7 @@ function PublishPanel({
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder="PUBLISH"
-          className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono uppercase text-[#e0e0e0] focus:border-[#ff3333] focus:outline-none"
+          className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body uppercase text-text-primary focus:border-red focus:outline-none"
         />
       </label>
 
@@ -1416,16 +1416,16 @@ function PublishPanel({
           type="button"
           onClick={() => void publish()}
           disabled={disabledReason !== null || publishing}
-          className="flex items-center gap-2 rounded border border-[#ff3333]/40 bg-[#ff3333]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#ff3333] transition-colors hover:bg-[#ff3333]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-red/40 bg-red/10 px-4 py-2 text-[11px] font-body uppercase tracking-wider text-red transition-colors hover:bg-red/20 disabled:opacity-40"
         >
           <Send className="h-3.5 w-3.5" />
           {publishing ? "Publishing…" : "Publish results"}
         </button>
         {disabledReason && (
-          <span className="text-[11px] font-mono text-[#888]">{disabledReason}</span>
+          <span className="text-[11px] font-body text-text-dim">{disabledReason}</span>
         )}
         {publishError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[11px] font-body text-red">
             {publishError}
           </span>
         )}
@@ -1604,14 +1604,14 @@ function CorrectionPanel({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError}
       </div>
     )
@@ -1620,7 +1620,7 @@ function CorrectionPanel({ cohort }: { cohort: string }) {
   // Nothing to correct until something has actually been published.
   if (!published || !current) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
+      <p className="p-8 text-center text-sm font-body text-text-faint">
         Publish results above to unlock corrections.
       </p>
     )
@@ -1639,10 +1639,10 @@ function CorrectionPanel({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">
           Correct a published result
         </h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           Rewrites the results pages and share cards to say what the panel actually announced.
           It sends no email — the recipients already sent keep their mail exactly as it was,
           and nobody receives a second one. Use this only to fix a wrong announcement, not to
@@ -1650,16 +1650,16 @@ function CorrectionPanel({ cohort }: { cohort: string }) {
         </p>
       </div>
 
-      <div className="rounded border border-[#1e1e1e] bg-[#0d0d0d] p-3">
-        <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+      <div className="rounded border border-border-default bg-bg-secondary p-3">
+        <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           Currently announced — {currentSummary.label}
         </p>
         <ul className="mt-1 space-y-0.5">
           {currentSummary.lines.length === 0 ? (
-            <li className="text-[11px] font-mono text-[#555]">Nothing announced (score order only).</li>
+            <li className="text-[11px] font-body text-text-faint">Nothing announced (score order only).</li>
           ) : (
             currentSummary.lines.map((line) => (
-              <li key={line} className="text-[11px] font-mono text-[#e0e0e0]">
+              <li key={line} className="text-[11px] font-body text-text-primary">
                 {line}
               </li>
             ))
@@ -1670,13 +1670,13 @@ function CorrectionPanel({ cohort }: { cohort: string }) {
       <AnnouncementSelector eligibleTeams={eligibleWinners} tracks={tracks} onChange={setSelection} />
 
       {proposedSummary && (
-        <div className="rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
+        <div className="rounded border border-amber/30 bg-amber/10 p-3">
+          <p className="text-[10px] font-body uppercase tracking-wider text-amber">
             Proposed — {proposedSummary.label}
           </p>
           <ul className="mt-1 space-y-0.5">
             {proposedSummary.lines.map((line) => (
-              <li key={line} className="text-[11px] font-mono text-[#e0e0e0]">
+              <li key={line} className="text-[11px] font-body text-text-primary">
                 {line}
               </li>
             ))}
@@ -1692,7 +1692,7 @@ function CorrectionPanel({ cohort }: { cohort: string }) {
       />
 
       <label className="block max-w-xs">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           Type CORRECT to confirm
         </span>
         <input
@@ -1700,7 +1700,7 @@ function CorrectionPanel({ cohort }: { cohort: string }) {
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder="CORRECT"
-          className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono uppercase text-[#e0e0e0] focus:border-[#ffb000] focus:outline-none"
+          className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body uppercase text-text-primary focus:border-amber focus:outline-none"
         />
       </label>
 
@@ -1709,21 +1709,21 @@ function CorrectionPanel({ cohort }: { cohort: string }) {
           type="button"
           onClick={() => void correct()}
           disabled={disabledReason !== null || correcting}
-          className="flex items-center gap-2 rounded border border-[#ffb000]/40 bg-[#ffb000]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#ffb000] transition-colors hover:bg-[#ffb000]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-amber/40 bg-amber/10 px-4 py-2 text-[11px] font-body uppercase tracking-wider text-amber transition-colors hover:bg-amber/20 disabled:opacity-40"
         >
           <Sparkles className="h-3.5 w-3.5" />
           {correcting ? "Correcting…" : "Correct results"}
         </button>
         {disabledReason && (
-          <span className="text-[11px] font-mono text-[#888]">{disabledReason}</span>
+          <span className="text-[11px] font-body text-text-dim">{disabledReason}</span>
         )}
         {correctError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[11px] font-body text-red">
             {correctError}
           </span>
         )}
         {correctedAt && !correctError && (
-          <span className="text-[11px] font-mono text-[#00ff41]">
+          <span className="text-[11px] font-body text-green-primary">
             Corrected — results pages and share cards now reflect this. No email was sent.
           </span>
         )}
@@ -1965,14 +1965,14 @@ function ReviewsSection({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError && !teams) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError}
       </div>
     )
@@ -1981,8 +1981,8 @@ function ReviewsSection({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Team reviews</h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">Team reviews</h2>
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           A written review for every team, signed Claude Community Kenya. The panel returns
           scores and little written feedback, so Claude drafts a review from each team&apos;s
           own submission; you read, edit, and approve. Only approved reviews reach the
@@ -1995,14 +1995,14 @@ function ReviewsSection({ cohort }: { cohort: string }) {
           type="button"
           onClick={() => void generateAll()}
           disabled={generatingAll || (teams?.length ?? 0) === 0}
-          className="flex items-center gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-cyan/30 bg-cyan/10 px-3 py-2 text-[11px] font-body uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/20 disabled:opacity-40"
         >
           <Sparkles className="h-3.5 w-3.5" />
           {generatingAll ? "Generating…" : "Generate missing drafts"}
         </button>
-        <span className="text-[11px] font-mono text-[#888]">
+        <span className="text-[11px] font-body text-text-dim">
           {counts.drafted}/{counts.total} drafted ·{" "}
-          <span className={counts.approved === counts.total && counts.total > 0 ? "text-[#00ff41]" : ""}>
+          <span className={counts.approved === counts.total && counts.total > 0 ? "text-green-primary" : ""}>
             {counts.approved}/{counts.total} approved
           </span>
         </span>
@@ -2011,18 +2011,18 @@ function ReviewsSection({ cohort }: { cohort: string }) {
             type="button"
             onClick={() => setOpenIds(expandAll(allIds))}
             disabled={allOpen || allIds.length === 0}
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#888] transition-colors hover:text-[#D97757] disabled:opacity-40 disabled:hover:text-[#888]"
+            className="flex items-center gap-1.5 rounded px-2 py-1 text-[10px] font-body uppercase tracking-wider text-text-dim transition-colors hover:text-green-primary disabled:opacity-40 disabled:hover:text-text-dim"
           >
             <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden />
             Expand all
           </button>
-          <span className="h-3 w-px bg-[#1e1e1e]" aria-hidden />
+          <span className="h-3 w-px bg-bg-elevated" aria-hidden />
           <button
             type="button"
             onClick={() => setOpenIds(collapseAll(dirtyIds))}
             disabled={collapsibleCount === 0}
             title={dirtyIds.length > 0 ? "Cards with unsaved edits stay open." : undefined}
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#888] transition-colors hover:text-[#D97757] disabled:opacity-40 disabled:hover:text-[#888]"
+            className="flex items-center gap-1.5 rounded px-2 py-1 text-[10px] font-body uppercase tracking-wider text-text-dim transition-colors hover:text-green-primary disabled:opacity-40 disabled:hover:text-text-dim"
           >
             <ChevronsDownUp className="h-3.5 w-3.5" aria-hidden />
             Collapse all
@@ -2033,20 +2033,20 @@ function ReviewsSection({ cohort }: { cohort: string }) {
       {generateAllStatus && (
         <div
           role="status"
-          className="rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3 text-[11px] font-mono text-[#00d4ff]"
+          className="rounded border border-cyan/30 bg-cyan/10 p-3 text-[11px] font-body text-cyan"
         >
           {generateAllStatus}
         </div>
       )}
 
       {loadError && (
-        <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+        <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
           {loadError}
         </div>
       )}
 
       {(teams ?? []).length === 0 ? (
-        <p className="p-8 text-center text-sm font-mono text-[#555]">
+        <p className="p-8 text-center text-sm font-body text-text-faint">
           No submitted teams yet — reviews are written about submissions.
         </p>
       ) : (
@@ -2068,8 +2068,8 @@ function ReviewsSection({ cohort }: { cohort: string }) {
         </div>
       )}
 
-      <p className="flex items-start gap-2 text-[11px] font-mono text-[#888]">
-        <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00d4ff]" aria-hidden />
+      <p className="flex items-start gap-2 text-[11px] font-body text-text-dim">
+        <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan" aria-hidden />
         <span>
           Reviews publish signed &ldquo;Claude Community Kenya&rdquo; with a line saying the
           community wrote them — never as a judge&apos;s words. A judge&apos;s own notes publish
@@ -2145,10 +2145,10 @@ function ReviewCard({
   return (
     <div
       className={cn(
-        "relative rounded-lg border bg-[#0d0d0d] transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none",
+        "relative rounded-lg border bg-bg-secondary transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none",
         open
-          ? "border-[#D97757]/30 shadow-[0_0_36px_-14px_rgba(217,119,87,0.55)]"
-          : "border-[#1e1e1e] hover:border-[#2a2a2a]"
+          ? "border-green-primary/30 shadow-[0_0_36px_-14px_rgba(217,119,87,0.55)]"
+          : "border-border-default hover:border-border-hover"
       )}
     >
       <ReviewDivider active={open} />
@@ -2160,7 +2160,7 @@ function ReviewCard({
         aria-controls={bodyId}
         className={cn(
           "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-t-lg px-4 py-3 text-left md:grid-cols-[auto_minmax(0,auto)_minmax(0,1fr)_auto]",
-          "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#D97757]/60",
+          "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-green-primary/60",
           open && "bg-[linear-gradient(180deg,rgba(217,119,87,0.06),transparent_85%)]"
         )}
       >
@@ -2168,23 +2168,23 @@ function ReviewCard({
           aria-hidden
           className={cn(
             "h-3.5 w-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
-            open ? "rotate-90 text-[#D97757]" : "text-[#555]"
+            open ? "rotate-90 text-green-primary" : "text-text-faint"
           )}
         />
         <span className="min-w-0">
           <span
             id={headingId}
-            className="block truncate text-[12px] font-mono font-semibold text-[#e0e0e0]"
+            className="block truncate text-[12px] font-body font-semibold text-text-primary"
           >
             {team.projectName}
           </span>
-          <span className="block truncate text-[11px] font-mono text-[#888]">{team.teamName}</span>
+          <span className="block truncate text-[11px] font-body text-text-dim">{team.teamName}</span>
         </span>
         <span
           aria-hidden={open}
           className={cn(
-            "hidden min-w-0 truncate text-[11px] font-mono transition-opacity duration-200 motion-reduce:transition-none md:block",
-            excerpt ? "text-[#666]" : "text-[#444]",
+            "hidden min-w-0 truncate text-[11px] font-body transition-opacity duration-200 motion-reduce:transition-none md:block",
+            excerpt ? "text-text-dim" : "text-text-faint",
             open ? "opacity-0" : "opacity-100"
           )}
         >
@@ -2192,17 +2192,17 @@ function ReviewCard({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {dirty && (
-            <span className="rounded border border-[#ffb000]/40 bg-[#ffb000]/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
+            <span className="rounded border border-amber/40 bg-amber/10 px-2 py-1 text-[10px] font-body uppercase tracking-wider text-amber">
               Unsaved
             </span>
           )}
           <span
             className={
               approved
-                ? "rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#00ff41]"
+                ? "rounded border border-green-primary/40 bg-green-primary/10 px-2 py-1 text-[10px] font-body uppercase tracking-wider text-green-primary"
                 : team.review
-                  ? "rounded border border-[#ffb000]/40 bg-[#ffb000]/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#ffb000]"
-                  : "rounded border border-[#1e1e1e] bg-[#111] px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#555]"
+                  ? "rounded border border-amber/40 bg-amber/10 px-2 py-1 text-[10px] font-body uppercase tracking-wider text-amber"
+                  : "rounded border border-border-default bg-bg-card px-2 py-1 text-[10px] font-body uppercase tracking-wider text-text-faint"
             }
           >
             {approved ? "Approved" : team.review ? (edited ? "Edited draft" : "Draft") : "No review"}
@@ -2225,20 +2225,20 @@ function ReviewCard({
             {team.judgeNotes.map((note) => (
               <div
                 key={`${note.judgeName}-${note.text.slice(0, 24)}`}
-                className="rounded border border-[#ffb000]/30 bg-[#ffb000]/5 p-3"
+                className="rounded border border-amber/30 bg-amber/5 p-3"
               >
-                <p className="text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
+                <p className="text-[10px] font-body uppercase tracking-wider text-amber">
                   Judge&apos;s note — {note.judgeName} (publishes as a quote under the judge&apos;s
                   name)
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-[11px] font-mono italic text-[#ccc]">
+                <p className="mt-1 whitespace-pre-wrap text-[11px] font-mono italic text-text-secondary">
                   &ldquo;{note.text}&rdquo;
                 </p>
               </div>
             ))}
 
             {team.review && (
-              <p className="text-[10px] font-mono text-[#555]">
+              <p className="text-[10px] font-body text-text-faint">
                 Drafted by {team.review.generatedBy}
                 {edited ? " · edited by organiser" : ""}
                 {" · "}last updated {new Date(team.review.updatedAt).toLocaleString()}
@@ -2251,13 +2251,13 @@ function ReviewCard({
               rows={9}
               placeholder="No draft yet — generate one, or write the review here yourself."
               aria-label={`Impact Lab review for ${team.projectName}`}
-              className="w-full rounded border border-[#1e1e1e] bg-[#111] px-3 py-2 text-[12px] font-mono leading-relaxed text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="w-full rounded border border-border-default bg-bg-card px-3 py-2 text-[12px] font-body leading-relaxed text-text-primary focus:border-green-primary focus:outline-none"
             />
 
             {state.confirmRegenerate && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+                className="flex items-start gap-2 rounded border border-amber/30 bg-amber/10 p-3 text-[11px] font-body text-amber"
               >
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
@@ -2273,7 +2273,7 @@ function ReviewCard({
                 type="button"
                 onClick={() => onGenerate(state.confirmRegenerate)}
                 disabled={state.busy !== null || generatingAll}
-                className="flex items-center gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+                className="flex items-center gap-2 rounded border border-cyan/30 bg-cyan/10 px-3 py-2 text-[11px] font-body uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/20 disabled:opacity-40"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {state.busy === "generate"
@@ -2288,7 +2288,7 @@ function ReviewCard({
                 type="button"
                 onClick={onSave}
                 disabled={!dirty || text.trim() === "" || state.busy !== null}
-                className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+                className="flex items-center gap-2 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-2 text-[11px] font-body uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-40"
               >
                 <Save className="h-3.5 w-3.5" />
                 {state.busy === "save" ? "Saving…" : "Save"}
@@ -2301,8 +2301,8 @@ function ReviewCard({
                   title={dirty ? "Save your edit first, then approve what you saved." : undefined}
                   className={
                     approved
-                      ? "flex items-center gap-2 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#888] transition-colors hover:bg-[#222] disabled:opacity-40"
-                      : "flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+                      ? "flex items-center gap-2 rounded border border-border-default bg-bg-elevated px-3 py-2 text-[11px] font-body uppercase tracking-wider text-text-dim transition-colors hover:bg-bg-elevated disabled:opacity-40"
+                      : "flex items-center gap-2 rounded border border-green-primary/40 bg-green-primary/10 px-3 py-2 text-[11px] font-body uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-40"
                   }
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -2314,7 +2314,7 @@ function ReviewCard({
                 </button>
               )}
               {state.error && (
-                <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+                <span role="alert" className="text-[11px] font-body text-red">
                   {state.error}
                 </span>
               )}
@@ -2450,27 +2450,27 @@ function PreviewEmailPanel({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">
           Preview a team&apos;s email
         </h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           Renders the exact email one team will receive — same template, same numbers — so you
           can check it before any of them go out. Nothing on this screen sends mail.
         </p>
       </div>
 
       {loadError && (
-        <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+        <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
           {loadError}
         </div>
       )}
 
       <label className="block max-w-md">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">Team</span>
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">Team</span>
         <select
           value={selectedTeamId}
           onChange={(e) => void loadPreview(e.target.value)}
-          className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+          className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
         >
           <option value="">— pick a team —</option>
           {(teams ?? []).map((t) => (
@@ -2483,25 +2483,25 @@ function PreviewEmailPanel({
 
       {loadingPreview && (
         <div className="p-8 text-center">
-          <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+          <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
         </div>
       )}
 
       {previewError && (
         <div
           role="alert"
-          className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+          className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red"
         >
           {previewError}
         </div>
       )}
 
       {preview && (
-        <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+        <div className="space-y-3 rounded-lg border border-border-default bg-bg-secondary p-4">
           {!preview.published && (
             <div
               role="status"
-              className="flex items-start gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+              className="flex items-start gap-2 rounded border border-amber/30 bg-amber/10 p-3 text-[11px] font-body text-amber"
             >
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
@@ -2512,13 +2512,13 @@ function PreviewEmailPanel({
           )}
 
           <div className="flex items-center gap-2">
-            <Eye className="h-3.5 w-3.5 shrink-0 text-[#00d4ff]" />
-            <p className="text-[11px] font-mono text-[#888]">
-              Subject: <span className="text-[#e0e0e0]">{preview.subject}</span>
+            <Eye className="h-3.5 w-3.5 shrink-0 text-cyan" />
+            <p className="text-[11px] font-body text-text-dim">
+              Subject: <span className="text-text-primary">{preview.subject}</span>
             </p>
           </div>
-          <p className="text-[11px] font-mono text-[#888]">
-            <span className="font-semibold text-[#00ff41]">{preview.recipientCount}</span>{" "}
+          <p className="text-[11px] font-body text-text-dim">
+            <span className="font-semibold text-green-primary">{preview.recipientCount}</span>{" "}
             recipient{preview.recipientCount === 1 ? "" : "s"} on {preview.teamName} —{" "}
             {preview.projectName}
           </p>
@@ -2527,7 +2527,7 @@ function PreviewEmailPanel({
             title={`Email preview — ${preview.projectName}`}
             srcDoc={preview.html}
             sandbox=""
-            className="h-[640px] w-full rounded border border-[#1e1e1e] bg-[#0a0a0a]"
+            className="h-[640px] w-full rounded border border-border-default bg-bg-primary"
           />
         </div>
       )}
@@ -2630,14 +2630,14 @@ function NotifyPanel({ cohort }: { cohort: string }) {
   if (published === null && !loadError) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError}
       </div>
     )
@@ -2645,7 +2645,7 @@ function NotifyPanel({ cohort }: { cohort: string }) {
 
   if (!published) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
+      <p className="p-8 text-center text-sm font-body text-text-faint">
         Publish results above to unlock the send panel.
       </p>
     )
@@ -2656,8 +2656,8 @@ function NotifyPanel({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Send results email</h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">Send results email</h2>
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           Sends the standalone results email — winners and each team&apos;s own scorecard — to
           every published recipient. Resumable: a repeat press only reaches whoever is still
           unsent.
@@ -2666,7 +2666,7 @@ function NotifyPanel({ cohort }: { cohort: string }) {
 
       <div
         role="alert"
-        className="flex items-start gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+        className="flex items-start gap-2 rounded border border-amber/30 bg-amber/10 p-3 text-[11px] font-body text-amber"
       >
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
@@ -2686,18 +2686,18 @@ function NotifyPanel({ cohort }: { cohort: string }) {
       {counts && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
-            { label: "Queued", value: counts.queued, color: "#888" },
-            { label: "Sent", value: counts.sent, color: "#00ff41" },
-            { label: "Failed", value: counts.failed, color: "#ff3333" },
+            { label: "Queued", value: counts.queued, color: "var(--text-dim)" },
+            { label: "Sent", value: counts.sent, color: "var(--green-primary)" },
+            { label: "Failed", value: counts.failed, color: "var(--red)" },
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded border border-[#1e1e1e] bg-[#0d0d0d] p-3 text-center"
+              className="rounded border border-border-default bg-bg-secondary p-3 text-center"
             >
-              <p className="text-lg font-mono font-bold" style={{ color: stat.color }}>
+              <p className="text-lg font-body font-bold" style={{ color: stat.color }}>
                 {stat.value}
               </p>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+              <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
                 {stat.label}
               </p>
             </div>
@@ -2710,30 +2710,30 @@ function NotifyPanel({ cohort }: { cohort: string }) {
           type="button"
           onClick={() => void sendNext()}
           disabled={sending || remaining === 0}
-          className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-2 text-[11px] font-body uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-40"
         >
           <Send className="h-3.5 w-3.5" />
           {sending ? "Sending…" : "Send next 25"}
         </button>
         {remaining === 0 && counts && (
-          <span className="text-[11px] font-mono text-[#00ff41]">Everyone has been sent.</span>
+          <span className="text-[11px] font-body text-green-primary">Everyone has been sent.</span>
         )}
         {lastResult && (
-          <span className="text-[11px] font-mono text-[#888]">
+          <span className="text-[11px] font-body text-text-dim">
             Last batch: {lastResult.sent} sent, {lastResult.failed} failed, {lastResult.remaining}{" "}
             remaining.
           </span>
         )}
         {sendError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[11px] font-body text-red">
             {sendError}
           </span>
         )}
       </div>
 
-      <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+      <div className="space-y-2 rounded-lg border border-border-default bg-bg-secondary p-4">
         <label className="block max-w-sm">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+          <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
             Send to one address first
           </span>
           <div className="mt-1 flex gap-2">
@@ -2742,21 +2742,21 @@ function NotifyPanel({ cohort }: { cohort: string }) {
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
             />
             <button
               type="button"
               onClick={() => void sendTest()}
               disabled={testSending || testEmail.trim() === ""}
-              className="shrink-0 rounded border border-[#00d4ff]/40 bg-[#00d4ff]/10 px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+              className="shrink-0 rounded border border-cyan/40 bg-cyan/10 px-3 py-1.5 text-[11px] font-body uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/20 disabled:opacity-40"
             >
               {testSending ? "Sending…" : "Send test"}
             </button>
           </div>
         </label>
-        {testResult && <p className="text-[11px] font-mono text-[#00ff41]">{testResult}</p>}
+        {testResult && <p className="text-[11px] font-body text-green-primary">{testResult}</p>}
         {testError && (
-          <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <p role="alert" className="text-[11px] font-body text-red">
             {testError}
           </p>
         )}
@@ -2894,14 +2894,14 @@ function CheckedInField({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-4 text-center">
-        <Loader2 className="mx-auto h-4 w-4 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-4 w-4 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError}
       </div>
     )
@@ -2909,19 +2909,19 @@ function CheckedInField({ cohort }: { cohort: string }) {
 
   if (!runId) {
     return (
-      <p className="text-[11px] font-mono text-[#555]">
+      <p className="text-[11px] font-body text-text-faint">
         Mark a run final to record a door count.
       </p>
     )
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+    <div className="space-y-2 rounded-lg border border-border-default bg-bg-secondary p-4">
       <label htmlFor="checked-in-recorded" className="block">
-        <span className="text-[11px] font-mono font-semibold text-[#e0e0e0]">
+        <span className="text-[11px] font-body font-semibold text-text-primary">
           Checked in at the door (Luma)
         </span>
-        <span className="mt-1 block text-[11px] font-mono leading-relaxed text-[#888]">
+        <span className="mt-1 block text-[11px] font-body leading-relaxed text-text-dim">
           The platform&apos;s own self-service check-in under-counts a room where people
           walk in and start building without opening the site — this is the number that
           goes on public artefacts.
@@ -2939,22 +2939,22 @@ function CheckedInField({ cohort }: { cohort: string }) {
             setSaved(false)
           }}
           placeholder="e.g. 70"
-          className="w-32 rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+          className="w-32 rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
         />
         <button
           type="button"
           onClick={() => void save()}
           disabled={saving}
-          className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-green-primary/40 bg-green-primary/10 px-3 py-1.5 text-[11px] font-body uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-40"
         >
           <Save className="h-3.5 w-3.5" />
           {saving ? "Saving…" : "Save"}
         </button>
         {saved && !saveError && (
-          <span className="text-[11px] font-mono text-[#00ff41]">Saved.</span>
+          <span className="text-[11px] font-body text-green-primary">Saved.</span>
         )}
         {saveError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[11px] font-body text-red">
             {saveError}
           </span>
         )}
@@ -3080,7 +3080,7 @@ function ExportPanel({ cohort }: { cohort: string }) {
       description:
         "Five sheets — Results, Submissions, Judging detail, Participants, Summary. The working record: sortable, filterable, complete.",
       Icon: FileSpreadsheet,
-      accentClass: "text-[#00ff41]",
+      accentClass: "text-green-primary",
     },
     {
       format: "pdf",
@@ -3088,15 +3088,15 @@ function ExportPanel({ cohort }: { cohort: string }) {
       description:
         "Cover, winners, full ranking, then a page per team with its submission and every judge's feedback. A4, made for print.",
       Icon: FileText,
-      accentClass: "text-[#00d4ff]",
+      accentClass: "text-cyan",
     },
   ] as const
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Export the record</h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">Export the record</h2>
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           The complete results of the event in one file — what every team built, how it was
           judged, and who won. Generated fresh on each download; nothing is stored.
         </p>
@@ -3113,7 +3113,7 @@ function ExportPanel({ cohort }: { cohort: string }) {
               type="button"
               onClick={() => void download(format)}
               disabled={building !== null}
-              className="group flex items-start gap-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4 text-left transition-colors hover:border-[#333] hover:bg-[#111] disabled:cursor-not-allowed disabled:opacity-60"
+              className="group flex items-start gap-3 rounded-lg border border-border-default bg-bg-secondary p-4 text-left transition-colors hover:border-border-hover hover:bg-bg-card disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isBuilding ? (
                 <Loader2 className={`mt-0.5 h-5 w-5 shrink-0 animate-spin ${accentClass}`} aria-hidden />
@@ -3124,10 +3124,10 @@ function ExportPanel({ cohort }: { cohort: string }) {
                 />
               )}
               <span>
-                <span className="block text-[12px] font-mono font-semibold text-[#e0e0e0]">
+                <span className="block text-[12px] font-body font-semibold text-text-primary">
                   {isBuilding ? `Building ${format === "xlsx" ? "Excel" : "PDF"}…` : label}
                 </span>
-                <span className="mt-1 block text-[11px] font-mono leading-relaxed text-[#888]">
+                <span className="mt-1 block text-[11px] font-body leading-relaxed text-text-dim">
                   {description}
                 </span>
               </span>
@@ -3137,21 +3137,21 @@ function ExportPanel({ cohort }: { cohort: string }) {
       </div>
 
       {state.status === "building" && (
-        <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4" role="status">
-          <div className="flex items-center justify-between gap-3 text-[11px] font-mono text-[#e0e0e0]">
+        <div className="space-y-2 rounded-lg border border-border-default bg-bg-secondary p-4" role="status">
+          <div className="flex items-center justify-between gap-3 text-[11px] font-body text-text-primary">
             <span className="truncate">{state.label}</span>
-            <span className="shrink-0 text-[#888]">{state.percent}%</span>
+            <span className="shrink-0 text-text-dim">{state.percent}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1e1e1e]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-elevated">
             <div
-              className="h-full rounded-full bg-[#00d4ff] transition-[width] duration-300"
+              className="h-full rounded-full bg-cyan transition-[width] duration-300"
               style={{ width: `${state.percent}%` }}
             />
           </div>
-          <div className="flex items-center justify-between gap-3 text-[10px] font-mono text-[#555]">
+          <div className="flex items-center justify-between gap-3 text-[10px] font-body text-text-faint">
             <span>Elapsed {Math.max(0, Math.round((now - state.startedAt) / 1000))}s</span>
             {now - state.lastEventAt > STALL_THRESHOLD_MS && (
-              <span className="flex items-center gap-1 text-[#ffb000]">
+              <span className="flex items-center gap-1 text-amber">
                 <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
                 No progress for {Math.round((now - state.lastEventAt) / 1000)}s — may have stalled.
               </span>
@@ -3161,12 +3161,12 @@ function ExportPanel({ cohort }: { cohort: string }) {
       )}
 
       {state.status === "failed" && (
-        <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+        <p role="alert" className="text-[11px] font-body text-red">
           {state.message}
         </p>
       )}
 
-      <div className="space-y-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]">
+      <div className="space-y-2 rounded border border-amber/30 bg-amber/10 p-3 text-[11px] font-body text-amber">
         <p>
           {published
             ? "Ranks in both files show the announced placing (the panel's deliberated podium) and the raw score order side by side, each labelled — the two disagree by design."
@@ -3178,8 +3178,8 @@ function ExportPanel({ cohort }: { cohort: string }) {
         </p>
       </div>
 
-      <p className="flex items-start gap-2 text-[11px] font-mono text-[#888]">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ff3333]" aria-hidden />
+      <p className="flex items-start gap-2 text-[11px] font-body text-text-dim">
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red" aria-hidden />
         <span>
           Both files contain every participant&apos;s name and email. Share them deliberately.
         </span>
@@ -3220,13 +3220,13 @@ export function ResultsTab({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-6">
       <AwaitingScoreSection cohort={cohort} />
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <PublishPanel cohort={cohort} onAnnouncementChange={setAnnouncement} />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <ReviewsSection cohort={cohort} />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <PreviewEmailPanel
           cohort={cohort}
           announcementMode={announcement.mode}
@@ -3234,13 +3234,13 @@ export function ResultsTab({ cohort }: { cohort: string }) {
           announcedTrackWinnerIds={announcement.announcedTrackWinnerIds}
         />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <NotifyPanel cohort={cohort} />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <CorrectionPanel cohort={cohort} />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <ExportPanel cohort={cohort} />
       </div>
     </div>

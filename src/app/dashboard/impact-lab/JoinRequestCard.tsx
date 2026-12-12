@@ -137,34 +137,34 @@ export function JoinRequestCard({
 
   return (
     <section
-      className="rounded-lg border border-green-primary/30 bg-bg-secondary p-4 sm:p-5"
+      className="rounded-lg border border-clay/30 bg-[var(--dash-surface)] p-4 sm:p-5"
       aria-label="Ask to join a team"
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-green-primary/30 bg-green-primary/10">
-          <HandHelping className="h-5 w-5 text-green-primary" aria-hidden="true" />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-clay/30 bg-clay/10">
+          <HandHelping className="h-5 w-5 text-clay" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-mono text-base font-bold text-text-primary">
+          <h2 className="text-base font-bold text-ink">
             Ask to join a team
           </h2>
 
           {loading ? (
-            <p className="mt-2 font-mono text-sm text-text-dim" role="status">
+            <p className="mt-2 text-sm text-ink-muted" role="status">
               Checking…
             </p>
           ) : myRequest ? (
             <div className="mt-2 space-y-3">
               {teamsWithRoom === 0 ? (
-                <p className="break-words text-sm leading-relaxed text-amber" role="status">
+                <p className="break-words text-sm leading-relaxed text-clay" role="status">
                   No team in your track has room right now. Please see an organizer at the desk.
                 </p>
               ) : (
-              <p className="break-words text-sm leading-relaxed text-text-secondary">
+              <p className="break-words text-sm leading-relaxed text-ink-soft">
                 Your request is with every team{" "}
                 {trackLabel && (
                   <>
-                    in <span className="text-text-primary">{trackLabel}</span>{" "}
+                    in <span className="text-ink">{trackLabel}</span>{" "}
                   </>
                 )}
                 that still has room ({teamsWithRoom}{" "}
@@ -173,7 +173,7 @@ export function JoinRequestCard({
               </p>
               )}
               {myRequest.note && (
-                <p className="break-words rounded border border-border-default bg-bg-card px-3 py-2 font-mono text-xs text-text-dim">
+                <p className="break-words rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] px-3 py-2 text-xs text-ink-muted">
                   {myRequest.note}
                 </p>
               )}
@@ -181,7 +181,7 @@ export function JoinRequestCard({
                 type="button"
                 onClick={() => void withdraw()}
                 disabled={busy}
-                className="inline-flex min-h-11 items-center text-sm text-text-dim underline underline-offset-4 transition-colors hover:text-red disabled:opacity-50"
+                className="inline-flex min-h-11 items-center text-sm text-ink-muted underline underline-offset-4 transition-colors hover:text-error disabled:opacity-50"
               >
                 {busy ? "Working…" : "Withdraw my request"}
               </button>
@@ -190,24 +190,24 @@ export function JoinRequestCard({
             <div className="mt-2 space-y-3">
               {needsTrack ? (
                 <p
-                  className="break-words rounded border border-amber/30 bg-amber/10 px-3 py-2 text-sm text-amber"
+                  className="break-words rounded border border-clay/30 bg-clay/10 px-3 py-2 text-sm text-clay"
                   role="status"
                 >
                   Pick your track above first so the right teams see you
                 </p>
               ) : teamsWithRoom === 0 ? (
                 <p
-                  className="break-words rounded border border-amber/30 bg-amber/10 px-3 py-2 text-sm text-amber"
+                  className="break-words rounded border border-clay/30 bg-clay/10 px-3 py-2 text-sm text-clay"
                   role="status"
                 >
                   No team in your track has room right now. Please see an organizer at the desk.
                 </p>
               ) : (
-                <p className="break-words text-sm leading-relaxed text-text-secondary">
+                <p className="break-words text-sm leading-relaxed text-ink-soft">
                   Teams{" "}
                   {trackLabel && (
                     <>
-                      in <span className="text-text-primary">{trackLabel}</span>{" "}
+                      in <span className="text-ink">{trackLabel}</span>{" "}
                     </>
                   )}
                   with fewer than five people will see your name and can take you on.
@@ -217,7 +217,7 @@ export function JoinRequestCard({
               <div>
                 <label
                   htmlFor="join-request-note"
-                  className="font-mono text-xs uppercase tracking-wider text-text-dim"
+                  className="text-xs uppercase tracking-wider text-ink-muted"
                 >
                   Add a note (optional)
                 </label>
@@ -228,7 +228,7 @@ export function JoinRequestCard({
                   maxLength={NOTE_MAX}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="One line about what you can build"
-                  className="mt-2 w-full rounded-lg border border-border-default bg-bg-primary px-3 py-2.5 text-base text-text-primary placeholder:text-text-dim focus:border-green-primary focus:outline-none sm:text-sm"
+                  className="mt-2 w-full rounded-lg border border-[var(--dash-line)] bg-[var(--dash-canvas)] px-3 py-2.5 text-base text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -236,7 +236,7 @@ export function JoinRequestCard({
                 type="button"
                 onClick={() => void send()}
                 disabled={!canSend}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-4 font-mono text-xs font-semibold uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded border border-clay/40 bg-clay/10 px-4 text-xs font-semibold uppercase tracking-wider text-clay transition-colors hover:bg-clay/20 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
               >
                 {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 {busy ? "Sending…" : "Send"}
@@ -245,7 +245,7 @@ export function JoinRequestCard({
           )}
 
           {error && (
-            <p role="alert" className="mt-3 break-words text-sm text-red">
+            <p role="alert" className="mt-3 break-words text-sm text-error">
               {error}
             </p>
           )}

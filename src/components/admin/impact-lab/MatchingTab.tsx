@@ -218,8 +218,8 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
 
   return (
     <div className="space-y-4">
-      <div className="p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg space-y-3">
-        <p className="text-[10px] font-mono text-[#555] uppercase tracking-wider">Settings</p>
+      <div className="p-4 bg-bg-secondary border border-border-default rounded-lg space-y-3">
+        <p className="text-[10px] font-body text-text-faint uppercase tracking-wider">Settings</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Num label="Desired size" value={settings.desiredTeamSize} onChange={(v) => setSettings({ ...settings, desiredTeamSize: v })} />
           <Num label="Min size" value={settings.minTeamSize} onChange={(v) => setSettings({ ...settings, minTeamSize: v })} />
@@ -250,13 +250,13 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
           />
         </div>
 
-        <div className="pt-1 border-t border-[#1e1e1e]">
+        <div className="pt-1 border-t border-border-default">
           <button
             type="button"
             onClick={() => setAdvancedOpen((prev) => !prev)}
             aria-expanded={advancedOpen}
             aria-controls="matching-advanced-settings"
-            className="flex items-center gap-1.5 pt-2 text-[10px] font-mono text-[#888] uppercase tracking-wider hover:text-[#e0e0e0]"
+            className="flex items-center gap-1.5 pt-2 text-[10px] font-body text-text-dim uppercase tracking-wider hover:text-text-primary"
           >
             <ChevronRight className={`w-3 h-3 transition-transform ${advancedOpen ? "rotate-90" : ""}`} />
             Advanced settings
@@ -266,7 +266,7 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
             <div id="matching-advanced-settings" className="pt-3 space-y-4">
               <div className="flex items-end justify-between gap-3">
                 <div className="w-40">
-                  <label htmlFor="number-of-teams" className="block text-[10px] font-mono text-[#555] mb-1 uppercase">
+                  <label htmlFor="number-of-teams" className="block text-[10px] font-body text-text-faint mb-1 uppercase">
                     Number of teams
                   </label>
                   <input
@@ -279,14 +279,14 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
                       const raw = e.target.value
                       setSettings({ ...settings, numberOfTeams: raw === "" ? null : Number(raw) })
                     }}
-                    className="w-full bg-[#111] border border-[#1e1e1e] rounded px-2 py-1.5 text-xs font-mono text-[#e0e0e0]"
+                    className="w-full bg-bg-card border border-border-default rounded px-2 py-1.5 text-xs font-body text-text-primary"
                   />
-                  <p className="text-[10px] font-mono text-[#555] mt-1">Leave blank to compute from team size</p>
+                  <p className="text-[10px] font-body text-text-faint mt-1">Leave blank to compute from team size</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSettings(DEFAULT_SETTINGS)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#161616] hover:bg-[#1e1e1e] border border-[#2a2a2a] rounded text-[11px] font-mono text-[#888]"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-bg-card hover:bg-bg-elevated border border-border-hover rounded text-[11px] font-body text-text-dim"
                 >
                   <RotateCcw className="w-3 h-3" /> Reset to defaults
                 </button>
@@ -309,26 +309,26 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
         </div>
 
         <div className="flex items-center gap-2 pt-1">
-          <button onClick={generate} disabled={generating} className="flex items-center gap-1.5 px-4 py-2 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[11px] font-mono font-semibold text-[#00ff41] disabled:opacity-40">
+          <button onClick={generate} disabled={generating} className="flex items-center gap-1.5 px-4 py-2 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-[11px] font-body font-semibold text-green-primary disabled:opacity-40">
             {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />} Generate teams
           </button>
           {data && (
-            <button onClick={explain} disabled={explaining} className="flex items-center gap-1.5 px-4 py-2 bg-[#00d4ff]/10 hover:bg-[#00d4ff]/20 border border-[#00d4ff]/30 rounded text-[11px] font-mono text-[#00d4ff] disabled:opacity-40">
+            <button onClick={explain} disabled={explaining} className="flex items-center gap-1.5 px-4 py-2 bg-cyan/10 hover:bg-cyan/20 border border-cyan/30 rounded text-[11px] font-body text-cyan disabled:opacity-40">
               {explaining ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Explain with Claude
             </button>
           )}
         </div>
       </div>
 
-      {error && <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">{error}</div>}
+      {error && <div className="p-2 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">{error}</div>}
 
       {autoSaveNote && (
         <div
           role="status"
-          className={`p-2 border rounded text-[11px] font-mono ${
+          className={`p-2 border rounded text-[11px] font-body ${
             autoSavedRunId
-              ? "bg-[#00ff41]/5 border-[#00ff41]/30 text-[#00ff41]"
-              : "bg-[#ffb000]/5 border-[#ffb000]/30 text-[#ffb000]"
+              ? "bg-green-primary/5 border-green-primary/30 text-green-primary"
+              : "bg-amber/5 border-amber/30 text-amber"
           }`}
         >
           {autoSaveNote}
@@ -338,20 +338,20 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
       {data && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-mono text-[#888]">
+            <p className="text-xs font-body text-text-dim">
               {data.result.teams.length} teams · avg score {data.result.averageScore}/100
               {data.result.unassignedIds.length > 0 && ` · ${data.result.unassignedIds.length} unassigned`}
             </p>
             <div className="flex items-center gap-2">
-              <input value={runName} onChange={(e) => setRunName(e.target.value)} placeholder="Run name…" className="bg-[#111] border border-[#1e1e1e] rounded px-2 py-1.5 text-xs font-mono text-[#e0e0e0] w-40" />
-              <button onClick={save} disabled={saving || !runName.trim()} className="flex items-center gap-1.5 px-3 py-1.5 bg-[#ffb000]/10 hover:bg-[#ffb000]/20 border border-[#ffb000]/30 rounded text-[11px] font-mono text-[#ffb000] disabled:opacity-40">
+              <input value={runName} onChange={(e) => setRunName(e.target.value)} placeholder="Run name…" className="bg-bg-card border border-border-default rounded px-2 py-1.5 text-xs font-body text-text-primary w-40" />
+              <button onClick={save} disabled={saving || !runName.trim()} className="flex items-center gap-1.5 px-3 py-1.5 bg-amber/10 hover:bg-amber/20 border border-amber/30 rounded text-[11px] font-body text-amber disabled:opacity-40">
                 {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} Save run
               </button>
             </div>
           </div>
 
           {data.result.warnings.length > 0 && (
-            <div className="p-3 bg-[#ffb000]/5 border border-[#ffb000]/20 rounded text-[11px] font-mono text-[#ffb000] space-y-1">
+            <div className="p-3 bg-amber/5 border border-amber/20 rounded text-[11px] font-body text-amber space-y-1">
               {data.result.warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}
             </div>
           )}
@@ -360,18 +360,18 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
             {data.result.teams.map((team) => {
               const expl = explByTeam.get(team.id)
               return (
-                <div key={team.id} className="p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg space-y-3">
+                <div key={team.id} className="p-4 bg-bg-secondary border border-border-default rounded-lg space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="text-sm font-mono text-[#e0e0e0]">
+                    <div className="text-sm font-body text-text-primary">
                       {team.name}
-                      {team.locked && <span className="ml-2 text-[10px] text-[#ffb000]">[locked]</span>}
+                      {team.locked && <span className="ml-2 text-[10px] text-amber">[locked]</span>}
                       {team.trackKey && (
-                        <span className="ml-2 rounded border border-[#00d4ff]/30 px-1.5 py-0.5 text-[9px] text-[#00d4ff]">
+                        <span className="ml-2 rounded border border-cyan/30 px-1.5 py-0.5 text-[9px] text-cyan">
                           {team.trackKey}
                         </span>
                       )}
                     </div>
-                    <div className="text-sm font-mono font-bold text-[#00ff41]">{team.score.total}<span className="text-[#444] text-xs">/100</span></div>
+                    <div className="text-sm font-body font-bold text-green-primary">{team.score.total}<span className="text-text-faint text-xs">/100</span></div>
                   </div>
 
                   <div className="space-y-1.5">
@@ -379,9 +379,9 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
                       const p = directory.get(id)
                       const role = expl?.suggestedInternalRoles?.[id]
                       return (
-                        <div key={id} className="flex items-center justify-between text-[11px] font-mono">
-                          <span className="text-[#aaa]">{p?.fullName ?? id}</span>
-                          <span className="text-[#555]">{role ?? p?.primaryRole}{p ? ` · ${p.experienceLevel.toLowerCase()}` : ""}</span>
+                        <div key={id} className="flex items-center justify-between text-[11px] font-body">
+                          <span className="text-text-secondary">{p?.fullName ?? id}</span>
+                          <span className="text-text-faint">{role ?? p?.primaryRole}{p ? ` · ${p.experienceLevel.toLowerCase()}` : ""}</span>
                         </div>
                       )
                     })}
@@ -390,26 +390,26 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
                   <div className="space-y-1 pt-1">
                     {team.score.dimensions.map((d) => (
                       <div key={d.key} className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-[#555] w-28 flex-shrink-0">{DIMENSION_LABEL[d.key]}</span>
-                        <div className="flex-1 h-1.5 bg-[#161616] rounded overflow-hidden">
-                          <div className="h-full bg-[#00ff41]/60" style={{ width: `${Math.round(d.raw * 100)}%` }} />
+                        <span className="text-[10px] font-body text-text-faint w-28 flex-shrink-0">{DIMENSION_LABEL[d.key]}</span>
+                        <div className="flex-1 h-1.5 bg-bg-card rounded overflow-hidden">
+                          <div className="h-full bg-green-primary/60" style={{ width: `${Math.round(d.raw * 100)}%` }} />
                         </div>
-                        <span className="text-[10px] font-mono text-[#666] w-8 text-right">{Math.round(d.raw * 100)}%</span>
+                        <span className="text-[10px] font-body text-text-dim w-8 text-right">{Math.round(d.raw * 100)}%</span>
                       </div>
                     ))}
                   </div>
 
                   {team.score.penalties.length > 0 && (
-                    <div className="text-[10px] font-mono text-[#ff3333]/80 space-y-0.5">
+                    <div className="text-[10px] font-body text-red/80 space-y-0.5">
                       {team.score.penalties.map((p, i) => <div key={i}>−{p.points} {p.reason}</div>)}
                     </div>
                   )}
 
                   {expl && (
-                    <div className="pt-2 border-t border-[#161616] space-y-1.5 text-[11px] font-mono">
-                      <p className="text-[#888]">{expl.summary}</p>
-                      {expl.suggestedProjectDirection && <p className="text-[#00d4ff]">{expl.suggestedProjectDirection}</p>}
-                      {expl.source === "deterministic" && <p className="text-[10px] text-[#444]">(deterministic summary)</p>}
+                    <div className="pt-2 border-t border-border-default space-y-1.5 text-[11px] font-body">
+                      <p className="text-text-dim">{expl.summary}</p>
+                      {expl.suggestedProjectDirection && <p className="text-cyan">{expl.suggestedProjectDirection}</p>}
+                      {expl.source === "deterministic" && <p className="text-[10px] text-text-faint">(deterministic summary)</p>}
                     </div>
                   )}
                 </div>
@@ -418,8 +418,8 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
           </div>
 
           {data.result.unassignedIds.length > 0 && (
-            <div className="p-3 bg-[#0d0d0d] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#888]">
-              <span className="text-[#555]">Unassigned:</span> {data.result.unassignedIds.map((id) => directory.get(id)?.fullName ?? id).join(", ")}
+            <div className="p-3 bg-bg-secondary border border-border-default rounded text-[11px] font-body text-text-dim">
+              <span className="text-text-faint">Unassigned:</span> {data.result.unassignedIds.map((id) => directory.get(id)?.fullName ?? id).join(", ")}
             </div>
           )}
         </>
@@ -431,8 +431,8 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
 function Num({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <div>
-      <label className="block text-[10px] font-mono text-[#555] mb-1 uppercase">{label}</label>
-      <input type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full bg-[#111] border border-[#1e1e1e] rounded px-2 py-1.5 text-xs font-mono text-[#e0e0e0]" />
+      <label className="block text-[10px] font-body text-text-faint mb-1 uppercase">{label}</label>
+      <input type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full bg-bg-card border border-border-default rounded px-2 py-1.5 text-xs font-body text-text-primary" />
     </div>
   )
 }
@@ -453,18 +453,18 @@ function Toggle({
   return (
     <label className={`flex flex-col gap-0.5 max-w-[220px] ${disabled ? "opacity-40" : ""}`}>
       <span
-        className={`flex items-center gap-2 text-[11px] font-mono text-[#888] ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+        className={`flex items-center gap-2 text-[11px] font-body text-text-dim ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
       >
         <input
           type="checkbox"
           checked={checked}
           disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
-          className="accent-[#00ff41]"
+          className="accent-green-primary"
         />
         {label}
       </span>
-      {helper && <span className="text-[10px] font-mono text-[#555] pl-5">{helper}</span>}
+      {helper && <span className="text-[10px] font-body text-text-faint pl-5">{helper}</span>}
     </label>
   )
 }
@@ -485,8 +485,8 @@ function WeightSlider({
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <label htmlFor={id} className="text-[10px] font-mono text-[#555] uppercase">{label}</label>
-        <span className="text-[10px] font-mono text-[#888]">{value.toFixed(1)}</span>
+        <label htmlFor={id} className="text-[10px] font-body text-text-faint uppercase">{label}</label>
+        <span className="text-[10px] font-body text-text-dim">{value.toFixed(1)}</span>
       </div>
       <input
         id={id}
@@ -501,9 +501,9 @@ function WeightSlider({
         aria-valuemax={5}
         aria-valuenow={value}
         aria-valuetext={value.toFixed(1)}
-        className="w-full accent-[#00ff41]"
+        className="w-full accent-green-primary"
       />
-      <p className="text-[10px] font-mono text-[#555]">{description}</p>
+      <p className="text-[10px] font-body text-text-faint">{description}</p>
     </div>
   )
 }

@@ -6,15 +6,15 @@ export async function AdminHeader({ title }: { title: string }) {
 
   return (
     <header className="h-14 border-b border-border-default bg-bg-secondary px-6 flex items-center justify-between">
-      <h1 className="text-sm font-mono font-semibold text-text-primary tracking-wide">{title}</h1>
+      <h1 className="text-sm font-body font-semibold text-text-primary tracking-wide">{title}</h1>
       {user && (
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <div className="text-xs font-mono text-text-secondary">{user.name}</div>
-            <div className="text-[10px] font-mono text-text-dim">{user.role?.replace("_", " ")}</div>
+            <div className="text-xs font-body text-text-secondary">{user.name}</div>
+            <div className="text-[10px] font-body text-text-dim">{user.role?.replace("_", " ")}</div>
           </div>
           <div className="w-7 h-7 rounded-full bg-green-primary/20 border border-green-primary/30 flex items-center justify-center">
-            <span className="text-[10px] font-mono font-bold text-green-primary">
+            <span className="text-[10px] font-body font-bold text-green-primary">
               {user.name?.charAt(0).toUpperCase() ?? "A"}
             </span>
           </div>

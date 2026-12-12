@@ -35,10 +35,10 @@ const ROLE_LABELS: Record<string, string> = {
 }
 
 const ROLE_COLORS: Record<string, string> = {
-  SUPER_ADMIN: "text-[#ff3333]",
-  ADMIN: "text-[#ffb000]",
-  MODERATOR: "text-[#00d4ff]",
-  MEMBER: "text-[#888]",
+  SUPER_ADMIN: "text-red",
+  ADMIN: "text-amber",
+  MODERATOR: "text-cyan",
+  MEMBER: "text-text-dim",
 }
 
 const ASSIGNABLE_ROLES = ["ADMIN", "MODERATOR", "MEMBER"] as const
@@ -182,13 +182,13 @@ export function AdminUserManager({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-[#00ff41]" />
-          <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Admin Users</h2>
-          <span className="text-[10px] font-mono text-[#444]">({users.length})</span>
+          <Users className="w-4 h-4 text-green-primary" />
+          <h2 className="text-sm font-body font-semibold text-text-primary">Admin Users</h2>
+          <span className="text-[10px] font-body text-text-faint">({users.length})</span>
         </div>
         <button
           onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41] rounded text-[11px] font-mono font-semibold hover:bg-[#00ff41]/20 transition-all"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-green-primary/10 border border-green-primary/30 text-green-primary rounded text-[11px] font-body font-semibold hover:bg-green-primary/20 transition-all"
         >
           {showAddForm ? <X className="w-3 h-3" /> : <UserPlus className="w-3 h-3" />}
           {showAddForm ? "Cancel" : "Add Admin"}
@@ -198,10 +198,10 @@ export function AdminUserManager({
       {/* Feedback */}
       {feedback && (
         <div
-          className={`flex items-center gap-2 p-3 rounded border text-[11px] font-mono ${
+          className={`flex items-center gap-2 p-3 rounded border text-[11px] font-body ${
             feedback.type === "success"
-              ? "bg-[#00ff41]/5 border-[#00ff41]/20 text-[#00ff41]"
-              : "bg-[#ff3333]/5 border-[#ff3333]/20 text-[#ff3333]"
+              ? "bg-green-primary/5 border-green-primary/20 text-green-primary"
+              : "bg-red/5 border-red/20 text-red"
           }`}
         >
           {feedback.type === "success" ? (
@@ -215,56 +215,56 @@ export function AdminUserManager({
 
       {/* Add User Form */}
       {showAddForm && (
-        <div className="bg-[#0d0d0d] border border-[#00ff41]/20 rounded-lg p-4 space-y-3">
-          <div className="text-[11px] font-mono font-semibold text-[#00ff41] uppercase tracking-wider">
+        <div className="bg-bg-secondary border border-green-primary/20 rounded-lg p-4 space-y-3">
+          <div className="text-[11px] font-body font-semibold text-green-primary uppercase tracking-wider">
             New Admin User
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-[10px] font-mono text-[#555] mb-1">First Name</label>
+              <label className="block text-[10px] font-body text-text-faint mb-1">First Name</label>
               <input
                 type="text"
                 value={addForm.firstName}
                 onChange={(e) => setAddForm((p) => ({ ...p, firstName: e.target.value }))}
-                className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+                className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-mono text-[#555] mb-1">Last Name</label>
+              <label className="block text-[10px] font-body text-text-faint mb-1">Last Name</label>
               <input
                 type="text"
                 value={addForm.lastName}
                 onChange={(e) => setAddForm((p) => ({ ...p, lastName: e.target.value }))}
-                className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+                className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
               />
             </div>
           </div>
           <div>
-            <label className="block text-[10px] font-mono text-[#555] mb-1">Email</label>
+            <label className="block text-[10px] font-body text-text-faint mb-1">Email</label>
             <input
               type="email"
               value={addForm.email}
               onChange={(e) => setAddForm((p) => ({ ...p, email: e.target.value }))}
-              className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+              className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-[10px] font-mono text-[#555] mb-1">Password</label>
+              <label className="block text-[10px] font-body text-text-faint mb-1">Password</label>
               <input
                 type="password"
                 value={addForm.password}
                 onChange={(e) => setAddForm((p) => ({ ...p, password: e.target.value }))}
-                className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+                className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
                 placeholder="Min 8 characters"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-mono text-[#555] mb-1">Role</label>
+              <label className="block text-[10px] font-body text-text-faint mb-1">Role</label>
               <select
                 value={addForm.role}
                 onChange={(e) => setAddForm((p) => ({ ...p, role: e.target.value }))}
-                className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+                className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
               >
                 {ASSIGNABLE_ROLES.map((r) => (
                   <option key={r} value={r}>{ROLE_LABELS[r]}</option>
@@ -275,7 +275,7 @@ export function AdminUserManager({
           <button
             onClick={handleAddUser}
             disabled={isPending}
-            className="flex items-center gap-2 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41] rounded text-xs font-mono font-semibold hover:bg-[#00ff41]/20 disabled:opacity-40 transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-green-primary/10 border border-green-primary/30 text-green-primary rounded text-xs font-body font-semibold hover:bg-green-primary/20 disabled:opacity-40 transition-all"
           >
             {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
             {isPending ? "Creating..." : "Create User"}
@@ -284,28 +284,28 @@ export function AdminUserManager({
       )}
 
       {/* Users Table */}
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-x-auto">
+      <div className="bg-bg-secondary border border-border-default rounded-lg overflow-x-auto">
         <table className="w-full min-w-[640px]">
           <thead>
-            <tr className="border-b border-[#1e1e1e]">
-              <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">User</th>
-              <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
-              <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Status</th>
-              <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Last Login</th>
-              <th className="px-4 py-3 text-right text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Actions</th>
+            <tr className="border-b border-border-default">
+              <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">User</th>
+              <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Role</th>
+              <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Status</th>
+              <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Last Login</th>
+              <th className="px-4 py-3 text-right text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#141414]">
+          <tbody className="divide-y divide-border-default">
             {users.map((user) => (
-              <tr key={user.id} className="hover:bg-[#111] transition-colors group">
+              <tr key={user.id} className="hover:bg-bg-card transition-colors group">
                 <td className="px-4 py-3">
-                  <div className="text-sm font-mono text-[#e0e0e0]">
+                  <div className="text-sm font-body text-text-primary">
                     {user.firstName} {user.lastName}
                     {user.id === currentUserId && (
-                      <span className="ml-2 text-[9px] text-[#00ff41] border border-[#00ff41]/30 px-1 py-0.5 rounded">YOU</span>
+                      <span className="ml-2 text-[9px] text-green-primary border border-green-primary/30 px-1 py-0.5 rounded">YOU</span>
                     )}
                   </div>
-                  <div className="text-[11px] font-mono text-[#444]">{user.email}</div>
+                  <div className="text-[11px] font-body text-text-faint">{user.email}</div>
                 </td>
                 <td className="px-4 py-3">
                   {editingRole === user.id ? (
@@ -313,34 +313,34 @@ export function AdminUserManager({
                       <select
                         defaultValue={user.role}
                         onChange={(e) => handleChangeRole(user.id, e.target.value)}
-                        className="bg-[#0a0a0a] border border-[#00ff41]/30 rounded px-2 py-1 text-[11px] font-mono text-[#e0e0e0] focus:outline-none"
+                        className="bg-bg-primary border border-green-primary/30 rounded px-2 py-1 text-[11px] font-body text-text-primary focus:outline-none"
                       >
                         <option value="SUPER_ADMIN">Super Admin</option>
                         {ASSIGNABLE_ROLES.map((r) => (
                           <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                         ))}
                       </select>
-                      <button onClick={() => setEditingRole(null)} className="text-[#555] hover:text-[#888]">
+                      <button onClick={() => setEditingRole(null)} className="text-text-faint hover:text-text-dim">
                         <X className="w-3 h-3" />
                       </button>
                     </div>
                   ) : (
-                    <span className={`text-[11px] font-mono font-semibold ${ROLE_COLORS[user.role] ?? "text-[#888]"}`}>
+                    <span className={`text-[11px] font-body font-semibold ${ROLE_COLORS[user.role] ?? "text-text-dim"}`}>
                       {ROLE_LABELS[user.role] ?? user.role}
                     </span>
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
+                  <span className={`text-[11px] font-body px-2 py-0.5 rounded border ${
                     user.active
-                      ? "text-[#00ff41] bg-[#00ff41]/5 border-[#00ff41]/20"
-                      : "text-[#ff3333] bg-[#ff3333]/5 border-[#ff3333]/20"
+                      ? "text-green-primary bg-green-primary/5 border-green-primary/20"
+                      : "text-red bg-red/5 border-red/20"
                   }`}>
                     {user.active ? "Active" : "Inactive"}
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="text-[11px] font-mono text-[#444]">
+                  <span className="text-[11px] font-body text-text-faint">
                     {user.lastLogin ? formatDate(user.lastLogin) : "Never"}
                   </span>
                 </td>
@@ -352,7 +352,7 @@ export function AdminUserManager({
                       <button
                         onClick={() => setEditingRole(editingRole === user.id ? null : user.id)}
                         title="Change role"
-                        className="p-1.5 rounded text-[#555] hover:text-[#ffb000] hover:bg-[#ffb000]/10 transition-colors"
+                        className="p-1.5 rounded text-text-faint hover:text-amber hover:bg-amber/10 transition-colors"
                       >
                         <Shield className="w-3.5 h-3.5" />
                       </button>
@@ -362,7 +362,7 @@ export function AdminUserManager({
                           setNewPassword("")
                         }}
                         title="Reset password"
-                        className="p-1.5 rounded text-[#555] hover:text-[#00d4ff] hover:bg-[#00d4ff]/10 transition-colors"
+                        className="p-1.5 rounded text-text-faint hover:text-cyan hover:bg-cyan/10 transition-colors"
                       >
                         <KeyRound className="w-3.5 h-3.5" />
                       </button>
@@ -372,15 +372,15 @@ export function AdminUserManager({
                         disabled={isPending}
                         className={`p-1.5 rounded transition-colors ${
                           user.active
-                            ? "text-[#555] hover:text-[#ff3333] hover:bg-[#ff3333]/10"
-                            : "text-[#555] hover:text-[#00ff41] hover:bg-[#00ff41]/10"
+                            ? "text-text-faint hover:text-red hover:bg-red/10"
+                            : "text-text-faint hover:text-green-primary hover:bg-green-primary/10"
                         }`}
                       >
                         <Power className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ) : (
-                    <span className="text-[10px] font-mono text-[#333]">—</span>
+                    <span className="text-[10px] font-body text-text-faint">—</span>
                   )}
                   {/* Reset Password Inline */}
                   {resetPasswordFor === user.id && (
@@ -390,12 +390,12 @@ export function AdminUserManager({
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="New password (min 8)"
-                        className="bg-[#0a0a0a] border border-[#222] rounded px-2 py-1 text-[11px] font-mono text-[#e0e0e0] w-40 focus:border-[#00d4ff]/50 focus:outline-none"
+                        className="bg-bg-primary border border-border-default rounded px-2 py-1 text-[11px] font-body text-text-primary w-40 focus:border-cyan/50 focus:outline-none"
                       />
                       <button
                         onClick={() => handleResetPassword(user.id)}
                         disabled={isPending || newPassword.length < 8}
-                        className="px-2 py-1 bg-[#00d4ff]/10 border border-[#00d4ff]/30 text-[#00d4ff] rounded text-[10px] font-mono hover:bg-[#00d4ff]/20 disabled:opacity-40 transition-all"
+                        className="px-2 py-1 bg-cyan/10 border border-cyan/30 text-cyan rounded text-[10px] font-body hover:bg-cyan/20 disabled:opacity-40 transition-all"
                       >
                         {isPending ? "..." : "Reset"}
                       </button>

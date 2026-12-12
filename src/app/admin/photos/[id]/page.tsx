@@ -35,7 +35,7 @@ export default async function EditPhotoPage({
         <div className="mb-4">
           <Link
             href="/admin/photos"
-            className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors"
+            className="flex items-center gap-1.5 text-xs font-body text-text-faint hover:text-text-secondary transition-colors"
           >
             ← Back to Photos
           </Link>

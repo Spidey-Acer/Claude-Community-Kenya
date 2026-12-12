@@ -81,62 +81,62 @@ export default async function ReportsAdminPage() {
     <div>
       <AdminHeader title="Reports" />
       <div className="p-6 space-y-4">
-        <p className="text-xs font-mono text-[#555]">{reports.length} open report{reports.length !== 1 ? "s" : ""}</p>
+        <p className="text-xs font-body text-text-faint">{reports.length} open report{reports.length !== 1 ? "s" : ""}</p>
 
-        <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-x-auto">
+        <div className="bg-bg-secondary border border-border-default rounded-lg overflow-x-auto">
           {reports.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <ShieldAlert className="w-8 h-8 text-[#333] mb-3" />
-              <p className="text-sm font-mono text-[#555]">No open reports</p>
-              <p className="text-xs font-mono text-[#333] mt-1">Flagged content will appear here</p>
+              <ShieldAlert className="w-8 h-8 text-text-faint mb-3" />
+              <p className="text-sm font-body text-text-faint">No open reports</p>
+              <p className="text-xs font-body text-text-faint mt-1">Flagged content will appear here</p>
             </div>
           ) : (
             <table className="w-full min-w-[640px]">
               <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Target</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Content</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Reason</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Detail</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Reporter</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Resolve</th>
+                <tr className="border-b border-border-default">
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Target</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Content</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Reason</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Detail</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Reporter</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Date</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Resolve</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#141414]">
+              <tbody className="divide-y divide-border-default">
                 {reports.map((report) => {
                   const target = targetLink(report)
                   const reporterName = report.reporter
                     ? decodeHtmlEntities(`${report.reporter.firstName} ${report.reporter.lastName}`)
                     : "Anonymous"
                   return (
-                    <tr key={report.id} className="hover:bg-[#111] transition-colors">
+                    <tr key={report.id} className="hover:bg-bg-card transition-colors">
                       <td className="px-4 py-3">
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#1a1a1a] border border-[#222] text-[#888]">
+                        <span className="text-[11px] font-body px-2 py-0.5 rounded bg-bg-elevated border border-border-default text-text-dim">
                           {TARGET_LABELS[report.targetType] ?? report.targetType}
                         </span>
                       </td>
                       <td className="px-4 py-3 max-w-xs">
                         {target.href ? (
-                          <Link href={target.href} className="text-[11px] font-mono text-[#00d4ff] hover:underline truncate block">
+                          <Link href={target.href} className="text-[11px] font-body text-cyan hover:underline truncate block">
                             {target.label}
                           </Link>
                         ) : (
-                          <span className="text-[11px] font-mono text-[#444]">{target.label}</span>
+                          <span className="text-[11px] font-body text-text-faint">{target.label}</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#ff3333]/10 border border-[#ff3333]/30 text-[#ff3333]">
+                        <span className="text-[11px] font-body px-2 py-0.5 rounded bg-red/10 border border-red/30 text-red">
                           {REASON_LABELS[report.reason] ?? report.reason}
                         </span>
                       </td>
                       <td className="px-4 py-3 max-w-xs">
-                        <span className="text-[11px] font-mono text-[#888] truncate block" title={report.detail ?? undefined}>
-                          {report.detail ? decodeHtmlEntities(report.detail) : <span className="text-[#444]">—</span>}
+                        <span className="text-[11px] font-body text-text-dim truncate block" title={report.detail ?? undefined}>
+                          {report.detail ? decodeHtmlEntities(report.detail) : <span className="text-text-faint">—</span>}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#666]">{reporterName}</td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#444]">{formatDate(report.createdAt.toISOString())}</td>
+                      <td className="px-4 py-3 text-[11px] font-body text-text-dim">{reporterName}</td>
+                      <td className="px-4 py-3 text-[11px] font-body text-text-faint">{formatDate(report.createdAt.toISOString())}</td>
                       <td className="px-4 py-3">
                         <ReportActions id={report.id} />
                       </td>

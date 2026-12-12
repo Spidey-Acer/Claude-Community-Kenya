@@ -21,9 +21,9 @@ import { trackTone } from "@/lib/impact-lab/track-tone";
  */
 
 /** Eyebrow style shared by the section header and each block label. */
-const EYEBROW = "font-mono text-[11px] uppercase tracking-wider text-text-dim";
+const EYEBROW = "text-[11px] uppercase tracking-wider text-ink-muted";
 /** Body copy: slightly larger on phones, where this is mostly read. */
-const BODY = "text-[15px] sm:text-sm leading-relaxed text-text-secondary break-words";
+const BODY = "text-[15px] sm:text-sm leading-relaxed text-ink-soft break-words";
 
 export function TrackGuide({
   cohort,
@@ -76,8 +76,8 @@ export function TrackGuide({
 
   return (
     <section aria-label="The tracks">
-      <p className={`${EYEBROW} mb-2`}>{"// ./tracks"}</p>
-      <h2 className="font-mono text-base font-bold text-text-primary">The tracks</h2>
+      <p className={`${EYEBROW} mb-2`}>Tracks</p>
+      <h2 className="text-base font-bold text-ink">The tracks</h2>
       <p className={`${BODY} mt-1`}>
         The problem and the rules are fixed. The build is yours. Read your track
         twice, the other two once.
@@ -124,15 +124,15 @@ function TrackCard({
 
   return (
     <article
-      className={`rounded-lg border bg-bg-secondary ${
-        highlighted ? "border-green-primary/40" : "border-border-default"
+      className={`rounded-lg border bg-[var(--dash-surface)] ${
+        highlighted ? "border-clay/40" : "border-[var(--dash-line)]"
       }`}
     >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex min-h-12 w-full items-start justify-between gap-3 rounded-lg p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-primary/60 sm:p-5"
+        className="flex min-h-12 w-full items-start justify-between gap-3 rounded-lg p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay/60 sm:p-5"
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
@@ -142,24 +142,24 @@ function TrackCard({
               aria-hidden="true"
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${trackTone(track.key).dot}`}
             />
-            <span className="font-mono text-base font-bold text-text-primary break-words">
+            <span className="text-base font-bold text-ink break-words">
               {track.label}
             </span>
             {highlighted && (
-              <span className="rounded border border-green-primary/40 bg-green-primary/10 px-2 py-0.5 font-mono text-[11px] text-green-primary">
+              <span className="rounded border border-clay/40 bg-clay/10 px-2 py-0.5 text-[11px] text-clay">
                 Your track
               </span>
             )}
           </span>
           {track.englishName && (
-            <span className="mt-0.5 block text-sm text-text-secondary break-words">
+            <span className="mt-0.5 block text-sm text-ink-soft break-words">
               {track.englishName}
             </span>
           )}
         </span>
         <ChevronDown
           aria-hidden="true"
-          className={`mt-1 h-4 w-4 shrink-0 text-text-dim transition-transform ${
+          className={`mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -188,9 +188,9 @@ function TrackCard({
                   <li key={rule} className="flex items-start gap-2.5">
                     <span
                       aria-hidden="true"
-                      className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 bg-green-primary"
+                      className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 bg-clay"
                     />
-                    <span className="text-[15px] leading-relaxed text-text-primary break-words sm:text-sm">
+                    <span className="text-[15px] leading-relaxed text-ink break-words sm:text-sm">
                       {rule}
                     </span>
                   </li>
@@ -207,7 +207,7 @@ function TrackCard({
 
           {track.judgesAsk?.trim() && (
             <Block label="What the judges ask">
-              <p className={`${BODY} border-l-2 border-green-primary/40 pl-3 italic`}>
+              <p className={`${BODY} border-l-2 border-clay/40 pl-3 italic`}>
                 {track.judgesAsk}
               </p>
             </Block>

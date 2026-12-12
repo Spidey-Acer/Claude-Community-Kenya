@@ -196,7 +196,7 @@ export default async function DashboardPage() {
             {socialLinks.discord && (
               <li><a href={socialLinks.discord} target="_blank" rel="noopener noreferrer" className={cn(btn.base, btn.quiet)}><DashIcon name="discord" className="size-3.5" />Discord<span className="sr-only"> (opens in a new tab)</span></a></li>
             )}
-            <li><Link href="/showcase/submit" className={cn(btn.base, btn.quiet)}><DashIcon name="upload" className="size-3.5" />Submit your project</Link></li>
+            <li><Link href="/dashboard/submit" className={cn(btn.base, btn.quiet)}><DashIcon name="upload" className="size-3.5" />Submit your project</Link></li>
             <li><Link href="/dashboard/impact-lab" className={cn(btn.base, btn.quiet)}><DashIcon name="lab" className="size-3.5" />Open Impact Lab</Link></li>
             <li><Link href="/dashboard#profile" className={cn(btn.base, btn.quiet)}><DashIcon name="profile" className="size-3.5" />Edit profile</Link></li>
             {isAdmin && (
@@ -418,7 +418,7 @@ function Submissions({ items }: { items: SubmissionItem[] }) {
   return (
     <Panel aria-labelledby="subs-h" id="submissions" className="scroll-mt-20 overflow-hidden">
       <PanelHead id="subs-h" title="My submissions">
-        <Link href="/showcase/submit" className="text-[12.5px] text-ink-muted hover:text-ink">Submit a project</Link>
+        <Link href="/dashboard/submit" className="text-[12.5px] text-ink-muted hover:text-ink">Submit a project</Link>
       </PanelHead>
       <table className="w-full table-fixed text-left text-[13px]">
         <thead className="text-[12px] text-ink-muted">
@@ -465,7 +465,7 @@ function SubmissionsEmpty() {
         <p className="mt-4 text-[14px] font-medium text-ink">Claude has not seen a submission from you yet</p>
         <p className="mt-1 max-w-sm text-[13px] text-ink-muted">Ship something small with Claude, then share it. Your projects, ideas and demo requests appear here.</p>
         <div className="mt-4 flex gap-2">
-          <Link href="/showcase/submit" className={cn(btn.base, btn.strong)}>Submit your project</Link>
+          <Link href="/dashboard/submit" className={cn(btn.base, btn.strong)}>Submit your project</Link>
           <Link href="/resources" className={cn(btn.base, btn.quiet)}>Read a guide</Link>
         </div>
       </div>

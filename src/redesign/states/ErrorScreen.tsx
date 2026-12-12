@@ -15,7 +15,7 @@ export function ErrorScreen({ kind, onRetry, code }: { kind: ErrorKind; onRetry?
       <Contours className="pointer-events-none absolute -right-40 -top-40 -z-10 size-[900px]" />
       <div className="mx-auto grid min-h-[72vh] max-w-6xl items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.26em] text-clay">{e.kicker}</p>
+          <p className="font-body text-xs uppercase tracking-[0.26em] text-clay">{e.kicker}</p>
           <h1 className="mt-5 text-5xl leading-[1.02] text-ink sm:text-7xl">{e.title}.</h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">{e.message}</p>
           <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink">{e.next}</p>
@@ -30,7 +30,7 @@ export function ErrorScreen({ kind, onRetry, code }: { kind: ErrorKind; onRetry?
             <Link href="/events" className="inline-flex h-12 items-center rounded-full border-[1.5px] border-ink/70 px-6 font-semibold text-ink hover:bg-ink hover:text-paper-card">Events</Link>
             <Link href="/resources" className="inline-flex h-12 items-center rounded-full px-5 font-semibold text-clay hover:underline">Learn</Link>
           </div>
-          {code && <p className="mt-8 font-mono text-xs text-ink-muted">Reference for the volunteers: {code}</p>}
+          {code && <p className="mt-8 font-body text-xs text-ink-muted">Reference for the volunteers: {code}</p>}
         </div>
         <div className="relative mx-auto aspect-square w-full max-w-md">
           <BeadRing size={440} className="h-full w-full" spin />

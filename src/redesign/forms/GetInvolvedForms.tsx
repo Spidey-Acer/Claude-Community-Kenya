@@ -78,7 +78,7 @@ export function GetInvolvedForms() {
             onKeyDown={(e) => onKey(e, i)}
             className={cn("rounded-[1.25rem] border-[1.5px] p-5 text-left transition", tab === t.id ? "border-clay bg-paper-card shadow-[var(--shadow-card)]" : "border-sand-2 bg-paper hover:border-ink-faint")}
           >
-            <span className={cn("font-mono text-[11px] uppercase tracking-[0.2em]", tab === t.id ? "text-clay" : "text-ink-muted")}>0{i + 1}</span>
+            <span className={cn("font-body text-[11px] uppercase tracking-[0.2em]", tab === t.id ? "text-clay" : "text-ink-muted")}>0{i + 1}</span>
             <span className="mt-2 block font-serif text-2xl text-ink">{t.label}</span>
             <span className="mt-1 block text-sm text-ink-soft">{t.blurb}</span>
           </button>

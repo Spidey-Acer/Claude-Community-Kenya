@@ -24,7 +24,7 @@ const inputClass = {
   description: "text-[13px] text-ink-muted",
 };
 
-function Field(props: { label: string; name: string; type?: string; value: string; onChange: (v: string) => void; error?: string; autoComplete: string; hint?: string }) {
+export function Field(props: { label: string; name: string; type?: string; value: string; onChange: (v: string) => void; error?: string; autoComplete: string; hint?: string }) {
   return (
     <Input
       label={props.label}
@@ -54,7 +54,7 @@ function EyeIcon({ off }: { off?: boolean }) {
   );
 }
 
-function PasswordField({ label, name, value, onChange, error, autoComplete, meter }: { label: string; name: string; value: string; onChange: (v: string) => void; error?: string; autoComplete: string; meter?: boolean }) {
+export function PasswordField({ label, name, value, onChange, error, autoComplete, meter }: { label: string; name: string; value: string; onChange: (v: string) => void; error?: string; autoComplete: string; meter?: boolean }) {
   const [show, setShow] = useState(false);
   const score = [/.{8,}/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((r) => r.test(value)).length;
   const words = ["Too short", "Weak", "Okay", "Good", "Strong"];
@@ -99,7 +99,7 @@ function PasswordField({ label, name, value, onChange, error, autoComplete, mete
  * HeroUI submit button. While submitting it swaps the default spinner for ClaudeThinking and
  * shows a plain-English progress label. Both labels share one grid cell, so the width never moves.
  */
-function Submit({ pending, children, loadingLabel }: { pending: boolean; children: ReactNode; loadingLabel: string }) {
+export function Submit({ pending, children, loadingLabel }: { pending: boolean; children: ReactNode; loadingLabel: string }) {
   return (
     <Button
       type="submit"
@@ -117,7 +117,7 @@ function Submit({ pending, children, loadingLabel }: { pending: boolean; childre
   );
 }
 
-function FormCard({ children }: { children: ReactNode }) {
+export function FormCard({ children }: { children: ReactNode }) {
   // The framed auth shell is the card. Forms sit directly on that surface, as in the reference.
   return <div>{children}</div>;
 }

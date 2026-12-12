@@ -42,7 +42,7 @@ export function CtaBand({ title = "Come build with us.", lead = "No fees, no app
       <BeadRing size={300} className="pointer-events-none absolute -left-24 -top-24 -z-10 opacity-15 [&_circle]:fill-ink" />
       <Container className="flex flex-col items-start gap-8 py-20 sm:py-24 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
-          <p className="font-mono text-xs uppercase tracking-[0.26em] text-on-band-soft">Join us</p>
+          <p className="font-body text-xs uppercase tracking-[0.26em] text-on-band-soft">Join us</p>
           <h2 className="mt-4 text-5xl leading-[1] text-paper-card sm:text-7xl">{title}</h2>
           <p className="mt-5 text-lg leading-relaxed text-paper-card">{lead}</p>
         </div>
@@ -62,7 +62,7 @@ export function EventCard({ event, priority }: { event: Event; priority?: boolea
       <div className="relative">
         {event.cover.src ? <Photo photo={event.cover} className="aspect-[4/3]" priority={priority} /> : <EventPoster event={event} className="aspect-[4/3]" showDate={false} />}
         <div className="absolute right-4 top-4 flex flex-col items-center rounded-2xl bg-paper-card px-3 py-2 text-center shadow-[var(--shadow-card)]">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-clay">{formatDate(event.startsAt, { month: "short" })}</span>
+          <span className="font-body text-[10px] uppercase tracking-[0.18em] text-clay">{formatDate(event.startsAt, { month: "short" })}</span>
           <span className="font-serif text-3xl leading-none text-ink">{formatDate(event.startsAt, { day: "numeric" })}</span>
         </div>
       </div>
@@ -117,7 +117,7 @@ export function FaqList({ items, className }: { items: FaqItem[]; className?: st
 
 export function Breadcrumb({ items }: { items: { href?: string; label: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">
+    <nav aria-label="Breadcrumb" className="font-body text-[11px] uppercase tracking-[0.18em] text-ink-muted">
       <ol className="flex flex-wrap items-center gap-2">
         {items.map((it, i) => (
           <li key={it.label} className="flex items-center gap-2">

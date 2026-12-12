@@ -451,7 +451,7 @@ export function JudgeScoring({
           {stageNotice && (
             <p
               role="status"
-              className="mb-2 rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-mono text-xs uppercase tracking-wider text-green-primary"
+              className="mb-2 rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-body text-xs uppercase tracking-wider text-green-primary"
             >
               {stageNotice} — your unsaved scores are still here.
             </p>

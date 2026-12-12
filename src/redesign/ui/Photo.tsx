@@ -39,7 +39,7 @@ export function Photo({
         <path d="M8 5l1.5-2h5L16 5" />
       </svg>
       {label && (
-        <span className="absolute bottom-3 left-3 right-3 truncate font-mono text-[10px] uppercase tracking-[0.16em] opacity-80">
+        <span className="absolute bottom-3 left-3 right-3 truncate font-body text-[10px] uppercase tracking-[0.16em] opacity-80">
           Community photo · {photo.caption ?? photo.alt}
         </span>
       )}

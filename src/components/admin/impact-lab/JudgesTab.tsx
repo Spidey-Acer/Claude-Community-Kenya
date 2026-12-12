@@ -190,23 +190,31 @@ export function JudgesTab({ cohort }: { cohort: string }) {
   if (loading) {
     return withStage(
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (error || !data) {
     return withStage(
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {error ?? "No data"}
       </div>
     )
   }
 
+  if (!data.finalRunId) {
+    return withStage(
+      <p className="p-8 text-center text-sm font-body text-text-faint">
+        No final run yet — mark a run final to see judge activity.
+      </p>
+    )
+  }
+
   if (data.judges.length === 0) {
     return withStage(
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
-        No final run published yet — mark a run final to see judge activity.
+      <p className="p-8 text-center text-sm font-body text-text-faint">
+        No scores yet — judge activity appears here as soon as the first scorecard is saved.
       </p>
     )
   }
@@ -228,20 +236,20 @@ export function JudgesTab({ cohort }: { cohort: string }) {
   return withStage(
     <div className="space-y-4">
       {data.judges.length > 1 && (
-        <div className="rounded-lg border border-[#ffb000]/40 bg-[#ffb000]/10 p-4">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
+        <div className="rounded-lg border border-amber/40 bg-amber/10 p-4">
+          <p className="text-[10px] font-body uppercase tracking-wider text-amber">
             Calibration spread
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] font-mono">
-            <span className="text-[#e0e0e0]">
-              Highest — <span className="text-[#00ff41]">{highest.judgeName}</span> ({highest.mean})
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] font-body">
+            <span className="text-text-primary">
+              Highest — <span className="text-green-primary">{highest.judgeName}</span> ({highest.mean})
             </span>
-            <span className="text-[#555]">vs</span>
-            <span className="text-[#e0e0e0]">
-              Lowest — <span className="text-[#ff3333]">{lowest.judgeName}</span> ({lowest.mean})
+            <span className="text-text-faint">vs</span>
+            <span className="text-text-primary">
+              Lowest — <span className="text-red">{lowest.judgeName}</span> ({lowest.mean})
             </span>
-            <span className="text-[#888]">
-              gap: <span className="font-semibold text-[#ffb000]">{spread}</span> points out of{" "}
+            <span className="text-text-dim">
+              gap: <span className="font-semibold text-amber">{spread}</span> points out of{" "}
               {data.totalOutOf}
             </span>
           </div>
@@ -254,7 +262,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
           return (
             <div
               key={judge.judgeEmail}
-              className="overflow-hidden rounded-lg border border-[#1e1e1e] bg-[#0d0d0d]"
+              className="overflow-hidden rounded-lg border border-border-default bg-bg-secondary"
             >
               {/* The expand toggle and the remove control are siblings, not
                   nested: a button inside a button is invalid HTML and the
@@ -262,23 +270,23 @@ export function JudgesTab({ cohort }: { cohort: string }) {
               <div className="flex items-start gap-2 pr-3">
               <button
                 onClick={() => toggle(judge.judgeEmail)}
-                className="flex flex-1 flex-wrap items-center justify-between gap-3 p-4 text-left hover:bg-[#111]"
+                className="flex flex-1 flex-wrap items-center justify-between gap-3 p-4 text-left hover:bg-bg-card"
               >
                 <div className="flex items-center gap-2">
                   {isOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#555]" />
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-text-faint" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#555]" />
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-faint" />
                   )}
-                  <span className="text-[12px] font-mono font-semibold text-[#e0e0e0]">
+                  <span className="text-[12px] font-body font-semibold text-text-primary">
                     {judge.judgeName}
                   </span>
-                  <span className="text-[10px] font-mono text-[#555]">{judge.judgeEmail}</span>
+                  <span className="text-[10px] font-body text-text-faint">{judge.judgeEmail}</span>
                 </div>
-                <div className="flex items-center gap-4 text-[11px] font-mono text-[#888]">
+                <div className="flex items-center gap-4 text-[11px] font-body text-text-dim">
                   <span>{judge.teamsScored} teams</span>
-                  <span className="font-semibold text-[#00ff41]">mean {judge.mean}</span>
-                  <span className="text-[#555]">
+                  <span className="font-semibold text-green-primary">mean {judge.mean}</span>
+                  <span className="text-text-faint">
                     {formatTime(judge.firstScoredAt)} &ndash; {formatTime(judge.lastScoredAt)}
                   </span>
                 </div>
@@ -291,15 +299,15 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                   }
                   disabled={!data.finalRunId}
                   title="Remove this judge's scores"
-                  className="mt-4 flex shrink-0 items-center gap-1.5 rounded border border-[#1e1e1e] px-2.5 py-1.5 text-[11px] font-mono text-[#888] hover:border-[#ff3333]/40 hover:text-[#ff3333] disabled:opacity-40"
+                  className="mt-4 flex shrink-0 items-center gap-1.5 rounded border border-border-default px-2.5 py-1.5 text-[11px] font-body text-text-dim hover:border-red/40 hover:text-red disabled:opacity-40"
                 >
                   <Trash2 className="h-3 w-3" /> Remove scores
                 </button>
               </div>
 
               {confirming === judge.judgeEmail && (
-                <div className="border-t border-[#ff3333]/30 bg-[#ff3333]/5 p-4">
-                  <p className="text-[11px] font-mono text-[#ff3333]">
+                <div className="border-t border-red/30 bg-red/5 p-4">
+                  <p className="text-[11px] font-body text-red">
                     Delete {judge.teamsScored} score
                     {judge.teamsScored === 1 ? "" : "s"} by {judge.judgeName}? This
                     cannot be undone.
@@ -308,19 +316,19 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                     <button
                       onClick={() => void removeScores(judge)}
                       disabled={removing === judge.judgeEmail}
-                      className="rounded border border-[#ff3333]/40 bg-[#ff3333]/10 px-3 py-1.5 text-[11px] font-mono text-[#ff3333] hover:bg-[#ff3333]/20 disabled:opacity-50"
+                      className="rounded border border-red/40 bg-red/10 px-3 py-1.5 text-[11px] font-body text-red hover:bg-red/20 disabled:opacity-50"
                     >
                       {removing === judge.judgeEmail ? "Deleting…" : "Delete them"}
                     </button>
                     <button
                       onClick={() => setConfirming(null)}
-                      className="rounded border border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#888] hover:bg-[#111]"
+                      className="rounded border border-border-default px-3 py-1.5 text-[11px] font-body text-text-dim hover:bg-bg-card"
                     >
                       Cancel
                     </button>
                   </div>
                   {removeError && (
-                    <p role="alert" className="mt-2 text-[11px] font-mono text-[#ff3333]">
+                    <p role="alert" className="mt-2 text-[11px] font-body text-red">
                       {removeError}
                     </p>
                   )}
@@ -328,10 +336,10 @@ export function JudgesTab({ cohort }: { cohort: string }) {
               )}
 
               {isOpen && (
-                <div className="overflow-x-auto border-t border-[#1e1e1e]">
+                <div className="overflow-x-auto border-t border-border-default">
                   <table className="w-full">
                     <thead>
-                      <tr className="border-b border-[#1e1e1e]">
+                      <tr className="border-b border-border-default">
                         {[
                           "Team",
                           "Project",
@@ -341,31 +349,31 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                         ].map((h) => (
                           <th
                             key={h}
-                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-body font-semibold uppercase tracking-wider text-text-faint"
                           >
                             {h}
                           </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#141414]">
+                    <tbody className="divide-y divide-border-default">
                       {judge.sheets.map((sheet) => (
-                        <tr key={sheet.teamId} className="hover:bg-[#111]">
-                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#e0e0e0]">
+                        <tr key={sheet.teamId} className="hover:bg-bg-card">
+                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-body text-text-primary">
                             {sheet.teamName}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#888]">
+                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-body text-text-dim">
                             {sheet.projectName ?? "—"}
                           </td>
                           {data.criteria.map((c) => (
-                            <td key={c.key} className="px-4 py-2 text-[11px] font-mono text-[#888]">
+                            <td key={c.key} className="px-4 py-2 text-[11px] font-body text-text-dim">
                               {sheet.scores[c.key] ?? "—"}
                             </td>
                           ))}
-                          <td className="px-4 py-2 text-[11px] font-mono font-semibold text-[#00ff41]">
+                          <td className="px-4 py-2 text-[11px] font-body font-semibold text-green-primary">
                             {sheet.total}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#555]">
+                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-body text-text-faint">
                             {sheet.writeupOnly ? "Write-up" : "Live demo"}
                           </td>
                         </tr>
@@ -385,12 +393,12 @@ export function JudgesTab({ cohort }: { cohort: string }) {
        * result reads the way it does; ticking a box here never touches the
        * published run.
        */}
-      <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
-        <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+      <div className="space-y-3 rounded-lg border border-border-default bg-bg-secondary p-4">
+        <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           Exclusion preview
         </p>
 
-        <div className="flex items-start gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3 text-[11px] font-mono text-[#00d4ff]">
+        <div className="flex items-start gap-2 rounded border border-cyan/30 bg-cyan/10 p-3 text-[11px] font-body text-cyan">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>Preview only. This cannot change published results.</span>
         </div>
@@ -399,13 +407,13 @@ export function JudgesTab({ cohort }: { cohort: string }) {
           {data.judges.map((judge) => (
             <label
               key={judge.judgeEmail}
-              className="flex items-center gap-1.5 rounded border border-[#1e1e1e] bg-[#111] px-2.5 py-1.5 text-[11px] font-mono text-[#e0e0e0]"
+              className="flex items-center gap-1.5 rounded border border-border-default bg-bg-card px-2.5 py-1.5 text-[11px] font-body text-text-primary"
             >
               <input
                 type="checkbox"
                 checked={excluded.has(judge.judgeEmail)}
                 onChange={() => toggleExcluded(judge.judgeEmail)}
-                className="accent-[#00ff41]"
+                className="accent-green-primary"
               />
               {judge.judgeName}
             </label>
@@ -414,12 +422,12 @@ export function JudgesTab({ cohort }: { cohort: string }) {
 
         {previewLoading && (
           <div className="p-4 text-center">
-            <Loader2 className="mx-auto h-4 w-4 animate-spin text-[#333]" />
+            <Loader2 className="mx-auto h-4 w-4 animate-spin text-text-faint" />
           </div>
         )}
 
         {previewError && (
-          <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+          <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
             {previewError}
           </div>
         )}
@@ -429,7 +437,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
             {preview.orphaned.length > 0 && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded border border-[#ffb000]/40 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+                className="flex items-start gap-2 rounded border border-amber/40 bg-amber/10 p-3 text-[11px] font-body text-amber"
               >
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
@@ -440,20 +448,20 @@ export function JudgesTab({ cohort }: { cohort: string }) {
               </div>
             )}
 
-            <div className="overflow-x-auto rounded border border-[#1e1e1e]">
+            <div className="overflow-x-auto rounded border border-border-default">
               {preview.rows.length === 0 ? (
-                <p className="p-8 text-center text-sm font-mono text-[#555]">
+                <p className="p-8 text-center text-sm font-body text-text-faint">
                   No scores recorded yet.
                 </p>
               ) : (
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-[#1e1e1e]">
+                    <tr className="border-b border-border-default">
                       {["Team", "Project", "Base rank", "Preview rank", "Move", "Base avg", "Preview avg"].map(
                         (h) => (
                           <th
                             key={h}
-                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-body font-semibold uppercase tracking-wider text-text-faint"
                           >
                             {h}
                           </th>
@@ -461,43 +469,43 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#141414]">
+                  <tbody className="divide-y divide-border-default">
                     {preview.rows.map((row) => (
                       <tr
                         key={row.teamId}
-                        className={row.previewRank === null ? "bg-[#ffb000]/5" : "hover:bg-[#111]"}
+                        className={row.previewRank === null ? "bg-amber/5" : "hover:bg-bg-card"}
                       >
-                        <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#e0e0e0]">
+                        <td className="whitespace-nowrap px-4 py-2 text-[11px] font-body text-text-primary">
                           {row.teamName}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#888]">
+                        <td className="whitespace-nowrap px-4 py-2 text-[11px] font-body text-text-dim">
                           {row.projectName ?? "—"}
                         </td>
-                        <td className="px-4 py-2 text-[11px] font-mono text-[#555]">{row.baseRank}</td>
-                        <td className="px-4 py-2 text-[11px] font-mono text-[#e0e0e0]">
+                        <td className="px-4 py-2 text-[11px] font-body text-text-faint">{row.baseRank}</td>
+                        <td className="px-4 py-2 text-[11px] font-body text-text-primary">
                           {row.previewRank ?? "—"}
                         </td>
-                        <td className="px-4 py-2 text-[11px] font-mono">
+                        <td className="px-4 py-2 text-[11px] font-body">
                           {row.move === null ? (
-                            <span className="text-[#555]">—</span>
+                            <span className="text-text-faint">—</span>
                           ) : row.move > 0 ? (
-                            <span className="flex items-center gap-1 text-[#00ff41]">
+                            <span className="flex items-center gap-1 text-green-primary">
                               <ArrowUp className="h-3 w-3" /> {row.move}
                             </span>
                           ) : row.move < 0 ? (
-                            <span className="flex items-center gap-1 text-[#ff3333]">
+                            <span className="flex items-center gap-1 text-red">
                               <ArrowDown className="h-3 w-3" /> {Math.abs(row.move)}
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1 text-[#555]">
+                            <span className="flex items-center gap-1 text-text-faint">
                               <Minus className="h-3 w-3" /> 0
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-[11px] font-mono font-semibold text-[#00ff41]">
+                        <td className="px-4 py-2 text-[11px] font-body font-semibold text-green-primary">
                           {row.baseAverage}
                         </td>
-                        <td className="px-4 py-2 text-[11px] font-mono text-[#888]">
+                        <td className="px-4 py-2 text-[11px] font-body text-text-dim">
                           {row.previewAverage ?? "—"}
                         </td>
                       </tr>

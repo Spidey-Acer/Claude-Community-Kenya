@@ -83,7 +83,7 @@ describe("ResultsView", () => {
     expect(note).toBeGreaterThan(scores)
     expect(review).toBeGreaterThan(note)
     // The team block leads; the winners follow it.
-    expect(html.indexOf("./your-team")).toBeLessThan(html.indexOf("./winners"))
+    expect(html.indexOf("Your team")).toBeLessThan(html.indexOf("Winners"))
     expect(html).not.toContain("did not submit")
   })
 
@@ -105,30 +105,30 @@ describe("ResultsView", () => {
 
   it("winners as cards on two rows, with captions, and the ranking with track positions and the viewer's row marked", () => {
     const html = render({ viewerHadTeam: true, yourTeam: { teamId: "t2", projectName: "prism", card: { ...card, rank: 2 } } })
-    const winners = html.slice(html.indexOf("./winners"), html.indexOf("./full-ranking"))
+    const winners = html.slice(html.indexOf("Winners"), html.indexOf("Full ranking"))
     expect(winners).toContain(`src="${URL}/s1/card/square"`)
     expect(winners).toContain(`src="${URL}/s3/card/square?honour=1"`)
     expect(winners).toContain(`src="${URL}/s1/card/square?honour=1"`)
     expect(winners.indexOf("Champion")).toBeLessThan(winners.indexOf("Second overall"))
     expect(winners.indexOf("Third overall")).toBeLessThan(winners.indexOf("Delight winner"))
     expect(winners).not.toContain("<svg") // no trophy icons
-    const ranking = html.slice(html.indexOf("./full-ranking"))
+    const ranking = html.slice(html.indexOf("Full ranking"))
     expect(ranking).toContain("Track position")
     expect(ranking).toContain(">2nd of 2<")
-    expect(ranking).toMatch(/bg-green-primary\/10[^>]*>[\s\S]*?prism/)
+    expect(ranking).toMatch(/bg-clay\/10[^>]*>[\s\S]*?prism/)
     expect(ranking).toContain(">you<")
   })
 
   it("a member with no team sees no team block and no line; one whose team did not submit sees the line only", () => {
     const nobody = render({ viewerHadTeam: false })
-    expect(nobody).not.toContain("./your-team")
+    expect(nobody).not.toContain(">Your team<")
     expect(nobody).not.toContain("did not submit")
-    expect(nobody).toContain("./winners")
-    expect(nobody).toContain("./full-ranking")
+    expect(nobody).toContain("Winners")
+    expect(nobody).toContain("Full ranking")
 
     const unsubmitted = render({ viewerHadTeam: true })
     expect(unsubmitted).toContain("Your team did not submit, so it is not ranked.")
-    expect(unsubmitted).not.toContain("./your-team")
+    expect(unsubmitted).not.toContain(">Your team<")
     expect(unsubmitted).not.toContain("Download square")
   })
 
@@ -149,7 +149,7 @@ describe("ResultsView", () => {
     // Only the viewer's five criterion values and range appear, nothing per ranking row.
     expect(html.match(/\d\.\d <span[^>]*>\/ 5</g)).toHaveLength(5)
     expect(html.match(/Score range across judges/g)).toHaveLength(1)
-    const ranking = html.slice(html.indexOf("./full-ranking"), html.indexOf("./how-these-results"))
+    const ranking = html.slice(html.indexOf("Full ranking"), html.indexOf("./how-these-results"))
     expect(ranking).not.toMatch(/\d\.\d <span/)
     expect(ranking).not.toContain("/ 5")
     expect(ranking).not.toContain("/ 100")

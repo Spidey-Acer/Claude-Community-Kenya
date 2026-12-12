@@ -16,60 +16,60 @@ export default async function TeamAdminPage() {
       <AdminHeader title="Team Members" />
       <div className="p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-mono text-[#555]">{members.length} members total</p>
+          <p className="text-xs font-body text-text-faint">{members.length} members total</p>
           <Link
             href="/admin/team/new"
-            className="flex items-center gap-2 px-3 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 transition-colors"
+            className="flex items-center gap-2 px-3 py-2 bg-green-primary/10 border border-green-primary/30 rounded text-[11px] font-body text-green-primary hover:bg-green-primary/20 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Member
           </Link>
         </div>
 
-        <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-x-auto">
+        <div className="bg-bg-secondary border border-border-default rounded-lg overflow-x-auto">
           {members.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <Users className="w-8 h-8 text-[#333] mb-3" />
-              <p className="text-sm font-mono text-[#555]">No team members yet</p>
-              <p className="text-xs font-mono text-[#333] mt-1">Add your first team member to get started.</p>
+              <Users className="w-8 h-8 text-text-faint mb-3" />
+              <p className="text-sm font-body text-text-faint">No team members yet</p>
+              <p className="text-xs font-body text-text-faint mt-1">Add your first team member to get started.</p>
             </div>
           ) : (
             <table className="w-full min-w-[640px]">
               <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Name</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Role</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Order</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Active</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"></th>
+                <tr className="border-b border-border-default">
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Name</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Role</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Order</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Active</th>
+                  <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1a1a1a]">
+              <tbody className="divide-y divide-border-default">
                 {members.map((m) => (
-                  <tr key={m.id} className="hover:bg-[#111] transition-colors">
+                  <tr key={m.id} className="hover:bg-bg-card transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         {m.avatar ? (
-                          <img src={m.avatar} alt={m.name} className="h-7 w-7 rounded-full object-cover bg-[#1a1a1a]" />
+                          <img src={m.avatar} alt={m.name} className="h-7 w-7 rounded-full object-cover bg-bg-elevated" />
                         ) : (
-                          <div className="h-7 w-7 rounded-full bg-[#1a1a1a] flex items-center justify-center text-[10px] font-mono text-[#555]">
+                          <div className="h-7 w-7 rounded-full bg-bg-elevated flex items-center justify-center text-[10px] font-body text-text-faint">
                             {m.name[0]}
                           </div>
                         )}
-                        <span className="text-sm font-mono text-[#ccc]">{m.name}</span>
+                        <span className="text-sm font-body text-text-secondary">{m.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs font-mono text-[#888]">{m.role}</td>
-                    <td className="px-4 py-3 text-xs font-mono text-[#555]">{m.order}</td>
+                    <td className="px-4 py-3 text-xs font-body text-text-dim">{m.role}</td>
+                    <td className="px-4 py-3 text-xs font-body text-text-faint">{m.order}</td>
                     <td className="px-4 py-3">
                       {m.active
-                        ? <CheckCircle2 className="w-4 h-4 text-[#00ff41]" />
-                        : <XCircle className="w-4 h-4 text-[#555]" />}
+                        ? <CheckCircle2 className="w-4 h-4 text-green-primary" />
+                        : <XCircle className="w-4 h-4 text-text-faint" />}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/admin/team/${m.id}`}
-                        className="text-[11px] font-mono text-[#00ff41] hover:underline"
+                        className="text-[11px] font-body text-green-primary hover:underline"
                       >
                         Edit →
                       </Link>

@@ -88,14 +88,14 @@ export function SocialLinksEditor({ initialLinks }: SocialLinksEditorProps) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-4">
-        <Link2 className="w-4 h-4 text-[#00ff41]" />
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Social Links</h2>
-        <span className="text-[10px] font-mono text-[#444] ml-auto">
+        <Link2 className="w-4 h-4 text-green-primary" />
+        <h2 className="text-sm font-body font-semibold text-text-primary">Social Links</h2>
+        <span className="text-[10px] font-body text-text-faint ml-auto">
           Empty = not configured, falls back to the site default
         </span>
       </div>
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {SOCIAL_PLATFORM_META.map((meta) => {
             const Icon = PLATFORM_ICON[meta.key]
@@ -104,9 +104,9 @@ export function SocialLinksEditor({ initialLinks }: SocialLinksEditorProps) {
               <div key={meta.key}>
                 <label
                   htmlFor={`social-${meta.key}`}
-                  className="text-[11px] font-mono text-[#666] mb-1 flex items-center gap-1.5"
+                  className="text-[11px] font-body text-text-dim mb-1 flex items-center gap-1.5"
                 >
-                  <Icon className="w-3 h-3 text-[#00ff41]" />
+                  <Icon className="w-3 h-3 text-green-primary" />
                   {meta.label}
                 </label>
                 <input
@@ -115,22 +115,22 @@ export function SocialLinksEditor({ initialLinks }: SocialLinksEditorProps) {
                   value={links[meta.key]}
                   onChange={(e) => handleChange(meta.key, e.target.value)}
                   placeholder={meta.placeholder}
-                  className={`w-full bg-[#0a0a0a] border rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:outline-none transition-colors ${
-                    error ? "border-[#ff3333] focus:border-[#ff3333]" : "border-[#222] focus:border-[#00ff41]"
+                  className={`w-full bg-bg-primary border rounded px-3 py-2 text-sm font-body text-text-primary focus:outline-none transition-colors ${
+                    error ? "border-red focus:border-red" : "border-border-default focus:border-green-primary"
                   }`}
                 />
-                {error && <p className="mt-1 text-[10px] font-mono text-[#ff3333]">{error}</p>}
+                {error && <p className="mt-1 text-[10px] font-body text-red">{error}</p>}
               </div>
             )
           })}
         </div>
 
         {/* Save */}
-        <div className="flex items-center gap-3 pt-2 border-t border-[#1a1a1a]">
+        <div className="flex items-center gap-3 pt-2 border-t border-border-default">
           <button
             onClick={handleSave}
             disabled={isPending}
-            className="flex items-center gap-2 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-sm font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:opacity-50 transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-green-primary/10 border border-green-primary/30 rounded text-sm font-body text-green-primary hover:bg-green-primary/20 disabled:opacity-50 transition-all"
           >
             {isPending ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -141,7 +141,7 @@ export function SocialLinksEditor({ initialLinks }: SocialLinksEditorProps) {
             )}
             {isPending ? "Saving..." : saved ? "Saved!" : "Save Social Links"}
           </button>
-          {saveError && <span className="text-[11px] font-mono text-[#ff3333]">{saveError}</span>}
+          {saveError && <span className="text-[11px] font-body text-red">{saveError}</span>}
         </div>
       </div>
     </div>

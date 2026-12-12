@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { REQUIRE_EMAIL_VERIFICATION } from "@/lib/email-verification";
@@ -13,6 +12,9 @@ import { getConversationsReportForEvent } from "@/lib/conversations/queries";
 import { VerifyEmailBanner } from "../VerifyEmailBanner";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
 import { isResultsSnapshot, type ResultsSnapshot } from "@/lib/impact-lab/results";
+import { MemberShell } from "@/redesign/member/MemberShell";
+import { btn } from "@/redesign/member/primitives";
+import { cn } from "@/redesign/lib/format";
 import { ImpactLabClient } from "./ImpactLabClient";
 import { resultsSubtitle } from "./resultsViewCopy";
 
@@ -34,7 +36,7 @@ export default async function ImpactLabPage({
 
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
-    select: { emailVerified: true },
+    select: { emailVerified: true, firstName: true, lastName: true, email: true, role: true },
   });
   if (!user) redirect("/login");
 
@@ -111,27 +113,25 @@ export default async function ImpactLabPage({
     : null;
 
   return (
-    <main className="min-h-[calc(100dvh-4rem)] bg-bg-primary pt-6 pb-16 sm:pt-12 sm:pb-24">
-      <div className="mx-auto max-w-6xl px-4">
-        <header className="mb-8 border-b border-border-default/60 pb-6">
-          <Link
-            href="/dashboard"
-            className="mb-4 inline-flex items-center gap-1.5 font-mono text-xs text-text-dim hover:text-green-primary transition-colors"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            cd ../dashboard
-          </Link>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-green-primary mb-2">
-            $ cat ./impact-lab
-          </p>
-          {/* The event's own name while it runs; the generic title once it
-              has wrapped, when this page is a record rather than a venue. */}
-          <h1 className="font-mono text-3xl font-bold text-text-primary sm:text-4xl">
-            {cohortActive && activeEvent?.name ? activeEvent.name : "Impact Lab Hackathon"}
-          </h1>
-          <p className="mt-2 font-mono text-sm text-text-dim">
-            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject })}
-          </p>
+    <MemberShell
+      member={{ firstName: user.firstName, lastName: user.lastName, email: user.email, role: user.role }}
+      nextUp={[]}
+      title="Impact Lab"
+    >
+      <div className="space-y-5">
+        {/* Same header rhythm as the member home: one title, one status line. */}
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="mb-1 text-[12px] font-medium uppercase tracking-[0.12em] text-clay">Impact Lab</p>
+            {/* The event's own name while it runs; the generic title once it
+                has wrapped, when this page is a record rather than a venue. */}
+            <h1 className="dash-title text-[24px] leading-tight text-ink sm:text-[26px]">
+              {cohortActive && activeEvent?.name ? activeEvent.name : "Impact Lab Hackathon"}
+            </h1>
+            <p className="mt-1 text-[13.5px] text-ink-muted">
+              {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject })}
+            </p>
+          </div>
         </header>
 
         {/* A member of more than one event (past + current, or two
@@ -139,16 +139,13 @@ export default async function ImpactLabPage({
             client state, so the choice survives a reload and is shareable.
             Fewer than two memberships: nothing to switch between. */}
         {(memberEvents.length > 1 || (memberEvents.length > 0 && !picked)) && (
-          <nav aria-label="Choose event" className="mb-6 flex flex-wrap gap-2">
+          <nav aria-label="Choose event" className="flex flex-wrap gap-1.5">
             {memberEvents.map((e) => (
               <Link
                 key={e.cohort}
                 href={`/dashboard/impact-lab?cohort=${encodeURIComponent(e.cohort)}`}
-                className={
-                  picked?.cohort === e.cohort
-                    ? "rounded border border-green-primary/40 bg-green-primary/10 px-3 py-1.5 font-mono text-xs text-green-primary"
-                    : "rounded border border-border-default px-3 py-1.5 font-mono text-xs text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary"
-                }
+                aria-current={picked?.cohort === e.cohort ? "page" : undefined}
+                className={cn(btn.base, picked?.cohort === e.cohort ? btn.strong : btn.quiet)}
               >
                 {e.name}
               </Link>
@@ -168,7 +165,7 @@ export default async function ImpactLabPage({
         {cohortActive && REQUIRE_EMAIL_VERIFICATION && !user.emailVerified ? (
           <>
             <VerifyEmailBanner />
-            <p className="font-mono text-sm text-text-secondary">
+            <p className="text-[13.5px] text-ink-soft">
               Verify your email to open your hackathon matching profile. This
               confirms the email you registered with on Luma is really yours.
             </p>
@@ -196,6 +193,6 @@ export default async function ImpactLabPage({
           />
         )}
       </div>
-    </main>
+    </MemberShell>
   );
 }

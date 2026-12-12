@@ -42,9 +42,9 @@ interface ParsedFile {
   dataRows: string[][]
 }
 
-const FIELD = "bg-[#0a0a0a] border border-[#222] rounded px-2 py-1 text-[11px] font-mono text-[#ccc]"
+const FIELD = "bg-bg-primary border border-border-default rounded px-2 py-1 text-[11px] font-body text-text-secondary"
 const BUTTON =
-  "flex items-center gap-1.5 px-3 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#ccc] disabled:opacity-50"
+  "flex items-center gap-1.5 px-3 py-2 bg-bg-elevated hover:bg-bg-elevated border border-border-default rounded text-[11px] font-body text-text-secondary disabled:opacity-50"
 
 export function GuestListUpload({ eventId, eventTitle }: GuestListUploadProps) {
   const [file, setFile] = useState<ParsedFile | null>(null)
@@ -119,11 +119,11 @@ export function GuestListUpload({ eventId, eventTitle }: GuestListUploadProps) {
   }
 
   return (
-    <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-3">
-      <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">
+    <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-3">
+      <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">
         Attending card guest list
       </h2>
-      <p className="text-[11px] font-mono text-[#888]">
+      <p className="text-[11px] font-body text-text-dim">
         Upload the Luma guest CSV. Only email and approval status are read; emails are scrambled on
         the server and deleted 2 days after the event.
       </p>
@@ -139,7 +139,7 @@ export function GuestListUpload({ eventId, eventTitle }: GuestListUploadProps) {
       </label>
 
       {file && (
-        <div className="space-y-2 text-[11px] font-mono text-[#ccc]">
+        <div className="space-y-2 text-[11px] font-body text-text-secondary">
           <ColumnPicker
             headers={file.headers}
             emailIndex={emailIndex}
@@ -175,10 +175,10 @@ export function GuestListUpload({ eventId, eventTitle }: GuestListUploadProps) {
         </div>
       )}
 
-      {message && <p className="text-[11px] font-mono text-[#00ff41]">{message}</p>}
-      {error && <p className="text-[11px] font-mono text-[#ff3333]">{error}</p>}
+      {message && <p className="text-[11px] font-body text-green-primary">{message}</p>}
+      {error && <p className="text-[11px] font-body text-red">{error}</p>}
       <button
-        className={`${BUTTON} text-[#ff3333] border-[#ff3333]/30`}
+        className={`${BUTTON} text-red border-red/30`}
         disabled={busy}
         onClick={wipe}
       >

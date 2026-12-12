@@ -16,7 +16,6 @@ import {
   MessageSquare,
   Settings,
   LogOut,
-  Terminal,
   ChevronRight,
   Library,
   BookOpen,
@@ -31,6 +30,7 @@ import {
   Menu,
   X,
 } from "lucide-react"
+import { LogoMark } from "@/redesign/layout/Logo"
 import { cn } from "@/lib/utils"
 
 const navItems = [
@@ -127,7 +127,7 @@ export function AdminSidebar() {
             onClick={onNavigate}
             title={collapsed ? label : undefined}
             className={cn(
-              "flex items-center gap-3 rounded text-sm font-mono transition-all group px-3 py-2.5",
+              "flex items-center gap-3 rounded text-sm font-body transition-all group px-3 py-2.5",
               collapsed && "md:px-0 md:justify-center",
               active
                 ? "bg-green-primary/10 text-green-primary border border-green-primary/20"
@@ -151,7 +151,7 @@ export function AdminSidebar() {
         onClick={() => signOut({ callbackUrl: "/admin/login" })}
         title={collapsed ? "Sign Out" : undefined}
         className={cn(
-          "w-full flex items-center gap-3 rounded text-sm font-mono text-text-dim hover:text-red hover:bg-red/10 border border-transparent hover:border-red/20 transition-all px-3 py-2.5",
+          "w-full flex items-center gap-3 rounded text-sm font-body text-text-dim hover:text-red hover:bg-red/10 border border-transparent hover:border-red/20 transition-all px-3 py-2.5",
           collapsed && "md:px-0 md:justify-center"
         )}
       >
@@ -161,7 +161,7 @@ export function AdminSidebar() {
       <Link
         href="/"
         className={cn(
-          "mt-1 w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-mono text-text-dim hover:text-text-secondary transition-colors",
+          "mt-1 w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-body text-text-dim hover:text-text-secondary transition-colors",
           collapsed && "md:hidden"
         )}
       >
@@ -171,13 +171,11 @@ export function AdminSidebar() {
   )
 
   const logo = (
-    <Link href="/admin" className="flex items-center gap-2.5 group" title="CCK Admin Panel">
-      <div className="w-8 h-8 rounded bg-green-primary/10 border border-green-primary/30 flex items-center justify-center shrink-0">
-        <Terminal className="w-4 h-4 text-green-primary" />
-      </div>
+    <Link href="/admin" className="flex items-center gap-2.5 group" title="Claude Community Kenya admin">
+      <LogoMark size={30} />
       <div className={cn(collapsed && "md:hidden")}>
-        <div className="text-xs font-mono font-bold text-green-primary leading-none">CCK</div>
-        <div className="text-[10px] font-mono text-text-dim leading-none mt-0.5">Admin Panel</div>
+        <div className="text-[12px] font-body font-semibold text-text-primary leading-none">Claude Community Kenya</div>
+        <div className="text-[11px] font-body text-text-dim leading-none mt-1">Admin</div>
       </div>
     </Link>
   )

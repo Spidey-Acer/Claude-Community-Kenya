@@ -71,7 +71,7 @@ export function EventsExplorer({ events }: { events: Event[] }) {
               <section key={label} aria-labelledby={`m-${label}`}>
                 {/* Sticky month bar: it tucks under the 68px navbar, covers the rows scrolling beneath it,
                     and is pushed away by the next month when its own section ends. */}
-                <h3 id={`m-${label}`} data-month-bar className="sticky top-[68px] z-20 -mx-3 border-b border-ink/10 bg-paper/95 px-3 py-3 font-mono text-xs uppercase tracking-[0.22em] text-clay backdrop-blur-md sm:-mx-4 sm:px-4">{label}</h3>
+                <h3 id={`m-${label}`} data-month-bar className="sticky top-[68px] z-20 -mx-3 border-b border-ink/10 bg-paper/95 px-3 py-3 font-body text-xs uppercase tracking-[0.22em] text-clay backdrop-blur-md sm:-mx-4 sm:px-4">{label}</h3>
                 <ol className="mt-3 space-y-3">
                   {items.map((e) => <EventRow key={e.id} event={e} />)}
                 </ol>

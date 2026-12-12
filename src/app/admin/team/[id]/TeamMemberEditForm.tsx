@@ -83,13 +83,13 @@ export function TeamMemberEditForm({ member }: { member: TeamMember }) {
     <>
       <div className="mb-4 flex justify-end">
         <button onClick={handleDelete} disabled={isDeleting}
-          className="flex items-center gap-1.5 px-3 py-1.5 border border-red-900/40 rounded text-[11px] font-mono text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50">
+          className="flex items-center gap-1.5 px-3 py-1.5 border border-red-900/40 rounded text-[11px] font-body text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50">
           <Trash2 className="w-3 h-3" />
           {isDeleting ? "Deleting..." : "Delete Member"}
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-6">
+      <form onSubmit={handleSubmit} className="space-y-4 bg-bg-secondary border border-border-default rounded-lg p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name *" name="name" defaultValue={member.name} required />
           <Field label="Role / Title *" name="role" defaultValue={member.role} required />
@@ -110,31 +110,31 @@ export function TeamMemberEditForm({ member }: { member: TeamMember }) {
         <Field label="Avatar URL" name="avatar" type="url" defaultValue={member.avatar ?? ""} />
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex-1 min-w-[140px]">
-            <label className="block text-[11px] font-mono text-[#555] mb-1.5">Display Order</label>
+            <label className="block text-[11px] font-body text-text-faint mb-1.5">Display Order</label>
             <input name="order" type="number" min={0} defaultValue={member.order}
-              className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50" />
+              className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-sm font-body text-text-secondary focus:outline-none focus:border-green-primary/50" />
           </div>
           <div className="flex items-center gap-2 pt-5">
             <input name="active" id="active-edit" type="checkbox" defaultChecked={member.active}
               className="w-4 h-4 accent-green-500 cursor-pointer" />
-            <label htmlFor="active-edit" className="text-[11px] font-mono text-[#555] cursor-pointer">Active (visible on site)</label>
+            <label htmlFor="active-edit" className="text-[11px] font-body text-text-faint cursor-pointer">Active (visible on site)</label>
           </div>
           <div className="flex items-center gap-2 pt-5">
             <input name="featured" id="featured-edit" type="checkbox" defaultChecked={member.featured}
               className="w-4 h-4 accent-amber-500 cursor-pointer" />
-            <label htmlFor="featured-edit" className="text-[11px] font-mono text-[#555] cursor-pointer">Featured (top of /team list)</label>
+            <label htmlFor="featured-edit" className="text-[11px] font-body text-text-faint cursor-pointer">Featured (top of /team list)</label>
           </div>
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 p-3 bg-red-900/20 border border-red-900/40 rounded text-[11px] font-mono text-red-400">
+          <div className="flex items-center gap-2 p-3 bg-red-900/20 border border-red-900/40 rounded text-[11px] font-body text-red-400">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             {error}
           </div>
         )}
 
         <button type="submit" disabled={isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-sm font-mono text-[#00ff41] hover:bg-[#00ff41]/20 transition-colors disabled:opacity-50">
+          className="flex items-center gap-2 px-4 py-2 bg-green-primary/10 border border-green-primary/30 rounded text-sm font-body text-green-primary hover:bg-green-primary/20 transition-colors disabled:opacity-50">
           {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
           {isPending ? "Saving..." : "Save Changes"}
         </button>
@@ -148,9 +148,9 @@ function Field({ label, name, required, type = "text", defaultValue, placeholder
 }) {
   return (
     <div>
-      <label className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
+      <label className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
       <input name={name} type={type} required={required} defaultValue={defaultValue} placeholder={placeholder}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors" />
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-sm font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors" />
     </div>
   )
 }
@@ -160,9 +160,9 @@ function TextareaField({ label, name, required, rows, defaultValue }: {
 }) {
   return (
     <div>
-      <label className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
+      <label className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
       <textarea name={name} required={required} rows={rows} defaultValue={defaultValue}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50 transition-colors resize-y" />
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-sm font-body text-text-secondary focus:outline-none focus:border-green-primary/50 transition-colors resize-y" />
     </div>
   )
 }

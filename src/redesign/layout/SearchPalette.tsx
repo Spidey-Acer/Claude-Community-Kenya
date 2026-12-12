@@ -67,7 +67,7 @@ export function SearchPalette({ items }: { items: SearchItem[] }) {
           Nothing matches that yet. Try a city, a guide, or an event name.
         </Command.Empty>
         {GROUPS.map((g) => (
-          <Command.Group key={g} heading={g} className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10.5px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.2em] [&_[cmdk-group-heading]]:text-clay">
+          <Command.Group key={g} heading={g} className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:font-body [&_[cmdk-group-heading]]:text-[10.5px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.2em] [&_[cmdk-group-heading]]:text-clay">
             {items.filter((i) => i.group === g).map((i) => (
               <Command.Item
                 key={i.href}
@@ -85,7 +85,7 @@ export function SearchPalette({ items }: { items: SearchItem[] }) {
           </Command.Group>
         ))}
       </Command.List>
-      <div className="flex items-center justify-between border-t border-sand-2 bg-paper px-5 py-2.5 font-mono text-[11px] text-ink-muted">
+      <div className="flex items-center justify-between border-t border-sand-2 bg-paper px-5 py-2.5 font-body text-[11px] text-ink-muted">
         <span>↑ ↓ to move · ↵ to open</span>
         <span>Esc to close</span>
       </div>

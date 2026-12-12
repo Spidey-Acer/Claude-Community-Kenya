@@ -145,7 +145,7 @@ export function KangaPlate({ quote, attribution, className }: { quote: string; a
   return (
     <figure className={cn("kanga-frame rounded-sm bg-paper-card shadow-[var(--shadow-lift)]", className)}>
       <div className="px-8 py-10 text-center sm:px-14 sm:py-14">
-        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-clay">From the post</p>
+        <p className="font-body text-[11px] uppercase tracking-[0.28em] text-clay">From the post</p>
         <blockquote className="mt-5 font-display text-3xl leading-tight text-ink sm:text-[2.6rem]">{quote}</blockquote>
         <figcaption className="mt-4 text-base text-ink-soft">{attribution}</figcaption>
       </div>

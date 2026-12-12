@@ -3,8 +3,8 @@
  * Variables and rules copied from our globals.css so the ported pages render exactly as ours.
  * Unlayered on purpose, like our file, so they win over Tailwind utilities the same way. */
 :root {
-  --font-family-base: var(--font-inter);
-  --font-family-poster: var(--font-display);
+  --font-family-base: var(--font-body);
+  --font-family-poster: var(--font-hero-face); /* the hero's Archivo Expanded: uppercase poster type stays a grotesk, not the serif */
   --on-dark: #fbf7f0;
   --on-dark-soft: #e9e0d2;
   --on-dark-muted: #c7beb0;

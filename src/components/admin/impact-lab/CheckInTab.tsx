@@ -71,11 +71,11 @@ export function CheckInTab({ cohort }: CheckInTabProps) {
       <TeamLookup cohort={cohort} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-mono text-[#555]">
-          <span className="text-[#00ff41] font-semibold">{checkedInCount}</span> / {participants.length} checked in
+        <p className="text-xs font-body text-text-faint">
+          <span className="text-green-primary font-semibold">{checkedInCount}</span> / {participants.length} checked in
         </p>
         <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-[#444] pointer-events-none" />
+          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-text-faint pointer-events-none" />
           <label htmlFor="checkin-search" className="sr-only">Search by name or email</label>
           <input
             id="checkin-search"
@@ -83,24 +83,24 @@ export function CheckInTab({ cohort }: CheckInTabProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or email…"
-            className="pl-7 pr-2 py-2 w-64 bg-[#111] border border-[#1e1e1e] rounded text-[13px] font-mono text-[#e0e0e0] placeholder:text-[#444] focus:outline-none focus:border-[#00ff41]/40"
+            className="pl-7 pr-2 py-2 w-64 bg-bg-card border border-border-default rounded text-[13px] font-body text-text-primary placeholder:text-text-faint focus:outline-none focus:border-green-primary/40"
           />
         </div>
       </div>
 
       {error && (
-        <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">{error}</div>
+        <div className="p-2 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">{error}</div>
       )}
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-hidden">
+      <div className="bg-bg-secondary border border-border-default rounded-lg overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin text-[#333] mx-auto" /></div>
+          <div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin text-text-faint mx-auto" /></div>
         ) : participants.length === 0 ? (
-          <div className="p-8 text-center text-sm font-mono text-[#555]">No participants yet.</div>
+          <div className="p-8 text-center text-sm font-body text-text-faint">No participants yet.</div>
         ) : filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm font-mono text-[#555]">No participants match &quot;{search}&quot;.</div>
+          <div className="p-8 text-center text-sm font-body text-text-faint">No participants match &quot;{search}&quot;.</div>
         ) : (
-          <ul className="divide-y divide-[#141414]">
+          <ul className="divide-y divide-border-default">
             {filtered.map((p) => {
               const checkedIn = Boolean(p.checkedInAt)
               const busy = togglingId === p.id
@@ -108,11 +108,11 @@ export function CheckInTab({ cohort }: CheckInTabProps) {
                 <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                   <span
                     aria-hidden="true"
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${checkedIn ? "bg-[#00ff41]" : "bg-[#333]"}`}
+                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${checkedIn ? "bg-green-primary" : "bg-border-hover"}`}
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-mono text-[#e0e0e0] truncate">{p.fullName}</div>
-                    <div className="text-[11px] font-mono text-[#555] truncate">
+                    <div className="text-sm font-body text-text-primary truncate">{p.fullName}</div>
+                    <div className="text-[11px] font-body text-text-faint truncate">
                       {p.email} · {p.primaryRole}
                     </div>
                   </div>
@@ -121,10 +121,10 @@ export function CheckInTab({ cohort }: CheckInTabProps) {
                     disabled={busy}
                     aria-pressed={checkedIn}
                     aria-label={checkedIn ? `Check out ${p.fullName}` : `Check in ${p.fullName}`}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded border text-[11px] font-mono transition-all disabled:opacity-40 ${
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded border text-[11px] font-body transition-all disabled:opacity-40 ${
                       checkedIn
-                        ? "bg-[#00ff41]/10 border-[#00ff41]/30 text-[#00ff41] hover:bg-[#00ff41]/20"
-                        : "bg-[#1a1a1a] border-[#1e1e1e] text-[#888] hover:bg-[#222]"
+                        ? "bg-green-primary/10 border-green-primary/30 text-green-primary hover:bg-green-primary/20"
+                        : "bg-bg-elevated border-border-default text-text-dim hover:bg-bg-elevated"
                     }`}
                   >
                     {busy ? (

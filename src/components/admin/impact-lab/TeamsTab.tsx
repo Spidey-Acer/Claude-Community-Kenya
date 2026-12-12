@@ -58,8 +58,8 @@ async function loadState(cohort: string): Promise<LoadedState | null> {
 
 /** Banner styles shared by the error / warning / info strips. */
 const BANNER = {
-  error: "border-[#ff3333]/30 bg-[#ff3333]/10 text-[#ff3333]",
-  warning: "border-[#ffb000]/30 bg-[#ffb000]/10 text-[#ffb000]",
+  error: "border-red/30 bg-red/10 text-red",
+  warning: "border-amber/30 bg-amber/10 text-amber",
 } as const
 
 /** Terminal Noir admin view of the cohort's final-run teams. */
@@ -143,7 +143,7 @@ export function TeamsTab({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" aria-label="Loading teams" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" aria-label="Loading teams" />
       </div>
     )
   }
@@ -152,7 +152,7 @@ export function TeamsTab({ cohort }: { cohort: string }) {
       <div className="space-y-3">
         {error && <Banner tone="error">{error}</Banner>}
         {!error && (
-          <div className="rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-8 text-center text-sm font-mono text-[#555]">
+          <div className="rounded-lg border border-border-default bg-bg-secondary p-8 text-center text-sm font-body text-text-faint">
             No final run yet — mark a run as final in the Runs tab to manage its teams here.
           </div>
         )}
@@ -178,7 +178,7 @@ function Banner({ tone, children }: { tone: keyof typeof BANNER; children: React
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded border p-2 text-[11px] font-mono ${BANNER[tone]}`}
+      className={`rounded border p-2 text-[11px] font-body ${BANNER[tone]}`}
     >
       {children}
     </div>
@@ -216,10 +216,10 @@ function TeamsBoard({ state, filter, onFilter, busy, error, warning, onMove, onC
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-mono text-[#888]" aria-live="polite">
-          <span className="text-[#00ff41]">{teams.length}</span> teams ·{" "}
-          <span className="text-[#00ff41]">{assignedCount}</span> assigned ·{" "}
-          <span className={unassignedIds.length > 0 ? "text-[#ffb000]" : "text-[#00ff41]"}>
+        <p className="text-xs font-body text-text-dim" aria-live="polite">
+          <span className="text-green-primary">{teams.length}</span> teams ·{" "}
+          <span className="text-green-primary">{assignedCount}</span> assigned ·{" "}
+          <span className={unassignedIds.length > 0 ? "text-amber" : "text-green-primary"}>
             {unassignedIds.length}
           </span>{" "}
           unassigned
@@ -234,7 +234,7 @@ function TeamsBoard({ state, filter, onFilter, busy, error, warning, onMove, onC
             value={filter}
             onChange={(e) => onFilter(e.target.value)}
             placeholder="Filter by name…"
-            className="w-56 rounded border border-[#1e1e1e] bg-[#111] px-2 py-1 text-[11px] font-mono text-[#ccc] placeholder:text-[#444]"
+            className="w-56 rounded border border-border-default bg-bg-card px-2 py-1 text-[11px] font-body text-text-secondary placeholder:text-text-faint"
           />
         </div>
       </div>
@@ -242,7 +242,7 @@ function TeamsBoard({ state, filter, onFilter, busy, error, warning, onMove, onC
       {published && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-2 text-[11px] font-mono text-[#ffb000]"
+          className="flex items-center gap-2 rounded border border-amber/30 bg-amber/10 p-2 text-[11px] font-body text-amber"
         >
           <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
           Results published — teams are read-only
@@ -279,7 +279,7 @@ function TeamsBoard({ state, filter, onFilter, busy, error, warning, onMove, onC
         )}
       </div>
       {filter.trim() !== "" && visibleTeams.length === 0 && visibleUnassigned.length === 0 && (
-        <p className="text-center text-[11px] font-mono text-[#555]">Nobody matches “{filter.trim()}”.</p>
+        <p className="text-center text-[11px] font-body text-text-faint">Nobody matches “{filter.trim()}”.</p>
       )}
     </div>
   )

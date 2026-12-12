@@ -2,14 +2,12 @@ import { describe, expect, it } from "vitest";
 import { isLegacyChromePath } from "@/lib/chrome-path";
 
 describe("isLegacyChromePath", () => {
-  it.each(["/dashboard/impact-lab", "/dashboard/impact-lab/x"])("%s is legacy", (path) => {
-    expect(isLegacyChromePath(path)).toBe(true);
-  });
-
   it.each([
     "/",
     "/dashboard",
     "/dashboard/x",
+    "/dashboard/impact-lab",
+    "/dashboard/impact-lab/x",
     "/dashboard/impact-labs",
     "/login",
     "/signup",

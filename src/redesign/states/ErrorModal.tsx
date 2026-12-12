@@ -70,7 +70,7 @@ export function ErrorModal({ error: e, open, onClose, onPrimary, onSecondary, bu
                     <Icon kind={e.kind} />
                   </span>
                   <div className="min-w-0 pt-1">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-clay">{e.kicker}</p>
+                    <p className="font-body text-[11px] uppercase tracking-[0.24em] text-clay">{e.kicker}</p>
                     <AlertDialog.Title className="mt-1.5 font-serif text-[1.75rem] leading-tight text-ink">{e.title}</AlertDialog.Title>
                   </div>
                 </div>
@@ -83,7 +83,7 @@ export function ErrorModal({ error: e, open, onClose, onPrimary, onSecondary, bu
                   </ul>
                 )}
                 <div className="mt-5 rounded-2xl border border-sand-2 bg-paper px-4 py-3.5">
-                  <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-ink-muted">What to do next</p>
+                  <p className="font-body text-[10.5px] uppercase tracking-[0.2em] text-ink-muted">What to do next</p>
                   <p className="mt-1 text-[15px] leading-relaxed text-ink">{e.next}</p>
                 </div>
                 <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
