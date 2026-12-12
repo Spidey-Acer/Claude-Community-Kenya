@@ -4,7 +4,8 @@
  *
  * It is DB-free on purpose: it accepts any session token that decodes. The
  * Node layer is stricter (it also drops tokens issued before a credential
- * change), so disagreement only runs one way: whatever Node accepts, this
+ * change, and tokens of a deactivated user or one whose role changed; it never
+ * rewrites the token's role), so disagreement only runs one way: whatever Node accepts, this
  * accepts too, and no redirect chain between them can loop.
  */
 

@@ -20,17 +20,15 @@ const loadUserStamp = cache(async (userId: string): Promise<UserStamp> => {
   const prisma = await getPrisma()
   const row = await prisma.user.findUnique({
     where: { id: userId },
-    select: { passwordChangedAt: true },
+    select: { passwordChangedAt: true, active: true, role: true },
   })
-  return row ? { passwordChangedAt: row.passwordChangedAt } : null
+  return row ? { passwordChangedAt: row.passwordChangedAt, active: row.active, role: row.role } : null
 })
 
+// The session strategy and the 24-hour maxAge live in authConfig, so the proxy
+// (src/proxy.ts) re-encodes cookies with the same lifetime as this instance.
 export const { auth, signIn, signOut, handlers } = NextAuth({
   ...authConfig,
-  session: {
-    strategy: "jwt",
-    maxAge: 24 * 60 * 60, // 24 hours
-  },
   providers: [
     Credentials({
       async authorize(credentials) {

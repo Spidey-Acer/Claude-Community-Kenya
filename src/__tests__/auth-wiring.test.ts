@@ -5,8 +5,11 @@
 // revocation callback. If src/auth.ts stops wiring createJwtCallback, or stops
 // passing pwdAt through authorize(), these tests fail.
 
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { JWT } from "next-auth/jwt"
+import { Auth, type AuthConfig } from "@auth/core"
+import { decode, encode } from "@auth/core/jwt"
+import { authConfig } from "../auth.config"
 
 type Captured = {
   providers: Array<{ authorize: (c: Record<string, unknown>) => Promise<unknown> }>
@@ -106,5 +109,100 @@ describe("src/auth.ts wiring", () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue(null)
 
     expect(await config().callbacks.jwt({ token: token as JWT })).toBeNull()
+  })
+
+  it("reads active and role on the session check", async () => {
+    const token = await signIn()
+    vi.mocked(prisma.user.findUnique).mockClear()
+
+    await config().callbacks.jwt({ token: token as JWT })
+
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: row.id },
+      select: { passwordChangedAt: true, active: true, role: true },
+    })
+  })
+
+  it("revokes the session of a deactivated user", async () => {
+    const token = await signIn()
+    expect(await config().callbacks.jwt({ token: token as JWT })).toBe(token)
+
+    row.active = false
+    expect(await config().callbacks.jwt({ token: token as JWT })).toBeNull()
+  })
+
+  it("revokes the session of a demoted admin", async () => {
+    const token = await signIn()
+    expect(token).toMatchObject({ role: "ADMIN" })
+
+    row.role = "MEMBER"
+    expect(await config().callbacks.jwt({ token: token as JWT })).toBeNull()
+  })
+})
+
+// Session length. src/proxy.ts runs NextAuth(authConfig) and re-encodes the
+// cookie on nearly every request; src/auth.ts runs NextAuth on the same
+// config. Both must mint 24-hour tokens, or the proxy's re-encode (Auth.js's
+// 30-day default) silently stretches every session.
+describe("session length", () => {
+  const KEY = "wiring-test-key-not-used-anywhere-else-0123456789"
+  const COOKIE = "authjs.session-token"
+  const DAY = 24 * 60 * 60
+  const T0 = new Date("2026-12-12T10:00:00.000Z")
+
+  function asCore(cfg: object): AuthConfig {
+    return { ...cfg, providers: [], secret: KEY, trustHost: true, basePath: "/api/auth" } as AuthConfig
+  }
+  const proxyConfig = () => asCore(authConfig)
+  const nodeConfig = () => asCore(config())
+
+  async function readSession(cfg: AuthConfig, cookie: string) {
+    const res = await Auth(
+      new Request("http://localhost/api/auth/session", { headers: { cookie: `${COOKIE}=${cookie}` } }),
+      cfg,
+    )
+    const setCookie = res.headers.getSetCookie().find((c) => c.startsWith(`${COOKIE}=`)) ?? ""
+    return { body: await res.json(), setCookie, value: setCookie.slice(COOKIE.length + 1).split(";")[0] }
+  }
+
+  async function mint(): Promise<string> {
+    const token = await signIn()
+    return encode({ token: token as JWT, secret: KEY, salt: COOKIE, maxAge: 60 })
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(T0)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("the shared config sets a 24-hour JWT session", () => {
+    expect(authConfig.session).toEqual({ strategy: "jwt", maxAge: DAY })
+    expect(config()).toMatchObject({ session: { strategy: "jwt", maxAge: DAY } })
+  })
+
+  it("the cookie the proxy re-issues lives 24 hours", async () => {
+    const { body, setCookie, value } = await readSession(proxyConfig(), await mint())
+
+    expect(body?.user?.email).toBe(row.email)
+    const expires = /Expires=([^;]+)/i.exec(setCookie)?.[1]
+    expect(expires && (Date.parse(expires) - T0.getTime()) / 1000).toBe(DAY)
+    const payload = await decode({ token: value, secret: KEY, salt: COOKIE })
+    expect(payload && (payload.exp as number) - (payload.iat as number)).toBe(DAY)
+  })
+
+  it("a token the proxy issued is refused by both configs once 24 hours pass", async () => {
+    const { value } = await readSession(proxyConfig(), await mint())
+    vi.setSystemTime(T0.getTime() + (DAY + 60) * 1000)
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    for (const cfg of [proxyConfig(), nodeConfig()]) {
+      const { body, setCookie } = await readSession(cfg, value)
+      expect(body).toBeNull()
+      expect(setCookie).toMatch(new RegExp(`^${COOKIE}=;`))
+    }
+    error.mockRestore()
   })
 })

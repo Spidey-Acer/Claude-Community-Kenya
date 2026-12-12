@@ -22,7 +22,9 @@ function config(changedAt: Date | null): AuthConfig {
     providers: [],
     session: { strategy: "jwt", maxAge: 24 * 60 * 60 },
     callbacks: {
-      jwt: createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: changedAt }) }),
+      jwt: createJwtCallback({
+        loadUserStamp: async () => ({ passwordChangedAt: changedAt, active: true, role: "ADMIN" }),
+      }),
     },
   }
 }

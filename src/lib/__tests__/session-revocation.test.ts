@@ -35,7 +35,28 @@ describe("isRevoked", () => {
     ["non-numeric claim, never changed", "x", { passwordChangedAt: null }, false],
     ["user row missing (deleted)", null, null, true],
   ])("%s", (_label, tokenStamp, row, expected) => {
-    expect(isRevoked(tokenStamp, row)).toBe(expected)
+    // Active user, role unchanged: only the credential stamp decides.
+    const current = row && { ...row, active: true, role: "ADMIN" }
+    expect(isRevoked({ pwdAt: tokenStamp, role: "ADMIN" }, current)).toBe(expected)
+  })
+
+  // Deactivation or a role change also ends the session. A role that differs
+  // in either direction revokes: a demoted admin loses admin at once, and a
+  // promoted user signs in again to pick up the new role.
+  it.each([
+    ["active, same role", { active: true, role: "ADMIN" }, false],
+    ["deactivated", { active: false, role: "ADMIN" }, true],
+    ["demoted ADMIN -> MEMBER", { active: true, role: "MEMBER" }, true],
+    ["promoted to SUPER_ADMIN", { active: true, role: "SUPER_ADMIN" }, true],
+    ["deactivated and demoted", { active: false, role: "MEMBER" }, true],
+  ])("%s", (_label, state, expected) => {
+    const row = { passwordChangedAt: CHANGED_AT, ...state }
+    expect(isRevoked({ pwdAt: CHANGED_AT.getTime(), role: "ADMIN" }, row)).toBe(expected)
+  })
+
+  it("revokes a token with no role claim", () => {
+    const row = { passwordChangedAt: null, active: true, role: "MEMBER" }
+    expect(isRevoked({ pwdAt: null }, row)).toBe(true)
   })
 })
 
@@ -83,7 +104,7 @@ describe("createJwtCallback at sign-in", () => {
 
 describe("createJwtCallback on a session read", () => {
   it("returns the same object with identical keys and values when the stamps are equal", async () => {
-    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT }) })
+    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT, active: true, role: "ADMIN" }) })
     const t = token()
     const snapshot = structuredClone(t)
 
@@ -96,20 +117,20 @@ describe("createJwtCallback on a session read", () => {
 
   it("rejects a sign-in in flight when a reset commits before the next read", async () => {
     // authorize() read the row before the reset: no stamp yet.
-    let row: { passwordChangedAt: Date | null } = { passwordChangedAt: null }
+    let row = { passwordChangedAt: null as Date | null, active: true, role: "ADMIN" }
     const jwt = createJwtCallback({ loadUserStamp: async () => row })
     const signedIn = await jwt({
       token: { sub: "u1" },
       user: { id: "u1", role: "ADMIN", pwdAt: signInStamp(row) } as never,
     })
     // The reset commits after authorize() but the token's loginTime is newer.
-    row = { passwordChangedAt: new Date(Date.now() - 1_000) }
+    row = { ...row, passwordChangedAt: new Date(Date.now() - 1_000) }
 
     expect(await jwt({ token: signedIn as JWT })).toBeNull()
   })
 
   it("keeps an old token with no pwdAt claim while the credential was never changed", async () => {
-    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: null }) })
+    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: null, active: true, role: "ADMIN" }) })
     const t = token({ pwdAt: undefined })
     delete t.pwdAt
 
@@ -117,7 +138,7 @@ describe("createJwtCallback on a session read", () => {
   })
 
   it("rejects an old token with no pwdAt claim once a change is on record", async () => {
-    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT }) })
+    const jwt = createJwtCallback({ loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT, active: true, role: "ADMIN" }) })
     const t = token()
     delete t.pwdAt
 
@@ -125,11 +146,27 @@ describe("createJwtCallback on a session read", () => {
   })
 
   it("rejects a token issued before a later change", async () => {
-    const load = vi.fn(async () => ({ passwordChangedAt: LATER }))
+    const load = vi.fn(async () => ({ passwordChangedAt: LATER, active: true, role: "ADMIN" }))
     const jwt = createJwtCallback({ loadUserStamp: load })
 
     expect(await jwt({ token: token() })).toBeNull()
     expect(load).toHaveBeenCalledWith("u1")
+  })
+
+  it("rejects the token when the user was deactivated", async () => {
+    const jwt = createJwtCallback({
+      loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT, active: false, role: "ADMIN" }),
+    })
+
+    expect(await jwt({ token: token() })).toBeNull()
+  })
+
+  it("rejects the token when the user's role changed", async () => {
+    const jwt = createJwtCallback({
+      loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT, active: true, role: "MEMBER" }),
+    })
+
+    expect(await jwt({ token: token() })).toBeNull()
   })
 
   it("rejects the token when the user row no longer exists", async () => {
