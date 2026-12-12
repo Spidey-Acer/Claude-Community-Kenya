@@ -178,13 +178,23 @@ export async function POST(request: NextRequest) {
   const errors: { row: number; error: string }[] = []
 
   // Validate every row; dedupe by email (last occurrence wins) so a repeated
-  // email in one file can't self-collide inside the transaction.
+  // email in one file can't self-collide inside the transaction. Repeats are
+  // reported by row so a 60-row file that lands 55 people is explained, not
+  // silently short (alpha scenario D, 2026-12-12).
   const draftsByEmail = new Map<string, z.infer<typeof participantDraftSchema>>()
+  const firstRowByEmail = new Map<string, number>()
+  const duplicates: { row: number; email: string; firstRow: number }[] = []
   parsed.data.participants.forEach((raw, i) => {
     const validation = participantDraftSchema.safeParse(raw)
     if (!validation.success) {
       errors.push({ row: i + 1, error: validation.error.issues[0]?.message ?? "Invalid row" })
       return
+    }
+    const firstRow = firstRowByEmail.get(validation.data.email)
+    if (firstRow !== undefined) {
+      duplicates.push({ row: i + 1, email: validation.data.email, firstRow })
+    } else {
+      firstRowByEmail.set(validation.data.email, i + 1)
     }
     draftsByEmail.set(validation.data.email, validation.data)
   })
@@ -268,7 +278,14 @@ export async function POST(request: NextRequest) {
     action: "CREATE",
     entity: "ImpactLabParticipant",
     entityId: cohort,
-    changes: { imported: created, updated, unchanged, failed: errors.length, dropped: dropped.length },
+    changes: {
+      imported: created,
+      updated,
+      unchanged,
+      failed: errors.length,
+      duplicates: duplicates.length,
+      dropped: dropped.length,
+    },
     ...getRequestMetadata(request),
   })
 
@@ -280,6 +297,8 @@ export async function POST(request: NextRequest) {
       unchanged,
       failed: errors.length,
       errors,
+      duplicates,
+      duplicateCount: duplicates.length,
       dropped,
       droppedCount: dropped.length,
       finalRunExists,

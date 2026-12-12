@@ -61,6 +61,10 @@ export async function GET() {
         latestRunAt: null,
         eventName: null,
         status: null,
+        // Provisional: a cohort with an event row is live iff that event is
+        // LIVE (set below). Only an event-less legacy cohort falls back to the
+        // default-cohort rule — "not the live event" used to show on a LIVE
+        // event just because a newer one existed (alpha scenario A, 2026-12-12).
         isActive: cohort === activeCohort,
       }
       summaries.set(cohort, summary)
@@ -78,6 +82,7 @@ export async function GET() {
     const summary = summaryFor(event.cohort)
     summary.eventName = event.name
     summary.status = event.status
+    summary.isActive = event.status === "LIVE"
   }
 
   for (const row of participantCounts) {

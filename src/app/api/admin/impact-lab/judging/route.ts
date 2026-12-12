@@ -137,6 +137,17 @@ function scoreValidationError(error: z.ZodError, rubric: JudgingRubric): string 
  * derived value rather than the declared one — derived cannot drift from the
  * criteria the judge is actually filling in.
  */
+/**
+ * Judging closes before results go out — and can be closed with nothing
+ * published yet. Saying "results have been published" in that gap sent judges
+ * looking for results that did not exist (alpha scenario C, 2026-12-12).
+ */
+function judgingClosedMessage(resultsPublishedAt: Date | null): string {
+  return resultsPublishedAt
+    ? "Judging is closed and the results have been published."
+    : "Judging is closed. An organiser can reopen it from the admin desk if a score still needs to land."
+}
+
 function serializeRubric(rubric: JudgingRubric) {
   return {
     id: rubric.id,
@@ -390,7 +401,7 @@ export async function POST(request: NextRequest) {
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, judgingClosedAt: true },
+    select: { id: true, result: true, judgingClosedAt: true, resultsPublishedAt: true },
   })
   if (!run) {
     return NextResponse.json(
@@ -399,13 +410,13 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // Once results are published, a new score can never reach them. Accepting the
-  // write anyway would tell a judge their scoring counted when it did not.
+  // Once judging is closed, a new score can never reach the results. Accepting
+  // the write anyway would tell a judge their scoring counted when it did not.
   if (run.judgingClosedAt) {
     return NextResponse.json(
       {
         success: false,
-        error: "Judging is closed — results have been published.",
+        error: judgingClosedMessage(run.resultsPublishedAt),
         code: "JUDGING_CLOSED",
       },
       { status: 409 }
@@ -505,7 +516,7 @@ export async function DELETE(request: NextRequest) {
 
   const run = await prisma.impactLabMatchRun.findUnique({
     where: { id: params.data.runId },
-    select: { id: true, cohort: true, judgingClosedAt: true },
+    select: { id: true, cohort: true, judgingClosedAt: true, resultsPublishedAt: true },
   })
   if (!run) {
     return NextResponse.json(
@@ -514,13 +525,13 @@ export async function DELETE(request: NextRequest) {
     )
   }
 
-  // Same guard as the write path. Deleting scores after results are published
-  // would change a published result with nothing on screen to say so.
+  // Same guard as the write path. Deleting scores after judging closed would
+  // change a result with nothing on screen to say so.
   if (run.judgingClosedAt) {
     return NextResponse.json(
       {
         success: false,
-        error: "Judging is closed — results have been published.",
+        error: judgingClosedMessage(run.resultsPublishedAt),
         code: "JUDGING_CLOSED",
       },
       { status: 409 }

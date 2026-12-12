@@ -13,7 +13,12 @@ import {
   placeParticipant,
   readMaxTeamSize,
 } from "@/lib/impact-lab/roster"
-import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
+import {
+  readLockedRun,
+  withRunLock,
+  withRunLockBusyHandling,
+  writeRunResult,
+} from "@/lib/impact-lab/run-lock"
 import type { Team } from "@/lib/matching"
 import type { Prisma } from "@/generated/prisma/client"
 
@@ -205,6 +210,8 @@ type AddOutcome =
   | { status: "target_not_found" }
   | { status: "no_team" }
   | { status: "too_large" }
+  /** Target is sitting with another team and has checked in — organiser only. */
+  | { status: "checked_in"; target: Target }
 
 /**
  * Resolve the target and persist the edited team list in one transaction —
@@ -229,6 +236,19 @@ async function addToTeam(
     const mine = teams.find((t) => t.id === myTeamId)
     if (!mine) return { status: "no_team" }
 
+    // Adding someone who is on another team moves them. DELETE already
+    // refuses to drop a checked-in person; the same rule has to hold here or
+    // a rival team can pull a checked-in member away with one click (alpha
+    // scenario B, 2026-12-12). Read under the lock, like `dropFromTeam`.
+    const onOtherTeam = teams.some((t) => t.id !== myTeamId && t.memberIds.includes(target.id))
+    if (onOtherTeam) {
+      const row = await tx.impactLabParticipant.findUnique({
+        where: { id: target.id },
+        select: { checkedInAt: true },
+      })
+      if (row?.checkedInAt) return { status: "checked_in", target }
+    }
+
     const maxTeamSize = readMaxTeamSize(fresh?.settings)
     const unassignedIds = extractUnassignedIds(fresh?.result)
     const placement = placeParticipant({ teams, unassignedIds }, target.id, myTeamId, maxTeamSize)
@@ -248,7 +268,9 @@ async function addToTeam(
 }
 
 /** Add a participant (or a not-yet-participant account) to the caller's team, moving them off another if needed. */
-export async function POST(request: NextRequest) {
+export const POST = withRunLockBusyHandling(addToMyTeam)
+
+async function addToMyTeam(request: NextRequest): Promise<NextResponse> {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
@@ -306,6 +328,16 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     )
   }
+  if (outcome.status === "checked_in") {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `${outcome.target.fullName} has checked in with another team, so only an organizer can move them.`,
+        code: "CHECKED_IN",
+      },
+      { status: 403 }
+    )
+  }
 
   return NextResponse.json({
     success: true,
@@ -315,7 +347,9 @@ export async function POST(request: NextRequest) {
 }
 
 /** Remove someone from the caller's team — typically a no-show. */
-export async function DELETE(request: NextRequest) {
+export const DELETE = withRunLockBusyHandling(dropFromMyTeam)
+
+async function dropFromMyTeam(request: NextRequest): Promise<NextResponse> {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 

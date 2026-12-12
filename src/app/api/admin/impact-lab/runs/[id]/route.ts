@@ -21,7 +21,12 @@ import {
   type OnStage,
 } from "@/lib/impact-lab/roster"
 import { isTeamNameTaken } from "@/lib/impact-lab/team-names"
-import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
+import {
+  readLockedRun,
+  withRunLock,
+  withRunLockBusyHandling,
+  writeRunResult,
+} from "@/lib/impact-lab/run-lock"
 import {
   applyShowcasePatch,
   COMMENDATION_MAX,
@@ -492,6 +497,14 @@ async function handleRenameTeamsByTable(
 
     const renaming = renameTeamsByTable(teams, tracks, { tableOnly })
     await writeRunResult(tx, runId, { ...(fresh?.result as object), teams: renaming.teams })
+    // A submission carries its team's name denormalised (the judging CSV and
+    // the Submissions tab read it) — keep it in step with the rename.
+    for (const team of renaming.teams) {
+      await tx.impactLabSubmission.updateMany({
+        where: { runId, teamId: team.id, NOT: { teamName: team.name } },
+        data: { teamName: team.name },
+      })
+    }
     return { status: "ok" as const, renamed: renaming.renamed }
   })
 
@@ -999,6 +1012,10 @@ const updateSchema = z.object({
   name: z.string().min(1).max(120).optional(),
   notes: z.string().max(1000).nullable().optional(),
   isFinal: z.boolean().optional(),
+  // Marking a run final while another run is already final (and so carries
+  // the live submissions and scores) is refused with 409 FINAL_EXISTS unless
+  // the organiser sends this explicitly — the Runs tab asks first.
+  replaceFinal: z.boolean().optional(),
   // Lets the Matching tab attach explanations to a run it auto-saved before
   // Claude had finished writing them. Filtered to the run's own teams.
   explanations: z.array(explanationSchema).max(200).optional(),
@@ -1075,10 +1092,23 @@ const updateSchema = z.object({
  * swap — the previous final in the cohort is unset in the same transaction, so
  * the "at most one final per cohort" rule can never be transiently violated.
  */
-export async function PATCH(
+export const PATCH = withRunLockBusyHandling(patchRun)
+
+/** First validation issue as a sentence an organiser can act on. */
+function describeIssue(issues: z.ZodIssue[]): string {
+  const issue = issues[0]
+  if (!issue) return "Validation failed"
+  const field = issue.path.map(String).join(".")
+  if (field === "submissionsCloseAt") {
+    return "Deadline must be a full date-time with a timezone offset, e.g. 2026-07-26T09:00:00+03:00 (or null to remove it)."
+  }
+  return field ? `${field}: ${issue.message}` : issue.message
+}
+
+async function patchRun(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+): Promise<NextResponse> {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
@@ -1097,7 +1127,11 @@ export async function PATCH(
   const validation = updateSchema.safeParse(body)
   if (!validation.success) {
     return NextResponse.json(
-      { success: false, error: "Validation failed", details: validation.error.issues },
+      {
+        success: false,
+        error: describeIssue(validation.error.issues),
+        details: validation.error.issues,
+      },
       { status: 400 }
     )
   }
@@ -1180,7 +1214,21 @@ export async function PATCH(
     )
   }
 
-  const { name, notes, isFinal, submissionsCloseAt } = validation.data
+  const { name, notes, isFinal, submissionsCloseAt, replaceFinal } = validation.data
+
+  // Published results were computed against the submissions as they stood at
+  // the deadline. Reopening the window afterwards would let a team overwrite
+  // the submission the judges scored (alpha scenario C, 2026-12-12).
+  if (submissionsCloseAt !== undefined && existing.resultsPublishedAt) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Results are published — the submission deadline can no longer change.",
+        code: "RESULTS_PUBLISHED",
+      },
+      { status: 409 }
+    )
+  }
 
   const closeAtUpdate =
     submissionsCloseAt === undefined
@@ -1202,6 +1250,43 @@ export async function PATCH(
     // Approving a final run requires the `approve` permission, not just `edit`.
     const approveCheck = await checkApiPermission("impact-lab", "approve")
     if (!approveCheck.authorized) return approveCheck.response
+
+    // Swapping the final run detaches every submission and score written
+    // against the current one. Name what would be left behind and make the
+    // organiser say so (alpha scenario D, 2026-12-12).
+    if (!existing.isFinal && !replaceFinal) {
+      const currentFinal = await prisma.impactLabMatchRun.findFirst({
+        where: { cohort: existing.cohort, isFinal: true, NOT: { id } },
+        select: {
+          id: true,
+          name: true,
+          resultsPublishedAt: true,
+          _count: { select: { submissions: true, scores: true } },
+        },
+      })
+      if (currentFinal) {
+        const { submissions, scores } = currentFinal._count
+        const carried =
+          submissions > 0 || scores > 0
+            ? ` It carries ${submissions} submission${submissions === 1 ? "" : "s"} and ${scores} score${scores === 1 ? "" : "s"} that would be detached from the new teams.`
+            : ""
+        return NextResponse.json(
+          {
+            success: false,
+            error: `"${currentFinal.name}" is already the final run.${carried} Confirm the replacement to continue.`,
+            code: "FINAL_EXISTS",
+            currentFinal: {
+              id: currentFinal.id,
+              name: currentFinal.name,
+              submissionCount: submissions,
+              scoreCount: scores,
+              resultsPublished: currentFinal.resultsPublishedAt !== null,
+            },
+          },
+          { status: 409 }
+        )
+      }
+    }
 
     try {
       await prisma.$transaction([
@@ -1274,8 +1359,43 @@ export async function DELETE(
   if (!check.authorized) return check.response
 
   const { id } = await params
-  const existing = await prisma.impactLabMatchRun.findUnique({ where: { id } })
+  const existing = await prisma.impactLabMatchRun.findUnique({
+    where: { id },
+    include: { _count: { select: { submissions: true, scores: true } } },
+  })
   if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+
+  // Deleting a run cascades to its submissions and scores. The final run is
+  // the one teams are submitting against, so it is never deletable in place
+  // — un-final it (or mark another run final) first. A draft that still has
+  // work attached needs the organiser to say they mean it (`?confirm=cascade`).
+  // Alpha scenario D, 2026-12-12: the old handler deleted the live final with
+  // 15 submissions on a single click.
+  if (existing.isFinal) {
+    return NextResponse.json(
+      {
+        success: false,
+        error:
+          "This is the final run — teams and submissions hang off it. Mark another run final (or un-final this one) before deleting it.",
+        code: "FINAL_RUN",
+      },
+      { status: 409 }
+    )
+  }
+  const { submissions, scores } = existing._count
+  const confirmed = new URL(request.url).searchParams.get("confirm") === "cascade"
+  if ((submissions > 0 || scores > 0) && !confirmed) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `This run still has ${submissions} submission${submissions === 1 ? "" : "s"} and ${scores} score${scores === 1 ? "" : "s"} attached. Deleting it removes them too.`,
+        code: "RUN_HAS_WORK",
+        submissionCount: submissions,
+        scoreCount: scores,
+      },
+      { status: 409 }
+    )
+  }
 
   await prisma.impactLabMatchRun.delete({ where: { id } })
 
@@ -1286,7 +1406,7 @@ export async function DELETE(
     action: "DELETE",
     entity: "ImpactLabMatchRun",
     entityId: id,
-    changes: { name: existing.name },
+    changes: { name: existing.name, submissionsRemoved: submissions, scoresRemoved: scores },
     ...getRequestMetadata(request),
   })
 

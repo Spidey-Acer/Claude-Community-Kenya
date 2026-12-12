@@ -30,6 +30,10 @@ const mockTx = {
     findUnique: vi.fn(),
     update: vi.fn(async (_args: { data: { result: WrittenResult } }) => undefined),
   },
+  // renameTeamsByTable keeps each submission's denormalised teamName in step.
+  impactLabSubmission: {
+    updateMany: vi.fn(async () => ({ count: 0 })),
+  },
 }
 
 vi.mock("@/lib/prisma", () => ({

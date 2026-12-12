@@ -17,7 +17,7 @@ import { toMatchParticipant } from "@/lib/impact-lab/mappers"
 import { toRematchParticipant } from "@/lib/impact-lab/mappers"
 import { resolveSettings } from "@/lib/impact-lab/settings"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
-import { readLockedRun, withRunLock } from "@/lib/impact-lab/run-lock"
+import { readLockedRun, withRunLock, withRunLockBusyHandling } from "@/lib/impact-lab/run-lock"
 
 const rematchSchema = z.object({
   cohort: z.string().max(60).optional(),
@@ -46,7 +46,9 @@ const rematchSchema = z.object({
  * Same authority level as marking a run final: this republishes teams to
  * participants' dashboards, so it requires `approve`, not just `edit`.
  */
-export async function POST(request: NextRequest) {
+export const POST = withRunLockBusyHandling(rematch)
+
+async function rematch(request: NextRequest): Promise<NextResponse> {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
@@ -160,6 +162,27 @@ export async function POST(request: NextRequest) {
     originalResult.unassignedIds ?? []
   )
 
+  // A collapsed team takes its submission down with it: the row stays, keyed
+  // to a teamId that no longer exists in the result, and nothing on the
+  // Submissions tab said so (alpha scenario D, 2026-12-12). Name them in the
+  // response — on the dry run too, so the organiser sees it before writing.
+  const collapsedTeamIds = outcome.summary.collapsedTeamIds
+  const detachedSubmissions =
+    collapsedTeamIds.length === 0
+      ? []
+      : await prisma.impactLabSubmission.findMany({
+          where: { runId: run.id, teamId: { in: collapsedTeamIds } },
+          select: { id: true, teamId: true, teamName: true, projectName: true },
+        })
+  const detachedWarning =
+    detachedSubmissions.length === 0
+      ? []
+      : [
+          `${detachedSubmissions.length} submission${detachedSubmissions.length === 1 ? "" : "s"} (${detachedSubmissions
+            .map((s) => `${s.teamName}: ${s.projectName}`)
+            .join("; ")}) belong to teams this rematch dissolves. They stay on record but no longer match a team.`,
+        ]
+
   const responseData = {
     runId: run.id,
     cohort,
@@ -167,8 +190,9 @@ export async function POST(request: NextRequest) {
     teams: outcome.teams,
     unassignedIds: outcome.unassignedIds,
     averageScore: outcome.averageScore,
-    warnings: outcome.warnings,
+    warnings: [...outcome.warnings, ...detachedWarning],
     summary: outcome.summary,
+    detachedSubmissions,
   }
 
   if (!write) {
@@ -225,6 +249,7 @@ export async function POST(request: NextRequest) {
       newTeamCount: outcome.summary.newTeamIds.length,
       droppedNoShowCount: outcome.summary.droppedNoShowIds.length,
       movedCount: outcome.summary.moves.length,
+      detachedSubmissionCount: detachedSubmissions.length,
     },
     ...getRequestMetadata(request),
   })

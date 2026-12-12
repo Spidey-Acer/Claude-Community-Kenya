@@ -44,6 +44,11 @@ const teamSchema = z.object({
   // Set only when the run partitioned by track — preserved so a frozen,
   // reviewed result keeps the pill the Matching tab showed for it.
   trackKey: z.string().max(40).optional(),
+  // Table number and leader are written after the run is saved (desk, member
+  // claim) but the Matching tab re-saves the whole result on explain/save —
+  // without these the re-save stripped them (alpha scenario A, 2026-12-12).
+  table: z.number().int().min(1).max(200).nullable().optional(),
+  leaderId: z.string().max(64).nullable().optional(),
 })
 const resultSchema = z.object({
   teams: z.array(teamSchema).max(200),
