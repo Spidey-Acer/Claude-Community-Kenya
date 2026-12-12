@@ -4,6 +4,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ChevronRight, Lightbulb } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -14,6 +15,7 @@ const STAGE_LABELS: Record<string, string> = {
 }
 
 export default async function IdeasPage() {
+  await requireAdminSession()
   const submissions = await prisma.ideaSubmission.findMany({
     orderBy: { createdAt: "desc" },
   })

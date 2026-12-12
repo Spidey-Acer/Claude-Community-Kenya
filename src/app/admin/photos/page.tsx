@@ -3,6 +3,7 @@ import { resolvePhotoUrls } from "@/lib/data"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { Camera, Plus, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -19,6 +20,7 @@ export default async function PhotosAdminPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
+  await requireAdminSession()
   const { event: eventFilter } = await searchParams
 
   const [photos, events] = await Promise.all([

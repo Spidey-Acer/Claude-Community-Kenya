@@ -41,32 +41,42 @@ export async function POST(request: NextRequest) {
 
   const { token, password } = parsed.data
 
-  const user = await prisma.user.findUnique({
-    where: { passwordResetToken: hashResetToken(token) },
-  })
-
-  if (
-    !user ||
-    !user.active ||
-    !user.passwordResetExpires ||
-    user.passwordResetExpires.getTime() < Date.now()
-  ) {
-    return NextResponse.json(
+  const tokenHash = hashResetToken(token)
+  const invalid = () =>
+    NextResponse.json(
       { success: false, error: "This reset link is invalid or has expired." },
       { status: 400 }
     )
-  }
+
+  // Cheap check first: bcrypt at cost 12 is ~800 ms, and a junk token must
+  // not buy one. This read is not the single-use gate; the updateMany is.
+  const candidate = await prisma.user.findUnique({
+    where: { passwordResetToken: tokenHash, passwordResetExpires: { gt: new Date() }, active: true },
+    select: { id: true },
+  })
+  if (!candidate) return invalid()
 
   const passwordHash = await bcrypt.hash(password, 12)
 
-  await prisma.user.update({
-    where: { id: user.id },
+  // Check and consume the token in one conditional write, so two concurrent
+  // requests with the same token cannot both succeed.
+  const { count } = await prisma.user.updateMany({
+    where: {
+      passwordResetToken: tokenHash,
+      passwordResetExpires: { gt: new Date() },
+      active: true,
+    },
     data: {
       passwordHash,
+      // Ends every session issued before now (src/lib/session-revocation.ts).
+      // App clock, the same clock that stamps a token's loginTime.
+      passwordChangedAt: new Date(),
       passwordResetToken: null,
       passwordResetExpires: null,
     },
   })
+
+  if (count === 0) return invalid()
 
   return NextResponse.json({
     success: true,

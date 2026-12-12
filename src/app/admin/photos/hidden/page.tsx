@@ -11,6 +11,7 @@ import { PUBLIC_STATIC_PHOTOS } from "@/components/karibu/photos"
 import { getHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { hasPermission, type UserRole } from "@/lib/rbac"
 import { HiddenPhotoToggle } from "./HiddenPhotoToggle"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -20,6 +21,7 @@ function photoName(src: string): string {
 }
 
 export default async function HiddenPhotosPage() {
+  await requireAdminSession()
   const session = await auth()
   const role = (session?.user as { role?: string } | undefined)?.role as UserRole | undefined
   if (!role || !hasPermission(role, "photos", "view")) {

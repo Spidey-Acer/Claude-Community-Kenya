@@ -5,10 +5,12 @@ import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ChevronRight, Users } from "lucide-react"
 import { AUDIENCE_LABELS, isAudience } from "@/lib/karibu/types"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function ApplicationsPage() {
+  await requireAdminSession()
   const applications = await prisma.joinApplication.findMany({
     orderBy: { createdAt: "desc" },
   })

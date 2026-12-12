@@ -8,10 +8,12 @@ import { formatDate } from "@/lib/utils"
 import { ArrowLeft, Mail, Github, ExternalLink } from "lucide-react"
 import { AUDIENCE_LABELS, INTENT_LABELS, isAudience } from "@/lib/karibu/types"
 import type { Intent } from "@/lib/karibu/types"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function ApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminSession()
   const { id } = await params
   const app = await prisma.joinApplication.findUnique({ where: { id } })
   if (!app) notFound()

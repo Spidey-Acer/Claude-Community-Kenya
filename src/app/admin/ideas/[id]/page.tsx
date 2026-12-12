@@ -6,12 +6,14 @@ import { ReviewForm } from "@/components/admin/ReviewForm"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ArrowLeft, Mail, Linkedin, Github, Globe, ExternalLink } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 const STAGE_LABELS: Record<string, string> = { IDEA: "Idea", MVP: "MVP", GROWING: "Growing" }
 
 export default async function IdeaDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminSession()
   const { id } = await params
   const sub = await prisma.ideaSubmission.findUnique({ where: { id } })
   if (!sub) notFound()

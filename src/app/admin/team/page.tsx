@@ -2,10 +2,12 @@ import { prisma } from "@/lib/prisma"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { Users, Plus, CheckCircle2, XCircle } from "lucide-react"
 import Link from "next/link"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function TeamAdminPage() {
+  await requireAdminSession()
   const members = await prisma.teamMember.findMany({
     orderBy: [{ order: "asc" }, { name: "asc" }],
     select: { id: true, name: true, role: true, active: true, order: true, avatar: true, createdAt: true },

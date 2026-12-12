@@ -8,10 +8,12 @@ import {
   VOLUNTEER_ROLE_LABELS as ROLE_LABELS,
   VOLUNTEER_ROLE_COLORS as ROLE_COLORS,
 } from "@/lib/volunteer-roles"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function VolunteersPage() {
+  await requireAdminSession()
   const applications = await prisma.volunteerApplication.findMany({
     orderBy: { createdAt: "desc" },
   })

@@ -4,6 +4,7 @@ import { AdminHeader } from "@/components/admin/AdminHeader"
 import { ConversationsManager } from "@/components/admin/conversations/ConversationsManager"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -18,6 +19,7 @@ export default async function ConversationsManagePage({
 }: {
   params: Promise<{ eventId: string }>
 }) {
+  await requireAdminSession()
   const { eventId } = await params
 
   const event = await prisma.event.findUnique({

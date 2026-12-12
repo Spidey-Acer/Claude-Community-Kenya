@@ -1,8 +1,10 @@
 import Link from "next/link"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { TeamMemberNewForm } from "./TeamMemberNewForm"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
-export default function NewTeamMemberPage() {
+export default async function NewTeamMemberPage() {
+  await requireAdminSession()
   return (
     <div>
       <AdminHeader title="Add Team Member" />

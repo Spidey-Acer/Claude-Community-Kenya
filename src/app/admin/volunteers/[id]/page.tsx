@@ -6,6 +6,7 @@ import { ReviewForm } from "@/components/admin/ReviewForm"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ArrowLeft, Mail, Phone, Linkedin, Github, Globe, ExternalLink, Twitter } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -24,6 +25,7 @@ const ROLE_COLORS: Record<string, string> = {
 }
 
 export default async function VolunteerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminSession()
   const { id } = await params
   const app = await prisma.volunteerApplication.findUnique({ where: { id } })
   if (!app) notFound()

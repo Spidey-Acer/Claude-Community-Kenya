@@ -4,6 +4,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ChevronRight, Mic2 } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -16,6 +17,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 }
 
 export default async function SpeakersPage() {
+  await requireAdminSession()
   const applications = await prisma.speakerApplication.findMany({
     orderBy: { createdAt: "desc" },
   })

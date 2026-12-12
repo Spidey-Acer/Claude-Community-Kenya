@@ -4,10 +4,12 @@ import { StatusBadge } from "@/components/admin/StatusBadge"
 import { formatDate } from "@/lib/utils"
 import { FileText, Plus } from "lucide-react"
 import Link from "next/link"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function BlogAdminPage() {
+  await requireAdminSession()
   const posts = await prisma.blogPost.findMany({
     orderBy: { createdAt: "desc" },
     select: {
