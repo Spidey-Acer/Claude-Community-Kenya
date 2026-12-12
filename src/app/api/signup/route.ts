@@ -8,6 +8,7 @@ import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { zodSanitizeEmail, zodSanitizeString } from "@/lib/input-sanitization"
 import { sendEmailVerificationEmail } from "@/lib/email"
 import { REQUIRE_EMAIL_VERIFICATION } from "@/lib/email-verification"
+import { hashVerificationToken } from "@/lib/reset-token"
 
 const VERIFICATION_TTL_HOURS = 24
 
@@ -99,7 +100,7 @@ export async function POST(request: NextRequest) {
       role: "MEMBER",
       active: true,
       emailVerified: false,
-      emailVerificationToken: verificationToken,
+      emailVerificationToken: hashVerificationToken(verificationToken),
       emailVerificationExpires: verificationExpires,
     },
   })
