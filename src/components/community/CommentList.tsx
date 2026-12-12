@@ -1,4 +1,4 @@
-import type { CommunityCommentView } from "@/lib/data"
+import type { CommunityCommentView } from "@/lib/community/queries"
 
 interface CommentListProps {
   comments: CommunityCommentView[]

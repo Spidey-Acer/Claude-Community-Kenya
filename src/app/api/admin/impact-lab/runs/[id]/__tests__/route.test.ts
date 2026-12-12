@@ -75,14 +75,14 @@ vi.mock("@/lib/audit-log", () => ({
 
 // renameTeamsByTable looks up the cohort's event for track labels — a plain
 // object mock, not full prisma, since the handler only reads `tracks`.
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   getEventByCohort: vi.fn(async () => null),
 }))
 
 import { prisma } from "@/lib/prisma"
 import { logAudit } from "@/lib/audit-log"
-import { JUDGE_BIO_MAX } from "@/lib/impact-lab/roster"
-import { getEventByCohort } from "@/lib/impact-lab/event-store"
+import { JUDGE_BIO_MAX } from "@/lib/impact-lab/teams/roster"
+import { getEventByCohort } from "@/lib/impact-lab/events/event-store"
 import { PATCH } from "../route"
 
 function patchRequest(body: unknown): NextRequest {

@@ -145,7 +145,8 @@ describe("static photo wiring", () => {
   it("lets no public component read the photo lists directly, only through loadPublicPhotos", () => {
     const direct = /\b(FLAG_PHOTOS|HERO_PHOTOS|MASTHEAD_PHOTOS|FIRST_MEETUP_PHOTO)\b/
     const offenders = files
-      .filter((file) => !["components/karibu/photos.ts", "lib/hidden-photos.ts"].includes(rel(file)))
+      // lib/gallery/static-photos.ts only re-exports the registry for the admin hidden-photos page.
+      .filter((file) => !["components/karibu/photos.ts", "lib/hidden-photos.ts", "lib/gallery/static-photos.ts"].includes(rel(file)))
       .filter((file) => direct.test(readFileSync(file, "utf8")))
       .map(rel)
     expect(offenders).toEqual([])

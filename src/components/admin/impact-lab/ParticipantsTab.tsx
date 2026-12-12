@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Loader2, Plus, Trash2, Upload, Download, Pencil, Search, Save, X, Mail } from "lucide-react"
 import { apiGet, apiSend } from "./api"
-import { isLumaExport, mapLumaRows } from "@/lib/impact-lab/luma"
+import { isLumaExport, mapLumaRows } from "@/lib/impact-lab/teams/luma"
 import type { ParticipantRow } from "./types"
 
 const EXPERIENCE = ["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const

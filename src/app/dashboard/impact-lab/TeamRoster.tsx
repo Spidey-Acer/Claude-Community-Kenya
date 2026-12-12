@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { UserPlus, UserMinus, Search, Loader2 } from "lucide-react";
 import { csrfHeaders } from "@/lib/csrf-client";
-import type { TeamMemberView } from "@/lib/impact-lab/member";
+import type { TeamMemberView } from "@/lib/impact-lab/teams/member";
 
 type SearchHit =
   | { kind: "participant"; id: string; fullName: string; onTeam: string | null; checkedIn: boolean }

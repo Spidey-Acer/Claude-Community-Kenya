@@ -1,6 +1,6 @@
 "use client";
 
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 
 /**

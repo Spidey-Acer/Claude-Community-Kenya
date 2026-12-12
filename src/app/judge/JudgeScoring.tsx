@@ -10,14 +10,14 @@ import {
   tracksInRun,
   type JudgeListFilter,
   type JudgeTeamRow,
-} from "@/lib/impact-lab/judge-team";
+} from "@/lib/impact-lab/judging/judge-team";
 import {
   scoreTotal,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging";
-import { trackTone } from "@/lib/impact-lab/track-tone";
-import type { OnStage } from "@/lib/impact-lab/roster";
+} from "@/lib/impact-lab/judging/judging";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
+import type { OnStage } from "@/lib/impact-lab/teams/roster";
 import {
   CHIP,
   CHIP_OFF,

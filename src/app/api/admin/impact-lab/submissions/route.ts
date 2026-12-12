@@ -1,18 +1,18 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { extractFrozenTeams } from "@/lib/impact-lab/member"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import { missingTeams } from "@/lib/impact-lab/submission-state"
 
 /**
  * Every submission for the cohort's final run, plus the teams that still owe
  * one — the list organisers actually work from on the morning of judging.
  */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
   const { searchParams } = new URL(request.url)
   const cohort = await resolveAdminCohort(searchParams.get("cohort"))
 
@@ -82,4 +82,5 @@ export async function GET(request: NextRequest) {
       missing: missingTeams(teams, submittedTeamIds, nameById),
     },
   })
-}
+  },
+})

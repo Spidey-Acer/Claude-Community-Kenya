@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import type { SerializedRubric } from "@/lib/impact-lab/judging";
+import type { SerializedRubric } from "@/lib/impact-lab/judging/judging";
 import type {
   AnnouncedWinner,
   MemberRankedTeam,
@@ -9,10 +9,10 @@ import type {
   MemberTeamCard,
   TeamReviewPayload,
   UnrankedTeam,
-} from "@/lib/impact-lab/results";
-import type { WinnerCardCell, WinnerCards, YourTeamCards } from "@/lib/impact-lab/results-cards";
-import { REVIEW_PROVENANCE } from "@/lib/impact-lab/reviews";
-import type { TeamJudgeNote } from "@/lib/impact-lab/reviews";
+} from "@/lib/impact-lab/results/results";
+import type { WinnerCardCell, WinnerCards, YourTeamCards } from "@/lib/impact-lab/results/results-cards";
+import { REVIEW_PROVENANCE } from "@/lib/impact-lab/judging/reviews";
+import type { TeamJudgeNote } from "@/lib/impact-lab/judging/reviews";
 import { CopyLinkButton } from "@/app/impact-lab/results/[slug]/CopyLinkButton";
 import { ShowcaseToggle } from "./ShowcaseToggle";
 import { decidedByNote, didNotSubmitLine, yourTeamStandingLine } from "./resultsViewCopy";

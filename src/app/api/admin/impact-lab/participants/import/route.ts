@@ -1,12 +1,10 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit } from "@/lib/rate-limit"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { participantDraftSchema, type ParticipantDraft } from "@/lib/impact-lab/participant-schema"
+import { createHandler } from "@/lib/api-handler"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { participantDraftSchema, type ParticipantDraft } from "@/lib/impact-lab/teams/participant-schema"
 
 // A large import must finish in one function invocation — give it headroom
 // beyond the default so a ~500-row upload doesn't time out mid-write.
@@ -138,171 +136,142 @@ function mergePatch(row: MergeRow, draft: ParticipantDraft): Record<string, unkn
  * never dropped, no matter what the file says, and a file that validated to
  * zero rows can never trigger a prune (refused with 400 first).
  */
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const POST = createHandler({
+  resource: "impact-lab",
+  action: "create",
+  schema: importSchema,
+  rateLimit: { name: "impact-lab-import", maxRequests: 6, windowInSeconds: 60 },
+  handler: async ({ request, user, body }) => {
+    const cohort = await resolveAdminCohort(body.cohort)
+    const errors: { row: number; error: string }[] = []
 
-  const check = await checkApiPermission("impact-lab", "create")
-  if (!check.authorized) return check.response
+    // Validate every row; dedupe by email (last occurrence wins) so a repeated
+    // email in one file can't self-collide inside the transaction. Repeats are
+    // reported by row so a 60-row file that lands 55 people is explained, not
+    // silently short (alpha scenario D, 2026-12-12).
+    const draftsByEmail = new Map<string, z.infer<typeof participantDraftSchema>>()
+    const firstRowByEmail = new Map<string, number>()
+    const duplicates: { row: number; email: string; firstRow: number }[] = []
+    body.participants.forEach((raw, i) => {
+      const validation = participantDraftSchema.safeParse(raw)
+      if (!validation.success) {
+        errors.push({ row: i + 1, error: validation.error.issues[0]?.message ?? "Invalid row" })
+        return
+      }
+      const firstRow = firstRowByEmail.get(validation.data.email)
+      if (firstRow !== undefined) {
+        duplicates.push({ row: i + 1, email: validation.data.email, firstRow })
+      } else {
+        firstRowByEmail.set(validation.data.email, i + 1)
+      }
+      draftsByEmail.set(validation.data.email, validation.data)
+    })
 
-  // Key by user id, not IP — organisers share a venue NAT on event day.
-  const limit = await rateLimit(request, {
-    name: "impact-lab-import",
-    maxRequests: 6,
-    windowInSeconds: 60,
-    identifier: () => `impact-lab-import:${check.user.id}`,
-  })
-  if (!limit.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many imports. Please wait a minute." },
-      { status: 429, headers: limit.headers }
-    )
-  }
+    const { dropMissing } = body
+    const drafts = [...draftsByEmail.values()]
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 })
-  }
-
-  const parsed = importSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json(
-      { success: false, error: "Validation failed", details: parsed.error.issues },
-      { status: 400 }
-    )
-  }
-
-  const cohort = await resolveAdminCohort(parsed.data.cohort)
-  const errors: { row: number; error: string }[] = []
-
-  // Validate every row; dedupe by email (last occurrence wins) so a repeated
-  // email in one file can't self-collide inside the transaction. Repeats are
-  // reported by row so a 60-row file that lands 55 people is explained, not
-  // silently short (alpha scenario D, 2026-12-12).
-  const draftsByEmail = new Map<string, z.infer<typeof participantDraftSchema>>()
-  const firstRowByEmail = new Map<string, number>()
-  const duplicates: { row: number; email: string; firstRow: number }[] = []
-  parsed.data.participants.forEach((raw, i) => {
-    const validation = participantDraftSchema.safeParse(raw)
-    if (!validation.success) {
-      errors.push({ row: i + 1, error: validation.error.issues[0]?.message ?? "Invalid row" })
-      return
+    // Refuse before touching the database: an empty/bad file combined with the
+    // prune flag would otherwise wipe out the whole cohort.
+    if (dropMissing && drafts.length === 0) {
+      return NextResponse.json(
+        { success: false, error: "Refusing to drop everyone: the file had no valid rows" },
+        { status: 400 }
+      )
     }
-    const firstRow = firstRowByEmail.get(validation.data.email)
-    if (firstRow !== undefined) {
-      duplicates.push({ row: i + 1, email: validation.data.email, firstRow })
-    } else {
-      firstRowByEmail.set(validation.data.email, i + 1)
-    }
-    draftsByEmail.set(validation.data.email, validation.data)
-  })
 
-  const { dropMissing } = parsed.data
-  const drafts = [...draftsByEmail.values()]
+    const existing = await prisma.impactLabParticipant.findMany({
+      where: { cohort, email: { in: drafts.map((d) => d.email) } },
+      select: MERGE_SELECT,
+    })
+    const rowByEmail = new Map(existing.map((e) => [e.email, e]))
 
-  // Refuse before touching the database: an empty/bad file combined with the
-  // prune flag would otherwise wipe out the whole cohort.
-  if (dropMissing && drafts.length === 0) {
-    return NextResponse.json(
-      { success: false, error: "Refusing to drop everyone: the file had no valid rows" },
-      { status: 400 }
-    )
-  }
-
-  const existing = await prisma.impactLabParticipant.findMany({
-    where: { cohort, email: { in: drafts.map((d) => d.email) } },
-    select: MERGE_SELECT,
-  })
-  const rowByEmail = new Map(existing.map((e) => [e.email, e]))
-
-  let created = 0
-  let updated = 0
-  let unchanged = 0
-  let dropped: { fullName: string; email: string }[] = []
-  // Prisma's default 5s transaction timeout is too tight for a full-cohort
-  // import through PgBouncer (120 rows took ~5.2s in prod — P2028 rollback).
-  // maxDuration above is 60s; give the transaction most of that budget. The
-  // batch (array) form can't take a timeout, so this is an interactive tx.
-  await prisma.$transaction(
-    async (tx) => {
-      for (const draft of drafts) {
-        const row = rowByEmail.get(draft.email)
-        if (row) {
-          const patch = mergePatch(row, draft)
-          if (Object.keys(patch).length === 0) {
-            unchanged++
-            continue
+    let created = 0
+    let updated = 0
+    let unchanged = 0
+    let dropped: { fullName: string; email: string }[] = []
+    // Prisma's default 5s transaction timeout is too tight for a full-cohort
+    // import through PgBouncer (120 rows took ~5.2s in prod — P2028 rollback).
+    // maxDuration above is 60s; give the transaction most of that budget. The
+    // batch (array) form can't take a timeout, so this is an interactive tx.
+    await prisma.$transaction(
+      async (tx) => {
+        for (const draft of drafts) {
+          const row = rowByEmail.get(draft.email)
+          if (row) {
+            const patch = mergePatch(row, draft)
+            if (Object.keys(patch).length === 0) {
+              unchanged++
+              continue
+            }
+            await tx.impactLabParticipant.update({ where: { id: row.id }, data: patch })
+            updated++
+          } else {
+            await tx.impactLabParticipant.create({ data: { ...draft, cohort } })
+            created++
           }
-          await tx.impactLabParticipant.update({ where: { id: row.id }, data: patch })
-          updated++
-        } else {
-          await tx.impactLabParticipant.create({ data: { ...draft, cohort } })
-          created++
         }
-      }
 
-      if (dropMissing) {
-        const fileEmails = [...draftsByEmail.keys()]
-        const toDrop = await tx.impactLabParticipant.findMany({
-          where: {
-            cohort,
-            email: { notIn: fileEmails },
-            checkedInAt: null,
-          },
-          select: { id: true, fullName: true, email: true },
-        })
-        if (toDrop.length > 0) {
-          await tx.impactLabParticipant.deleteMany({
-            where: { id: { in: toDrop.map((r) => r.id) } },
+        if (dropMissing) {
+          const fileEmails = [...draftsByEmail.keys()]
+          const toDrop = await tx.impactLabParticipant.findMany({
+            where: {
+              cohort,
+              email: { notIn: fileEmails },
+              checkedInAt: null,
+            },
+            select: { id: true, fullName: true, email: true },
           })
-          dropped = toDrop.map(({ fullName, email }) => ({ fullName, email }))
+          if (toDrop.length > 0) {
+            await tx.impactLabParticipant.deleteMany({
+              where: { id: { in: toDrop.map((r) => r.id) } },
+            })
+            dropped = toDrop.map(({ fullName, email }) => ({ fullName, email }))
+          }
         }
-      }
-    },
-    { timeout: 55_000, maxWait: 10_000 }
-  )
+      },
+      { timeout: 55_000, maxWait: 10_000 }
+    )
 
-  const finalRunExists =
-    (await prisma.impactLabMatchRun.count({ where: { cohort, isFinal: true } })) > 0
-  const warning =
-    finalRunExists && dropped.length > 0
-      ? "Teams were already finalised; dropped people may still appear in the published teams. Re-run matching."
-      : undefined
+    const finalRunExists =
+      (await prisma.impactLabMatchRun.count({ where: { cohort, isFinal: true } })) > 0
+    const warning =
+      finalRunExists && dropped.length > 0
+        ? "Teams were already finalised; dropped people may still appear in the published teams. Re-run matching."
+        : undefined
 
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "CREATE",
-    entity: "ImpactLabParticipant",
-    entityId: cohort,
-    changes: {
-      imported: created,
-      updated,
-      unchanged,
-      failed: errors.length,
-      duplicates: duplicates.length,
-      dropped: dropped.length,
-    },
-    ...getRequestMetadata(request),
-  })
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "CREATE",
+      entity: "ImpactLabParticipant",
+      entityId: cohort,
+      changes: {
+        imported: created,
+        updated,
+        unchanged,
+        failed: errors.length,
+        duplicates: duplicates.length,
+        dropped: dropped.length,
+      },
+      ...getRequestMetadata(request),
+    })
 
-  return NextResponse.json({
-    success: true,
-    data: {
-      created,
-      updated,
-      unchanged,
-      failed: errors.length,
-      errors,
-      duplicates,
-      duplicateCount: duplicates.length,
-      dropped,
-      droppedCount: dropped.length,
-      finalRunExists,
-      ...(warning ? { warning } : {}),
-    },
-  })
-}
+    return NextResponse.json({
+      success: true,
+      data: {
+        created,
+        updated,
+        unchanged,
+        failed: errors.length,
+        errors,
+        duplicates,
+        duplicateCount: duplicates.length,
+        dropped,
+        droppedCount: dropped.length,
+        finalRunExists,
+        ...(warning ? { warning } : {}),
+      },
+    })
+  },
+})

@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import type { GuideView } from "@/lib/data";
+import type { GuideView } from "@/lib/guides/queries";
 import { GUIDE_AUDIENCE_LABELS, guideMetaLine, type GuideAudience } from "@/lib/guides";
 import { withDownload } from "@/lib/download-url";
 

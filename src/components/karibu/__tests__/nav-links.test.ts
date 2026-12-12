@@ -2,14 +2,22 @@
  * Nav guard: every nav target is a real route, the lists match spec S1, and
  * active-state matching covers pages beneath a door.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { JOIN_NAV, PRIMARY_NAV, SHEET_NAV, isNavActive, sheetAccountLinks } from "../nav-links";
 
 function routeExists(href: string): boolean {
   const dir = href === "/" ? "" : href;
-  return existsSync(join(process.cwd(), "src/app", dir, "page.tsx"));
+  const base = join(process.cwd(), "src/app", dir);
+  if (existsSync(join(base, "page.tsx"))) return true;
+  // Next.js route groups: check for page.tsx inside any (...) subdirectory
+  if (existsSync(base)) {
+    return readdirSync(base).some(
+      (entry) => entry.startsWith("(") && existsSync(join(base, entry, "page.tsx")),
+    );
+  }
+  return false;
 }
 
 describe("nav-links", () => {

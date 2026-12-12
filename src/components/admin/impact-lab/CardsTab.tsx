@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { ExternalLink, Eye, EyeOff, Loader2, Mail } from "lucide-react"
 import { apiGet, apiSend } from "./api"
-import { isShowcased, showcaseGrantedBy, type ShowcaseEntry } from "@/lib/impact-lab/results"
+import { isShowcased, showcaseGrantedBy, type ShowcaseEntry } from "@/lib/impact-lab/results/results"
 
 /**
  * Cards tab: every team's share card for the cohort's final run, grouped by

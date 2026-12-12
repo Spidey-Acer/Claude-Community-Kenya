@@ -15,8 +15,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { listEvents } from "@/lib/impact-lab/event-store"
-import { extractJudgeSignIn, extractJudges, type JudgeSignInMode } from "@/lib/impact-lab/roster"
+import { listEvents } from "@/lib/impact-lab/events/event-store"
+import { extractJudgeSignIn, extractJudges, type JudgeSignInMode } from "@/lib/impact-lab/teams/roster"
 
 /** One live cohort's sign-in list, as the judge screen renders it. */
 interface RosterCohort {

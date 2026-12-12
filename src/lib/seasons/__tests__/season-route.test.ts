@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("@/lib/data", () => ({ getEvents: vi.fn(), getBlogPosts: vi.fn(), getGalleryPhotos: vi.fn() }))
-vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: vi.fn() }))
-vi.mock("@/lib/impact-lab/public-recap-store", () => ({ listPublishedRecapCohorts: vi.fn() }))
+vi.mock("@/lib/events/queries", () => ({ getEvents: vi.fn() }))
+vi.mock("@/lib/blog/queries", () => ({ getBlogPosts: vi.fn() }))
+vi.mock("@/lib/gallery/queries", () => ({ getGalleryPhotos: vi.fn() }))
+vi.mock("@/lib/impact-lab/events/event-store", () => ({ linkedCohortForPublicEvent: vi.fn() }))
+vi.mock("@/lib/impact-lab/results/public-recap-store", () => ({ listPublishedRecapCohorts: vi.fn() }))
 vi.mock("@/lib/conversations/queries", () => ({ listPublishedConversationsReports: vi.fn() }))
 vi.mock("@/components/karibu/KaribuSeason", () => ({ KaribuSeason: () => null }))
 vi.mock("@/components/schema/BreadcrumbSchema", () => ({ BreadcrumbSchema: () => null }))
@@ -16,9 +18,10 @@ vi.mock("next/navigation", () => ({
 }))
 
 import { PUBLIC_REDIRECTS, resolveRedirect } from "@/lib/redirects"
-import { getBlogPosts, getEvents } from "@/lib/data"
+import { getEvents } from "@/lib/events/queries"
+import { getBlogPosts } from "@/lib/blog/queries"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
-import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
+import { listPublishedRecapCohorts } from "@/lib/impact-lab/results/public-recap-store"
 import { buildCalendar, signupUrl } from "../calendar"
 import { seasonIndexTarget } from "../queries"
 import SeasonIndexPage from "@/app/season/page"

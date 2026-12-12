@@ -55,9 +55,9 @@ export function runLockBusyResponse(error: unknown): NextResponse | null {
  * Wrap a route handler so a `RunLockBusyError` becomes a 503 JSON reply
  * instead of a 500. Every other error still propagates to Next's handler.
  */
-export function withRunLockBusyHandling<A extends unknown[]>(
-  handler: (...args: A) => Promise<NextResponse>
-): (...args: A) => Promise<NextResponse> {
+export function withRunLockBusyHandling<A extends unknown[], R extends Response>(
+  handler: (...args: A) => Promise<R>
+): (...args: A) => Promise<R | NextResponse> {
   return async (...args: A) => {
     try {
       return await handler(...args)

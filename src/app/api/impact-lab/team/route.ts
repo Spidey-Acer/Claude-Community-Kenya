@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
-import { ensureSoloTeam } from "@/lib/impact-lab/solo-team"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
+import { ensureSoloTeam } from "@/lib/impact-lab/teams/solo-team"
 import { toMatchParticipant } from "@/lib/impact-lab/mappers"
 import {
   checkMemberAccess,
   extractFrozenTeams,
   type TeamMemberView,
   type TeamRevealView,
-} from "@/lib/impact-lab/member"
-import { extractJudges, extractOnStage, extractRosterLocked } from "@/lib/impact-lab/roster"
+} from "@/lib/impact-lab/teams/member"
+import { extractJudges, extractOnStage, extractRosterLocked } from "@/lib/impact-lab/teams/roster"
 import {
   explainTeam,
   normalizeParticipants,

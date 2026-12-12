@@ -4,7 +4,7 @@
 // from their own profile.
 
 import { describe, it, expect } from "vitest"
-import { mapLumaRows } from "../luma"
+import { mapLumaRows } from "../teams/luma"
 
 const HEADERS = ["guest_id", "approval_status", "name", "email", "phone_number"]
 

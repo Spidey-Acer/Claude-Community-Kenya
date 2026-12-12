@@ -1,13 +1,12 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
+import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { runMatchingByTrack, type MatchResult } from "@/lib/matching"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { toMatchParticipant } from "@/lib/impact-lab/mappers"
-import { resolveSettings } from "@/lib/impact-lab/settings"
+import { resolveSettings } from "@/lib/impact-lab/teams/settings"
 import { resultSignature } from "@/lib/impact-lab/signature"
 
 const explanationSchema = z.object({
@@ -116,11 +115,11 @@ function validateReviewedResult(
   return null
 }
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const { searchParams } = new URL(request.url)
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
+    const { searchParams } = new URL(request.url)
   const cohort = await resolveAdminCohort(searchParams.get("cohort"))
 
   // Only the fields the summary needs — skip the heavy participantsSnapshot and
@@ -154,111 +153,88 @@ export async function GET(request: NextRequest) {
   })
 
   return NextResponse.json({ success: true, data })
-}
+  },
+})
 
 /**
  * Save the current match as a frozen run. The result is recomputed server-side
  * from the cohort + settings so a saved run is always a legitimate output of the
  * engine, and the participants are snapshotted for reproducibility.
  */
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const POST = createHandler({
+  resource: "impact-lab",
+  action: "create",
+  schema: saveSchema,
+  handler: async ({ request, user, body }) => {
+    const cohort = await resolveAdminCohort(body.cohort)
 
-  const check = await checkApiPermission("impact-lab", "create")
-  if (!check.authorized) return check.response
-
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 })
-  }
-
-  const validation = saveSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json(
-      { success: false, error: "Validation failed", details: validation.error.issues },
-      { status: 400 }
-    )
-  }
-
-  const cohort = await resolveAdminCohort(validation.data.cohort)
-
-  let settings
-  try {
-    settings = resolveSettings(validation.data.settings)
-  } catch {
-    return NextResponse.json({ success: false, error: "Invalid settings" }, { status: 400 })
-  }
-  const event = await getEventByCohort(cohort)
-  settings = { ...settings, tracks: event?.tracks ?? [] }
-
-  const participants = await prisma.impactLabParticipant.findMany({ where: { cohort } })
-  const mapped = participants.map(toMatchParticipant)
-
-  let result: MatchResult
-  if (validation.data.result) {
-    // Freeze exactly what the organiser reviewed. Recomputing here used to
-    // 409 whenever ANY participant edited their profile between Generate and
-    // Save — with a live cohort editing constantly, that dead-ended every
-    // save. Constraint validation replaces bit-exact recompute.
-    const rowsById = new Map(
-      participants.map((p) => [p.id, { email: p.email, blockedTeammates: p.blockedTeammates }])
-    )
-    const constraintError = validateReviewedResult(validation.data.result, rowsById)
-    if (constraintError) {
-      return NextResponse.json({ success: false, error: constraintError }, { status: 409 })
+    let settings
+    try {
+      settings = resolveSettings(body.settings)
+    } catch {
+      return NextResponse.json({ success: false, error: "Invalid settings" }, { status: 400 })
     }
-    result = validation.data.result as MatchResult
-  } else {
-    // Legacy path (older clients): recompute and refuse on signature drift.
-    result = runMatchingByTrack(mapped, settings)
-    if (
-      validation.data.expectedSignature &&
-      resultSignature(result) !== validation.data.expectedSignature
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Participants changed since these teams were generated. Regenerate before saving.",
-        },
-        { status: 409 }
+    const event = await getEventByCohort(cohort)
+    settings = { ...settings, tracks: event?.tracks ?? [] }
+
+    const participants = await prisma.impactLabParticipant.findMany({ where: { cohort } })
+    const mapped = participants.map(toMatchParticipant)
+
+    let result: MatchResult
+    if (body.result) {
+      const rowsById = new Map(
+        participants.map((p) => [p.id, { email: p.email, blockedTeammates: p.blockedTeammates }])
       )
+      const constraintError = validateReviewedResult(body.result, rowsById)
+      if (constraintError) {
+        return NextResponse.json({ success: false, error: constraintError }, { status: 409 })
+      }
+      result = body.result as MatchResult
+    } else {
+      result = runMatchingByTrack(mapped, settings)
+      if (
+        body.expectedSignature &&
+        resultSignature(result) !== body.expectedSignature
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Participants changed since these teams were generated. Regenerate before saving.",
+          },
+          { status: 409 }
+        )
+      }
     }
-  }
 
-  // Only keep explanations that describe teams actually in the recomputed
-  // result — a stale teamId (from a different generate) must not be frozen.
-  const resultTeamIds = new Set(result.teams.map((t) => t.id))
-  const explanations = (validation.data.explanations ?? []).filter((e) =>
-    resultTeamIds.has(e.teamId)
-  )
+    const resultTeamIds = new Set(result.teams.map((t) => t.id))
+    const explanations = (body.explanations ?? []).filter((e) =>
+      resultTeamIds.has(e.teamId)
+    )
 
-  // JSON.parse(JSON.stringify(...)) yields plain JSON values for Prisma's Json columns.
-  const run = await prisma.impactLabMatchRun.create({
-    data: {
-      cohort,
-      name: validation.data.name,
-      notes: validation.data.notes ?? null,
-      settings: JSON.parse(JSON.stringify(settings)),
-      result: JSON.parse(JSON.stringify(result)),
-      participantsSnapshot: JSON.parse(JSON.stringify(mapped)),
-      explanations: explanations.length > 0 ? explanations : undefined,
-      createdById: check.user.id || null,
-    },
-  })
+    const run = await prisma.impactLabMatchRun.create({
+      data: {
+        cohort,
+        name: body.name,
+        notes: body.notes ?? null,
+        settings: JSON.parse(JSON.stringify(settings)),
+        result: JSON.parse(JSON.stringify(result)),
+        participantsSnapshot: JSON.parse(JSON.stringify(mapped)),
+        explanations: explanations.length > 0 ? explanations : undefined,
+        createdById: user.id || null,
+      },
+    })
 
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "CREATE",
-    entity: "ImpactLabMatchRun",
-    entityId: run.id,
-    changes: { name: run.name, cohort },
-    ...getRequestMetadata(request),
-  })
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "CREATE",
+      entity: "ImpactLabMatchRun",
+      entityId: run.id,
+      changes: { name: run.name, cohort },
+      ...getRequestMetadata(request),
+    })
 
-  return NextResponse.json({ success: true, data: run }, { status: 201 })
-}
+    return NextResponse.json({ success: true, data: run }, { status: 201 })
+  },
+})

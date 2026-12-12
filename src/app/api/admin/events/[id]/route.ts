@@ -1,25 +1,21 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { EventType, EventStatus, Audience, Intent } from "@/generated/prisma/client"
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("events", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "events",
+  action: "view",
+  handler: async ({ params }) => {
+    const event = await prisma.event.findUnique({ where: { id: params.id } })
+    if (!event) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const { id } = await params
-  const event = await prisma.event.findUnique({ where: { id } })
-  if (!event) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  return NextResponse.json({ success: true, data: event })
-}
+    return NextResponse.json({ success: true, data: event })
+  },
+})
 
 const updateSchema = z.object({
   title: z.string().min(3).max(200).transform(zodSanitizeString).optional(),
@@ -45,78 +41,56 @@ const updateSchema = z.object({
   intents: z.array(z.nativeEnum(Intent)).optional(),
 })
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const PATCH = createHandler({
+  resource: "events",
+  action: "edit",
+  schema: updateSchema,
+  handler: async ({ request, user, params, body }) => {
+    const existing = await prisma.event.findUnique({ where: { id: params.id } })
+    if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const check = await checkApiPermission("events", "edit")
-  if (!check.authorized) return check.response
+    const updated = await prisma.event.update({
+      where: { id: params.id },
+      data: {
+        ...body,
+        ...(body.date ? { date: new Date(body.date) } : {}),
+      },
+    })
 
-  const { id } = await params
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "UPDATE",
+      entity: "Event",
+      entityId: params.id,
+      ...getRequestMetadata(request),
+    })
 
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
+    return NextResponse.json({ success: true, data: updated })
+  },
+})
 
-  const validation = updateSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
-  }
+export const DELETE = createHandler({
+  resource: "events",
+  action: "delete",
+  handler: async ({ request, user, params }) => {
+    const existing = await prisma.event.findUnique({ where: { id: params.id } })
+    if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const existing = await prisma.event.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+    await prisma.event.delete({ where: { id: params.id } })
 
-  const data = validation.data
-  const updated = await prisma.event.update({
-    where: { id },
-    data: {
-      ...data,
-      ...(data.date ? { date: new Date(data.date) } : {}),
-    },
-  })
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "DELETE",
+      entity: "Event",
+      entityId: params.id,
+      changes: { title: existing.title },
+      ...getRequestMetadata(request),
+    })
 
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "UPDATE",
-    entity: "Event",
-    entityId: id,
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: updated })
-}
-
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("events", "delete")
-  if (!check.authorized) return check.response
-
-  const { id } = await params
-  const existing = await prisma.event.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  await prisma.event.delete({ where: { id } })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "DELETE",
-    entity: "Event",
-    entityId: id,
-    changes: { title: existing.title },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, message: "Event deleted" })
-}
+    return NextResponse.json({ success: true, message: "Event deleted" })
+  },
+})

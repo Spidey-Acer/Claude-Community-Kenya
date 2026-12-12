@@ -23,7 +23,7 @@ import {
   HERO_PHOTOS,
   MASTHEAD_PHOTOS,
   PUBLIC_STATIC_PHOTOS,
-} from "@/components/karibu/photos"
+} from "@/lib/gallery/static-photos"
 
 /** Every static photo the public site shows, with hidden ones left out. */
 export interface PublicPhotos {

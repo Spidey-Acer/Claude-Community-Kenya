@@ -6,7 +6,7 @@ import {
   type JudgingCriterion,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging"
+} from "@/lib/impact-lab/judging/judging"
 
 export interface JudgeTeam {
   teamId: string

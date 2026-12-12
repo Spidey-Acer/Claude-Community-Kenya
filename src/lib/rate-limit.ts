@@ -203,30 +203,15 @@ export function perMember(config: RateLimitConfig, userId: string): RateLimitCon
   return { ...config, identifier: () => `user:${userId}` }
 }
 
-export function withRateLimit(
-  handler: (request: NextRequest, context?: unknown) => Promise<NextResponse>,
-  config: RateLimitConfig
-) {
-  return async (request: NextRequest, context?: unknown) => {
-    const result = await rateLimit(request, config)
-
-    if (!result.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Too many requests. Please try again later.",
-          retryAfter: result.reset - Math.floor(Date.now() / 1000),
-        },
-        { status: 429, headers: result.headers }
-      )
-    }
-
-    const response = await handler(request, context)
-    Object.entries(result.headers).forEach(([key, value]) => {
-      response.headers.set(key, value)
-    })
-    return response
-  }
+export function tooManyRequests(result: RateLimitResult & { headers: Record<string, string> }): NextResponse {
+  return NextResponse.json(
+    {
+      success: false,
+      error: "Too many requests. Please try again later.",
+      retryAfter: result.reset - Math.floor(Date.now() / 1000),
+    },
+    { status: 429, headers: result.headers }
+  )
 }
 
 /** A preset is a config minus its name (the key supplies it) and identifier. */

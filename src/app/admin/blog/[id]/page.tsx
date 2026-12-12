@@ -4,7 +4,7 @@ import { AdminHeader } from "@/components/admin/AdminHeader"
 import { StatusBadge } from "@/components/admin/StatusBadge"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
-import { ArrowLeft, Edit, Trash2, Eye, Clock, Star, Tag, User, Calendar } from "lucide-react"
+import { ArrowLeft, Edit, Eye, Clock, Star, Tag, User, Calendar } from "lucide-react"
 import { DeleteBlogButton } from "./DeleteBlogButton"
 import { requireAdminSession } from "@/lib/auth-helpers"
 

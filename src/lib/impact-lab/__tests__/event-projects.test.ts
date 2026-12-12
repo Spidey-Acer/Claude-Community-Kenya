@@ -5,9 +5,9 @@
  */
 
 import { describe, expect, it } from "vitest"
-import { buildEventProjects, type EventProjectsSource } from "../event-projects"
-import { REVIEW_SIGNATURE } from "../reviews"
-import type { ResultsSnapshot } from "../results"
+import { buildEventProjects, type EventProjectsSource } from "../events/event-projects"
+import { REVIEW_SIGNATURE } from "../judging/reviews"
+import type { ResultsSnapshot } from "../results/results"
 
 const TRACKS = [
   { key: "kazi", label: "Kazi" },

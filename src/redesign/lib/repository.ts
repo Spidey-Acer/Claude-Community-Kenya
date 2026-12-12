@@ -20,19 +20,14 @@ import type {
   Season,
   TeamMember,
 } from "@/redesign/data/types";
-import {
-  getBlogPostBySlug,
-  getBlogPosts,
-  getEventBySlug,
-  getEventPhotos,
-  getEvents as getForkEvents,
-  getGalleryAlbums,
-  getProjects as getForkProjects,
-  getPublishedGuides,
-  getTeamMembers,
-} from "@/lib/data";
+import { getBlogPostBySlug, getBlogPosts } from "@/lib/blog/queries";
+import { getEventBySlug, getEvents as getForkEvents } from "@/lib/events/queries";
+import { getEventPhotos, getGalleryAlbums } from "@/lib/gallery/queries";
+import { getProjects as getForkProjects } from "@/lib/projects/queries";
+import { getPublishedGuides } from "@/lib/guides/queries";
+import { getTeamMembers } from "@/lib/team/queries";
 import { listPublishedConversationsReports } from "@/lib/conversations/queries";
-import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store";
+import { listPublishedRecapCohorts } from "@/lib/impact-lab/results/public-recap-store";
 import { SEASONS as forkSeasons } from "@/data/seasons";
 import { buildCalendar } from "@/lib/seasons/calendar";
 import { getSeasonData } from "@/lib/seasons/queries";

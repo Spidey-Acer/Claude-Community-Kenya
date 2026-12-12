@@ -1,5 +1,5 @@
 import { SITE_CONFIG } from "@/lib/constants"
-import { cardHeadline, cardHonours, resultCardPath, type PublicResultCard } from "@/lib/impact-lab/result-card"
+import { cardHeadline, cardHonours, resultCardPath, type PublicResultCard } from "@/lib/impact-lab/results/result-card"
 import { CopyLinkButton } from "./CopyLinkButton"
 
 // Literal hex, never a Karibu token: `--paper`/`--ink` re-define themselves

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HandHelping, Loader2 } from "lucide-react";
 import { csrfHeaders } from "@/lib/csrf-client";
-import type { JoinRequestMineView, JoinRequestView } from "@/lib/impact-lab/member";
+import type { JoinRequestMineView, JoinRequestView } from "@/lib/impact-lab/teams/member";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 import { useVisiblePoll } from "./useVisiblePoll";
 

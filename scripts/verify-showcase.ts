@@ -22,7 +22,7 @@
 import "dotenv/config"
 import { requirePreviewDatabase } from "./preview-db-guard"
 import { prisma } from "@/lib/prisma"
-import { getCommunitySubmissions } from "@/lib/data"
+import { getCommunitySubmissions } from "@/lib/community/queries"
 import type { MediaDescriptor, MediaKind } from "@/lib/showcase/media"
 
 const PREFIX = "verify-showcase-"

@@ -10,7 +10,7 @@ import {
   findDuplicateTeamNames,
   isTeamNameTaken,
   nextFreeTeamName,
-} from "../team-names"
+} from "../teams/team-names"
 
 // The Health Lab's real shape: per-track numbering, then track switches that
 // kept the number. Names only, no people.

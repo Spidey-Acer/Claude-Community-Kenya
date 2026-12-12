@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { prisma } from "@/lib/prisma"
+import { getEventOptions } from "@/lib/events/queries"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { PhotoUploadForm } from "./PhotoUploadForm"
 import { requireAdminSession } from "@/lib/auth-helpers"
@@ -10,10 +10,7 @@ import { requireAdminSession } from "@/lib/auth-helpers"
  */
 export default async function NewPhotoPage() {
   await requireAdminSession()
-  const events = await prisma.event.findMany({
-    orderBy: { date: "desc" },
-    select: { id: true, title: true },
-  })
+  const events = await getEventOptions()
 
   return (
     <div>

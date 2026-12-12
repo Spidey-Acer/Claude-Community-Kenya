@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 import { useOwnTrack } from "./useOwnTrack";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
 
 /**
  * The participant-facing guide to an event's tracks.

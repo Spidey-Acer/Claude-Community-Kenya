@@ -6,8 +6,8 @@
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
-import { serializeRubric } from "@/lib/impact-lab/judging"
-import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging-rubrics"
+import { serializeRubric } from "@/lib/impact-lab/judging/judging"
+import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging/judging-rubrics"
 import { ResultsView, type ResultsViewProps } from "../ResultsView"
 
 const URL = "https://www.claudekenya.org/impact-lab/results"

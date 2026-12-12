@@ -8,7 +8,7 @@ Kenya's independent, volunteer-run Claude developer community. Live at **claudek
 | Framework | Next.js 16, App Router, TypeScript strict |
 | Styling | Tailwind CSS v4 (`@theme` blocks) + CSS variables |
 | Motion | Framer Motion |
-| Database | PostgreSQL via Prisma 7 (24 models) |
+| Database | PostgreSQL via Prisma 7 (40 models) |
 | Auth | NextAuth v5 (credentials) |
 | Storage | Supabase Storage (uploads, avatars) |
 | Rate Limiting | Upstash Redis |
@@ -111,7 +111,26 @@ src/
 │   ├── community/  admin/  schema/  ui/
 │
 ├── data/                         # Static TypeScript data (events, blog, resources, faq)
-└── lib/                          # prisma, constants, redirects, data-access, csrf, rate-limit, rbac, email, ...
+└── lib/
+    ├── blog/queries.ts           # Blog post queries
+    ├── community/queries.ts      # Community submission queries
+    ├── conversations/queries.ts  # Conversations page queries
+    ├── events/queries.ts         # Event queries + newsletter + site config
+    ├── gallery/                   # R2 storage, photo queries, derivatives
+    ├── guides/queries.ts         # Guide queries
+    ├── impact-lab/               # Impact Lab subsystem (see below)
+    ├── matching/                  # Team matching engine
+    ├── projects/queries.ts       # Project/showcase queries
+    ├── seasons/queries.ts        # Season queries
+    ├── showcase/                  # Showcase queries + utilities
+    ├── team/queries.ts           # Team member queries
+    ├── api-handler.ts            # createHandler — route boilerplate wrapper
+    ├── rbac.ts                   # Role-based access control + checkApiPermission
+    ├── csrf.ts                   # CSRF protection
+    ├── rate-limit.ts             # Rate limiting (Upstash Redis)
+    ├── audit-log.ts              # Audit logging
+    ├── email.ts                  # Resend email
+    └── prisma.ts                 # Prisma client
 ```
 
 Cut paths are permanent redirects, defined in `src/lib/redirects.ts` and wired in
@@ -119,9 +138,26 @@ Cut paths are permanent redirects, defined in `src/lib/redirects.ts` and wired i
 
 Tests: `src/**/__tests__/**/*.test.ts` (vitest; `.tsx` tests are not collected).
 
-## Database (17 Prisma models)
+## Database (40 Prisma models)
 
-User, Event, BlogPost, Project, JoinApplication, SpeakerApplication, VolunteerApplication, DemoRequest, IdeaSubmission, ContactMessage, NewsletterSubscriber, CommunitySubmission, CommunityComment, CommunityUpvote, SiteSettings, TeamMember, AuditLog
+User, Event, EventGuest, HiddenPhoto, MeetupPhoto, BlogPost, Guide, Project, TeamMember, SiteSettings, ContactMessage, AuditLog, JoinApplication, SpeakerApplication, VolunteerApplication, DemoRequest, IdeaSubmission, CommunitySubmission, CommunityComment, CommunityUpvote, ShowcaseReaction, ContentReport, OnboardingSession, NewsletterSubscriber, NewsletterIssue, ImpactLabParticipant, ImpactLabMatchRun, ImpactLabSubmission, ImpactLabScore, ImpactLabTeamReview, ImpactLabRubric, ImpactLabPitchTimer, ImpactLabResultsEmail, ImpactLabEvent, Organisation, OrganisationMember, EventQuestionSession, EventQuestion, EventContribution, ConversationsPage
+
+## Impact Lab
+
+The Impact Lab is a hackathon/build-day platform (~26% of the codebase). It lives
+under `src/lib/impact-lab/` with sub-modules:
+
+- **events/** — Event tenancy: event-store, lifecycle, access control, branding, cohort guard
+- **teams/** — Participant schema, Luma import, roster, member profiles, team names, match settings
+- **judging/** — Rubric builder, scoring, standings, judge access, track routing
+- **results/** — Results publishing, snapshot building, corrections, notifications
+- **exports/** — PDF/CSV export formatting
+- **matching/** — Team matching engine (`src/lib/matching/`)
+
+Admin API routes: `src/app/api/admin/impact-lab/` (runs, judging, participants,
+results, reviews, rubric, rematch, notify, submissions).
+Participant API routes: `src/app/api/impact-lab/` (profile, submission, check-in,
+team management, showcase).
 
 ## Commands
 
@@ -141,6 +177,7 @@ npm run db:seed          # Seed database
 - Conventional commits: `type(scope): description`
 - All CSS via Tailwind utilities + CSS variables — no inline styles
 - Accessibility: ARIA labels, keyboard nav, semantic HTML, `prefers-reduced-motion`
+- Admin mutation routes use `createHandler()` from `@/lib/api-handler` (composes CSRF + permission + body parse + Zod validate). Routes with custom auth, rate limiting, or formData stay inline.
 - Verify with `npm run build && npx tsc --noEmit` before committing
 
 ## Content Rules

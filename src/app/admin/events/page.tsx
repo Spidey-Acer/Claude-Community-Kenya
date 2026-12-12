@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma"
+import { getAdminEvents } from "@/lib/events/queries"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { StatusBadge } from "@/components/admin/StatusBadge"
 import { formatDate } from "@/lib/utils"
@@ -18,9 +18,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 export default async function EventsAdminPage() {
   await requireAdminSession()
-  const events = await prisma.event.findMany({
-    orderBy: { date: "desc" },
-  })
+  const events = await getAdminEvents()
 
   return (
     <div>

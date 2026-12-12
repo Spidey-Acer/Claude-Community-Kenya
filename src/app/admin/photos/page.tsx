@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
-import { resolvePhotoUrls } from "@/lib/data"
+import { resolvePhotoUrls } from "@/lib/gallery/queries"
+import { getEventOptions } from "@/lib/events/queries"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { Camera, Plus, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
@@ -28,10 +29,7 @@ export default async function PhotosAdminPage({
       orderBy: [{ order: "asc" }, { createdAt: "desc" }],
       include: { event: { select: { id: true, title: true } } },
     }),
-    prisma.event.findMany({
-      orderBy: { date: "desc" },
-      select: { id: true, title: true },
-    }),
+    getEventOptions(),
   ])
 
   const filtered = eventFilter

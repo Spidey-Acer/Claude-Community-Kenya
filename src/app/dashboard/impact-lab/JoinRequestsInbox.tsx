@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, UserPlus } from "lucide-react";
 import { csrfHeaders } from "@/lib/csrf-client";
-import type { JoinRequestInboxItem, JoinRequestInboxView } from "@/lib/impact-lab/member";
+import type { JoinRequestInboxItem, JoinRequestInboxView } from "@/lib/impact-lab/teams/member";
 import { useVisiblePoll } from "./useVisiblePoll";
 
 /** Either half of GET /api/impact-lab/team/join-request. */

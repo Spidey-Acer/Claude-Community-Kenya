@@ -5,7 +5,7 @@ import {
   MessageSquare,
   Mail,
   Eye,
-  Reply,
+
   Archive,
   ChevronLeft,
   ChevronRight,

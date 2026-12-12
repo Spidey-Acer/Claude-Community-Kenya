@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { listEvents, defaultAdminCohort } from "@/lib/impact-lab/event-store"
+import { listEvents, defaultAdminCohort } from "@/lib/impact-lab/events/event-store"
 
 interface CohortSummary {
   cohort: string
@@ -29,11 +29,11 @@ interface CohortSummary {
  * seeded with every non-archived event up front rather than derived only
  * from rows that happen to exist.
  */
-export async function GET() {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const [participantCounts, runs, events, activeCohort] = await Promise.all([
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async () => {
+    const [participantCounts, runs, events, activeCohort] = await Promise.all([
     prisma.impactLabParticipant.groupBy({
       by: ["cohort"],
       _count: { _all: true },
@@ -110,4 +110,5 @@ export async function GET() {
   })
 
   return NextResponse.json({ success: true, data: { cohorts } })
-}
+  },
+})

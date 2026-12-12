@@ -25,7 +25,7 @@ import {
   type Judge,
   type JudgeKind,
   type JudgeSignInMode,
-} from "@/lib/impact-lab/roster"
+} from "@/lib/impact-lab/teams/roster"
 
 const KINDS: JudgeKind[] = ["panel", "domain", "guest"]
 

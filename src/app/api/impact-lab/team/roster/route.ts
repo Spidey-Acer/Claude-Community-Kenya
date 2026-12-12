@@ -3,16 +3,16 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { resolveMemberEvent, type MemberEvent } from "@/lib/impact-lab/event-store"
-import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
+import { guardClosedCohort } from "@/lib/impact-lab/events/cohort-guard"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { resolveMemberEvent, type MemberEvent } from "@/lib/impact-lab/events/event-store"
+import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import {
   extractRosterLocked,
   extractUnassignedIds,
   placeParticipant,
   readMaxTeamSize,
-} from "@/lib/impact-lab/roster"
+} from "@/lib/impact-lab/teams/roster"
 import {
   readLockedRun,
   withRunLock,

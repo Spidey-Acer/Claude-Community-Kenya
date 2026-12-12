@@ -15,7 +15,7 @@
  */
 
 import Link from "next/link";
-import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/event-results";
+import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/results/event-results";
 
 const HEADING = "font-serif text-[24px] font-medium text-ink";
 

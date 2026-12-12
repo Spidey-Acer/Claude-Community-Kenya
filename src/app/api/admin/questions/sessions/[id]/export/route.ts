@@ -4,11 +4,11 @@
 // require it, reads don't — matches the impact-lab participants export).
 // See docs/superpowers/specs/2026-08-28-conversations-live-design.md.
 
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import type { SubmissionModerationStatus } from "@/generated/prisma/client"
 
@@ -40,22 +40,21 @@ function sortForExport<T extends { status: SubmissionModerationStatus; createdAt
   return [...rows].sort((a, b) => rank(a.status) - rank(b.status) || a.createdAt.getTime() - b.createdAt.getTime())
 }
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const check = await checkApiPermission("conversations", "view")
-  if (!check.authorized) return check.response
-
-  const { id } = await params
-  const { searchParams } = new URL(request.url)
+export const GET = createHandler<undefined, { id: string }>({
+  resource: "conversations",
+  action: "view",
+  handler: async ({ request, user, params }) => {
+    const { searchParams } = new URL(request.url)
   const statusParam = searchParams.get("status") ?? "approved"
   const statusFilter: StatusFilter = (STATUS_FILTERS as readonly string[]).includes(statusParam)
     ? (statusParam as StatusFilter)
     : "approved"
 
-  const session = await prisma.eventQuestionSession.findUnique({ where: { id } })
+  const session = await prisma.eventQuestionSession.findUnique({ where: { id: params.id } })
   if (!session) return NextResponse.json({ success: false, error: "Session not found" }, { status: 404 })
 
   const questions = await prisma.eventQuestion.findMany({
-    where: { sessionId: id, status: { in: statusesFor(statusFilter) } },
+    where: { sessionId: params.id, status: { in: statusesFor(statusFilter) } },
     select: { body: true, submitterName: true, county: true, status: true, createdAt: true },
   })
   const ordered = sortForExport(questions)
@@ -71,12 +70,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const csv = toCsv(HEADERS, rows)
 
   await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
+    userId: user.id,
+    userName: user.name,
+    userEmail: user.email,
     action: "EXPORT",
     entity: "EventQuestionSession",
-    entityId: id,
+    entityId: params.id,
     changes: { status: statusFilter, count: rows.length },
     ...getRequestMetadata(request),
   })
@@ -88,4 +87,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       "Content-Disposition": `attachment; filename="questions-${session.id}-${statusFilter}-${date}.csv"`,
     },
   })
-}
+  },
+})

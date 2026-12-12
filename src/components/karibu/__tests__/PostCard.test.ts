@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PostCard } from "../kit/PostCard";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogPostView } from "@/lib/blog/queries";
 
 const POST = {
   slug: "hello",

@@ -11,7 +11,7 @@
  * over an empty list would read as "no judges", which is not what it means.
  */
 
-import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/roster";
+import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/teams/roster";
 
 /** Body copy: slightly larger on phones, which is where this is read. */
 const BODY = "text-[15px] sm:text-sm leading-relaxed text-ink-soft";

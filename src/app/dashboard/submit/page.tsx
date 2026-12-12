@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getEvents } from "@/lib/data";
+import { getEvents } from "@/lib/events/queries";
 import { MemberShell } from "@/redesign/member/MemberShell";
 import { ShowcaseComposer, type ComposerEventOption } from "@/components/karibu/showcase/ShowcaseComposer";
 import { VerifyEmailBanner } from "../VerifyEmailBanner";

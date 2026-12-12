@@ -1,91 +1,68 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
 
 const updateCommentSchema = z.object({
   status: z.enum(["APPROVED", "REJECTED"]),
 })
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; commentId: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const PATCH = createHandler<typeof updateCommentSchema, { id: string; commentId: string }>({
+  resource: "community",
+  action: "approve",
+  schema: updateCommentSchema,
+  handler: async ({ request, user, params, body }) => {
+    const existing = await prisma.communityComment.findFirst({
+      where: { id: params.commentId, submissionId: params.id },
+    })
+    if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const check = await checkApiPermission("community", "approve")
-  if (!check.authorized) return check.response
+    const updated = await prisma.communityComment.update({
+      where: { id: params.commentId },
+      data: {
+        status: body.status,
+        reviewedBy: user.id,
+        reviewedAt: new Date(),
+      },
+    })
 
-  const { id, commentId } = await params
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "UPDATE",
+      entity: "CommunityComment",
+      entityId: params.commentId,
+      changes: { status: body.status },
+      ...getRequestMetadata(request),
+    })
 
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
+    return NextResponse.json({ success: true, data: updated })
+  },
+})
 
-  const validation = updateCommentSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
-  }
+export const DELETE = createHandler<undefined, { id: string; commentId: string }>({
+  resource: "community",
+  action: "delete",
+  handler: async ({ request, user, params }) => {
+    const existing = await prisma.communityComment.findFirst({
+      where: { id: params.commentId, submissionId: params.id },
+    })
+    if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const existing = await prisma.communityComment.findFirst({
-    where: { id: commentId, submissionId: id },
-  })
-  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+    await prisma.communityComment.delete({ where: { id: params.commentId } })
 
-  const updated = await prisma.communityComment.update({
-    where: { id: commentId },
-    data: {
-      status: validation.data.status,
-      reviewedBy: check.user.id,
-      reviewedAt: new Date(),
-    },
-  })
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "DELETE",
+      entity: "CommunityComment",
+      entityId: params.commentId,
+      ...getRequestMetadata(request),
+    })
 
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "UPDATE",
-    entity: "CommunityComment",
-    entityId: commentId,
-    changes: { status: validation.data.status },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: updated })
-}
-
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; commentId: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("community", "delete")
-  if (!check.authorized) return check.response
-
-  const { id, commentId } = await params
-
-  const existing = await prisma.communityComment.findFirst({
-    where: { id: commentId, submissionId: id },
-  })
-  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  await prisma.communityComment.delete({ where: { id: commentId } })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "DELETE",
-    entity: "CommunityComment",
-    entityId: commentId,
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, message: "Comment deleted" })
-}
+    return NextResponse.json({ success: true, message: "Comment deleted" })
+  },
+})

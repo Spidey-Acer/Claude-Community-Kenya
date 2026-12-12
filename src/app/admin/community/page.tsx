@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma"
+import { getAdminCommunitySubmissions } from "@/lib/community/queries"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { StatusBadge } from "@/components/admin/StatusBadge"
@@ -34,14 +34,7 @@ export default async function CommunityAdminPage({
   // value would otherwise throw at query time and 500 the page.
   const typeFilter = rawTypeFilter && rawTypeFilter in TYPE_LABELS ? (rawTypeFilter as CommunityResourceType) : undefined
 
-  const [submissions, pendingCount] = await Promise.all([
-    prisma.communitySubmission.findMany({
-      where: typeFilter ? { type: typeFilter } : undefined,
-      orderBy: { createdAt: "desc" },
-      include: { _count: { select: { comments: true } }, event: { select: { title: true } } },
-    }),
-    prisma.communitySubmission.count({ where: { status: "PENDING" } }),
-  ])
+  const [submissions, pendingCount] = await getAdminCommunitySubmissions(typeFilter)
 
   return (
     <div>

@@ -7,7 +7,7 @@
 import Link from "next/link"
 import { auth } from "@/auth"
 import { AdminHeader } from "@/components/admin/AdminHeader"
-import { PUBLIC_STATIC_PHOTOS } from "@/components/karibu/photos"
+import { PUBLIC_STATIC_PHOTOS } from "@/lib/gallery/static-photos"
 import { getHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { hasPermission, type UserRole } from "@/lib/rbac"
 import { HiddenPhotoToggle } from "./HiddenPhotoToggle"

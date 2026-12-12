@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import type { JudgingCriterion } from "@/lib/impact-lab/judging";
+import type { JudgingCriterion } from "@/lib/impact-lab/judging/judging";
 import { FOCUS_RING } from "./judge-ui";
 
 /**

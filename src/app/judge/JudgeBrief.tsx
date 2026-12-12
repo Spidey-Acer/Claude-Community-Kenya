@@ -4,8 +4,8 @@ import { ChevronDown } from "lucide-react";
 import {
   criterionDescription,
   type JudgeBriefCriterion,
-} from "@/lib/impact-lab/judge-brief";
-import type { Track } from "@/lib/impact-lab/tracks";
+} from "@/lib/impact-lab/judging/judge-brief";
+import type { Track } from "@/lib/impact-lab/judging/tracks";
 import { BODY, CARD, CARD_PAD, EYEBROW, GHOST_BUTTON, TAP } from "./judge-ui";
 
 /**

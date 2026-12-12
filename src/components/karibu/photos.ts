@@ -1,4 +1,4 @@
-import type { PhotoView } from "@/lib/data";
+import type { PhotoView } from "@/lib/gallery/queries";
 import { HERO_PHOTO_NAMES } from "./generated/hero-photos";
 
 /**

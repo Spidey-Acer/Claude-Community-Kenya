@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, Loader2, Save, X } from "lucide-react";
 import type {
   MemberProfile,
   MemberProfileInput,
-} from "@/lib/impact-lab/member";
+} from "@/lib/impact-lab/teams/member";
 import { TrackRadioGroup } from "./TrackRadioGroup";
 import { resolveOwnTrack } from "./useOwnTrack";
 
