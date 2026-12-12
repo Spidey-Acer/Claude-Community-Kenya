@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, Download, AlertTriangle, ExternalLink } from "lucide-react"
 import { apiGet, apiSend } from "./api"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface AdminSubmission {
   id: string
@@ -276,7 +277,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                       ))}
                   </td>
                   <td className="px-4 py-3">
-                    <select
+                    <UsSelect
                       aria-label={`Status for ${s.teamName}`}
                       value={s.status}
                       disabled={busy || s.isStale}
@@ -288,7 +289,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                           {v.toLowerCase().replace("_", " ")}
                         </option>
                       ))}
-                    </select>
+                    </UsSelect>
                     {s.isStale && (
                       <p className="mt-1 text-[9px] font-body text-amber">
                         excluded from CSV

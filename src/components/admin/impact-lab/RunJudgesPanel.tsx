@@ -26,6 +26,7 @@ import {
   type JudgeKind,
   type JudgeSignInMode,
 } from "@/lib/impact-lab/teams/roster"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 const KINDS: JudgeKind[] = ["panel", "domain", "guest"]
 
@@ -279,7 +280,7 @@ export function RunJudgesPanel({
                   <label className={LABEL} htmlFor={`judge-kind-${judge.id}`}>
                     Kind
                   </label>
-                  <select
+                  <UsSelect
                     id={`judge-kind-${judge.id}`}
                     className={INPUT}
                     value={judge.kind}
@@ -290,7 +291,7 @@ export function RunJudgesPanel({
                         {JUDGE_KIND_LABEL[kind]}
                       </option>
                     ))}
-                  </select>
+                  </UsSelect>
                 </div>
               </div>
 

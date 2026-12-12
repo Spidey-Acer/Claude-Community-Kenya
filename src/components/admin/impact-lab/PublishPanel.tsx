@@ -19,6 +19,7 @@ import type {
 import { loadEventTracks, teamOptionLabel } from "./results-shared"
 import { buildRanking, buildTrackWinners, toPublicRanking, type ResultsInput } from "@/lib/impact-lab/results/results"
 import type { CardPreview, ReadinessAck, ReadinessIssue } from "@/lib/impact-lab/results/publish-readiness"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface PublishStatus {
   published: boolean
@@ -73,7 +74,7 @@ export function TrackPickerGrid({
             <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
               {track.label} — winner
             </span>
-            <select
+            <UsSelect
               value={selected}
               onChange={(e) => onSelect(track.label, e.target.value)}
               className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
@@ -84,7 +85,7 @@ export function TrackPickerGrid({
                   {teamOptionLabel(t)}
                 </option>
               ))}
-            </select>
+            </UsSelect>
           </label>
         )
       })}
@@ -209,7 +210,7 @@ export function AnnouncementSelector({
               <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
                 {label}
               </span>
-              <select
+              <UsSelect
                 value={podium[i]}
                 onChange={(e) => {
                   const next: [string, string, string] = [...podium]
@@ -228,7 +229,7 @@ export function AnnouncementSelector({
                     {teamOptionLabel(t)}
                   </option>
                 ))}
-              </select>
+              </UsSelect>
             </label>
           ))}
         </div>
@@ -251,7 +252,7 @@ export function AnnouncementSelector({
             <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
               Champion (announced)
             </span>
-            <select
+            <UsSelect
               value={champion}
               onChange={(e) => setChampion(e.target.value)}
               className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
@@ -262,7 +263,7 @@ export function AnnouncementSelector({
                   {teamOptionLabel(t)}
                 </option>
               ))}
-            </select>
+            </UsSelect>
           </label>
           <TrackPickerGrid
             tracks={tracks}

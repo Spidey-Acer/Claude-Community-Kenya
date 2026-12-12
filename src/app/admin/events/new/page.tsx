@@ -6,6 +6,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { ArrowLeft, Save, Loader2, Plus, X, Upload, Trash2 } from "lucide-react"
 import { AUDIENCES, INTENTS, type Audience, type Intent } from "@/lib/karibu/types"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 const EVENT_TYPES = ["MEETUP", "WORKSHOP", "CAREER_TALK", "HACKATHON", "CONFERENCE"] as const
 const EVENT_STATUSES = ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT", "COMPLETED", "CANCELLED"] as const
@@ -354,7 +355,7 @@ function FieldSelect({
   return (
     <div>
       <label htmlFor={inputId} className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
-      <select
+      <UsSelect
         id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -363,7 +364,7 @@ function FieldSelect({
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
-      </select>
+      </UsSelect>
     </div>
   )
 }

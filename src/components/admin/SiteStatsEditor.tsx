@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { BarChart3, Save, Loader2, CheckCircle } from "lucide-react"
 import { csrfHeaders } from "@/lib/csrf-client"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface SiteStats {
   discordMembers: number
@@ -136,7 +137,7 @@ export function SiteStatsEditor({ initialStats }: { initialStats: SiteStats }) {
             Status
           </div>
           <div className="flex items-center gap-3">
-            <select
+            <UsSelect
               value={stats.websiteStatus}
               onChange={e => setStats(s => ({ ...s, websiteStatus: e.target.value }))}
               className="bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary focus:outline-none transition-colors"
@@ -144,7 +145,7 @@ export function SiteStatsEditor({ initialStats }: { initialStats: SiteStats }) {
               <option value="live">Live</option>
               <option value="maintenance">Maintenance</option>
               <option value="beta">Beta</option>
-            </select>
+            </UsSelect>
             <span className="flex items-center gap-1.5 text-[11px] font-body text-text-faint">
               <span className={`w-2 h-2 rounded-full ${stats.websiteStatus === "live" ? "bg-green-primary" : stats.websiteStatus === "maintenance" ? "bg-amber" : "bg-cyan"}`} />
               claudekenya.org

@@ -1,6 +1,7 @@
 "use client"
 
 import { ChevronDown, Loader2 } from "lucide-react"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /** One entry from `GET /api/admin/impact-lab/cohorts` — mirrors the route's response shape. */
 export interface CohortSummary {
@@ -22,9 +23,8 @@ interface CohortSelectorProps {
 }
 
 /**
- * Event switcher for the Impact Lab admin dashboard. A native `<select>` —
- * keyboard-operable and screen-reader-friendly for free, and it reads as
- * chrome above the tab bar rather than a control competing with it. The
+ * Event switcher for the Impact Lab admin dashboard. It reads as chrome
+ * above the tab bar rather than a control competing with it. The
  * per-cohort counts an organiser needs to tell events apart live in the
  * option labels; the live/archive badge next to it repeats the answer for
  * whichever cohort is currently selected, so it doesn't require re-opening
@@ -49,7 +49,7 @@ export function CohortSelector({ cohorts, loading, error, selected, onChange }: 
       ) : (
         <>
           <div className="relative">
-            <select
+            <UsSelect
               id="impact-lab-cohort"
               value={selected}
               onChange={(e) => onChange(e.target.value)}
@@ -61,7 +61,7 @@ export function CohortSelector({ cohorts, loading, error, selected, onChange }: 
                   {c.isActive ? " (live)" : ""}
                 </option>
               ))}
-            </select>
+            </UsSelect>
             <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-text-faint" />
           </div>
 

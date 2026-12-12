@@ -23,6 +23,7 @@ import { Loader2 } from "lucide-react"
 import type { JudgeTeamRow } from "@/lib/impact-lab/judging/judge-team"
 import { extractOnStage, type OnStage } from "@/lib/impact-lab/teams/roster"
 import { apiGet, apiSend } from "./api"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /** The slice of the judging payload this panel reads. */
 interface JudgingPayload {
@@ -181,7 +182,7 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
             <label htmlFor="on-stage-team" className="sr-only">
               Team to put on stage
             </label>
-            <select
+            <UsSelect
               id="on-stage-team"
               value={choice}
               onChange={(event) => setChoice(event.target.value)}
@@ -193,7 +194,7 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
                   {teamLabel(team)}
                 </option>
               ))}
-            </select>
+            </UsSelect>
 
             <button
               type="button"

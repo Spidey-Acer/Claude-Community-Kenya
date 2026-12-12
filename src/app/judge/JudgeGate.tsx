@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { FOCUS_RING, PRIMARY_BUTTON, TAP } from "./judge-ui";
 import { JudgeEventPicker } from "./JudgeEventPicker";
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /** One live cohort's sign-in list, as GET /api/impact-lab/judge-roster returns it. */
 interface RosterCohort {
@@ -130,10 +131,8 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
             >
               Who are you?
             </label>
-            {/* A native select on purpose: it is the one picker that behaves
-                the same on every phone in the room. Grouped by event only when
-                there is more than one, so a single-event night is a flat list. */}
-            <select
+            {/* Grouped by event only when there is more than one, so a single-event night is a flat list. */}
+            <UsSelect
               id="judge-pick"
               value={picked}
               onChange={(e) => setPicked(e.target.value)}
@@ -162,7 +161,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
                       ))}
                     </optgroup>
                   ))}
-            </select>
+            </UsSelect>
             <p className="mt-2 text-xs text-text-dim">
               Not on the list? Ask an organiser to add you.
             </p>

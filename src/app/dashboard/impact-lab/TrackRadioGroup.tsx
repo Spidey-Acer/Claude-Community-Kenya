@@ -1,6 +1,5 @@
 "use client";
 
-import { trackTone } from "@/lib/impact-lab/judging/track-tone";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 
 /**
@@ -34,11 +33,11 @@ export function TrackRadioGroup({
         return (
           <label
             key={track.key}
-            className={`flex min-h-11 cursor-pointer flex-col justify-center rounded border px-3 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-clay/60 ${
+            className={`flex min-h-11 cursor-pointer flex-col justify-center rounded-[14px] bg-surface px-3 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-[var(--select)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--bg)] ${
               selected
-                ? `border-l-4 ${trackTone(track.key).pill}`
-                : "border-[var(--dash-line)] bg-[var(--dash-surface)] hover:border-clay/40"
-            } ${disabled ? "opacity-50" : ""}`}
+                ? "shadow-[0_0_0_1px_var(--select)]"
+                : "shadow-[var(--shadow-control)] hover:bg-subtle"
+            } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
           >
             <input
               type="radio"
@@ -48,17 +47,17 @@ export function TrackRadioGroup({
               onChange={() => onChange(track.key)}
               className="sr-only"
             />
-            <span className="text-sm font-bold text-ink">{track.label}</span>
+            <span className={`text-sm leading-5 text-fg ${selected ? "font-medium" : ""}`}>{track.label}</span>
             {/* The English gloss is the more useful second line for a reader
                 who doesn't speak Kiswahili, so it wins over the description
                 when both exist. Tracks with no gloss keep the description. */}
             {track.englishName ? (
-              <span className="mt-0.5 text-xs leading-snug text-ink-soft">
+              <span className="mt-0.5 text-[13px] leading-[18px] text-fg-muted">
                 {track.englishName}
               </span>
             ) : (
               track.description && (
-                <span className="mt-0.5 text-[11px] leading-snug text-ink-muted">
+                <span className="mt-0.5 text-[13px] leading-[18px] text-fg-muted">
                   {track.description}
                 </span>
               )

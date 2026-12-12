@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useState } from "react"
 import { AlertTriangle, Loader2, Plus, Trash2, X } from "lucide-react"
 import { apiGet, apiSend } from "./api"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /**
  * Admin surface for the tenancy platform's events: every event across every
@@ -372,7 +373,7 @@ export function EventsTab() {
               <label className={LEGEND} htmlFor="event-org">
                 Organisation
               </label>
-              <select
+              <UsSelect
                 id="event-org"
                 value={form.organisationId}
                 onChange={(e) => setForm({ ...form, organisationId: e.target.value })}
@@ -384,7 +385,7 @@ export function EventsTab() {
                     {org.name}
                   </option>
                 ))}
-              </select>
+              </UsSelect>
             </div>
             <div className="space-y-1">
               <label className={LEGEND} htmlFor="event-cohort">
@@ -565,7 +566,7 @@ export function EventsTab() {
                         </button>
                       </td>
                       <td className="px-4 py-3">
-                        <select
+                        <UsSelect
                           aria-label={`Linked Conversations event for ${event.name}`}
                           value={event.conversationsEventId ?? ""}
                           onChange={(e) =>
@@ -584,14 +585,14 @@ export function EventsTab() {
                               {ce.title}
                             </option>
                           ))}
-                        </select>
+                        </UsSelect>
                       </td>
                       {/* The public page that may publish this cohort's
                         * winners. Without it a page can only be matched by
                         * slug or title, which is how AI Mashinani 02 ended up
                         * showing another cohort's results. */}
                       <td className="px-4 py-3">
-                        <select
+                        <UsSelect
                           aria-label={`Public event page for ${event.name}`}
                           value={event.publicEventId ?? ""}
                           onChange={(e) =>
@@ -610,7 +611,7 @@ export function EventsTab() {
                               {pe.title}
                             </option>
                           ))}
-                        </select>
+                        </UsSelect>
                       </td>
                       <td className="px-4 py-3 text-[11px] font-body text-text-dim">
                         {new Date(event.createdAt).toLocaleDateString("en-KE", { dateStyle: "medium" })}

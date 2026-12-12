@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { formatDate } from "@/lib/utils"
 import { csrfHeaders } from "@/lib/csrf-client"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface AdminUser {
   id: string
@@ -261,7 +262,7 @@ export function AdminUserManager({
             </div>
             <div>
               <label className="block text-[10px] font-body text-text-faint mb-1">Role</label>
-              <select
+              <UsSelect
                 value={addForm.role}
                 onChange={(e) => setAddForm((p) => ({ ...p, role: e.target.value }))}
                 className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
@@ -269,7 +270,7 @@ export function AdminUserManager({
                 {ASSIGNABLE_ROLES.map((r) => (
                   <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                 ))}
-              </select>
+              </UsSelect>
             </div>
           </div>
           <button
@@ -310,7 +311,7 @@ export function AdminUserManager({
                 <td className="px-4 py-3">
                   {editingRole === user.id ? (
                     <div className="flex items-center gap-1">
-                      <select
+                      <UsSelect
                         defaultValue={user.role}
                         onChange={(e) => handleChangeRole(user.id, e.target.value)}
                         className="bg-bg-primary border border-green-primary/30 rounded px-2 py-1 text-[11px] font-body text-text-primary focus:outline-none"
@@ -319,7 +320,7 @@ export function AdminUserManager({
                         {ASSIGNABLE_ROLES.map((r) => (
                           <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                         ))}
-                      </select>
+                      </UsSelect>
                       <button onClick={() => setEditingRole(null)} className="text-text-faint hover:text-text-dim">
                         <X className="w-3 h-3" />
                       </button>

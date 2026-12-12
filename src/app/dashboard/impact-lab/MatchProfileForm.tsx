@@ -6,8 +6,10 @@ import type {
   MemberProfile,
   MemberProfileInput,
 } from "@/lib/impact-lab/teams/member";
+import { usArea, usHint, usInput, usLabel } from "@/components/uistacks/field-classes";
 import { TrackRadioGroup } from "./TrackRadioGroup";
 import { resolveOwnTrack } from "./useOwnTrack";
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /** The subset of an event's `Track` a member ever sees — the identity fields
  * plus the participant-facing guide copy rendered by `TrackGuide`. Mirrors
@@ -65,9 +67,8 @@ interface MatchProfileFormProps {
 const splitMulti = (v: string): string[] =>
   v.split(/[;,]/).map((s) => s.trim()).filter(Boolean);
 
-const inputClass =
-  "w-full bg-[var(--dash-surface)] border border-[var(--dash-line)] rounded px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:border-clay/50";
-const labelClass = "block text-xs text-ink-muted mb-1.5";
+const inputClass = usInput;
+const labelClass = usLabel;
 
 export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tracks }: MatchProfileFormProps) {
   const hasTracks = Boolean(tracks && tracks.length > 0);
@@ -157,16 +158,16 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
   return (
     <form
       onSubmit={handleSave}
-      className="rounded-lg border border-clay/30 bg-[var(--dash-surface)] p-5"
+      className="rounded-[12px] bg-surface p-5 shadow-[var(--shadow-card)]"
     >
-      <p className="text-[11px] uppercase tracking-wider text-clay mb-1">
+      <h2 className="text-base font-semibold tracking-[-0.02em] text-fg">
         {isNew ? "Register for the Impact Lab" : "Edit your matching profile"}
-      </p>
-      <p className="mb-1 text-xs text-ink-soft">
+      </h2>
+      <p className="mb-1 mt-1 text-sm leading-5 text-fg-muted">
         Two minutes. Every field here feeds the matcher that builds your team.
         The more accurate, the better the fit.
       </p>
-      <p className="mb-5 text-[11px] text-ink-muted">
+      <p className="mb-5 text-[13px] leading-5 text-fg-subtle">
         {isNew
           ? "Registering as " + profile.email + ". Once you're in, your team leader adds you to the team, no separate step."
           : "We pre-filled what you told us on Luma. Check it over and fix anything that's changed."}
@@ -192,7 +193,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
           <label htmlFor="il-experienceLevel" className={labelClass}>
             Experience level
           </label>
-          <select
+          <UsSelect
             id="il-experienceLevel"
             value={experienceLevel}
             onChange={(e) =>
@@ -203,7 +204,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
             <option value="BEGINNER">Beginner</option>
             <option value="INTERMEDIATE">Intermediate</option>
             <option value="ADVANCED">Advanced</option>
-          </select>
+          </UsSelect>
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="il-availability" className={labelClass}>
@@ -312,7 +313,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
             maxLength={2000}
             value={projectIdeas}
             onChange={(e) => setProjectIdeas(e.target.value)}
-            className={inputClass}
+            className={usArea}
             placeholder="Anything you'd love to build this weekend"
           />
         </div>
@@ -350,39 +351,39 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
             onChange={(e) => setBlockedTeammates(e.target.value)}
             className={inputClass}
           />
-          <p className="mt-1 text-[10px] text-ink-muted">
+          <p className={usHint}>
             Private. Only organizers ever see this.
           </p>
         </div>
       </div>
 
-      <fieldset className="mt-5 space-y-2 rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] p-4">
-        <legend className="px-1 text-[11px] uppercase tracking-wider text-ink-muted">
+      <fieldset className="mt-5 space-y-3 rounded-[14px] bg-surface p-4 shadow-[var(--shadow-control)]">
+        <legend className="px-1 text-sm font-medium leading-5 text-fg">
           Consent
         </legend>
-        <label className="flex items-start gap-2.5 cursor-pointer">
+        <label className="flex cursor-pointer items-start gap-2.5">
           <input
             type="checkbox"
             checked={consentToMatch}
             onChange={(e) => setConsentToMatch(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-clay cursor-pointer"
+            className="us-check"
           />
-          <span className="text-xs text-ink-soft">
-            <span className="font-semibold text-ink">
+          <span className="text-sm leading-5 text-fg-muted">
+            <span className="font-medium text-fg">
               Place me on a team.
             </span>{" "}
             Untick if you&apos;d rather choose your own team.
           </span>
         </label>
-        <label className="flex items-start gap-2.5 cursor-pointer">
+        <label className="flex cursor-pointer items-start gap-2.5">
           <input
             type="checkbox"
             checked={consentToShareContact}
             onChange={(e) => setConsentToShareContact(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-clay cursor-pointer"
+            className="us-check"
           />
-          <span className="text-xs text-ink-soft">
-            <span className="font-semibold text-ink">
+          <span className="text-sm leading-5 text-fg-muted">
+            <span className="font-medium text-fg">
               Share my email with my teammates
             </span>{" "}
             once teams are revealed.
@@ -391,7 +392,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
       </fieldset>
 
       {!isNew && (
-        <p className="mt-3 text-[11px] text-ink-muted">
+        <p className="mt-3 text-[13px] leading-5 text-fg-subtle">
           Registered as {profile.email}
           {profile.institution ? ` · ${profile.institution}` : ""}. Contact
           the organizers to change this.
@@ -399,14 +400,14 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
       )}
 
       {error && (
-        <div className="mt-3 flex items-center gap-2 rounded border border-error/30 bg-error/10 p-2 text-[11px] text-error">
+        <div className="mt-3 flex items-center gap-2 rounded-[12px] bg-danger-soft px-3 py-2 text-[13px] leading-5 text-danger-text">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           {error}
         </div>
       )}
 
       {!consentToMatch && (
-        <div className="mt-3 flex items-center gap-2 rounded border border-clay/30 bg-clay/10 p-2 text-[11px] text-clay">
+        <div className="mt-3 flex items-center gap-2 rounded-[12px] bg-select-soft px-3 py-2 text-[13px] leading-5 text-select-text">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           You&apos;ll choose your own team: ask to join one once teams are out.
         </div>
@@ -416,7 +417,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
         <button
           type="submit"
           disabled={isPending || !csrfToken}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded border border-clay/40 bg-clay/10 px-4 py-2.5 text-xs font-semibold text-clay transition-colors hover:bg-clay/20 disabled:opacity-50 sm:w-auto"
+          className="us-btn us-btn-primary w-full sm:w-auto"
         >
           {isPending ? (
             <Loader2 className="h-3 w-3 animate-spin" />
@@ -430,7 +431,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
             type="button"
             onClick={onCancel}
             disabled={isPending}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] px-4 py-2.5 text-xs text-ink-soft transition-colors hover:border-error/40 hover:text-error disabled:opacity-50 sm:w-auto"
+            className="us-btn us-btn-secondary w-full sm:w-auto"
           >
             <X className="h-3 w-3" />
             Cancel
@@ -452,13 +453,13 @@ function SectionHeading({
   helper?: string;
 }) {
   return (
-    <div className="mt-6 mb-3 border-t border-[var(--dash-line)] pt-5">
-      <h3 className="flex items-baseline gap-2 text-xs font-bold uppercase tracking-wider text-ink">
-        <span className="text-clay">{eyebrow}</span>
+    <div className="mt-6 mb-3 border-t border-[var(--border)] pt-5">
+      <h3 className="text-sm font-medium leading-5 text-fg">
+        <span className="mr-2 text-fg-subtle">{eyebrow}</span>
         {title}
       </h3>
       {helper && (
-        <p className="mt-1 text-[11px] text-ink-muted leading-relaxed">{helper}</p>
+        <p className="mt-1 text-[13px] leading-5 text-fg-muted">{helper}</p>
       )}
     </div>
   );

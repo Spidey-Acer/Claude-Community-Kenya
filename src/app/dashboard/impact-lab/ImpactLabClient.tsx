@@ -451,41 +451,36 @@ export function ImpactLabClient({
     if (phase === "not-registered") {
       return (
         <section
-          className="rounded-lg border border-clay/30 bg-[var(--dash-surface)] p-4 sm:p-6"
+          className="rounded-[12px] bg-surface p-5 shadow-[var(--shadow-card)]"
           aria-label="Registration not found"
         >
-          <div className="flex flex-wrap items-start gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-clay/30 bg-clay/10">
-              <SearchX className="h-5 w-5 text-clay" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="text-base font-bold text-ink">
+          <div className="flex items-start gap-3">
+            <SearchX className="mt-0.5 size-5 shrink-0 text-fg-muted" strokeWidth={1.5} aria-hidden />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[17px] font-medium leading-6 tracking-[-0.01em] text-fg">
                 No registration found for {cohortLabel}
               </h2>
-              <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+              <p className="mt-1 text-pretty text-[14px] leading-[22px] text-fg-muted">
                 We couldn&apos;t find a registration under{" "}
-                <span className="break-all text-ink">{sessionEmail}</span>{" "}
-                for <span className="text-ink">{cohortLabel}</span>. If
+                <span className="break-all font-medium text-fg">{sessionEmail}</span>{" "}
+                for <span className="font-medium text-fg">{cohortLabel}</span>. If
                 you are attending that event, register here using the same email
                 you gave the organisers. That address is what links this account
                 to your team. Your team leader then adds you to the team.
               </p>
-              <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+              <p className="mt-2 text-pretty text-[14px] leading-[22px] text-fg-muted">
                 Not attending? Nothing to do. This card only concerns the event
                 currently running.
               </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  onClick={() => setRegistering(true)}
-                  className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded border border-clay/40 bg-clay/10 px-4 py-1.5 text-xs font-semibold text-clay hover:bg-clay/20 transition-colors sm:w-auto"
-                >
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setRegistering(true)} className="us-btn us-btn-primary">
                   Register now
                 </button>
                 <a
                   href={SOCIAL_LINKS.discord}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] px-4 py-1.5 text-xs text-ink-soft hover:border-clay/40 hover:text-clay transition-colors"
+                  className="us-btn us-btn-secondary"
                 >
                   Discord
                 </a>
@@ -493,7 +488,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] px-4 py-1.5 text-xs text-ink-soft hover:border-clay/40 hover:text-clay transition-colors"
+                  className="us-btn us-btn-secondary"
                 >
                   WhatsApp
                 </a>

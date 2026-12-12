@@ -8,6 +8,7 @@ import { MessageSquare, Calendar } from "lucide-react"
 import Link from "next/link"
 import type { CommunityResourceType } from "@/generated/prisma/client"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 export const dynamic = "force-dynamic"
 
@@ -55,7 +56,7 @@ export default async function CommunityAdminPage({
             identical note in admin/photos/page.tsx.
           */}
           <form method="GET" className="flex items-center gap-2">
-            <select
+            <UsSelect
               name="type"
               defaultValue={typeFilter ?? ""}
               className="bg-bg-card border border-border-default rounded px-2 py-1.5 text-[11px] font-body text-text-secondary focus:outline-none focus:border-green-primary/50"
@@ -64,7 +65,7 @@ export default async function CommunityAdminPage({
               {Object.entries(TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
-            </select>
+            </UsSelect>
             <button
               type="submit"
               className="px-2 py-1.5 text-[11px] font-body text-text-faint border border-border-default rounded hover:text-text-secondary transition-colors"

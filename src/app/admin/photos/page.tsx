@@ -5,6 +5,7 @@ import { AdminHeader } from "@/components/admin/AdminHeader"
 import { Camera, Plus, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 export const dynamic = "force-dynamic"
 
@@ -52,7 +53,7 @@ export default async function PhotosAdminPage({
                 was doing. The handler was a no-op anyway; the Filter button
                 below submits the form.
               */}
-              <select
+              <UsSelect
                 name="event"
                 defaultValue={eventFilter ?? ""}
                 className="bg-bg-card border border-border-default rounded px-2 py-1.5 text-[11px] font-body text-text-secondary focus:outline-none focus:border-green-primary/50"
@@ -61,7 +62,7 @@ export default async function PhotosAdminPage({
                 {events.map(ev => (
                   <option key={ev.id} value={ev.id}>{ev.title}</option>
                 ))}
-              </select>
+              </UsSelect>
               <button
                 type="submit"
                 className="px-2 py-1.5 text-[11px] font-body text-text-faint border border-border-default rounded hover:text-text-secondary transition-colors"

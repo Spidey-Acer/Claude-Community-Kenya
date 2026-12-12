@@ -10,6 +10,7 @@
 import { useId, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { validateNewPerson, type PersonView } from "./teamsView"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /** Fields collected for a brand-new participant. */
 export interface NewPersonDraft {
@@ -96,7 +97,7 @@ export function AddPersonForm(props: AddPersonFormProps) {
           <label htmlFor={`${baseId}-existing`} className={LABEL_CLASS}>
             Person
           </label>
-          <select
+          <UsSelect
             id={`${baseId}-existing`}
             value={existingId}
             disabled={disabled}
@@ -109,7 +110,7 @@ export function AddPersonForm(props: AddPersonFormProps) {
                 {p.fullName} · {p.primaryRole}
               </option>
             ))}
-          </select>
+          </UsSelect>
         </div>
       ) : (
         <NewPersonFields baseId={baseId} draft={draft} disabled={disabled} onChange={setDraft} />

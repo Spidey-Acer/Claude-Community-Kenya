@@ -10,6 +10,7 @@ import { Plus } from "lucide-react"
 import { trackTone } from "@/lib/impact-lab/judging/track-tone"
 import { AddPersonForm, type NewPersonDraft } from "./AddPersonForm"
 import { REMOVE_OPTION, tableLabel, type PersonView, type TeamView } from "./teamsView"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 const SELECT_CLASS =
   "shrink-0 max-w-[9rem] bg-bg-card border border-border-default rounded px-1 py-0.5 text-[10px] font-body text-text-secondary disabled:opacity-40"
@@ -49,7 +50,7 @@ function MemberRow({ person, personId, targets, placing, readOnly, disabled, onM
         {person?.primaryRole && <span className="truncate text-[10px] text-text-faint">{person.primaryRole}</span>}
       </span>
       {!readOnly && (
-        <select
+        <UsSelect
           aria-label={placing ? `Place ${name} on a team` : `Move ${name}`}
           value=""
           disabled={disabled}
@@ -67,7 +68,7 @@ function MemberRow({ person, personId, targets, placing, readOnly, disabled, onM
             </option>
           ))}
           {!placing && <option value={REMOVE_OPTION}>Remove from team</option>}
-        </select>
+        </UsSelect>
       )}
     </li>
   )

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { AlertTriangle, Loader2, CheckCircle2 } from "lucide-react"
 import { csrfToken } from "@/lib/csrf-client"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface EventOption {
   id: string
@@ -210,7 +211,7 @@ export function PhotoUploadForm({ events }: { events: EventOption[] }) {
         <label htmlFor="photo-event" className="mb-1.5 block font-body text-[11px] text-text-faint">
           Event *
         </label>
-        <select
+        <UsSelect
           id="photo-event"
           name="eventId"
           required
@@ -223,7 +224,7 @@ export function PhotoUploadForm({ events }: { events: EventOption[] }) {
           {events.map((ev) => (
             <option key={ev.id} value={ev.id}>{ev.title}</option>
           ))}
-        </select>
+        </UsSelect>
         <p className="mt-1 font-body text-[11px] text-text-faint">
           /gallery is an index of event albums — a photo with no event has no page to appear on.
         </p>

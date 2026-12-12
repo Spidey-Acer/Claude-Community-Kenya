@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { apiGet, apiSend, ApiError, type ApiIssue } from "./api"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /**
  * The rubric an organiser authors for a cohort.
@@ -462,7 +463,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
             <label className={LEGEND} htmlFor="rubric-scoring">
               Scoring
             </label>
-            <select
+            <UsSelect
               id="rubric-scoring"
               value={draft.scoring}
               disabled={frozen}
@@ -471,7 +472,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
             >
               <option value="normalized">normalized — weights out of 100</option>
               <option value="points">points — raw score is the points</option>
-            </select>
+            </UsSelect>
             <p className="text-[10px] font-body text-text-faint">
               {draft.scoring === "points"
                 ? "Weight is locked to max: the raw score is the points."

@@ -4,6 +4,7 @@ import { useState, useEffect, useTransition } from "react"
 import { useRouter, useParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Save, Loader2 } from "lucide-react"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 const SUBMISSION_TYPES = ["MCP", "PROMPT", "WORKFLOW", "TOOL"] as const
 const SUBMISSION_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const
@@ -284,7 +285,7 @@ function FieldSelect({
   return (
     <div>
       <label htmlFor={inputId} className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
-      <select
+      <UsSelect
         id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -293,7 +294,7 @@ function FieldSelect({
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
-      </select>
+      </UsSelect>
     </div>
   )
 }

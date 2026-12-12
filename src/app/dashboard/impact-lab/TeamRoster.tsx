@@ -5,6 +5,7 @@ import { useReducedMotion } from "framer-motion";
 import { UserPlus, UserMinus, Search, Loader2 } from "lucide-react";
 import { csrfHeaders } from "@/lib/csrf-client";
 import type { TeamMemberView } from "@/lib/impact-lab/teams/member";
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 type SearchHit =
   | { kind: "participant"; id: string; fullName: string; onTeam: string | null; checkedIn: boolean }
@@ -211,7 +212,7 @@ export function TeamRoster({
             <label htmlFor="leader-handover" className="sr-only">
               Hand leadership to a teammate
             </label>
-            <select
+            <UsSelect
               id="leader-handover"
               value={handoverTo}
               onChange={(e) => setHandoverTo(e.target.value)}
@@ -223,7 +224,7 @@ export function TeamRoster({
                   {m.fullName}
                 </option>
               ))}
-            </select>
+            </UsSelect>
             <button
               type="button"
               onClick={() => setLeader(handoverTo)}

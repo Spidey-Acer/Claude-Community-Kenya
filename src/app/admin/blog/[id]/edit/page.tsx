@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Save, X, Loader2 } from "lucide-react"
 import { AUDIENCES, INTENTS, type Audience, type Intent } from "@/lib/karibu/types"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 const AUDIENCE_LABELS: Record<Audience, string> = {
   dev: "Developer",
@@ -273,7 +274,7 @@ export default function EditBlogPostPage() {
             </div>
             <div>
               <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Status</label>
-              <select
+              <UsSelect
                 value={status}
                 onChange={(e) => setStatus(e.target.value as "DRAFT" | "PUBLISHED" | "ARCHIVED")}
                 className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary focus:outline-none focus:border-green-primary/50 transition-colors"
@@ -281,7 +282,7 @@ export default function EditBlogPostPage() {
                 <option value="DRAFT">Draft</option>
                 <option value="PUBLISHED">Published</option>
                 <option value="ARCHIVED">Archived</option>
-              </select>
+              </UsSelect>
             </div>
           </div>
 

@@ -12,6 +12,7 @@ import {
 import { trackTone } from "@/lib/impact-lab/judging/track-tone"
 import { RunJudgesPanel } from "./RunJudgesPanel"
 import type { MatchResult } from "./types"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /** The subset of GET /runs/[id]'s response this view renders. */
 interface RunDetailData {
@@ -453,7 +454,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
               {team.memberIds.map((id) => (
                 <div key={id} className="flex items-center justify-between gap-2 text-[11px] font-body text-text-secondary">
                   <span className="truncate">{directory.get(id)?.fullName ?? id}</span>
-                  <select
+                  <UsSelect
                     aria-label={`Move ${directory.get(id)?.fullName ?? id}`}
                     value={team.id}
                     disabled={movingId === id}
@@ -467,7 +468,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                       <option key={t.id} value={t.id}>{t.name}</option>
                     ))}
                     <option value="__unassign__">Unassign</option>
-                  </select>
+                  </UsSelect>
                 </div>
               ))}
             </div>
@@ -508,7 +509,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
           {result.unassignedIds.map((id) => (
             <div key={id} className="flex items-center justify-between gap-2">
               <span className="truncate">{directory.get(id)?.fullName ?? id}</span>
-              <select
+              <UsSelect
                 aria-label={`Add ${directory.get(id)?.fullName ?? id} to a team`}
                 value=""
                 disabled={movingId === id}
@@ -521,7 +522,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                 {result.teams.map((t) => (
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
-              </select>
+              </UsSelect>
             </div>
           ))}
         </div>
@@ -554,7 +555,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
               className="bg-bg-card border border-border-default rounded px-1.5 py-0.5 text-[10px] text-text-secondary"
             />
             {tracks.length > 0 && (
-              <select
+              <UsSelect
                 aria-label="New team track"
                 value={newTeamTrack}
                 onChange={(e) => setNewTeamTrack(e.target.value)}
@@ -564,7 +565,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                 {tracks.map((t) => (
                   <option key={t.key} value={t.key}>{t.label}</option>
                 ))}
-              </select>
+              </UsSelect>
             )}
             <button
               type="button"

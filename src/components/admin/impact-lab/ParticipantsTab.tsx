@@ -5,6 +5,7 @@ import { Loader2, Plus, Trash2, Upload, Download, Pencil, Search, Save, X, Mail 
 import { apiGet, apiSend } from "./api"
 import { isLumaExport, mapLumaRows } from "@/lib/impact-lab/teams/luma"
 import type { ParticipantRow } from "./types"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 const EXPERIENCE = ["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const
 
@@ -583,13 +584,13 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
           <Input label="Primary role" value={form.primaryRole} onChange={(v) => setForm({ ...form, primaryRole: v })} />
           <div>
             <label className="block text-[10px] font-body text-text-faint mb-1 uppercase">Experience</label>
-            <select
+            <UsSelect
               value={form.experienceLevel}
               onChange={(e) => setForm({ ...form, experienceLevel: e.target.value as (typeof EXPERIENCE)[number] })}
               className="w-full bg-bg-card border border-border-default rounded px-2 py-1.5 text-xs font-body text-text-primary"
             >
               {EXPERIENCE.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
+            </UsSelect>
           </div>
           <Input label="Skills (; or ,)" value={form.technicalSkills} onChange={(v) => setForm({ ...form, technicalSkills: v })} />
           <Input label="Interests (; or ,)" value={form.interests} onChange={(v) => setForm({ ...form, interests: v })} />
@@ -694,19 +695,19 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
                             <Input label="Primary role" value={editForm.primaryRole} onChange={(v) => setEditForm({ ...editForm, primaryRole: v })} />
                             <div>
                               <label className="block text-[10px] font-body text-text-faint mb-1 uppercase">Experience</label>
-                              <select
+                              <UsSelect
                                 value={editForm.experienceLevel}
                                 onChange={(e) => setEditForm({ ...editForm, experienceLevel: e.target.value as (typeof EXPERIENCE)[number] })}
                                 className="w-full bg-bg-card border border-border-default rounded px-2 py-1.5 text-xs font-body text-text-primary"
                               >
                                 {EXPERIENCE.map((l) => <option key={l} value={l}>{l}</option>)}
-                              </select>
+                              </UsSelect>
                             </div>
                             <Input label="Skills (; or ,)" value={editForm.technicalSkills} onChange={(v) => setEditForm({ ...editForm, technicalSkills: v })} />
                             {eventTracks.length > 0 ? (
                               <div>
                                 <label className="block text-[10px] font-body text-text-faint mb-1 uppercase">Track</label>
-                                <select
+                                <UsSelect
                                   value={eventTracks.some((t) => t.key === editForm.interests) ? editForm.interests : ""}
                                   onChange={(e) => setEditForm({ ...editForm, interests: e.target.value })}
                                   className="w-full bg-bg-card border border-border-default rounded px-2 py-1.5 text-xs font-body text-text-primary"
@@ -715,7 +716,7 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
                                   {eventTracks.map((t) => (
                                     <option key={t.key} value={t.key}>{t.label}</option>
                                   ))}
-                                </select>
+                                </UsSelect>
                               </div>
                             ) : (
                               <Input label="Interests (; or ,)" value={editForm.interests} onChange={(v) => setEditForm({ ...editForm, interests: v })} />

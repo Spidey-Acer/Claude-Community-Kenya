@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { AlertTriangle, Eye, Loader2, Send } from "lucide-react"
 import { apiGet, apiSend } from "./api"
 import type { JudgingData, PreviewEmailData } from "./results-shared"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface PreviewEmailOption {
   teamId: string
@@ -104,7 +105,7 @@ export function PreviewEmailPanel({
 
       <label className="block max-w-md">
         <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">Team</span>
-        <select
+        <UsSelect
           value={selectedTeamId}
           onChange={(e) => void loadPreview(e.target.value)}
           className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
@@ -115,7 +116,7 @@ export function PreviewEmailPanel({
               {t.teamName} — {t.projectName}
             </option>
           ))}
-        </select>
+        </UsSelect>
       </label>
 
       {loadingPreview && (

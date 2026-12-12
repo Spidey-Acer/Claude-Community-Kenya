@@ -19,11 +19,13 @@ import {
   SUBMISSIONS_WINDOW_EVENT,
   type SubmissionsWindowDetail,
 } from "./DeadlineCountdown";
+import { usArea, usHint, usInput, usLabel } from "@/components/uistacks/field-classes";
 import {
   UNSAVED_AT_CLOSE_NOTICE,
   shouldApplyServerForm,
   showUnsavedAtCloseNotice,
 } from "./submission-load-policy";
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 type Status = "no_team" | "open" | "closed";
 
@@ -99,9 +101,8 @@ function timeLeft(closeAt: string | null): string | null {
   return hours > 0 ? `${hours}h ${minutes}m left` : `${minutes}m left`;
 }
 
-const inputClass =
-  "w-full bg-[var(--dash-surface)] border border-[var(--dash-line)] rounded px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:border-clay/50";
-const labelClass = "block text-[11px] text-ink-muted mb-1.5";
+const inputClass = usInput;
+const labelClass = usLabel;
 
 export function SubmitProject({
   cohort,
@@ -254,15 +255,15 @@ export function SubmitProject({
   if (status === null) {
     if (loadError) {
       return (
-        <div className="rounded-lg border border-error/30 bg-error/10 p-5">
-          <p role="alert" className="flex items-center gap-2 text-sm text-error">
+        <div className="rounded-[12px] bg-danger-soft p-5">
+          <p role="alert" className="flex items-center gap-2 text-sm text-danger-text">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {loadError}
           </p>
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-3 inline-flex items-center gap-1.5 rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] px-4 py-1.5 text-xs text-ink-soft transition-colors hover:border-clay/40 hover:text-clay"
+            className="us-btn us-btn-secondary mt-3"
           >
             Try again
           </button>
@@ -270,7 +271,7 @@ export function SubmitProject({
       );
     }
     return (
-      <p className="text-xs text-ink-muted">
+      <p className="text-sm leading-5 text-fg-muted">
         <Loader2 className="mr-1.5 inline h-3 w-3 animate-spin" />
         Loading your submission…
       </p>
@@ -319,7 +320,7 @@ export function SubmitProject({
       <div>
         <label className={labelClass} htmlFor={`sub-${key}`}>
           {label}
-          {required && <span className="text-error"> *</span>}
+          {required && <span className="text-danger-text"> *</span>}
         </label>
         {multiline ? (
           <textarea
@@ -329,7 +330,7 @@ export function SubmitProject({
             disabled={readOnly}
             required={required}
             onChange={(e) => updateField(key, e.target.value)}
-            className={inputClass}
+            className={usArea}
           />
         ) : (
           <input
@@ -342,7 +343,7 @@ export function SubmitProject({
             className={inputClass}
           />
         )}
-        <p className="mt-1 text-[11px] text-ink-muted">{hintFor(key, helper)}</p>
+        <p className={usHint}>{hintFor(key, helper)}</p>
       </div>
     );
   };
@@ -356,9 +357,9 @@ export function SubmitProject({
       <div>
         <label className={labelClass} htmlFor="sub-track">
           {label}
-          {required && <span className="text-error"> *</span>}
+          {required && <span className="text-danger-text"> *</span>}
         </label>
-        <select
+        <UsSelect
           id="sub-track"
           value={form.track}
           disabled={readOnly}
@@ -372,29 +373,27 @@ export function SubmitProject({
               {t.label}
             </option>
           ))}
-        </select>
-        <p className="mt-1 text-[11px] text-ink-muted">
-          The track whose problem you built for.
-        </p>
+        </UsSelect>
+        <p className={usHint}>The track whose problem you built for.</p>
       </div>
     );
   };
 
   return (
     <section aria-label="Submit your project" className="mt-10">
-      <h3 className="mb-3 text-xs uppercase tracking-wider text-ink-muted">
+      <h3 className="mb-3 text-sm font-medium leading-5 text-fg">
         Submit your project
       </h3>
 
-      <div className="rounded-lg border border-[var(--dash-line)] bg-[var(--dash-surface)] p-5">
+      <div className="rounded-[12px] bg-surface p-5 shadow-[var(--shadow-card)]">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-ink-soft">
+          <p className="text-sm leading-5 text-fg-muted">
             {readOnly
               ? "Submissions are closed."
               : "One entry per team. Any teammate can update it."}
           </p>
           {remaining && !readOnly && (
-            <span className="rounded border border-clay/30 bg-clay/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-clay">
+            <span className="rounded-full bg-select-soft px-2.5 py-0.5 text-[13px] leading-5 text-select-text">
               {remaining}
             </span>
           )}
@@ -403,20 +402,20 @@ export function SubmitProject({
         {showUnsavedAtCloseNotice(dirty, status) && (
           <p
             role="alert"
-            className="mb-4 rounded border border-error/40 bg-error/10 px-3 py-2 text-xs text-error"
+            className="mb-4 rounded-[12px] bg-danger-soft px-3 py-2 text-[13px] leading-5 text-danger-text"
           >
             {UNSAVED_AT_CLOSE_NOTICE}
           </p>
         )}
 
         {lastEditedBy && (
-          <p className="mb-4 text-[11px] text-ink-muted">
+          <p className="mb-4 text-[13px] leading-5 text-fg-subtle">
             Last saved by {lastEditedBy}
           </p>
         )}
 
         {eventCohort === SCOPE_FREEZE_COHORT && (
-          <p className="mb-4 rounded border border-clay/30 bg-clay/10 px-3 py-2 text-[11px] text-clay">
+          <p className="mb-4 rounded-[12px] bg-select-soft px-3 py-2 text-[13px] leading-5 text-select-text">
             Submissions lock at 5:00 and presentations start then. Save early, edit until 5:00.
           </p>
         )}
@@ -428,7 +427,7 @@ export function SubmitProject({
             "Google Slides, Canva, Drive, PDF: any link judges can open."
           )}
 
-          <p className="pt-2 text-xs text-ink-muted">
+          <p className="pt-2 text-[13px] leading-5 text-fg-muted">
             Fields marked * are required for this event. Fill in the rest
             where it helps a judge.
           </p>
@@ -465,14 +464,14 @@ export function SubmitProject({
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-error/40 bg-error/10 p-4"
+                className="flex items-start gap-2.5 rounded-[12px] bg-danger-soft p-4"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-error" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger-text" />
                 <div>
-                  <p className="text-sm font-semibold text-error">
+                  <p className="text-sm font-medium text-danger-text">
                     Not submitted
                   </p>
-                  <p className="mt-1 text-xs text-error/90">{error}</p>
+                  <p className="mt-1 text-[13px] leading-5 text-danger-text">{error}</p>
                 </div>
               </div>
             )}
@@ -480,14 +479,14 @@ export function SubmitProject({
             {saved && (
               <div
                 role="status"
-                className="flex items-start gap-2.5 rounded-lg border border-clay/40 bg-clay/10 p-4"
+                className="flex items-start gap-2.5 rounded-[12px] bg-success-soft p-4"
               >
-                <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-clay" />
+                <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
                 <div>
-                  <p className="text-sm font-semibold text-clay">
+                  <p className="text-sm font-medium text-success-text">
                     Submitted
                   </p>
-                  <p className="mt-1 text-xs text-clay/90">
+                  <p className="mt-1 text-[13px] leading-5 text-success-text">
                     Saved. Your teammates and the judges can see this. You can
                     keep editing until submissions close.
                   </p>
@@ -500,7 +499,7 @@ export function SubmitProject({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex w-full min-h-11 items-center justify-center gap-2 rounded border border-clay/30 bg-clay/10 px-4 py-2 text-xs font-semibold text-clay transition-colors hover:bg-clay/20 disabled:opacity-40 sm:w-auto"
+              className="us-btn us-btn-primary w-full disabled:opacity-40 sm:w-auto"
             >
               {saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

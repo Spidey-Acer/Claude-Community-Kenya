@@ -16,6 +16,7 @@ import {
 import { csrfHeaders, csrfToken } from "@/lib/csrf-client"
 import { GUIDE_AUDIENCES, GUIDE_AUDIENCE_LABELS, formatFileSize, type GuideAudience } from "@/lib/guides"
 import { MAX_PDF_BYTES } from "@/lib/upload-validation"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface AdminGuide {
   id: string
@@ -457,7 +458,7 @@ function GuideForm({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label className="block text-[10px] font-body text-text-faint mb-1">Audience</label>
-          <select
+          <UsSelect
             value={form.audience}
             onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value as GuideAudience }))}
             className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
@@ -467,7 +468,7 @@ function GuideForm({
                 {GUIDE_AUDIENCE_LABELS[a]}
               </option>
             ))}
-          </select>
+          </UsSelect>
         </div>
         <div>
           <label className="block text-[10px] font-body text-text-faint mb-1">Page count (optional)</label>

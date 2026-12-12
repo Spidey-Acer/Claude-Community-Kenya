@@ -22,6 +22,7 @@ import {
   type GuestRow,
   type StatusSummary,
 } from "@/lib/attending/parse-guest-csv"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface GuestListUploadProps {
   eventId: string
@@ -226,17 +227,17 @@ function ColumnPicker({ headers, emailIndex, statusIndex, onEmail, onStatus }: C
     <div className="flex flex-wrap gap-3">
       <label className="flex items-center gap-2">
         Email column
-        <select className={FIELD} value={emailIndex ?? ""} onChange={(e) => onEmail(toIndex(e.target.value))}>
+        <UsSelect className={FIELD} value={emailIndex ?? ""} onChange={(e) => onEmail(toIndex(e.target.value))}>
           <option value="">Choose</option>
           {options}
-        </select>
+        </UsSelect>
       </label>
       <label className="flex items-center gap-2">
         Status column
-        <select className={FIELD} value={statusIndex ?? ""} onChange={(e) => onStatus(toIndex(e.target.value))}>
+        <UsSelect className={FIELD} value={statusIndex ?? ""} onChange={(e) => onStatus(toIndex(e.target.value))}>
           <option value="">Choose</option>
           {options}
-        </select>
+        </UsSelect>
       </label>
     </div>
   )

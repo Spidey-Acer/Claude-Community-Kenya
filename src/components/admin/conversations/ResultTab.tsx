@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react"
 import { Loader2, Trash2, Send, Plus, X } from "lucide-react"
 import { csrfHeaders } from "@/lib/csrf-client"
 import type { ResultEntry, ConversationsResult } from "./types"
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 interface ApprovedContribution {
   id: string
@@ -306,7 +307,7 @@ function ResultEntryFields({
     <div className="space-y-2 bg-bg-card border border-border-default rounded-lg p-3">
       <div className="text-[11px] font-body text-text-faint uppercase tracking-wider">{label}</div>
       {pool.length > 0 && (
-        <select
+        <UsSelect
           defaultValue=""
           onChange={(e) => e.target.value && onPick(e.target.value)}
           className="w-full bg-bg-secondary border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary focus:outline-none focus:border-green-primary/50"
@@ -318,7 +319,7 @@ function ResultEntryFields({
               {c.body.length > 60 ? "…" : ""}
             </option>
           ))}
-        </select>
+        </UsSelect>
       )}
       <input
         value={entry.title}
