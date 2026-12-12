@@ -8,10 +8,10 @@ const session = vi.hoisted(() => ({ current: null as null | { user: Record<strin
 vi.mock("@/auth", () => ({ auth: vi.fn(async () => session.current) }))
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }))
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection: vi.fn(() => null) }))
-vi.mock("@/lib/supabase", () => ({ deleteImage: vi.fn(async () => undefined) }))
 vi.mock("@/lib/gallery/r2", () => ({
   deleteObject: vi.fn(async () => undefined),
   deletePhotoObjects: vi.fn(async () => undefined),
+  deleteByUrl: vi.fn(async () => undefined),
 }))
 vi.mock("@/lib/audit-log", () => ({
   logAudit: vi.fn(async () => undefined),

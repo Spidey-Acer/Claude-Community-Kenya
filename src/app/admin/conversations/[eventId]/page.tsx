@@ -92,7 +92,7 @@ export default async function ConversationsManagePage({
     <div>
       <AdminHeader title={eventFields.title} />
       <div className="p-4 md:p-6 max-w-5xl space-y-4">
-        <Link href="/admin/conversations" className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors">
+        <Link href="/admin/conversations" className="flex items-center gap-1.5 text-xs font-body text-text-faint hover:text-text-secondary transition-colors">
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Conversations
         </Link>

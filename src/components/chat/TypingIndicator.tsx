@@ -8,7 +8,7 @@ export function TypingIndicator() {
 
   if (skin === "dev") {
     return (
-      <span className="inline-block font-mono text-green-primary text-sm animate-pulse">
+      <span className="inline-block font-body text-green-primary text-sm animate-pulse">
         █
       </span>
     );

@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/roster";
+import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/teams/roster";
 
 interface JudgesResponse {
   success?: boolean;
@@ -62,7 +62,7 @@ export function JudgesPanel({ judges }: { judges: Judge[] }) {
 
   return (
     <div className="mt-9">
-      <h2 className="mb-4 font-newsreader text-[24px] font-medium text-ink">
+      <h2 className="mb-4 font-serif text-[24px] font-medium text-ink">
         Meet the judges
       </h2>
       <div className="space-y-3">
@@ -72,17 +72,17 @@ export function JudgesPanel({ judges }: { judges: Judge[] }) {
               <Avatar judge={judge} />
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-newsreader text-[19px] text-ink">{judge.name}</span>
-                  <span className="font-inter text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  <span className="font-serif text-[19px] text-ink">{judge.name}</span>
+                  <span className="font-body text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
                     {JUDGE_KIND_LABEL[judge.kind]}
                   </span>
                 </div>
-                <p className="font-inter text-[14px] text-ink-muted">{judge.title}</p>
+                <p className="font-body text-[14px] text-ink-muted">{judge.title}</p>
                 {judge.organisation && (
-                  <p className="font-inter text-[14px] text-ink-muted">{judge.organisation}</p>
+                  <p className="font-body text-[14px] text-ink-muted">{judge.organisation}</p>
                 )}
                 {judge.bio && (
-                  <p className="mt-2 font-inter text-[14.5px] leading-[1.55] text-ink-soft">
+                  <p className="mt-2 font-body text-[14.5px] leading-[1.55] text-ink-soft">
                     {judge.bio}
                   </p>
                 )}
@@ -114,7 +114,7 @@ function Avatar({ judge }: { judge: Judge }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sand bg-paper font-inter text-[15px] font-semibold text-ink-muted"
+      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sand bg-paper font-body text-[15px] font-semibold text-ink-muted"
     >
       {judgeInitials(judge.name)}
     </span>

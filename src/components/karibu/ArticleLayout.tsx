@@ -33,7 +33,7 @@ interface ArticleLayoutProps {
 /** Inline link inside article prose (exempt from the 44px target rule: it sits in a sentence). */
 export const ARTICLE_LINK = "font-semibold text-clay underline underline-offset-2 hover:text-clay-dark";
 /** Inline `code` inside article prose. Mono stays on code elements only. */
-export const ARTICLE_CODE = "font-mono text-small text-ink";
+export const ARTICLE_CODE = "font-body text-small text-ink";
 
 const MIN_JUMP_LINKS = 2;
 const DEFAULT_BACK = { href: "/resources", label: "Back to Learn" };
@@ -46,7 +46,7 @@ export function ArticleLayout({ title, lead, meta, jumpLinks = [], back = DEFAUL
       <div className={`${WRAP} pt-4`}>
         <Link
           href={back.href}
-          className="inline-flex min-h-11 items-center gap-2 font-inter text-small font-semibold text-ink-soft transition-colors hover:text-clay"
+          className="inline-flex min-h-11 items-center gap-2 font-body text-small font-semibold text-ink-soft transition-colors hover:text-clay"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           {back.label}
@@ -68,7 +68,7 @@ export function ArticleLayout({ title, lead, meta, jumpLinks = [], back = DEFAUL
               <li key={link.id} className="shrink-0">
                 <a
                   href={`#${link.id}`}
-                  className="inline-flex min-h-11 items-center rounded-full border border-sand bg-paper-card px-4 font-inter text-small font-semibold text-ink transition-colors hover:border-clay hover:text-clay"
+                  className="inline-flex min-h-11 items-center rounded-full border border-sand bg-paper-card px-4 font-body text-small font-semibold text-ink transition-colors hover:border-clay hover:text-clay"
                 >
                   {link.label}
                 </a>
@@ -79,7 +79,7 @@ export function ArticleLayout({ title, lead, meta, jumpLinks = [], back = DEFAUL
       ) : null}
 
       <div className={`${WRAP} mt-8`}>
-        <div className="max-w-prose space-y-6 font-inter text-body text-ink-soft">{children}</div>
+        <div className="max-w-prose space-y-6 font-body text-body text-ink-soft">{children}</div>
       </div>
     </article>
   );

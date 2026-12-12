@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { RateLimits } from "@/lib/rate-limit"
 import { runMatchingByTrack } from "@/lib/matching"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { toMatchParticipant } from "@/lib/impact-lab/mappers"
-import { resolveSettings } from "@/lib/impact-lab/settings"
+import { resolveSettings } from "@/lib/impact-lab/teams/settings"
 import { resultSignature } from "@/lib/impact-lab/signature"
 
 /**
@@ -14,64 +13,55 @@ import { resultSignature } from "@/lib/impact-lab/signature"
  * saving happens via /runs. Returns the result plus a slim participant directory
  * so the UI can render member names without a second fetch.
  */
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+// Generating teams is an organiser action, not a read — a view-only moderator
+// must not be able to run it (explain additionally spends on the AI call).
+export const POST = createHandler({
+  resource: "impact-lab",
+  action: "create",
+  rateLimit: RateLimits.ADMIN,
+  handler: async ({ request }) => {
+    let body: { cohort?: string; settings?: unknown } = {}
+    try {
+      body = (await request.json()) ?? {}
+    } catch {
+      // Empty body is fine — run with defaults.
+    }
 
-  // Generating teams is an organiser action, not a read — a view-only moderator
-  // must not be able to run it (explain additionally spends on the AI call).
-  const check = await checkApiPermission("impact-lab", "create")
-  if (!check.authorized) return check.response
+    const cohort = await resolveAdminCohort(body.cohort)
 
-  const limit = await rateLimit(request, RateLimits.ADMIN)
-  if (!limit.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many requests. Please slow down." },
-      { status: 429, headers: limit.headers }
-    )
-  }
+    let settings
+    try {
+      settings = resolveSettings(body.settings)
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Invalid settings" },
+        { status: 400 }
+      )
+    }
 
-  let body: { cohort?: string; settings?: unknown } = {}
-  try {
-    body = (await request.json()) ?? {}
-  } catch {
-    // Empty body is fine — run with defaults.
-  }
+    // The event owns its tracks — the caller's settings never carry them, so
+    // they're filled in here rather than trusted from the request body.
+    const event = await getEventByCohort(cohort)
+    settings = { ...settings, tracks: event?.tracks ?? [] }
 
-  const cohort = await resolveAdminCohort(body.cohort)
+    const participants = await prisma.impactLabParticipant.findMany({
+      where: { cohort },
+    })
 
-  let settings
-  try {
-    settings = resolveSettings(body.settings)
-  } catch {
-    return NextResponse.json(
-      { success: false, error: "Invalid settings" },
-      { status: 400 }
-    )
-  }
+    const result = runMatchingByTrack(participants.map(toMatchParticipant), settings)
 
-  // The event owns its tracks — the caller's settings never carry them, so
-  // they're filled in here rather than trusted from the request body.
-  const event = await getEventByCohort(cohort)
-  settings = { ...settings, tracks: event?.tracks ?? [] }
+    const directory = participants.map((p) => ({
+      id: p.id,
+      fullName: p.fullName,
+      email: p.email,
+      primaryRole: p.primaryRole,
+      experienceLevel: p.experienceLevel,
+      consentToShareContact: p.consentToShareContact,
+    }))
 
-  const participants = await prisma.impactLabParticipant.findMany({
-    where: { cohort },
-  })
-
-  const result = runMatchingByTrack(participants.map(toMatchParticipant), settings)
-
-  const directory = participants.map((p) => ({
-    id: p.id,
-    fullName: p.fullName,
-    email: p.email,
-    primaryRole: p.primaryRole,
-    experienceLevel: p.experienceLevel,
-    consentToShareContact: p.consentToShareContact,
-  }))
-
-  return NextResponse.json({
-    success: true,
-    data: { result, participants: directory, signature: resultSignature(result) },
-  })
-}
+    return NextResponse.json({
+      success: true,
+      data: { result, participants: directory, signature: resultSignature(result) },
+    })
+  },
+})

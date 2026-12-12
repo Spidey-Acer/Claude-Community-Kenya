@@ -11,7 +11,7 @@
  * the record is simply not rendered.
  */
 
-import type { Judge } from "@/lib/impact-lab/roster";
+import type { Judge } from "@/lib/impact-lab/teams/roster";
 import { JudgesPanel } from "./JudgesPanel";
 import { splitLines, splitRules } from "./night-rail-copy";
 
@@ -30,8 +30,8 @@ export interface NightRailRubric {
   totalOutOf: number;
 }
 
-const HEADING = "font-mono text-[13px] font-semibold text-text-primary";
-const BODY = "font-mono text-[13px] leading-relaxed text-text-secondary break-words lg:text-xs";
+const HEADING = "text-[13px] font-semibold text-ink";
+const BODY = "text-[13px] leading-relaxed text-ink-soft break-words lg:text-xs";
 
 export function NightRail({
   event,
@@ -54,7 +54,7 @@ export function NightRail({
   }
 
   return (
-    <aside aria-label="Tonight at a glance" className="divide-y divide-border-default/60">
+    <aside aria-label="Tonight at a glance" className="divide-y divide-[var(--dash-line)]">
       {format.length > 0 && (
         <RailSection id="night-rail-tonight" title="Tonight">
           {format.map((paragraph, i) => (
@@ -71,15 +71,15 @@ export function NightRail({
             {criteria.map((c) => (
               <div key={c.key} className="flex items-baseline justify-between gap-3">
                 <dt className={BODY}>{c.label}</dt>
-                <dd className="shrink-0 font-mono text-[13px] tabular-nums text-text-primary lg:text-xs">
+                <dd className="shrink-0 text-[13px] tabular-nums text-ink lg:text-xs">
                   {c.max}
                 </dd>
               </div>
             ))}
           </dl>
-          <p className="mt-2.5 border-t border-border-default/60 pt-2 font-mono text-[13px] text-text-dim lg:text-xs">
+          <p className="mt-2.5 border-t border-[var(--dash-line)] pt-2 text-[13px] text-ink-muted lg:text-xs">
             Scored out of{" "}
-            <span className="tabular-nums text-text-secondary">{rubric.totalOutOf}</span>
+            <span className="tabular-nums text-ink-soft">{rubric.totalOutOf}</span>
           </p>
         </RailSection>
       )}
@@ -91,7 +91,7 @@ export function NightRail({
               <li key={i} className="flex items-start gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="mt-[0.5rem] h-1 w-1 shrink-0 rounded-full bg-green-primary/70"
+                  className="mt-[0.5rem] h-1 w-1 shrink-0 rounded-full bg-clay/70"
                 />
                 <span className={BODY}>{rule}</span>
               </li>

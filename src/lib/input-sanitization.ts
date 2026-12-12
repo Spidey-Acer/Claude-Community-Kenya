@@ -196,15 +196,22 @@ export function containsPromptInjection(text: string): boolean {
  * Decode HTML entities that were previously encoded at storage time.
  * Used to fix already-stored data containing entities like &#x27; &amp; etc.
  */
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+}
+
 export function decodeHtmlEntities(input: string): string {
   if (!input) return input
   return input
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;/g, "'")
-    .replace(/&#x2F;/g, "/")
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex) => {
+      const cp = parseInt(hex, 16)
+      return cp <= 0x10FFFF ? String.fromCodePoint(cp) : match
+    })
+    .replace(/&#(\d+);/g, (match, dec) => {
+      const cp = parseInt(dec, 10)
+      return cp <= 0x10FFFF ? String.fromCodePoint(cp) : match
+    })
+    .replace(/&([a-z]+);/gi, (match, name) => NAMED_ENTITIES[name.toLowerCase()] ?? match)
 }
 
 // Zod transform helpers

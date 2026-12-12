@@ -6,7 +6,7 @@
 // wrote that straight into the update, revoking both consents.
 
 import { describe, it, expect } from "vitest"
-import { participantUpdateSchema } from "../participant-schema"
+import { participantUpdateSchema } from "../teams/participant-schema"
 
 describe("participantUpdateSchema", () => {
   it("does not introduce consent keys on a PATCH that omits them", () => {

@@ -30,7 +30,7 @@ import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { logAudit } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
-import { FLAG_PHOTOS } from "@/components/karibu/photos"
+import { FLAG_PHOTOS } from "@/lib/gallery/static-photos"
 import { DELETE, POST } from "../route"
 
 const PHOTO = FLAG_PHOTOS[0]

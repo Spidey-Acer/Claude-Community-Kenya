@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
-import { checkMemberAccess } from "@/lib/impact-lab/member"
+import { guardClosedCohort } from "@/lib/impact-lab/events/cohort-guard"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
+import { checkMemberAccess } from "@/lib/impact-lab/teams/member"
 
 /**
  * Self check-in for the signed-in participant. The participant is resolved

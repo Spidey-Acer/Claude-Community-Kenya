@@ -80,7 +80,7 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
           <CheckCircle className="h-7 w-7" />
         </div>
         <h3 className="mb-2 font-display text-title font-medium text-ink">Demo request submitted</h3>
-        <p className="mx-auto mb-4 max-w-md px-4 font-inter text-body text-ink-soft">
+        <p className="mx-auto mb-4 max-w-md px-4 font-body text-body text-ink-soft">
           We&apos;ll review your request and confirm your slot within 3 business
           days. Check your email for updates.
         </p>
@@ -132,7 +132,7 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
 
         <div className="mt-4">
           <fieldset aria-describedby={fieldErrors.estimatedTime ? "estimated-time-error" : undefined}>
-          <legend className="mb-1.5 block font-inter text-caption font-semibold text-ink-muted">
+          <legend className="mb-1.5 block font-body text-caption font-semibold text-ink-muted">
             Estimated time *
           </legend>
           <div className="grid grid-cols-2 gap-2">
@@ -142,12 +142,12 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
                 className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-ctl border border-sand-2 p-3 transition-colors hover:border-clay/50 has-[:checked]:border-clay has-[:checked]:bg-clay/5"
               >
                 <input type="radio" name="estimatedTime" value={value} required className="accent-[var(--clay)]" />
-                <span className="font-inter text-small text-ink-soft">{label}</span>
+                <span className="font-body text-small text-ink-soft">{label}</span>
               </label>
             ))}
           </div>
           {fieldErrors.estimatedTime && (
-            <p id="estimated-time-error" className="mt-1 font-inter text-caption text-error">
+            <p id="estimated-time-error" className="mt-1 font-body text-caption text-error">
               {fieldErrors.estimatedTime}
             </p>
           )}
@@ -169,7 +169,7 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
       </div>
 
       {error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-ctl border border-error/30 bg-error/10 p-4 font-inter text-small text-error">
+        <div role="alert" className="flex items-start gap-2.5 rounded-ctl border border-error/30 bg-error/10 p-4 font-body text-small text-error">
           <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
           {error}
         </div>
@@ -184,7 +184,7 @@ export function KaribuDemoRequestForm({ eventSlug }: { eventSlug: string }) {
       >
         {isPending ? "Submitting" : (<><Send aria-hidden="true" className="size-5" /> Request demo slot</>)}
       </Button>
-      <p className="text-center font-inter text-caption text-ink-muted">
+      <p className="text-center font-body text-caption text-ink-muted">
         By submitting, you agree to the{" "}
         <Link href="/code-of-conduct" className="inline-flex min-h-11 items-center underline hover:text-ink">
           CCK Code of Conduct

@@ -26,13 +26,13 @@ export function Masthead({ eyebrow, title, lead, media, flush = false, children 
     <header className={flush ? "" : `${WRAP} py-12 sm:py-16`}>
       <div data-hero-rise="" className={layout}>
         <div>
-          {eyebrow && <p className={`${EYEBROW} mb-4`}>{eyebrow}</p>}
+          {eyebrow && <p className={`${EYEBROW} mb-4 font-medium`}>{eyebrow}</p>}
           <h1 className={`${H1} mb-4 max-w-[820px]`}>{title}</h1>
           {lead && <p className={`${LEAD} max-w-[620px]`}>{lead}</p>}
           {children}
         </div>
         {media && (
-          <div className="relative aspect-[4/3] lg:aspect-[5/4] overflow-hidden rounded-2xl border border-sand">{media}</div>
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--card-radius)] border border-sand lg:aspect-[5/4]">{media}</div>
         )}
       </div>
     </header>

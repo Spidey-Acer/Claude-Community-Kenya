@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import type { JudgingCriterion } from "@/lib/impact-lab/judging";
+import type { JudgingCriterion } from "@/lib/impact-lab/judging/judging";
 import { FOCUS_RING } from "./judge-ui";
 
 /**
@@ -89,10 +89,10 @@ export function CriterionRadioGroup({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span id={labelId} className="font-mono text-sm font-bold text-text-primary">
+        <span id={labelId} className="font-body text-sm font-bold text-text-primary">
           {criterion.label}
         </span>
-        <span className="shrink-0 font-mono text-xs uppercase tracking-wider text-green-primary">
+        <span className="shrink-0 font-body text-xs uppercase tracking-wider text-green-primary">
           {criterion.weight} pts
         </span>
       </div>
@@ -131,7 +131,7 @@ export function CriterionRadioGroup({
                   ? `${criterion.label}: ${option} — ${scoreLabels[option]}`
                   : `${criterion.label}: ${option} of ${criterion.max}`
               }
-              className={`min-h-12 ${FOCUS_RING} rounded-lg border font-mono text-lg transition-colors ${
+              className={`min-h-12 ${FOCUS_RING} rounded-lg border font-body text-lg transition-colors ${
                 active
                   ? "border-green-primary bg-green-primary text-bg-primary"
                   : "border-border-default bg-bg-primary text-text-secondary hover:border-green-primary/40"

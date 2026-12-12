@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
-import { resolvePhotoUrls } from "@/lib/data"
+import { resolvePhotoUrls } from "@/lib/gallery/queries"
+import { getEventOptions } from "@/lib/events/queries"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { PhotoEditForm } from "./PhotoEditForm"
 import { requireAdminSession } from "@/lib/auth-helpers"
@@ -18,7 +19,7 @@ export default async function EditPhotoPage({
   const { id } = await params
   const [photo, events] = await Promise.all([
     prisma.meetupPhoto.findUnique({ where: { id } }),
-    prisma.event.findMany({ orderBy: { date: "desc" }, select: { id: true, title: true } }),
+    getEventOptions(),
   ])
   if (!photo) notFound()
 
@@ -37,7 +38,7 @@ export default async function EditPhotoPage({
         <div className="mb-4">
           <Link
             href="/admin/photos"
-            className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors"
+            className="flex items-center gap-1.5 text-xs font-body text-text-faint hover:text-text-secondary transition-colors"
           >
             ← Back to Photos
           </Link>

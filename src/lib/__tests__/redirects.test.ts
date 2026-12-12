@@ -10,9 +10,6 @@ describe("public redirects", () => {
     ["/community/some-tool/", "/showcase/some-tool"],
     ["/submit-project", "/showcase/submit"],
     ["/submit-project/", "/showcase/submit"],
-    ["/projects", "/showcase"],
-    ["/projects/", "/showcase"],
-    ["/gallery", "/events"],
     ["/gallery/kenyas-first-claude-code-meetup", "/events/kenyas-first-claude-code-meetup"],
     ["/newsletter", "/blog"],
     ["/newsletter/issue-1", "/blog"],
@@ -24,8 +21,6 @@ describe("public redirects", () => {
     ["/volunteer/", "/get-involved?role=volunteer"],
     ["/submit-idea", "/get-involved?role=idea"],
     ["/submit-idea/", "/get-involved?role=idea"],
-    ["/team", "/about#team"],
-    ["/team/", "/about#team"],
     ["/team/peter-kibet", "/about#team"],
     ["/team/peter-kibet/", "/about#team"],
     ["/resources/links", "/resources#links"],
@@ -50,10 +45,6 @@ describe("public redirects", () => {
     expect(resolveRedirect(pathname)).toBe("/get-involved?role=speak")
   })
 
-  it("a query string does not stop /team redirecting", () => {
-    const { pathname } = new URL("/team/?ref=nav", "https://example.test")
-    expect(resolveRedirect(pathname)).toBe("/about#team")
-  })
 
   it("leaves kept routes alone", () => {
     for (const p of ["/events/x", "/blog/y", "/showcase/z", "/conversations/abc", "/impact-lab/cohort-1", "/resources/claude-code"]) {

@@ -109,10 +109,10 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
 
   return (
     <div className="mx-auto max-w-sm px-4 py-12 sm:px-6">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-green-primary">
+      <p className="font-body text-xs uppercase tracking-[0.3em] text-green-primary">
         Impact Lab · AI Mashinani
       </p>
-      <h1 className="mt-2 font-mono text-2xl font-bold text-text-primary">
+      <h1 className="mt-2 font-body text-2xl font-bold text-text-primary">
         Judging
       </h1>
       <p className="mt-2 text-[15px] text-text-secondary">
@@ -126,7 +126,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
           <div>
             <label
               htmlFor="judge-pick"
-              className="font-mono text-xs uppercase tracking-wider text-text-dim"
+              className="font-body text-xs uppercase tracking-wider text-text-dim"
             >
               Who are you?
             </label>
@@ -171,7 +171,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
           <div>
             <label
               htmlFor="judge-name"
-              className="font-mono text-xs uppercase tracking-wider text-text-dim"
+              className="font-body text-xs uppercase tracking-wider text-text-dim"
             >
               Your name
             </label>
@@ -194,7 +194,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
         <div>
           <label
             htmlFor="judge-code"
-            className="font-mono text-xs uppercase tracking-wider text-text-dim"
+            className="font-body text-xs uppercase tracking-wider text-text-dim"
           >
             Access code
           </label>

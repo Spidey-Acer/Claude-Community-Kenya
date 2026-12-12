@@ -26,7 +26,7 @@ export interface AttendingFlowProps {
 
 const NO_ZOOM: PhotoTransform = { zoom: 1, panX: 0, panY: 0 }
 const INPUT =
-  "w-full rounded-lg border border-sand-2 bg-paper-card px-3 py-2.5 font-inter text-sm text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
+  "w-full rounded-lg border border-sand-2 bg-paper-card px-3 py-2.5 font-body text-sm text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
 
 export function AttendingFlow(props: AttendingFlowProps) {
   const { slug, eventTitle, city, dateLabel, infoLine, eventUrl } = props
@@ -92,11 +92,11 @@ export function AttendingFlow(props: AttendingFlowProps) {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
       <span ref={displayProbe} className={`sr-only ${DISPLAY_FONT_CLASS}`} aria-hidden>.</span>
-      <span ref={bodyProbe} className="sr-only font-inter" aria-hidden>.</span>
+      <span ref={bodyProbe} className="sr-only font-body" aria-hidden>.</span>
       <div className="space-y-5">
-        <p className="font-inter text-[15px] text-ink">Found you. Make your card.</p>
+        <p className="font-body text-[15px] text-ink">Found you. Make your card.</p>
         <label className="block space-y-1.5">
-          <span className="font-inter text-[14px] font-semibold text-ink">Name to print on the card</span>
+          <span className="font-body text-[14px] font-semibold text-ink">Name to print on the card</span>
           <input
             className={INPUT}
             value={name}
@@ -106,15 +106,15 @@ export function AttendingFlow(props: AttendingFlowProps) {
           />
         </label>
         <label className="block space-y-1.5">
-          <span className="font-inter text-[14px] font-semibold text-ink">Your photo</span>
+          <span className="font-body text-[14px] font-semibold text-ink">Your photo</span>
           <input
             type="file"
             accept="image/*"
-            className="block w-full font-inter text-sm text-ink-soft"
+            className="block w-full font-body text-sm text-ink-soft"
             onChange={(event) => choosePhoto(event.target.files?.[0])}
           />
         </label>
-        {photoError && <p role="alert" className="font-inter text-[14px] text-ink-soft">{photoError}</p>}
+        {photoError && <p role="alert" className="font-body text-[14px] text-ink-soft">{photoError}</p>}
         {photo && <PhotoControls transform={transform} onChange={setTransform} />}
         <SizePicker size={size} onChange={setSize} />
         <ShareButtons
@@ -135,7 +135,7 @@ export function AttendingFlow(props: AttendingFlowProps) {
 
 function SizePicker({ size, onChange }: { size: CardSize; onChange: (size: CardSize) => void }) {
   return (
-    <fieldset className="flex gap-4 font-inter text-[14px] text-ink">
+    <fieldset className="flex gap-4 font-body text-[14px] text-ink">
       <legend className="mb-1 font-semibold">Size</legend>
       {(["portrait", "square"] as const).map((option) => (
         <label key={option} className="flex items-center gap-2">
@@ -155,7 +155,7 @@ interface PhotoControlsProps {
 /** Zoom and pan sliders: how the photo sits inside the circle. */
 function PhotoControls({ transform, onChange }: PhotoControlsProps) {
   const slider = (label: string, key: keyof PhotoTransform, min: number, max: number, step: number) => (
-    <label className="flex items-center gap-3 font-inter text-[14px] text-ink">
+    <label className="flex items-center gap-3 font-body text-[14px] text-ink">
       <span className="w-14">{label}</span>
       <input
         type="range"

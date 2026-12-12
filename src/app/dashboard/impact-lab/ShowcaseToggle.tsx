@@ -55,18 +55,18 @@ export function ShowcaseToggle({
   }
 
   return (
-    <div className="rounded-lg border border-border-default bg-bg-secondary p-4">
+    <div className="rounded-lg border border-[var(--dash-line)] bg-[var(--dash-surface)] p-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-sm text-text-primary">
+          <p className="text-sm text-ink">
             Show our write-up and code on the event page
           </p>
-          <p className="mt-1 font-mono text-xs leading-relaxed text-text-dim">
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             Your project name, track and team always show. This adds your
             description, your review and your links.
           </p>
           {on && by === "organiser" && (
-            <p className="mt-1 font-mono text-xs text-amber">
+            <p className="mt-1 text-xs text-clay">
               Turned on by the organisers after your reply. You can turn it off.
             </p>
           )}
@@ -78,21 +78,21 @@ export function ShowcaseToggle({
           aria-label="Show our write-up and code on the event page"
           disabled={busy}
           onClick={() => void toggle()}
-          className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-primary disabled:opacity-40 motion-reduce:transition-none ${
+          className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay disabled:opacity-40 motion-reduce:transition-none ${
             on
-              ? "border-green-primary/50 bg-green-primary/20"
-              : "border-border-default bg-bg-card"
+              ? "border-clay/50 bg-clay/20"
+              : "border-[var(--dash-line)] bg-[var(--dash-surface)]"
           }`}
         >
           <span
             className={`absolute top-0.5 h-4 w-4 rounded-full transition-transform motion-reduce:transition-none ${
-              on ? "translate-x-[22px] bg-green-primary" : "translate-x-0.5 bg-text-dim"
+              on ? "translate-x-[22px] bg-clay" : "translate-x-0.5 bg-text-dim"
             }`}
           />
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 font-mono text-xs text-red">
+        <p role="alert" className="mt-2 text-xs text-error">
           {error}
         </p>
       )}

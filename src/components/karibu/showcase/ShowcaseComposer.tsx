@@ -49,7 +49,7 @@ const CARD_TITLE = "font-display text-subtitle font-medium text-ink"
 /** The card itself. */
 const FORM_CARD = "rounded-card border border-sand bg-paper-card p-5"
 /** A small label above a group of controls that is not itself a form field. */
-const GROUP_LABEL = "mb-2 font-inter text-small font-semibold text-ink-soft"
+const GROUP_LABEL = "mb-2 font-body text-small font-semibold text-ink-soft"
 
 const CONTROL = `${INPUT} ${INPUT_INVALID}`
 
@@ -67,12 +67,19 @@ export type ComposerAuthState =
 
 interface ShowcaseComposerProps {
   authState: ComposerAuthState
+  /**
+   * Rendered inside the member dashboard (/dashboard/submit): no page-level
+   * intro or container (the shell supplies both) and, after posting, the
+   * member stays in the dashboard with a link to the live post instead of
+   * being sent out to the public showcase.
+   */
+  inShell?: boolean
 }
 
-export function ShowcaseComposer({ authState }: ShowcaseComposerProps) {
+export function ShowcaseComposer({ authState, inShell = false }: ShowcaseComposerProps) {
   if (authState.status === "guest") return <SignInPrompt />
   if (authState.status === "unverified") return <VerifyEmailPrompt />
-  return <ComposerForm events={authState.events} />
+  return <ComposerForm events={authState.events} inShell={inShell} />
 }
 
 function SignInPrompt() {
@@ -81,7 +88,7 @@ function SignInPrompt() {
       <div className={`${FORM_CARD} mx-auto flex max-w-md flex-col items-start gap-3`}>
         <LogIn className="size-6 text-clay" aria-hidden="true" />
         <h1 className={EMPTY_TITLE}>Sign in to post</h1>
-        <p className="font-inter text-body text-ink-soft">
+        <p className="font-body text-body text-ink-soft">
           The showcase is where members share what they&apos;ve built with Claude. Sign in with your CCK account
           to post.
         </p>
@@ -137,7 +144,7 @@ function VerifyEmailPrompt() {
       <div className={`${FORM_CARD} mx-auto flex max-w-md flex-col items-start gap-3`}>
         <Mail className="size-6 text-clay" aria-hidden="true" />
         <h1 className={EMPTY_TITLE}>Verify your email</h1>
-        <p className="font-inter text-body text-ink-soft">
+        <p className="font-body text-body text-ink-soft">
           Posting to the showcase needs a verified email address. Check your inbox for the link, or resend it
           below.
         </p>
@@ -150,12 +157,12 @@ function VerifyEmailPrompt() {
           {status === "sent" ? "Sent" : "Resend verification email"}
         </Button>
         {status === "sent" && (
-          <p role="status" className="flex items-start gap-1.5 font-inter text-small text-success">
+          <p role="status" className="flex items-start gap-1.5 font-body text-small text-success">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {message}
           </p>
         )}
         {status === "error" && (
-          <p role="alert" className="flex items-start gap-1.5 font-inter text-small text-error">
+          <p role="alert" className="flex items-start gap-1.5 font-body text-small text-error">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {message}
           </p>
         )}
@@ -191,7 +198,7 @@ function useTagList(max: number) {
   return { items, setItems, input, setInput, add, remove, onKeyDown }
 }
 
-function ComposerForm({ events }: { events: ComposerEventOption[] }) {
+function ComposerForm({ events, inShell = false }: { events: ComposerEventOption[]; inShell?: boolean }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [csrfToken, setCsrfToken] = useState("")
@@ -199,6 +206,9 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   // Set once a non-SHOWCASE post is accepted: it is PENDING, so its page would 404.
   const [awaitingReview, setAwaitingReview] = useState(false)
+  // Slug of the post just published; only set in the dashboard, where the
+  // member stays put instead of being routed to the public page.
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(null)
 
   const [type, setType] = useState<SubmissionType>("SHOWCASE")
   const [builder, setBuilder] = useState("")
@@ -318,6 +328,10 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
           setAwaitingReview(true)
           return
         }
+        if (inShell) {
+          setPublishedSlug(String(json.data.slug))
+          return
+        }
         router.push(`/showcase/${json.data.slug}`)
       } catch {
         setError("Network error. Please check your connection and try again.")
@@ -325,15 +339,36 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
     })
   }
 
+  if (publishedSlug) {
+    return (
+      <section className={`${FORM_CARD} flex flex-col items-start gap-3`} aria-label="Post published">
+        <CheckCircle2 className="size-6 text-clay" aria-hidden="true" />
+        <h2 className={CARD_TITLE}>It is live.</h2>
+        <p role="status" className="font-body text-body text-ink-soft">
+          Your post is on the showcase now. It also appears under My submissions on your dashboard.
+        </p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button href={`/showcase/${publishedSlug}`}>See it on the showcase</Button>
+          <Link href="/dashboard#submissions" className={LINK}>
+            Back to the dashboard
+          </Link>
+        </div>
+      </section>
+    )
+  }
+
   if (awaitingReview) {
     return (
-      <section className={`${WRAP} flex flex-col items-start gap-3 pb-12 pt-6`} aria-label="Submission received">
-        <h1 className={H1}>Thanks, it is in.</h1>
-        <p role="status" className={`${LEAD} max-w-[600px]`}>
+      <section
+        className={inShell ? `${FORM_CARD} flex flex-col items-start gap-3` : `${WRAP} flex flex-col items-start gap-3 pb-12 pt-6`}
+        aria-label="Submission received"
+      >
+        {inShell ? <h2 className={CARD_TITLE}>Thanks, it is in.</h2> : <h1 className={H1}>Thanks, it is in.</h1>}
+        <p role="status" className={inShell ? "font-body text-body text-ink-soft" : `${LEAD} max-w-[600px]`}>
           Your submission will appear on the showcase once a moderator has reviewed it.
         </p>
-        <Link href="/showcase" className={LINK}>
-          Back to the showcase
+        <Link href={inShell ? "/dashboard#submissions" : "/showcase"} className={LINK}>
+          {inShell ? "Back to the dashboard" : "Back to the showcase"}
         </Link>
       </section>
     )
@@ -341,14 +376,16 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
 
   return (
     <>
-      <div className={`${WRAP} flex flex-col items-start gap-3 pb-4 pt-6`}>
-        <h1 className={H1}>Built something with Claude?</h1>
-        <p className={`${LEAD} max-w-[620px]`}>
-          Share it with the community: a screenshot, a demo clip, what you need help with next.
-        </p>
-      </div>
+      {!inShell && (
+        <div className={`${WRAP} flex flex-col items-start gap-3 pb-4 pt-6`}>
+          <h1 className={H1}>Built something with Claude?</h1>
+          <p className={`${LEAD} max-w-[620px]`}>
+            Share it with the community: a screenshot, a demo clip, what you need help with next.
+          </p>
+        </div>
+      )}
 
-      <section className={`${WRAP} pb-12 pt-2`} aria-label="Showcase post form">
+      <section className={inShell ? "pb-4" : `${WRAP} pb-12 pt-2`} aria-label="Showcase post form">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className={FORM_CARD}>
               <h2 className={`${CARD_TITLE} mb-4`}>The basics</h2>
@@ -547,7 +584,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             {type === "SHOWCASE" && (
               <div className={FORM_CARD}>
                 <h2 className={`${CARD_TITLE} mb-1`}>What do you need?</h2>
-                <p className="mb-4 font-inter text-small text-ink-muted">Optional. Pick what would help you move this forward.</p>
+                <p className="mb-4 font-body text-small text-ink-muted">Optional. Pick what would help you move this forward.</p>
                 <div className="flex flex-wrap gap-2">
                   {NEEDS_OPTIONS.map((key) => (
                     <button
@@ -555,7 +592,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
                       type="button"
                       onClick={() => toggleNeed(key)}
                       aria-pressed={needs.includes(key)}
-                      className={`min-h-11 rounded-full border px-4 font-inter text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 ${
+                      className={`min-h-11 rounded-full border px-4 font-body text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 ${
                         needs.includes(key)
                           ? "border-clay bg-paper-card font-semibold text-clay"
                           : "border-sand-2 text-ink-soft hover:border-clay/50"
@@ -571,7 +608,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             {!isProject && (
               <div className={FORM_CARD}>
                 <h2 className={`${CARD_TITLE} mb-1`}>Built with</h2>
-                <p className="mb-4 font-inter text-small text-ink-muted">Optional. The models, skills and MCPs behind it.</p>
+                <p className="mb-4 font-body text-small text-ink-muted">Optional. The models, skills and MCPs behind it.</p>
                 <div className="space-y-4">
                   <Field label="Models" hint="Press Enter or comma to add each one.">
                     {(control) => (
@@ -608,7 +645,7 @@ function ComposerForm({ events }: { events: ComposerEventOption[] }) {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-card border border-error/30 bg-error/10 p-4 font-inter text-small text-error"
+                className="flex items-start gap-2.5 rounded-card border border-error/30 bg-error/10 p-4 font-body text-small text-error"
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 {error}
@@ -667,7 +704,7 @@ function TagInputField({
           {list.items.map((item) => (
             <li
               key={item}
-              className="inline-flex items-center gap-1.5 rounded-full border border-sand-2 bg-paper py-1 pl-3 pr-1 font-inter text-small text-ink-soft"
+              className="inline-flex items-center gap-1.5 rounded-full border border-sand-2 bg-paper py-1 pl-3 pr-1 font-body text-small text-ink-soft"
             >
               {item}
               <button
@@ -703,7 +740,7 @@ function TagInputField({
 
 function FieldError({ msg, id }: { msg: string; id?: string }) {
   return (
-    <p id={id} role="alert" className="mt-1 font-inter text-small text-error">
+    <p id={id} role="alert" className="mt-1 font-body text-small text-error">
       {msg}
     </p>
   )

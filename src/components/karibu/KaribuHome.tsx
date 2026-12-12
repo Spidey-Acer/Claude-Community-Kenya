@@ -18,13 +18,12 @@ import type { Event } from "@/lib/types";
 import type { Season } from "@/data/seasons";
 import type { HomeData, LatestReport } from "@/lib/home/home-data";
 import { FaqAccordion } from "@/components/karibu/FaqAccordion";
+import { toneCycle, toneClass } from "@/lib/tones";
 import {
   Button,
-  EventRow,
+  EventCard,
   EventTicket,
   H1_ON_DARK,
-  LINK,
-  PANEL_DARK,
   SectionHeading,
   splitTitleCity,
   WorkCard,
@@ -32,8 +31,8 @@ import {
 } from "@/components/karibu/kit";
 import { PhotoFlag } from "@/components/karibu/PhotoFlag";
 
-const LIST = "divide-y divide-sand border-y border-sand";
-const GROUP_LABEL = "mb-1 font-inter text-small font-semibold text-ink-muted";
+const LIST = "flex flex-col gap-3";
+const GROUP_LABEL = "mb-3 font-body text-small font-medium text-clay";
 
 /** "12 November 2026" style date for a report's ISO timestamp. */
 function reportDate(iso: string): string {
@@ -84,7 +83,7 @@ export function KaribuHome({
               footer={
                 <Link
                   href="/photos/remove"
-                  className="inline-flex min-h-11 items-center font-inter text-small text-on-panel-dark-muted underline decoration-on-panel-dark-muted/50 underline-offset-4 transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light"
+                  className="inline-flex min-h-11 items-center font-body text-small text-on-panel-dark-muted underline decoration-on-panel-dark-muted/50 underline-offset-4 transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light"
                 >
                   Want a photo of you removed?
                 </Link>
@@ -117,7 +116,7 @@ function Hero({ nextEvent }: { nextEvent: Event | null }) {
   return (
     <section className="space-y-5 lg:max-w-[min(480px,40vw)]">
       <h1 className={H1_ON_DARK}>Learn Claude with people near you.</h1>
-      <p className="max-w-[620px] font-inter text-body text-on-panel-dark-muted">
+      <p className="max-w-[620px] font-body text-body text-on-panel-dark-muted">
         Free, independent and run by volunteers. Meetups, workshops and a WhatsApp room that answers questions.
         Beginners are welcome.
       </p>
@@ -151,7 +150,13 @@ function EventGroup({ label, events }: { label: string; events: Event[] }) {
       <ul className={LIST}>
         {events.map((event) => (
           <li key={event.slug}>
-            <EventRow event={event} href={`/events/${event.slug}`} />
+            <EventCard
+              event={event}
+              href={`/events/${event.slug}`}
+              actionLabel={label === "Coming up" ? "See details" : "See what happened"}
+              upcoming={label === "Coming up"}
+              compact
+            />
           </li>
         ))}
       </ul>
@@ -193,17 +198,16 @@ function SeasonSection({ season, live, dates, held, lastEvent }: SeasonSectionPr
             <SectionHeading title="Last event" />
             <ul className={LIST}>
               <li>
-                <EventRow event={lastEvent} href={`/events/${lastEvent.slug}`} />
+                <EventCard event={lastEvent} href={`/events/${lastEvent.slug}`} actionLabel="See what happened" compact />
               </li>
             </ul>
-            <Link href={`/events/${lastEvent.slug}`} className={LINK}>
-              See what happened
-            </Link>
           </div>
         ) : null}
-        <p className="text-small text-ink-muted">
-          The next season is being planned. Dates will appear here once they are set.
-        </p>
+        <div className="cck-card tone-ink lg:mt-[3.25rem]">
+          <p className="cck-card-label">Next season</p>
+          <p className="cck-card-title">Dates are being planned.</p>
+          <p className="cck-card-body">They will appear here once they are set. The WhatsApp group hears first.</p>
+        </div>
       </div>
     </section>
   );
@@ -222,14 +226,12 @@ function WhatWeDo() {
   return (
     <section aria-labelledby="home-what-heading" className="space-y-4">
       <SectionHeading id="home-what-heading" title="What we do" />
-      <ul className="divide-y divide-sand lg:grid lg:grid-cols-4 lg:gap-4 lg:divide-y-0">
-        {WHAT_WE_DO.map((item) => (
-          <li
-            key={item.title}
-            className="py-3.5 first:pt-0 lg:rounded-card lg:border lg:border-sand lg:bg-paper-card lg:p-5 lg:first:pt-5"
-          >
-            <p className="font-inter text-subtitle font-semibold text-ink">{item.title}</p>
-            <p className="font-inter text-small text-ink-soft">{item.body}</p>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+        {WHAT_WE_DO.map((item, index) => (
+          <li key={item.title} className={`cck-card min-h-[180px] ${toneClass(toneCycle(index))}`}>
+            <p className="cck-card-label">{String(index + 1).padStart(2, "0")}</p>
+            <p className="cck-card-title cck-card-foot">{item.title}</p>
+            <p className="cck-card-body">{item.body}</p>
           </li>
         ))}
       </ul>
@@ -278,21 +280,21 @@ function LatestReportPanel({ report }: { report: LatestReport }) {
   const { title, city } = splitTitleCity(report.title);
   const meta = [kind, city, reportDate(report.date)].filter(Boolean).join(", ");
   return (
-    <section aria-labelledby="home-report-heading" className={`${PANEL_DARK} space-y-4 p-5`}>
+    <section aria-labelledby="home-report-heading" className="cck-card tone-ink !gap-4">
       <div className="space-y-1">
         <h2
           id="home-report-heading"
-          className="break-words font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm"
+          className="cck-card-title break-words sm:!text-title-sm"
         >
           {title}
         </h2>
-        <p className="text-small text-on-panel-dark-muted">{meta}</p>
+        <p className="cck-card-body">{meta}</p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button href={report.href} external={report.external} className="w-full sm:w-auto">
+        <Button href={report.href} external={report.external} className="w-full !bg-ink !text-[var(--t-bg)] sm:w-auto">
           Read the report
         </Button>
-        <Button variant="onDark" href="/reports" className="w-full sm:w-auto">
+        <Button variant="outline" href="/reports" className="w-full !bg-transparent sm:w-auto">
           All reports
         </Button>
       </div>
@@ -310,30 +312,30 @@ const JOIN_STEPS = [
 
 function HowToJoin() {
   return (
-    <section aria-labelledby="home-join-heading" className="space-y-4 rounded-panel bg-band-bg p-5 text-on-band">
+    <section aria-labelledby="home-join-heading" className="cck-card tone-clay !gap-5 sm:p-8">
       <div className="space-y-1">
-        <h2 id="home-join-heading" className="font-display text-title font-medium tracking-tight sm:text-title-sm">
+        <h2 id="home-join-heading" className="cck-card-title sm:!text-title-sm">
           Three steps to join
         </h2>
-        <p className="font-inter text-body">There is no application and no fee.</p>
+        <p className="cck-card-body">There is no application and no fee.</p>
       </div>
       <ol className="space-y-4 lg:grid lg:grid-cols-3 lg:gap-6 lg:space-y-0">
         {JOIN_STEPS.map((step, index) => (
           <li key={step.title} className="flex gap-3">
             <span
               aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-on-band font-inter text-small font-semibold"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink font-body text-small font-medium text-ink"
             >
               {index + 1}
             </span>
             <div>
-              <p className="font-inter text-body font-semibold">{step.title}</p>
-              <p className="font-inter text-small">{step.body}</p>
+              <p className="font-body text-body font-medium text-ink">{step.title}</p>
+              <p className="font-body text-small text-ink-soft">{step.body}</p>
             </div>
           </li>
         ))}
       </ol>
-      <Button variant="onBand" href="/join" className="w-full">
+      <Button href="/join" className="w-full !bg-ink !text-[var(--t-bg)] hover:opacity-90">
         Join on WhatsApp
       </Button>
     </section>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { readJudgeSession } from "@/lib/impact-lab/judge-access";
+import { readJudgeSession } from "@/lib/impact-lab/judging/judge-access";
 import { JudgeGate } from "./JudgeGate";
 
 /**

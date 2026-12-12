@@ -225,7 +225,7 @@ export function SpeakPanel() {
         {!isPending && <Send aria-hidden="true" className="size-5" />}
         Send application
       </Button>
-      <p className="font-inter text-small text-ink-muted">
+      <p className="font-body text-small text-ink-muted">
         By sending this, you agree to the{" "}
         <Link href="/code-of-conduct" className="font-semibold text-clay hover:text-clay-dark">
           CCK Code of Conduct

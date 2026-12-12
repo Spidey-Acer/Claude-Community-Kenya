@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getBlogPostBySlug } from "@/lib/data";
+import { getBlogPostBySlug } from "@/lib/blog/queries";
 
 // Default Node.js runtime — Prisma data fetch uses node:path which the edge
 // runtime can't resolve. Node runtime still supports ImageResponse fine.

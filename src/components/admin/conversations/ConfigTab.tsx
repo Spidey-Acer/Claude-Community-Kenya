@@ -40,15 +40,15 @@ export function ConfigTab({
 
   if (!page) {
     return (
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-6 text-center space-y-3">
-        <p className="text-xs font-mono text-[#666]">
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-6 text-center space-y-3">
+        <p className="text-xs font-body text-text-dim">
           No Conversations page attached to this event yet.
         </p>
-        {error && <p className="text-[11px] font-mono text-[#ff3333]">{error}</p>}
+        {error && <p className="text-[11px] font-body text-red">{error}</p>}
         <button
           onClick={attach}
           disabled={isPending}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-xs font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-xs font-body font-semibold text-green-primary transition-all disabled:opacity-50"
         >
           {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
           Attach Conversations page
@@ -112,39 +112,39 @@ function ConfigForm({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">{error}</div>
+        <div className="p-2 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">{error}</div>
       )}
       {saved && (
-        <div className="p-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41]">Saved.</div>
+        <div className="p-2 bg-green-primary/10 border border-green-primary/30 rounded text-[11px] font-body text-green-primary">Saved.</div>
       )}
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-3">
-        <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Hero</h2>
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-4 space-y-3">
+        <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Hero</h2>
         <TextField label="Headline" value={heroHeadline} onChange={setHeroHeadline} maxLength={200} />
         <TextField label="Subline" value={heroSubline} onChange={setHeroSubline} maxLength={300} />
       </div>
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-3">
-        <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Framing Stats</h2>
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-4 space-y-3">
+        <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Framing Stats</h2>
         <FramingStatsEditor items={framingStats} onChange={setFramingStats} />
       </div>
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-3">
-        <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Table Questions</h2>
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-4 space-y-3">
+        <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Table Questions</h2>
         <TableQuestionsEditor items={tableQuestions} onChange={setTableQuestions} />
       </div>
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-3">
-        <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Seed Problems</h2>
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-4 space-y-3">
+        <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Seed Problems</h2>
         <SeedProblemsEditor items={seedProblems} onChange={setSeedProblems} />
       </div>
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-3">
-        <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Report</h2>
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-4 space-y-3">
+        <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Report</h2>
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-[11px] font-mono text-[#555]">Report summary</label>
-            <span className="text-[10px] font-mono text-[#444]">{reportSummary.length}/1200</span>
+            <label className="block text-[11px] font-body text-text-faint">Report summary</label>
+            <span className="text-[10px] font-body text-text-faint">{reportSummary.length}/1200</span>
           </div>
           <textarea
             value={reportSummary}
@@ -152,23 +152,23 @@ function ConfigForm({
             placeholder="Short written brief, paragraphs separated by a blank line…"
             rows={5}
             maxLength={1200}
-            className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#444] focus:outline-none focus:border-[#00ff41]/50 resize-y"
+            className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 resize-y"
           />
         </div>
         <TextField label="Report URL (https only)" value={reportUrl} onChange={setReportUrl} maxLength={500} />
       </div>
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 flex items-center justify-between">
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-4 flex items-center justify-between">
         <div>
-          <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Contributions Open</h2>
-          <p className="text-[10px] font-mono text-[#444] mt-1">Turn off to stop taking new problem statements.</p>
+          <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Contributions Open</h2>
+          <p className="text-[10px] font-body text-text-faint mt-1">Turn off to stop taking new problem statements.</p>
         </div>
         <button
           onClick={() => setContributionsOpen((v) => !v)}
-          className={`px-3 py-1.5 rounded text-[11px] font-mono font-semibold border transition-all ${
+          className={`px-3 py-1.5 rounded text-[11px] font-body font-semibold border transition-all ${
             contributionsOpen
-              ? "bg-[#00ff41]/10 border-[#00ff41]/30 text-[#00ff41]"
-              : "bg-[#1a1a1a] border-[#222] text-[#666]"
+              ? "bg-green-primary/10 border-green-primary/30 text-green-primary"
+              : "bg-bg-elevated border-border-default text-text-dim"
           }`}
         >
           {contributionsOpen ? "Open" : "Closed"}
@@ -178,7 +178,7 @@ function ConfigForm({
       <button
         onClick={save}
         disabled={isPending}
-        className="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-xs font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+        className="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-xs font-body font-semibold text-green-primary transition-all disabled:opacity-50"
       >
         {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         Save config
@@ -192,12 +192,12 @@ function TextField({
 }: { label: string; value: string; onChange: (v: string) => void; maxLength: number }) {
   return (
     <div>
-      <label className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
+      <label className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={maxLength}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50"
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary focus:outline-none focus:border-green-primary/50"
       />
     </div>
   )
@@ -207,31 +207,31 @@ function FramingStatsEditor({ items, onChange }: { items: FramingStat[]; onChang
   return (
     <div className="space-y-2">
       {items.map((item, i) => (
-        <div key={i} className="flex items-start gap-2 bg-[#111] border border-[#1a1a1a] rounded-lg p-2.5">
+        <div key={i} className="flex items-start gap-2 bg-bg-card border border-border-default rounded-lg p-2.5">
           <div className="flex-1 space-y-1.5">
             <input
               value={item.line}
               onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, line: e.target.value } : it)))}
               placeholder="Stat line"
               maxLength={300}
-              className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+              className="w-full bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
             />
             <input
               value={item.source}
               onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, source: e.target.value } : it)))}
               placeholder="Source"
               maxLength={200}
-              className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-[11px] font-mono text-[#888] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+              className="w-full bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-[11px] font-body text-text-dim placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
             />
           </div>
-          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove stat ${i + 1}`} className="p-1.5 text-[#555] hover:text-[#ff3333] transition-colors">
+          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove stat ${i + 1}`} className="p-1.5 text-text-faint hover:text-red transition-colors">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       ))}
       <button
         onClick={() => onChange([...items, { line: "", source: "" }])}
-        className="flex items-center gap-1.5 text-[11px] font-mono text-[#555] hover:text-[#00ff41] transition-colors"
+        className="flex items-center gap-1.5 text-[11px] font-body text-text-faint hover:text-green-primary transition-colors"
       >
         <Plus className="w-3 h-3" />
         Add stat
@@ -244,7 +244,7 @@ function TableQuestionsEditor({ items, onChange }: { items: TableQuestion[]; onC
   return (
     <div className="space-y-2">
       {items.map((item, i) => (
-        <div key={i} className="flex items-start gap-2 bg-[#111] border border-[#1a1a1a] rounded-lg p-2.5">
+        <div key={i} className="flex items-start gap-2 bg-bg-card border border-border-default rounded-lg p-2.5">
           <div className="flex-1 space-y-1.5">
             <div className="flex gap-1.5">
               <input
@@ -252,14 +252,14 @@ function TableQuestionsEditor({ items, onChange }: { items: TableQuestion[]; onC
                 onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, key: e.target.value } : it)))}
                 placeholder="key"
                 maxLength={40}
-                className="w-24 bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-[11px] font-mono text-[#00d4ff] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+                className="w-24 bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-[11px] font-body text-cyan placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
               />
               <input
                 value={item.label}
                 onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, label: e.target.value } : it)))}
                 placeholder="Label"
                 maxLength={120}
-                className="flex-1 bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+                className="flex-1 bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
               />
             </div>
             <input
@@ -267,17 +267,17 @@ function TableQuestionsEditor({ items, onChange }: { items: TableQuestion[]; onC
               onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, description: e.target.value } : it)))}
               placeholder="Description"
               maxLength={300}
-              className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-[11px] font-mono text-[#888] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+              className="w-full bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-[11px] font-body text-text-dim placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
             />
           </div>
-          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove question ${i + 1}`} className="p-1.5 text-[#555] hover:text-[#ff3333] transition-colors">
+          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove question ${i + 1}`} className="p-1.5 text-text-faint hover:text-red transition-colors">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       ))}
       <button
         onClick={() => onChange([...items, { key: "", label: "", description: "" }])}
-        className="flex items-center gap-1.5 text-[11px] font-mono text-[#555] hover:text-[#00ff41] transition-colors"
+        className="flex items-center gap-1.5 text-[11px] font-body text-text-faint hover:text-green-primary transition-colors"
       >
         <Plus className="w-3 h-3" />
         Add question
@@ -290,7 +290,7 @@ function SeedProblemsEditor({ items, onChange }: { items: SeedProblem[]; onChang
   return (
     <div className="space-y-2">
       {items.map((item, i) => (
-        <div key={i} className="flex items-start gap-2 bg-[#111] border border-[#1a1a1a] rounded-lg p-2.5">
+        <div key={i} className="flex items-start gap-2 bg-bg-card border border-border-default rounded-lg p-2.5">
           <div className="flex-1 space-y-1.5">
             <div className="flex gap-1.5">
               <input
@@ -298,14 +298,14 @@ function SeedProblemsEditor({ items, onChange }: { items: SeedProblem[]; onChang
                 onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, title: e.target.value } : it)))}
                 placeholder="Title"
                 maxLength={150}
-                className="flex-1 bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+                className="flex-1 bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
               />
               <input
                 value={item.questionKey}
                 onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, questionKey: e.target.value } : it)))}
                 placeholder="key"
                 maxLength={40}
-                className="w-24 bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-[11px] font-mono text-[#00d4ff] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+                className="w-24 bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-[11px] font-body text-cyan placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
               />
             </div>
             <textarea
@@ -314,24 +314,24 @@ function SeedProblemsEditor({ items, onChange }: { items: SeedProblem[]; onChang
               placeholder="Statement"
               rows={2}
               maxLength={600}
-              className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 resize-none"
+              className="w-full bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 resize-none"
             />
             <input
               value={item.buildWedge ?? ""}
               onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, buildWedge: e.target.value } : it)))}
               placeholder="Build wedge (optional)"
               maxLength={300}
-              className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2.5 py-1.5 text-[11px] font-mono text-[#888] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+              className="w-full bg-bg-secondary border border-border-default rounded px-2.5 py-1.5 text-[11px] font-body text-text-dim placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
             />
           </div>
-          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove seed ${i + 1}`} className="p-1.5 text-[#555] hover:text-[#ff3333] transition-colors">
+          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove seed ${i + 1}`} className="p-1.5 text-text-faint hover:text-red transition-colors">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       ))}
       <button
         onClick={() => onChange([...items, { title: "", statement: "", questionKey: "" }])}
-        className="flex items-center gap-1.5 text-[11px] font-mono text-[#555] hover:text-[#00ff41] transition-colors"
+        className="flex items-center gap-1.5 text-[11px] font-body text-text-faint hover:text-green-primary transition-colors"
       >
         <Plus className="w-3 h-3" />
         Add seed problem

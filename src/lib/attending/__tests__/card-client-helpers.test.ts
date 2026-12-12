@@ -15,9 +15,9 @@ describe("display font probe", () => {
       expect(source).toMatch(/from "@\/lib\/attending\/display-font"/)
       expect(source).toContain("DISPLAY_FONT_CLASS")
     }
-    expect(page).not.toMatch(/className="font-newsreader/)
+    expect(page).not.toMatch(/className="font-serif/)
     expect(flow).not.toContain("font-serif")
-    expect(DISPLAY_FONT_CLASS).toBe("font-newsreader")
+    expect(DISPLAY_FONT_CLASS).toBe("font-serif")
   })
 })
 

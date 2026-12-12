@@ -73,7 +73,7 @@ export function KaribuPhotoRemovalForm() {
           <CheckCircle aria-hidden="true" className="h-7 w-7" />
         </div>
         <h2 className="mb-2 font-display text-title font-medium text-ink">Request received</h2>
-        <p className="mx-auto max-w-md font-inter text-body text-ink-soft">
+        <p className="mx-auto max-w-md font-body text-body text-ink-soft">
           A volunteer will find the photo and take it down, then reply to the email you gave.
         </p>
       </div>
@@ -127,7 +127,7 @@ export function KaribuPhotoRemovalForm() {
       </Field>
 
       {error && (
-        <p role="alert" className="flex items-start gap-2 font-inter text-small text-error">
+        <p role="alert" className="flex items-start gap-2 font-body text-small text-error">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           {error}
         </p>

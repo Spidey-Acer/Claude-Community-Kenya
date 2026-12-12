@@ -20,7 +20,7 @@ export function looksLikeEmail(value: string): boolean {
 export function FormAlert({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="font-inter text-small text-error">
+    <p role="alert" className="font-body text-small text-error">
       {message}
     </p>
   );

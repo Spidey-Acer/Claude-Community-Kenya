@@ -60,7 +60,7 @@ export const NAV_LINKS: ReadonlyArray<NavLink> = [
 
 // ─── Social Links ───
 export const SOCIAL_LINKS = {
-  twitter: "https://twitter.com/ClaudeCommunityKE",
+  // twitter: removed 9 December 2026. https://x.com/ClaudeCommunityKE returns 404 and no community handle could be verified.
   discord: "https://discord.gg/CkD9QWjsHm",
   // Points at the currently joinable group. The first group (Hpx42q1A…) is full
   // but still active — members stay, new joiners come here.
@@ -93,7 +93,6 @@ export const FOOTER_SECTIONS = [
       { label: "Join", href: "/join" },
       { label: "Discord", href: SOCIAL_LINKS.discord },
       { label: "WhatsApp", href: SOCIAL_LINKS.whatsapp },
-      { label: "Twitter", href: SOCIAL_LINKS.twitter },
     ],
   },
   {

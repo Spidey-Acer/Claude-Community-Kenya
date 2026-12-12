@@ -43,10 +43,10 @@ export function ConversationsManager({
           <button
             key={value}
             onClick={() => setTab(value)}
-            className={`flex items-center gap-1.5 shrink-0 px-3 py-2 rounded text-xs font-mono font-semibold border transition-all ${
+            className={`flex items-center gap-1.5 shrink-0 px-3 py-2 rounded text-xs font-body font-semibold border transition-all ${
               tab === value
-                ? "bg-[#00ff41]/10 border-[#00ff41]/30 text-[#00ff41]"
-                : "bg-[#111] border-[#1e1e1e] text-[#666] hover:text-[#ccc]"
+                ? "bg-green-primary/10 border-green-primary/30 text-green-primary"
+                : "bg-bg-card border-border-default text-text-dim hover:text-text-secondary"
             }`}
           >
             <Icon className="w-3.5 h-3.5" />
@@ -61,8 +61,8 @@ export function ConversationsManager({
         page ? (
           <ResultTab eventId={event.id} initialResult={page.result} />
         ) : (
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-6 text-center">
-            <p className="text-xs font-mono text-[#666]">Attach a Conversations page in Config before publishing a result.</p>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-6 text-center">
+            <p className="text-xs font-body text-text-dim">Attach a Conversations page in Config before publishing a result.</p>
           </div>
         )
       )}

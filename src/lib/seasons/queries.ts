@@ -8,11 +8,14 @@
  */
 
 import { currentSeason, inSeason, type Season } from "@/data/seasons"
-import { getBlogPosts, getEvents, getGalleryPhotos } from "@/lib/data"
-import type { BlogPostView, PhotoView } from "@/lib/data"
+import { getEvents } from "@/lib/events/queries"
+import { getBlogPosts } from "@/lib/blog/queries"
+import type { BlogPostView } from "@/lib/blog/queries"
+import { getGalleryPhotos } from "@/lib/gallery/queries"
+import type { PhotoView } from "@/lib/gallery/queries"
 import type { Event } from "@/lib/types"
-import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
-import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
+import { linkedCohortForPublicEvent } from "@/lib/impact-lab/events/event-store"
+import { listPublishedRecapCohorts } from "@/lib/impact-lab/results/public-recap-store"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
 import type { PublishedConversationsReport } from "@/lib/conversations/queries"
 

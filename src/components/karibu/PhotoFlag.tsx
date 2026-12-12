@@ -117,7 +117,7 @@ export function PhotoFlag({ photos, label, footer, controlsClassName = "" }: Pho
         <button
           type="button"
           onClick={() => setMotion(playing ? "paused" : "playing")}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full font-inter text-small font-semibold text-on-panel-dark transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light focus-visible:ring-offset-2 focus-visible:ring-offset-panel-dark"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full font-body text-small font-semibold text-on-panel-dark transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light focus-visible:ring-offset-2 focus-visible:ring-offset-panel-dark"
         >
           {playing ? <Pause aria-hidden="true" className="h-4 w-4" /> : <Play aria-hidden="true" className="h-4 w-4" />}
           {playing ? "Pause" : "Play"}

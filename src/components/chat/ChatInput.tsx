@@ -40,7 +40,7 @@ export function ChatInput({ value, onChange, onSubmit, disabled }: ChatInputProp
     >
       <div className="flex items-end gap-2 px-3 pt-3 pb-1.5">
         {isDev && (
-          <span className="mb-2 font-mono text-xs text-green-dim select-none">
+          <span className="mb-2 font-body text-xs text-green-dim select-none">
             &gt;_
           </span>
         )}
@@ -56,7 +56,7 @@ export function ChatInput({ value, onChange, onSubmit, disabled }: ChatInputProp
           className={cn(
             "flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-text-dim disabled:opacity-50",
             "max-h-24 scrollbar-none",
-            isDev ? "font-mono text-green-primary" : "text-text-primary"
+            isDev ? "font-body text-green-primary" : "text-text-primary"
           )}
         />
         <button
@@ -77,7 +77,7 @@ export function ChatInput({ value, onChange, onSubmit, disabled }: ChatInputProp
         className={cn(
           "px-3 pb-2 text-center text-[10px] leading-none select-none",
           isDev
-            ? "font-mono text-green-dim/70"
+            ? "font-body text-green-dim/70"
             : "text-text-dim/80"
         )}
       >

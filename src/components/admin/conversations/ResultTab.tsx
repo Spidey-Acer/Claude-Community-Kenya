@@ -155,26 +155,26 @@ export function ResultTab({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+        <div className="p-2 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">
           {error}
         </div>
       )}
 
       {result && (
-        <div className="bg-[#00ff41]/5 border border-[#00ff41]/30 rounded-lg p-4 space-y-2">
-          <div className="text-[11px] font-mono font-semibold text-[#00ff41] uppercase tracking-wider">Published</div>
-          <div className="text-sm font-mono text-[#e0e0e0] font-semibold">{result.winner.title}</div>
-          <p className="text-xs font-mono text-[#aaa]">{result.winner.statement}</p>
+        <div className="bg-green-primary/5 border border-green-primary/30 rounded-lg p-4 space-y-2">
+          <div className="text-[11px] font-body font-semibold text-green-primary uppercase tracking-wider">Published</div>
+          <div className="text-sm font-body text-text-primary font-semibold">{result.winner.title}</div>
+          <p className="text-xs font-body text-text-secondary">{result.winner.statement}</p>
           {result.runnersUp.length > 0 && (
             <div className="pt-1 space-y-1">
               {result.runnersUp.map((r, i) => (
-                <div key={i} className="text-xs font-mono text-[#888]">
+                <div key={i} className="text-xs font-body text-text-dim">
                   Runner-up: {r.title}
                 </div>
               ))}
             </div>
           )}
-          <div className="text-[10px] font-mono text-[#444] pt-1">
+          <div className="text-[10px] font-body text-text-faint pt-1">
             Published {new Date(result.publishedAt).toLocaleString()}
           </div>
           {clearing ? (
@@ -182,14 +182,14 @@ export function ResultTab({
               <button
                 onClick={clearResult}
                 disabled={isPending}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/30 rounded text-[11px] font-mono font-semibold text-[#ff3333] transition-all disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-red/10 hover:bg-red/20 border border-red/30 rounded text-[11px] font-body font-semibold text-red transition-all disabled:opacity-50"
               >
                 {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
                 Confirm clear
               </button>
               <button
                 onClick={() => setClearing(false)}
-                className="flex-1 px-3 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#888] transition-all"
+                className="flex-1 px-3 py-2 bg-bg-elevated hover:bg-bg-elevated border border-border-default rounded text-[11px] font-body text-text-dim transition-all"
               >
                 Cancel
               </button>
@@ -197,7 +197,7 @@ export function ResultTab({
           ) : (
             <button
               onClick={() => setClearing(true)}
-              className="mt-2 flex items-center gap-1.5 text-[11px] font-mono text-[#ff3333] hover:underline"
+              className="mt-2 flex items-center gap-1.5 text-[11px] font-body text-red hover:underline"
             >
               <Trash2 className="w-3 h-3" />
               Clear result
@@ -206,8 +206,8 @@ export function ResultTab({
         </div>
       )}
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-4">
-        <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">
+      <div className="bg-bg-secondary border border-border-default rounded-lg p-4 space-y-4">
+        <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">
           {result ? "Republish" : "Publish result"}
         </h2>
 
@@ -232,7 +232,7 @@ export function ResultTab({
             <button
               onClick={() => removeRunnerUp(i)}
               aria-label={`Remove runner-up ${i + 1}`}
-              className="absolute top-0 right-0 p-1 text-[#555] hover:text-[#ff3333] transition-colors"
+              className="absolute top-0 right-0 p-1 text-text-faint hover:text-red transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -242,7 +242,7 @@ export function ResultTab({
         {runnersUp.length < MAX_RUNNERS_UP && (
           <button
             onClick={addRunnerUp}
-            className="flex items-center gap-1.5 text-[11px] font-mono text-[#555] hover:text-[#00ff41] transition-colors"
+            className="flex items-center gap-1.5 text-[11px] font-body text-text-faint hover:text-green-primary transition-colors"
           >
             <Plus className="w-3 h-3" />
             Add runner-up
@@ -250,13 +250,13 @@ export function ResultTab({
         )}
 
         <div>
-          <label className="block text-[11px] font-mono text-[#555] mb-1.5">Note (optional)</label>
+          <label className="block text-[11px] font-body text-text-faint mb-1.5">Note (optional)</label>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             maxLength={500}
-            className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50 resize-none"
+            className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary focus:outline-none focus:border-green-primary/50 resize-none"
           />
         </div>
 
@@ -265,14 +265,14 @@ export function ResultTab({
             <button
               onClick={publish}
               disabled={isPending || !winner.title || !winner.statement}
-              className="flex-1 flex items-center justify-center gap-1.5 px-4 py-3 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-xs font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-1.5 px-4 py-3 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-xs font-body font-semibold text-green-primary transition-all disabled:opacity-50"
             >
               {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               Confirm publish — Nairobi picked this
             </button>
             <button
               onClick={() => setConfirming(false)}
-              className="px-4 py-3 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-xs font-mono text-[#888] transition-all"
+              className="px-4 py-3 bg-bg-elevated hover:bg-bg-elevated border border-border-default rounded text-xs font-body text-text-dim transition-all"
             >
               Cancel
             </button>
@@ -281,7 +281,7 @@ export function ResultTab({
           <button
             onClick={() => setConfirming(true)}
             disabled={!winner.title || !winner.statement}
-            className="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-xs font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-xs font-body font-semibold text-green-primary transition-all disabled:opacity-50"
           >
             <Send className="w-4 h-4" />
             Publish
@@ -303,13 +303,13 @@ function ResultEntryFields({
   error?: string
 }) {
   return (
-    <div className="space-y-2 bg-[#111] border border-[#1a1a1a] rounded-lg p-3">
-      <div className="text-[11px] font-mono text-[#555] uppercase tracking-wider">{label}</div>
+    <div className="space-y-2 bg-bg-card border border-border-default rounded-lg p-3">
+      <div className="text-[11px] font-body text-text-faint uppercase tracking-wider">{label}</div>
       {pool.length > 0 && (
         <select
           defaultValue=""
           onChange={(e) => e.target.value && onPick(e.target.value)}
-          className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50"
+          className="w-full bg-bg-secondary border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary focus:outline-none focus:border-green-primary/50"
         >
           <option value="">Pick from approved contributions…</option>
           {pool.map((c) => (
@@ -325,7 +325,7 @@ function ResultEntryFields({
         onChange={(e) => onChange({ ...entry, title: e.target.value })}
         placeholder="Title"
         maxLength={150}
-        className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+        className="w-full bg-bg-secondary border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
       />
       <textarea
         value={entry.statement}
@@ -333,9 +333,9 @@ function ResultEntryFields({
         placeholder="Statement"
         rows={2}
         maxLength={600}
-        className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 resize-none"
+        className="w-full bg-bg-secondary border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 resize-none"
       />
-      {error && <div className="text-[11px] font-mono text-[#ff3333]">{error}</div>}
+      {error && <div className="text-[11px] font-body text-red">{error}</div>}
     </div>
   )
 }

@@ -128,8 +128,8 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
        * check-in, judging, and results. Naming the selected cohort — not a
        * hardcoded default — keeps this line honest after a switch.
        */}
-      <p className="text-xs font-mono text-[#555]">
-        Managing <span className="text-[#00ff41]">{cohort}</span> — participants, teams, submissions,
+      <p className="text-xs font-body text-text-faint">
+        Managing <span className="text-green-primary">{cohort}</span> — participants, teams, submissions,
         judging, and results, all scoped to this event.
       </p>
 
@@ -142,7 +142,7 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
       />
 
       {isArchiveView && (
-        <div className="flex items-start gap-2 rounded border border-[#ffb000]/40 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]">
+        <div className="flex items-start gap-2 rounded border border-amber/40 bg-amber/10 p-3 text-[11px] font-body text-amber">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             Viewing <span className="font-semibold">{cohort}</span> — not the live event. Admin actions
@@ -151,16 +151,16 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
         </div>
       )}
 
-      <div className="flex items-center gap-1 border-b border-[#1e1e1e] overflow-x-auto">
+      <div className="flex items-center gap-1 border-b border-border-default overflow-x-auto">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => setTab(key)}
             className={cn(
-              "flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs font-mono transition-all border-b-2 -mb-px",
+              "flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2.5 text-xs font-body transition-all border-b-2 -mb-px",
               tab === key
-                ? "border-[#00ff41] text-[#00ff41]"
-                : "border-transparent text-[#666] hover:text-[#999]"
+                ? "border-green-primary text-green-primary"
+                : "border-transparent text-text-dim hover:text-text-dim"
             )}
           >
             <Icon className="w-3.5 h-3.5" /> {label}

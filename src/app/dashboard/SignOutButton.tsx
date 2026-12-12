@@ -3,8 +3,13 @@
 import { signOut } from "next-auth/react";
 import { LogOut } from "lucide-react";
 import { useTransition } from "react";
+import { DashIcon } from "@/redesign/member/DashIcons";
 
-export function SignOutButton() {
+/**
+ * Signs the member out and returns them to the home page.
+ * variant "redesign" is the quiet sidebar row of the member shell; the default keeps the original button.
+ */
+export function SignOutButton({ variant = "legacy", className, iconOnly = false }: { variant?: "legacy" | "redesign"; className?: string; iconOnly?: boolean }) {
   const [isPending, startTransition] = useTransition();
 
   function handleSignOut() {
@@ -12,6 +17,16 @@ export function SignOutButton() {
       await signOut({ redirect: false });
       window.location.href = "/";
     });
+  }
+
+  if (variant === "redesign") {
+    const label = isPending ? "Signing out" : "Sign out";
+    return (
+      <button type="button" onClick={handleSignOut} disabled={isPending} title={iconOnly ? "Sign out" : undefined} className={className}>
+        <DashIcon name="signout" />
+        {iconOnly ? <span className="sr-only">{label}</span> : label}
+      </button>
+    );
   }
 
   return (

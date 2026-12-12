@@ -4,8 +4,8 @@ import { ChevronDown } from "lucide-react";
 import {
   criterionDescription,
   type JudgeBriefCriterion,
-} from "@/lib/impact-lab/judge-brief";
-import type { Track } from "@/lib/impact-lab/tracks";
+} from "@/lib/impact-lab/judging/judge-brief";
+import type { Track } from "@/lib/impact-lab/judging/tracks";
 import { BODY, CARD, CARD_PAD, EYEBROW, GHOST_BUTTON, TAP } from "./judge-ui";
 
 /**
@@ -99,7 +99,7 @@ export function JudgeBrief({
         <ol className="space-y-3">
           {TONIGHT.map((slot) => (
             <li key={slot.time} className="flex flex-col gap-0.5">
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-green-primary">
+              <span className="font-body text-xs font-bold uppercase tracking-wider text-green-primary">
                 {slot.time}
               </span>
               <span className={BODY}>{slot.what}</span>
@@ -141,10 +141,10 @@ export function JudgeBrief({
                 className={`${CARD} ${CARD_PAD}`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="font-mono text-sm font-bold text-text-primary break-words">
+                  <span className="font-body text-sm font-bold text-text-primary break-words">
                     {criterion.label}
                   </span>
-                  <span className="shrink-0 font-mono text-sm text-green-primary">
+                  <span className="shrink-0 font-body text-sm text-green-primary">
                     {criterion.weight}
                   </span>
                 </div>
@@ -163,7 +163,7 @@ export function JudgeBrief({
         <ul className="space-y-2.5">
           {BANDS.map((band) => (
             <li key={band.range} className="flex flex-col gap-0.5">
-              <span className="font-mono text-xs uppercase tracking-wider text-text-primary">
+              <span className="font-body text-xs uppercase tracking-wider text-text-primary">
                 {band.range}
               </span>
               <span className={BODY}>{band.meaning}</span>
@@ -203,7 +203,7 @@ export function JudgeBrief({
             <ul className="space-y-2">
               {judges.map((judge) => (
                 <li key={`${judge.name}-${judge.title}`} className="flex flex-col gap-0.5">
-                  <span className="font-mono text-sm text-text-primary break-words">
+                  <span className="font-body text-sm text-text-primary break-words">
                     {judge.name}
                   </span>
                   <span className={BODY}>{judge.title}</span>
@@ -220,7 +220,7 @@ export function JudgeBrief({
             href="/judges/impact-lab-02-judges-guide.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex ${TAP} items-center justify-center rounded-lg border border-green-primary/40 bg-green-primary/10 px-4 py-3 text-center font-mono text-sm uppercase tracking-wider text-green-primary hover:bg-green-primary/20`}
+            className={`flex ${TAP} items-center justify-center rounded-lg border border-green-primary/40 bg-green-primary/10 px-4 py-3 text-center font-body text-sm uppercase tracking-wider text-green-primary hover:bg-green-primary/20`}
           >
             Download the judges&rsquo; guide (PDF)
           </a>
@@ -251,7 +251,7 @@ function Section({
   return (
     <section aria-label={title}>
       <p className={`${EYEBROW} mb-2`}>{eyebrow}</p>
-      <h2 className="font-mono text-base font-bold text-text-primary break-words">
+      <h2 className="font-body text-base font-bold text-text-primary break-words">
         {title}
       </h2>
       <div className="mt-3">{children}</div>
@@ -295,7 +295,7 @@ function TrackCard({ track }: { track: Track }) {
           className="mt-1 h-4 w-4 shrink-0 text-text-dim transition-transform group-open:rotate-180"
         />
         <span className="min-w-0">
-          <span className="block font-mono text-base font-bold text-text-primary break-words">
+          <span className="block font-body text-base font-bold text-text-primary break-words">
             {track.label}
           </span>
           {track.englishName && (

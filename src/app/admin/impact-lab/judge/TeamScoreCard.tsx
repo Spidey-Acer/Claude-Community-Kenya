@@ -6,7 +6,7 @@ import {
   type JudgingCriterion,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging"
+} from "@/lib/impact-lab/judging/judging"
 
 export interface JudgeTeam {
   teamId: string
@@ -79,15 +79,15 @@ export function TeamScoreCard({
   return (
     <div className="space-y-5 p-4 sm:p-5">
       <div>
-        <p className="text-sm font-mono font-semibold text-[#e0e0e0]">
+        <p className="text-sm font-body font-semibold text-text-primary">
           {team.submission?.projectName ?? "(no submission)"}
         </p>
         {team.submission?.pitch && (
-          <p className="mt-1 text-[12px] font-mono leading-relaxed text-[#999]">
+          <p className="mt-1 text-[12px] font-body leading-relaxed text-text-dim">
             {team.submission.pitch}
           </p>
         )}
-        <p className="mt-1.5 text-[10px] font-mono text-[#555]">
+        <p className="mt-1.5 text-[10px] font-body text-text-faint">
           {team.teamName} · {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
         </p>
         {team.submission && (
@@ -97,7 +97,7 @@ export function TeamScoreCard({
                 href={team.submission.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] font-mono text-[#00d4ff] hover:underline"
+                className="flex items-center gap-1 text-[11px] font-body text-cyan hover:underline"
               >
                 repo <ExternalLink className="h-2.5 w-2.5" />
               </a>
@@ -107,7 +107,7 @@ export function TeamScoreCard({
                 href={team.submission.demoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] font-mono text-[#00d4ff] hover:underline"
+                className="flex items-center gap-1 text-[11px] font-body text-cyan hover:underline"
               >
                 demo <ExternalLink className="h-2.5 w-2.5" />
               </a>
@@ -123,14 +123,14 @@ export function TeamScoreCard({
           return (
             <div key={criterion.key}>
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[12px] font-mono font-semibold text-[#e0e0e0]">
+                <p className="text-[12px] font-body font-semibold text-text-primary">
                   {criterion.label}
                 </p>
-                <span className="shrink-0 text-[10px] font-mono text-[#555]">
+                <span className="shrink-0 text-[10px] font-body text-text-faint">
                   {criterion.weight} pts
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] font-mono leading-relaxed text-[#888]">
+              <p className="mt-0.5 text-[11px] font-body leading-relaxed text-text-dim">
                 {criterion.guidance}
               </p>
 
@@ -154,19 +154,19 @@ export function TeamScoreCard({
                           : `${criterion.label}: ${value} of ${criterion.max}`
                       }
                       onClick={() => onScore(criterion.key, value)}
-                      className={`flex items-center gap-2.5 rounded border py-3 text-[12px] font-mono transition-colors ${
+                      className={`flex items-center gap-2.5 rounded border py-3 text-[12px] font-body transition-colors ${
                         labels ? "px-3 text-left" : "justify-center px-1"
                       } ${
                         isSelected
-                          ? "border-[#00ff41]/50 bg-[#00ff41]/10 text-[#00ff41]"
-                          : "border-[#1e1e1e] bg-[#111] text-[#999] hover:bg-[#161616]"
+                          ? "border-green-primary/50 bg-green-primary/10 text-green-primary"
+                          : "border-border-default bg-bg-card text-text-dim hover:bg-bg-card"
                       }`}
                     >
                       <span
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${
                           isSelected
-                            ? "border-[#00ff41] text-[#00ff41]"
-                            : "border-[#333] text-[#666]"
+                            ? "border-green-primary text-green-primary"
+                            : "border-border-hover text-text-dim"
                         }`}
                       >
                         {value}
@@ -181,20 +181,20 @@ export function TeamScoreCard({
         })}
       </div>
 
-      <div className="rounded-lg border border-[#1e1e1e] bg-[#111] p-3 text-center">
-        <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+      <div className="rounded-lg border border-border-default bg-bg-card p-3 text-center">
+        <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           {totalLabel}
         </p>
-        <p className="text-2xl font-mono font-bold text-[#00ff41]">
+        <p className="text-2xl font-body font-bold text-green-primary">
           {total}
-          <span className="text-sm text-[#444]"> / {rubric.totalOutOf}</span>
+          <span className="text-sm text-text-faint"> / {rubric.totalOutOf}</span>
         </p>
       </div>
 
       <div>
         <label
           htmlFor={`feedback-${team.teamId}`}
-          className="block text-[11px] font-mono text-[#888] mb-1"
+          className="block text-[11px] font-body text-text-dim mb-1"
         >
           Feedback for the team (optional)
         </label>
@@ -204,12 +204,12 @@ export function TeamScoreCard({
           onChange={(e) => onFeedback(e.target.value)}
           rows={3}
           placeholder="What stood out, what to work on…"
-          className="w-full rounded border border-[#1e1e1e] bg-[#0d0d0d] px-3 py-2 text-[12px] font-mono text-[#e0e0e0] placeholder:text-[#444] focus:outline-none focus:border-[#00ff41]/40"
+          className="w-full rounded border border-border-default bg-bg-secondary px-3 py-2 text-[12px] font-body text-text-primary placeholder:text-text-faint focus:outline-none focus:border-green-primary/40"
         />
       </div>
 
       {saveError && (
-        <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 px-3 py-2 text-[11px] font-mono text-[#ff3333]">
+        <div className="rounded border border-red/30 bg-red/10 px-3 py-2 text-[11px] font-body text-red">
           {saveError}
         </div>
       )}
@@ -218,7 +218,7 @@ export function TeamScoreCard({
         type="button"
         onClick={onSave}
         disabled={saving}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#00ff41]/40 bg-[#00ff41]/10 py-3.5 text-[13px] font-mono font-semibold text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-green-primary/40 bg-green-primary/10 py-3.5 text-[13px] font-body font-semibold text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50"
       >
         {saving ? (
           <>

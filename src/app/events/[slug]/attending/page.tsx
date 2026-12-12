@@ -8,7 +8,7 @@
  */
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { getEventBySlug } from "@/lib/data"
+import { getEventBySlug } from "@/lib/events/queries"
 import { isEventPast } from "@/lib/event-dates"
 import { SITE_CONFIG } from "@/lib/constants"
 import { buildInfoLine, formatCardDate } from "@/lib/attending/card-layout"
@@ -38,7 +38,7 @@ export default async function AttendingPage({ params }: { params: Promise<{ slug
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="space-y-2">
           <h1 className={`${DISPLAY_FONT_CLASS} text-[32px] text-ink`}>I&rsquo;m attending {event.title}</h1>
-          <p className="font-inter text-[15px] leading-[1.6] text-ink-soft">{NOTICE}</p>
+          <p className="font-body text-[15px] leading-[1.6] text-ink-soft">{NOTICE}</p>
         </header>
         <AttendingFlow
           slug={event.slug}

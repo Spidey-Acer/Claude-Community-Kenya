@@ -10,14 +10,14 @@ import {
   tracksInRun,
   type JudgeListFilter,
   type JudgeTeamRow,
-} from "@/lib/impact-lab/judge-team";
+} from "@/lib/impact-lab/judging/judge-team";
 import {
   scoreTotal,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging";
-import { trackTone } from "@/lib/impact-lab/track-tone";
-import type { OnStage } from "@/lib/impact-lab/roster";
+} from "@/lib/impact-lab/judging/judging";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
+import type { OnStage } from "@/lib/impact-lab/teams/roster";
 import {
   CHIP,
   CHIP_OFF,
@@ -451,7 +451,7 @@ export function JudgeScoring({
           {stageNotice && (
             <p
               role="status"
-              className="mb-2 rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-mono text-xs uppercase tracking-wider text-green-primary"
+              className="mb-2 rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-body text-xs uppercase tracking-wider text-green-primary"
             >
               {stageNotice} — your unsaved scores are still here.
             </p>

@@ -54,10 +54,10 @@ interface WindowResponse {
 
 /** Card and digit classes per colour state, using the dashboard's own tokens. */
 const TONE_STYLES: Record<CountdownTone, { card: string; digits: string }> = {
-  calm: { card: "border-border-default", digits: "text-text-primary" },
-  warn: { card: "border-amber/40 bg-amber/5", digits: "text-amber" },
+  calm: { card: "border-[var(--dash-line)]", digits: "text-ink" },
+  warn: { card: "border-clay/40 bg-clay/5", digits: "text-clay" },
   urgent: { card: "border-[#ff3333]/40 bg-[#ff3333]/5", digits: "text-[#ff3333]" },
-  closed: { card: "border-border-default", digits: "text-text-dim" },
+  closed: { card: "border-[var(--dash-line)]", digits: "text-ink-muted" },
 };
 
 /** "4:00 pm" in the reader's own timezone — the card only renders client-side. */
@@ -161,7 +161,7 @@ export function DeadlineCountdown({
   return (
     <section
       aria-label="Submission deadline"
-      className={`w-full rounded-lg border bg-bg-secondary p-4 sm:p-5 ${styles.card}`}
+      className={`w-full rounded-lg border bg-[var(--dash-surface)] p-4 sm:p-5 ${styles.card}`}
     >
       <div
         className={
@@ -171,10 +171,10 @@ export function DeadlineCountdown({
         }
       >
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] uppercase tracking-wider text-text-dim">
-            {"// ./submission-window"}
+          <p className="text-[11px] uppercase tracking-wider text-ink-muted">
+            Submission window
           </p>
-          <p className="mt-1.5 font-mono text-sm text-text-secondary">
+          <p className="mt-1.5 text-sm text-ink-soft">
             {closed
               ? "Submissions are closed"
               : `Submissions close at ${localCloseTime(closeAt)}`}
@@ -184,7 +184,7 @@ export function DeadlineCountdown({
         <div className="min-w-0">
           <p
             aria-hidden="true"
-            className={`font-mono tabular-nums font-bold leading-none break-normal ${
+            className={`tabular-nums font-bold leading-none break-normal ${
               compact ? "text-4xl" : "text-4xl sm:text-5xl"
             } ${styles.digits} ${
               pulsing ? "motion-safe:animate-pulse" : ""
@@ -192,7 +192,7 @@ export function DeadlineCountdown({
           >
             {formatRemaining(closed ? 0 : remaining)}
           </p>
-          <p className="mt-1.5 font-mono text-[11px] uppercase tracking-wider text-text-dim">
+          <p className="mt-1.5 text-[11px] uppercase tracking-wider text-ink-muted">
             {closed ? "submissions are closed" : "left to submit"}
           </p>
         </div>

@@ -3,8 +3,8 @@ import { notFound } from "next/navigation"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { Button, H1, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit"
 import { SITE_CONFIG } from "@/lib/constants"
-import { findPublicRecap } from "@/lib/impact-lab/public-recap-store"
-import type { PublicRecap } from "@/lib/impact-lab/public-recap"
+import { findPublicRecap } from "@/lib/impact-lab/results/public-recap-store"
+import type { PublicRecap } from "@/lib/impact-lab/results/public-recap"
 
 /**
  * The public recap of one Impact Lab cohort — the page the winners reel
@@ -62,7 +62,7 @@ function NumberTile({ value, label }: { value: string; label: string }) {
   return (
     <div className="rounded-card border border-sand bg-paper-card p-4">
       <p className="font-display text-title font-medium leading-none text-ink">{value}</p>
-      <p className="mt-2 font-inter text-caption text-ink-muted">{label}</p>
+      <p className="mt-2 font-body text-caption text-ink-muted">{label}</p>
     </div>
   )
 }
@@ -89,7 +89,7 @@ export default async function ImpactLabRecapPage({ params }: Params) {
         <div className="space-y-12 lg:max-w-3xl">
           {/* Header */}
           <header className="space-y-3">
-            <p className="font-inter text-small font-semibold text-clay">Impact Lab</p>
+            <p className="font-body text-small font-semibold text-clay">Impact Lab</p>
             <h1 className={H1}>{recap.event.name}</h1>
             <p className={LEAD}>
               {recap.event.dates}
@@ -126,16 +126,16 @@ export default async function ImpactLabRecapPage({ params }: Params) {
                       <p className="font-display text-subtitle font-medium text-ink">
                         {track.label}
                         {track.englishName ? (
-                          <span className="block font-inter text-small font-normal text-ink-muted">
+                          <span className="block font-body text-small font-normal text-ink-muted">
                             {track.englishName}
                           </span>
                         ) : null}
                       </p>
-                      <p className="mt-3 font-inter text-body text-ink-soft">
+                      <p className="mt-3 font-body text-body text-ink-soft">
                         {problemText || "Problem statement not published for this track."}
                       </p>
                       {winner && (
-                        <p className="mt-4 border-t border-sand pt-3 font-inter text-small font-semibold text-clay">
+                        <p className="mt-4 border-t border-sand pt-3 font-body text-small font-semibold text-clay">
                           Winner: {winner.projectName}
                         </p>
                       )}
@@ -152,7 +152,7 @@ export default async function ImpactLabRecapPage({ params }: Params) {
               <SectionHeading id="recap-results-heading" title="The results" />
               {recap.champion && (
                 <div className="mb-3 rounded-card border border-clay/40 bg-paper-card p-5">
-                  <p className="font-inter text-small font-semibold text-clay">Overall champion</p>
+                  <p className="font-body text-small font-semibold text-clay">Overall champion</p>
                   <p className="mt-1 font-display text-title font-medium text-ink">{recap.champion.projectName}</p>
                 </div>
               )}
@@ -160,9 +160,9 @@ export default async function ImpactLabRecapPage({ params }: Params) {
                 <div className="space-y-3">
                   {recap.trackWinners.map((winner) => (
                     <div key={winner.track} className="rounded-card border border-sand bg-paper-card p-5">
-                      <p className="font-inter text-small text-ink-muted">{winner.track}</p>
+                      <p className="font-body text-small text-ink-muted">{winner.track}</p>
                       <p className="mt-1 font-display text-subtitle font-medium text-ink">{winner.projectName}</p>
-                      <p className="mt-1 font-inter text-caption text-ink-muted">{winner.basisLabel}</p>
+                      <p className="mt-1 font-body text-caption text-ink-muted">{winner.basisLabel}</p>
                     </div>
                   ))}
                 </div>

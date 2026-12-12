@@ -3,14 +3,14 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { openRegistrationEvent, resolveMemberEvent } from "@/lib/impact-lab/event-store"
+import { guardClosedCohort } from "@/lib/impact-lab/events/cohort-guard"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { openRegistrationEvent, resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
 import {
   checkMemberAccess,
   memberProfileSchema,
   toMemberProfile,
-} from "@/lib/impact-lab/member"
+} from "@/lib/impact-lab/teams/member"
 
 /**
  * Track-change-only update: a participant may swap their declared track from

@@ -253,13 +253,13 @@ export function GuidesManager({ initialGuides }: { initialGuides: AdminGuide[] }
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-[#00ff41]" />
-          <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Guides</h2>
-          <span className="text-[10px] font-mono text-[#444]">({guides.length})</span>
+          <BookOpen className="w-4 h-4 text-green-primary" />
+          <h2 className="text-sm font-body font-semibold text-text-primary">Guides</h2>
+          <span className="text-[10px] font-body text-text-faint">({guides.length})</span>
         </div>
         <button
           onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41] rounded text-[11px] font-mono font-semibold hover:bg-[#00ff41]/20 transition-all"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-green-primary/10 border border-green-primary/30 text-green-primary rounded text-[11px] font-body font-semibold hover:bg-green-primary/20 transition-all"
         >
           {showAddForm ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
           {showAddForm ? "Cancel" : "New Guide"}
@@ -268,10 +268,10 @@ export function GuidesManager({ initialGuides }: { initialGuides: AdminGuide[] }
 
       {feedback && (
         <div
-          className={`flex items-center gap-2 p-3 rounded border text-[11px] font-mono ${
+          className={`flex items-center gap-2 p-3 rounded border text-[11px] font-body ${
             feedback.type === "success"
-              ? "bg-[#00ff41]/5 border-[#00ff41]/20 text-[#00ff41]"
-              : "bg-[#ff3333]/5 border-[#ff3333]/20 text-[#ff3333]"
+              ? "bg-green-primary/5 border-green-primary/20 text-green-primary"
+              : "bg-red/5 border-red/20 text-red"
           }`}
         >
           {feedback.type === "success" ? (
@@ -298,65 +298,65 @@ export function GuidesManager({ initialGuides }: { initialGuides: AdminGuide[] }
         />
       )}
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-x-auto">
+      <div className="bg-bg-secondary border border-border-default rounded-lg overflow-x-auto">
         {guides.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <BookOpen className="w-8 h-8 text-[#333] mb-3" />
-            <p className="text-sm font-mono text-[#555]">No guides yet</p>
-            <p className="text-xs font-mono text-[#333] mt-1">Add the first one above</p>
+            <BookOpen className="w-8 h-8 text-text-faint mb-3" />
+            <p className="text-sm font-body text-text-faint">No guides yet</p>
+            <p className="text-xs font-body text-text-faint mt-1">Add the first one above</p>
           </div>
         ) : (
           <table className="w-full min-w-[720px]">
             <thead>
-              <tr className="border-b border-[#1e1e1e]">
-                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Title</th>
-                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Audience</th>
-                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Published</th>
-                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Size</th>
-                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Pages</th>
-                <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Order</th>
-                <th className="px-4 py-3 text-right text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Actions</th>
+              <tr className="border-b border-border-default">
+                <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Title</th>
+                <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Audience</th>
+                <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Published</th>
+                <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Size</th>
+                <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Pages</th>
+                <th className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Order</th>
+                <th className="px-4 py-3 text-right text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#141414]">
+            <tbody className="divide-y divide-border-default">
               {guides.map((guide) => (
                 <Fragment key={guide.id}>
-                  <tr className="hover:bg-[#111] transition-colors group">
+                  <tr className="hover:bg-bg-card transition-colors group">
                     <td className="px-4 py-3">
-                      <div className="text-sm font-mono text-[#e0e0e0]">{guide.title}</div>
-                      <div className="text-[11px] font-mono text-[#444]">/{guide.slug}</div>
+                      <div className="text-sm font-body text-text-primary">{guide.title}</div>
+                      <div className="text-[11px] font-body text-text-faint">/{guide.slug}</div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-[11px] font-mono text-[#888]">
+                      <span className="text-[11px] font-body text-text-dim">
                         {GUIDE_AUDIENCE_LABELS[guide.audience as GuideAudience] ?? guide.audience}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
+                        className={`text-[11px] font-body px-2 py-0.5 rounded border ${
                           guide.publishedAt
-                            ? "text-[#00ff41] bg-[#00ff41]/5 border-[#00ff41]/20"
-                            : "text-[#888] bg-[#888]/5 border-[#333]"
+                            ? "text-green-primary bg-green-primary/5 border-green-primary/20"
+                            : "text-text-dim bg-text-dim/5 border-border-hover"
                         }`}
                       >
                         {guide.publishedAt ? "Published" : "Draft"}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-[11px] font-mono text-[#666]">{formatFileSize(guide.fileSize)}</span>
+                      <span className="text-[11px] font-body text-text-dim">{formatFileSize(guide.fileSize)}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-[11px] font-mono text-[#666]">{guide.pageCount ?? "—"}</span>
+                      <span className="text-[11px] font-body text-text-dim">{guide.pageCount ?? "—"}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-[11px] font-mono text-[#666]">{guide.sortOrder}</span>
+                      <span className="text-[11px] font-body text-text-dim">{guide.sortOrder}</span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => (editingId === guide.id ? setEditingId(null) : startEdit(guide))}
                           title="Edit"
-                          className="p-1.5 rounded text-[#555] hover:text-[#ffb000] hover:bg-[#ffb000]/10 transition-colors"
+                          className="p-1.5 rounded text-text-faint hover:text-amber hover:bg-amber/10 transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -366,8 +366,8 @@ export function GuidesManager({ initialGuides }: { initialGuides: AdminGuide[] }
                           title={confirmingDelete === guide.id ? "Click again to confirm" : "Delete"}
                           className={`p-1.5 rounded transition-colors ${
                             confirmingDelete === guide.id
-                              ? "text-[#ff3333] bg-[#ff3333]/10"
-                              : "text-[#555] hover:text-[#ff3333] hover:bg-[#ff3333]/10"
+                              ? "text-red bg-red/10"
+                              : "text-text-faint hover:text-red hover:bg-red/10"
                           }`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -430,37 +430,37 @@ function GuideForm({
   heading: string
 }) {
   return (
-    <div className="bg-[#0d0d0d] border border-[#00ff41]/20 rounded-lg p-4 space-y-3 m-3">
-      <div className="text-[11px] font-mono font-semibold text-[#00ff41] uppercase tracking-wider">{heading}</div>
+    <div className="bg-bg-secondary border border-green-primary/20 rounded-lg p-4 space-y-3 m-3">
+      <div className="text-[11px] font-body font-semibold text-green-primary uppercase tracking-wider">{heading}</div>
 
       <div>
-        <label className="block text-[10px] font-mono text-[#555] mb-1">Title</label>
+        <label className="block text-[10px] font-body text-text-faint mb-1">Title</label>
         <input
           type="text"
           value={form.title}
           onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-          className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+          className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
           placeholder="Build Day notes: Claude from zero"
         />
       </div>
 
       <div>
-        <label className="block text-[10px] font-mono text-[#555] mb-1">Summary</label>
+        <label className="block text-[10px] font-body text-text-faint mb-1">Summary</label>
         <textarea
           value={form.summary}
           onChange={(e) => setForm((p) => ({ ...p, summary: e.target.value }))}
           rows={3}
-          className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors resize-y"
+          className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors resize-y"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
-          <label className="block text-[10px] font-mono text-[#555] mb-1">Audience</label>
+          <label className="block text-[10px] font-body text-text-faint mb-1">Audience</label>
           <select
             value={form.audience}
             onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value as GuideAudience }))}
-            className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+            className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
           >
             {GUIDE_AUDIENCES.map((a) => (
               <option key={a} value={a}>
@@ -470,40 +470,40 @@ function GuideForm({
           </select>
         </div>
         <div>
-          <label className="block text-[10px] font-mono text-[#555] mb-1">Page count (optional)</label>
+          <label className="block text-[10px] font-body text-text-faint mb-1">Page count (optional)</label>
           <input
             type="number"
             min={1}
             value={form.pageCount}
             onChange={(e) => setForm((p) => ({ ...p, pageCount: e.target.value }))}
-            className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+            className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
           />
         </div>
         <div>
-          <label className="block text-[10px] font-mono text-[#555] mb-1">Order</label>
+          <label className="block text-[10px] font-body text-text-faint mb-1">Order</label>
           <input
             type="number"
             value={form.sortOrder}
             onChange={(e) => setForm((p) => ({ ...p, sortOrder: e.target.value }))}
-            className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+            className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-[10px] font-mono text-[#555] mb-1">Event slug (optional)</label>
+        <label className="block text-[10px] font-body text-text-faint mb-1">Event slug (optional)</label>
         <input
           type="text"
           value={form.eventSlug}
           onChange={(e) => setForm((p) => ({ ...p, eventSlug: e.target.value }))}
-          className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:border-[#00ff41]/50 focus:outline-none transition-colors"
+          className="w-full bg-bg-primary border border-border-default rounded px-3 py-2 text-sm font-body text-text-primary focus:border-green-primary/50 focus:outline-none transition-colors"
           placeholder="build-day-2026-09"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="block text-[10px] font-mono text-[#555] mb-1">
+          <label className="block text-[10px] font-body text-text-faint mb-1">
             PDF file (up to {Math.round(MAX_PDF_BYTES / (1024 * 1024))}MB)
           </label>
           <input
@@ -515,26 +515,26 @@ function GuideForm({
               if (file) onFileUpload(file)
               e.target.value = ""
             }}
-            className="w-full text-[11px] font-mono text-[#888] file:mr-3 file:px-3 file:py-1.5 file:rounded file:border file:border-[#222] file:bg-[#0a0a0a] file:text-[#888] file:text-[11px] file:font-mono"
+            className="w-full text-[11px] font-body text-text-dim file:mr-3 file:px-3 file:py-1.5 file:rounded file:border file:border-border-default file:bg-bg-primary file:text-text-dim file:text-[11px] file:font-body"
           />
-          <div className="mt-1.5 flex items-center gap-1.5 text-[10px] font-mono">
+          <div className="mt-1.5 flex items-center gap-1.5 text-[10px] font-body">
             {uploading === "file" ? (
-              <span className="flex items-center gap-1 text-[#ffb000]">
+              <span className="flex items-center gap-1 text-amber">
                 <Loader2 className="w-3 h-3 animate-spin" /> Uploading...
               </span>
             ) : form.fileUrl ? (
-              <span className="flex items-center gap-1 text-[#00ff41]">
+              <span className="flex items-center gap-1 text-green-primary">
                 <FileText className="w-3 h-3" /> {formatFileSize(form.fileSize)} uploaded
               </span>
             ) : (
-              <span className="flex items-center gap-1 text-[#555]">
+              <span className="flex items-center gap-1 text-text-faint">
                 <UploadCloud className="w-3 h-3" /> No file yet — required
               </span>
             )}
           </div>
         </div>
         <div>
-          <label className="block text-[10px] font-mono text-[#555] mb-1">Cover image (optional)</label>
+          <label className="block text-[10px] font-body text-text-faint mb-1">Cover image (optional)</label>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
@@ -543,32 +543,32 @@ function GuideForm({
               if (file) onCoverUpload(file)
               e.target.value = ""
             }}
-            className="w-full text-[11px] font-mono text-[#888] file:mr-3 file:px-3 file:py-1.5 file:rounded file:border file:border-[#222] file:bg-[#0a0a0a] file:text-[#888] file:text-[11px] file:font-mono"
+            className="w-full text-[11px] font-body text-text-dim file:mr-3 file:px-3 file:py-1.5 file:rounded file:border file:border-border-default file:bg-bg-primary file:text-text-dim file:text-[11px] file:font-body"
           />
-          <div className="mt-1.5 flex items-center gap-1.5 text-[10px] font-mono">
+          <div className="mt-1.5 flex items-center gap-1.5 text-[10px] font-body">
             {uploading === "cover" ? (
-              <span className="flex items-center gap-1 text-[#ffb000]">
+              <span className="flex items-center gap-1 text-amber">
                 <Loader2 className="w-3 h-3 animate-spin" /> Uploading...
               </span>
             ) : form.coverUrl ? (
-              <span className="text-[#00ff41]">Cover uploaded</span>
+              <span className="text-green-primary">Cover uploaded</span>
             ) : (
-              <span className="text-[#555]">No cover — title card will show instead</span>
+              <span className="text-text-faint">No cover — title card will show instead</span>
             )}
           </div>
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-[11px] font-mono text-[#888]">
+      <label className="flex items-center gap-2 text-[11px] font-body text-text-dim">
         <input
           type="checkbox"
           checked={form.published}
           onChange={(e) => setForm((p) => ({ ...p, published: e.target.checked }))}
-          className="accent-[#00ff41]"
+          className="accent-green-primary"
         />
         Published — visible on /resources
       </label>
-      <p className="text-[10px] font-mono text-[#555]">
+      <p className="text-[10px] font-body text-text-faint">
         Unpublishing hides the page. Delete the guide to remove the file.
       </p>
 
@@ -576,7 +576,7 @@ function GuideForm({
         <button
           onClick={onSubmit}
           disabled={isPending || uploading !== null}
-          className="flex items-center gap-2 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41] rounded text-xs font-mono font-semibold hover:bg-[#00ff41]/20 disabled:opacity-40 transition-all"
+          className="flex items-center gap-2 px-4 py-2 bg-green-primary/10 border border-green-primary/30 text-green-primary rounded text-xs font-body font-semibold hover:bg-green-primary/20 disabled:opacity-40 transition-all"
         >
           {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
           {isPending ? "Saving..." : submitLabel}
@@ -584,7 +584,7 @@ function GuideForm({
         {onCancel && (
           <button
             onClick={onCancel}
-            className="px-4 py-2 text-xs font-mono text-[#555] hover:text-[#888] transition-colors"
+            className="px-4 py-2 text-xs font-body text-text-faint hover:text-text-dim transition-colors"
           >
             Cancel
           </button>

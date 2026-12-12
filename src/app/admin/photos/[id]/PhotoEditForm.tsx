@@ -84,28 +84,28 @@ export function PhotoEditForm({ photo, events }: { photo: Photo; events: EventOp
         <img
           src={photo.thumbnailUrl ?? photo.url}
           alt={photo.alt ?? ""}
-          className="h-40 w-auto max-w-full rounded border border-[#1e1e1e] object-cover bg-[#111]"
+          className="h-40 w-auto max-w-full rounded border border-border-default object-cover bg-bg-card"
         />
-        <p className="mt-1 text-[11px] font-mono text-[#444] break-all">{photo.url}</p>
+        <p className="mt-1 text-[11px] font-body text-text-faint break-all">{photo.url}</p>
       </div>
 
       <div className="mb-4 flex justify-end">
         <button onClick={handleDelete} disabled={isDeleting}
-          className="flex items-center gap-1.5 px-3 py-1.5 border border-red-900/40 rounded text-[11px] font-mono text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50">
+          className="flex items-center gap-1.5 px-3 py-1.5 border border-red-900/40 rounded text-[11px] font-body text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50">
           <Trash2 className="w-3 h-3" />
           {isDeleting ? "Deleting…" : "Delete Photo"}
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-6">
+      <form onSubmit={handleSubmit} className="space-y-4 bg-bg-secondary border border-border-default rounded-lg p-6">
         {/* Event dropdown */}
         <div>
-          <label className="block text-[11px] font-mono text-[#555] mb-1.5">Event</label>
+          <label className="block text-[11px] font-body text-text-faint mb-1.5">Event</label>
           <select
             name="eventId"
             required
             defaultValue={photo.eventId ?? ""}
-            className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
+            className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-sm font-body text-text-secondary focus:outline-none focus:border-green-primary/50 transition-colors"
           >
             {!photo.eventId && (
               <option value="" disabled>
@@ -116,7 +116,7 @@ export function PhotoEditForm({ photo, events }: { photo: Photo; events: EventOp
               <option key={ev.id} value={ev.id}>{ev.title}</option>
             ))}
           </select>
-          <p className="mt-1 text-[11px] font-mono text-[#444]">
+          <p className="mt-1 text-[11px] font-body text-text-faint">
             /gallery is an index of event albums — a photo with no event has no page to appear on.
           </p>
         </div>
@@ -127,32 +127,32 @@ export function PhotoEditForm({ photo, events }: { photo: Photo; events: EventOp
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-[11px] font-mono text-[#555] mb-1.5">Display Order</label>
+            <label className="block text-[11px] font-body text-text-faint mb-1.5">Display Order</label>
             <input name="order" type="number" min={0} defaultValue={photo.order}
-              className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50" />
+              className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-sm font-body text-text-secondary focus:outline-none focus:border-green-primary/50" />
           </div>
           <div>
-            <label className="block text-[11px] font-mono text-[#555] mb-1.5">Taken At</label>
+            <label className="block text-[11px] font-body text-text-faint mb-1.5">Taken At</label>
             <input name="takenAt" type="datetime-local" defaultValue={takenAtValue}
-              className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50" />
+              className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-sm font-body text-text-secondary focus:outline-none focus:border-green-primary/50" />
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <input name="featured" id="featured-edit" type="checkbox" defaultChecked={photo.featured}
             className="w-4 h-4 accent-green-500 cursor-pointer" />
-          <label htmlFor="featured-edit" className="text-[11px] font-mono text-[#555] cursor-pointer">Featured (shown first on gallery)</label>
+          <label htmlFor="featured-edit" className="text-[11px] font-body text-text-faint cursor-pointer">Featured (shown first on gallery)</label>
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 p-3 bg-red-900/20 border border-red-900/40 rounded text-[11px] font-mono text-red-400">
+          <div className="flex items-center gap-2 p-3 bg-red-900/20 border border-red-900/40 rounded text-[11px] font-body text-red-400">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             {error}
           </div>
         )}
 
         <button type="submit" disabled={isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-sm font-mono text-[#00ff41] hover:bg-[#00ff41]/20 transition-colors disabled:opacity-50">
+          className="flex items-center gap-2 px-4 py-2 bg-green-primary/10 border border-green-primary/30 rounded text-sm font-body text-green-primary hover:bg-green-primary/20 transition-colors disabled:opacity-50">
           {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
           {isPending ? "Saving…" : "Save Changes"}
         </button>
@@ -164,9 +164,9 @@ export function PhotoEditForm({ photo, events }: { photo: Photo; events: EventOp
 function Field({ label, name, defaultValue }: { label: string; name: string; defaultValue?: string }) {
   return (
     <div>
-      <label className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
+      <label className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
       <input name={name} type="text" defaultValue={defaultValue}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors" />
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-sm font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors" />
     </div>
   )
 }
@@ -176,9 +176,9 @@ function TextareaField({ label, name, rows, defaultValue }: {
 }) {
   return (
     <div>
-      <label className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
+      <label className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
       <textarea name={name} rows={rows} defaultValue={defaultValue}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50 transition-colors resize-y" />
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-sm font-body text-text-secondary focus:outline-none focus:border-green-primary/50 transition-colors resize-y" />
     </div>
   )
 }

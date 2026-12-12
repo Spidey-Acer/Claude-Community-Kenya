@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { csrfHeaders } from "@/lib/csrf-client";
-import type { OnStage } from "@/lib/impact-lab/roster";
+import type { OnStage } from "@/lib/impact-lab/teams/roster";
 import { FOCUS_RING, TIMER_COMPACT_HEIGHT } from "./judge-ui";
 
 interface TimerState {
@@ -271,12 +271,12 @@ export function PitchTimer({
           {/* Dropped in the slim strip: with a team open, the 48px of height
               belongs to the number, not to a label the judge has already read. */}
           {!compact && (
-            <p className="truncate font-mono text-xs uppercase tracking-wider text-text-dim">
+            <p className="truncate font-body text-xs uppercase tracking-wider text-text-dim">
               Pitch timer{timer ? ` · started by ${timer.startedBy}` : ""}
             </p>
           )}
           <p
-            className={`font-mono font-bold tabular-nums ${
+            className={`font-body font-bold tabular-nums ${
               compact ? "text-lg" : "text-2xl"
             } ${colorClass}`}
           >
@@ -292,7 +292,7 @@ export function PitchTimer({
             type="button"
             onClick={() => void start()}
             disabled={busy}
-            className={`min-h-11 ${FOCUS_RING} rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-mono text-xs uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50`}
+            className={`min-h-11 ${FOCUS_RING} rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-body text-xs uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50`}
           >
             {timer ? "Restart 5:00" : "Start 5:00"}
           </button>
@@ -301,7 +301,7 @@ export function PitchTimer({
               type="button"
               onClick={() => void stop()}
               disabled={busy}
-              className={`min-h-11 ${FOCUS_RING} rounded-lg border border-border-default px-3 py-2 font-mono text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-red/40 hover:text-red disabled:opacity-50`}
+              className={`min-h-11 ${FOCUS_RING} rounded-lg border border-border-default px-3 py-2 font-body text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-red/40 hover:text-red disabled:opacity-50`}
             >
               Stop
             </button>

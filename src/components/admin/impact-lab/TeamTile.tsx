@@ -7,13 +7,13 @@
 
 import { useState } from "react"
 import { Plus } from "lucide-react"
-import { trackTone } from "@/lib/impact-lab/track-tone"
+import { trackTone } from "@/lib/impact-lab/judging/track-tone"
 import { AddPersonForm, type NewPersonDraft } from "./AddPersonForm"
 import { REMOVE_OPTION, tableLabel, type PersonView, type TeamView } from "./teamsView"
 
 const SELECT_CLASS =
-  "shrink-0 max-w-[9rem] bg-[#111] border border-[#1e1e1e] rounded px-1 py-0.5 text-[10px] font-mono text-[#ccc] disabled:opacity-40"
-const TILE_CLASS = "p-3 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg space-y-2"
+  "shrink-0 max-w-[9rem] bg-bg-card border border-border-default rounded px-1 py-0.5 text-[10px] font-body text-text-secondary disabled:opacity-40"
+const TILE_CLASS = "p-3 bg-bg-secondary border border-border-default rounded-lg space-y-2"
 
 /** Callbacks every tile needs; `toTeamId` null removes the person from their team. */
 export interface TileActions {
@@ -38,15 +38,15 @@ function MemberRow({ person, personId, targets, placing, readOnly, disabled, onM
   const name = person?.fullName ?? personId
   const checkedIn = Boolean(person?.checkedInAt)
   return (
-    <li className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#aaa]">
+    <li className="flex items-center justify-between gap-2 text-[11px] font-body text-text-secondary">
       <span className="flex min-w-0 items-center gap-1.5">
         <span
           role="img"
           aria-label={checkedIn ? "Checked in" : "Not checked in"}
-          className={`h-2 w-2 shrink-0 rounded-full ${checkedIn ? "bg-[#00ff41]" : "bg-[#333]"}`}
+          className={`h-2 w-2 shrink-0 rounded-full ${checkedIn ? "bg-green-primary" : "bg-border-hover"}`}
         />
         <span className="truncate">{name}</span>
-        {person?.primaryRole && <span className="truncate text-[10px] text-[#555]">{person.primaryRole}</span>}
+        {person?.primaryRole && <span className="truncate text-[10px] text-text-faint">{person.primaryRole}</span>}
       </span>
       {!readOnly && (
         <select
@@ -95,18 +95,18 @@ export function TeamTile(props: TeamTileProps) {
   return (
     <section aria-label={team.name} className={TILE_CLASS}>
       <header className="flex flex-wrap items-center gap-1.5">
-        <h3 className="text-xs font-mono text-[#e0e0e0]">{team.name}</h3>
+        <h3 className="text-xs font-body text-text-primary">{team.name}</h3>
         {table && (
-          <span className="rounded border border-[#ffb000]/30 px-1.5 py-0.5 text-[9px] font-mono text-[#ffb000]">
+          <span className="rounded border border-amber/30 px-1.5 py-0.5 text-[9px] font-body text-amber">
             {table}
           </span>
         )}
         {team.trackKey && (
-          <span className={`rounded border px-1.5 py-0.5 text-[9px] font-mono ${trackTone(team.trackKey).pill}`}>
+          <span className={`rounded border px-1.5 py-0.5 text-[9px] font-body ${trackTone(team.trackKey).pill}`}>
             {team.trackKey}
           </span>
         )}
-        <span className="ml-auto text-[10px] font-mono text-[#666]">
+        <span className="ml-auto text-[10px] font-body text-text-dim">
           {team.memberIds.length}/{maxTeamSize}
         </span>
       </header>
@@ -124,7 +124,7 @@ export function TeamTile(props: TeamTileProps) {
             onMove={props.onMove}
           />
         ))}
-        {team.memberIds.length === 0 && <li className="text-[10px] font-mono text-[#444]">No members yet</li>}
+        {team.memberIds.length === 0 && <li className="text-[10px] font-body text-text-faint">No members yet</li>}
       </ul>
 
       {!readOnly && !adding && (
@@ -132,7 +132,7 @@ export function TeamTile(props: TeamTileProps) {
           type="button"
           onClick={() => setAdding(true)}
           disabled={disabled}
-          className="flex items-center gap-1 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-2 py-1 text-[10px] font-mono text-[#888] hover:bg-[#222] disabled:opacity-40"
+          className="flex items-center gap-1 rounded border border-border-default bg-bg-elevated px-2 py-1 text-[10px] font-body text-text-dim hover:bg-bg-elevated disabled:opacity-40"
         >
           <Plus className="h-3 w-3" aria-hidden /> Add person
         </button>
@@ -163,8 +163,8 @@ interface UnassignedTileProps {
 /** The people on no team, each with a "place on team" select. */
 export function UnassignedTile({ visibleIds, people, allTeams, readOnly, disabled, onMove }: UnassignedTileProps) {
   return (
-    <section aria-label="Unassigned" className={`${TILE_CLASS} border-[#ffb000]/30`}>
-      <h3 className="text-xs font-mono text-[#ffb000]">Unassigned</h3>
+    <section aria-label="Unassigned" className={`${TILE_CLASS} border-amber/30`}>
+      <h3 className="text-xs font-body text-amber">Unassigned</h3>
       <ul className="space-y-1">
         {visibleIds.map((id) => (
           <MemberRow
@@ -178,7 +178,7 @@ export function UnassignedTile({ visibleIds, people, allTeams, readOnly, disable
             onMove={onMove}
           />
         ))}
-        {visibleIds.length === 0 && <li className="text-[10px] font-mono text-[#444]">Nobody is unassigned</li>}
+        {visibleIds.length === 0 && <li className="text-[10px] font-body text-text-faint">Nobody is unassigned</li>}
       </ul>
     </section>
   )

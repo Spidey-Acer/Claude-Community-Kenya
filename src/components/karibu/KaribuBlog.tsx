@@ -11,7 +11,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogPostView } from "@/lib/blog/queries";
 import { normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { CtaBand } from "@/components/karibu/CtaBand";
@@ -21,7 +21,7 @@ import { EmptyState, Masthead, PostCard, WRAP } from "@/components/karibu/kit";
 const MIN_POSTS_FOR_CHIP = 2;
 
 const CHIP =
-  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 font-inter text-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
+  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 font-body text-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
 const CHIP_IDLE = `${CHIP} border-sand bg-paper-card text-ink hover:border-clay hover:text-clay`;
 const CHIP_ACTIVE = `${CHIP} border-clay bg-paper-alt text-clay`;
 
@@ -77,7 +77,7 @@ function BlogList({ posts, activeTag }: { posts: readonly BlogPostView[]; active
           <EmptyState title="No posts under that topic." body="Choose All to see every post." />
         ) : (
           <Reveal>
-            <ul className="divide-y divide-sand border-y border-sand lg:grid lg:grid-cols-3 lg:gap-4 lg:divide-y-0 lg:border-y-0">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
               {shown.map((post) => (
                 <li key={post.slug}>
                   <PostCard post={post} tile />

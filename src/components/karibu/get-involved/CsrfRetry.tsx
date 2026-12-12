@@ -11,7 +11,7 @@ export function CsrfRetry({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-ctl border border-error/30 bg-error/10 p-4 font-inter text-small text-error"
+      className="flex flex-wrap items-center gap-3 rounded-ctl border border-error/30 bg-error/10 p-4 font-body text-small text-error"
     >
       <AlertTriangle className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
       <span>We could not get the form ready, so it cannot be sent yet.</span>

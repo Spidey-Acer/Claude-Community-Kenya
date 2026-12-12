@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { ImpactLabDashboard } from "@/components/admin/impact-lab/ImpactLabDashboard"
-import { defaultAdminCohort } from "@/lib/impact-lab/event-store"
+import { defaultAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
