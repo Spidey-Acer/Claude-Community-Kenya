@@ -48,23 +48,23 @@ export function EventCard({ event, href, actionLabel, upcoming = false, compact 
       <div className="text-center">
         <p className="cck-card-label">{weekday}</p>
         <p className="font-display text-[2.75rem] leading-none text-ink tabular-nums sm:text-[3.5rem]">{day}</p>
-        <p className="mt-1 font-inter text-caption font-medium text-ink-muted">{month}</p>
+        <p className="mt-1 font-body text-caption font-medium text-ink-muted">{month}</p>
       </div>
       <div className="min-w-0 self-center">
         <div className="flex flex-wrap items-center gap-2">
           <span className="cck-pill">{event.city}</span>
           <span className="cck-pill">{TYPE_LABEL[event.type]}</span>
-          {event.time ? <span className="font-inter text-caption text-ink-muted">{event.time}</span> : null}
+          {event.time ? <span className="font-body text-caption text-ink-muted">{event.time}</span> : null}
         </div>
         <h3 className="cck-card-title mt-2 sm:text-[1.65rem]">{splitEventTitle(event.title, event.city)}</h3>
         {event.description ? <p className="cck-card-body mt-1 line-clamp-2">{event.description}</p> : null}
         <div className="mt-3">
           {upcoming ? (
-            <span className="inline-flex h-9 items-center rounded-full bg-ink px-4 font-inter text-small font-medium text-[var(--t-bg)]">
+            <span className="inline-flex h-9 items-center rounded-full bg-ink px-4 font-body text-small font-medium text-[var(--t-bg)]">
               {actionLabel}
             </span>
           ) : (
-            <span className="inline-flex h-9 items-center rounded-full border border-sand-2 px-4 font-inter text-small font-medium text-ink-soft">
+            <span className="inline-flex h-9 items-center rounded-full border border-sand-2 px-4 font-body text-small font-medium text-ink-soft">
               {attended}
               {actionLabel}
             </span>
@@ -76,7 +76,7 @@ export function EventCard({ event, href, actionLabel, upcoming = false, compact 
           <Image src={cover} alt="" fill sizes="160px" className="object-cover" />
         ) : (
           <div aria-hidden="true" className="flex h-full flex-col justify-between p-3">
-            <span className="font-inter text-caption text-ink-muted">{TYPE_LABEL[event.type]}</span>
+            <span className="font-body text-caption text-ink-muted">{TYPE_LABEL[event.type]}</span>
             <span className="font-display text-[2.6rem] leading-none text-ink">{cityCode(event.city)}</span>
           </div>
         )}

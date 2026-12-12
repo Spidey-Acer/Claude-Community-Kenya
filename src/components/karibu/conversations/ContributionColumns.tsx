@@ -50,12 +50,12 @@ function Column({
     <div className="rounded-card border border-sand bg-paper-card p-5">
       <h3 className="mb-1.5 font-display text-subtitle font-medium text-ink">{question.label}</h3>
       {question.description && (
-        <p className="mb-4 font-inter text-small text-ink-muted">
+        <p className="mb-4 font-body text-small text-ink-muted">
           {question.description}
         </p>
       )}
       {contributions.length === 0 ? (
-        <p className="rounded-ctl border border-dashed border-sand-2 p-4 font-inter text-small text-ink-muted">
+        <p className="rounded-ctl border border-dashed border-sand-2 p-4 font-body text-small text-ink-muted">
           Nobody&apos;s answered this one yet &mdash; yours could be first.
         </p>
       ) : (
@@ -68,12 +68,12 @@ function Column({
               }`}
             >
               {c.featured && (
-                <span className="mb-1.5 inline-block font-inter text-caption font-semibold text-clay">
+                <span className="mb-1.5 inline-block font-body text-caption font-semibold text-clay">
                   Featured
                 </span>
               )}
-              <p className="mb-2 font-inter text-body text-ink">{c.body}</p>
-              <p className="font-inter text-caption text-ink-muted">
+              <p className="mb-2 font-body text-body text-ink">{c.body}</p>
+              <p className="font-body text-caption text-ink-muted">
                 {c.submitterName} · {c.county}
               </p>
             </li>

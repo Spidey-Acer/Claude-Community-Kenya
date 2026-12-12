@@ -5,10 +5,15 @@ import { SessionProvider } from "next-auth/react";
 import dynamic from "next/dynamic";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { KaribuNav } from "@/components/karibu/KaribuNav";
-import { KaribuFooter } from "@/components/karibu/KaribuFooter";
-import { Marquee } from "@/components/karibu/Marquee";
+import { SiteHeader } from "@/redesign/layout/SiteHeader";
 import type { BandCopy } from "@/components/karibu/band-copy";
+import { SiteFooter } from "@/redesign/layout/SiteFooter";
+import { FooterGate } from "@/redesign/layout/FooterGate";
+import { HeroProvider } from "@/redesign/layout/HeroProvider";
+import { Splash } from "@/redesign/intro/Splash";
+import { ErrorModalProvider } from "@/redesign/states/ErrorModalProvider";
+import { SearchPalette } from "@/redesign/layout/SearchPalette";
+import { buildSearchIndex } from "@/redesign/lib/search-index";
 import { EasterEggs } from "@/components/EasterEggs";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { SkinProvider } from "@/contexts/SkinContext";
@@ -36,7 +41,6 @@ export function ConditionalLayout({
   audienceState: AudienceState;
   showKaribu: boolean;
   socialLinks: SocialLinks;
-  /** The one live sentence for the sitewide band, built in the root layout. */
   bandCopy: BandCopy;
 }) {
   const pathname = usePathname();
@@ -58,25 +62,49 @@ export function ConditionalLayout({
     );
   }
 
+  // The member dashboard is a full app shell (UI Stacks), not a page under
+  // the public header. Search still mounts so the sidebar palette works.
+  if (isDashboard) {
+    return (
+      <SessionProvider>
+        <SearchPalette items={buildSearchIndex()} />
+        {children}
+      </SessionProvider>
+    );
+  }
+
   return (
     <SessionProvider>
       <SkinProvider>
         <AudienceProvider value={audienceState}>
           <SocialLinksProvider value={socialLinks}>
-            <div className={isKaribu ? "karibu" : undefined}>
-              <a href="#main-content" className="skip-nav min-h-11">
-                Skip to main content
-              </a>
-              {/* The band sits above the nav on every Karibu page (Peter's
-               * canvas feedback, 2026-09-05); previously home-only and
-               * below the nav. */}
-              {isKaribu && <Marquee {...bandCopy} />}
-              {isKaribu ? <KaribuNav /> : <Navbar />}
-              <main id="main-content">
-                <PageTransition>{children}</PageTransition>
-              </main>
-              {isKaribu ? <KaribuFooter /> : !isDashboard && <Footer />}
-            </div>
+            {isKaribu ? (
+              /* Public pages: our redesign chrome (summit-season), carried over as is. */
+              <HeroProvider>
+                <ErrorModalProvider>
+                  <div className="karibu cck-rd min-h-dvh">
+                    <Splash />
+                    <SiteHeader bandCopy={bandCopy} />
+                    <main id="main-content">{children}</main>
+                    <FooterGate>
+                      <SiteFooter />
+                    </FooterGate>
+                    <SearchPalette items={buildSearchIndex()} />
+                  </div>
+                </ErrorModalProvider>
+              </HeroProvider>
+            ) : (
+              <div>
+                <a href="#main-content" className="skip-nav min-h-11">
+                  Skip to main content
+                </a>
+                <Navbar />
+                <main id="main-content">
+                  <PageTransition>{children}</PageTransition>
+                </main>
+                {!isDashboard && <Footer />}
+              </div>
+            )}
             <EasterEggs />
             <KaribuBanner aboveTabs={isKaribu} />
             {/* StickyMobileCTA is parked, not removed: its scroll target

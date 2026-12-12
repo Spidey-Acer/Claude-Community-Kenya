@@ -1,0 +1,22 @@
+-- user_password_changed_at
+--
+-- Hand-authored, same idiom as 20261209120000_hidden_photos: no database was
+-- touched by the session that wrote it.
+--
+-- Adds `users.passwordChangedAt`, stamped with the app clock whenever a
+-- password changes (reset link, change in settings, admin reset, operator
+-- script). The Node jwt callback ends any session whose loginTime is earlier
+-- (src/lib/session-revocation.ts).
+--
+-- Nullable, no default, no backfill: null means "never changed", so nobody is
+-- signed out when this is applied. Adding a nullable column with no default is
+-- a metadata-only change in PostgreSQL; no row is rewritten.
+--
+-- Apply BEFORE merging the PR that reads it: the sign-in user lookup selects
+-- this column, so code deployed without it would stop every sign-in. First run
+-- `npx prisma migrate diff --from-config-datasource --to-schema
+-- prisma/schema.prisma --script` against the target and confirm it prints only
+-- the ALTER TABLE below, then `npx prisma migrate deploy`.
+
+-- AlterTable
+ALTER TABLE "users" ADD COLUMN "passwordChangedAt" TIMESTAMP(3);

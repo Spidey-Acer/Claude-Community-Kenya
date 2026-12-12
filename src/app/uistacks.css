@@ -1,0 +1,269 @@
+/* UI Stacks tokens, copied from the published installation CSS
+ * (https://uistacks.dev/docs/installation). Scoped to `.us` so the public
+ * Karibu site keeps its own palette. Dark follows `html.dark`, the same
+ * switch the kit's `dark:` variant uses.
+ *
+ * Shell measurements are the ones on the live Stacks CRM preview:
+ * 240px sidebar, 56px header, 14px nav, 10px item radius, pill search.
+ */
+
+.us {
+  --bg: #ffffff;
+  --canvas: #f4f4f5;
+  --fg: #18181b;
+  --fg-muted: #535358;
+  --fg-subtle: #67676c;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --subtle: #f4f4f5;
+  --muted: #eaeaec;
+  --track: #e4e4e7;
+  --track-strong: #d4d4d8;
+  --border: #e4e4e7;
+  --success: #12a150;
+  --success-soft: #12a1501a;
+  --success-text: #0d7a3d;
+  --warning: #c27803;
+  --warning-soft: #c278031a;
+  --warning-text: #946200;
+  --danger: #e5484d;
+  --danger-soft: #e5484d1a;
+  --danger-text: #c42f35;
+  --select: #1e6af1;
+  --select-soft: #eef5ff;
+  --select-text: #1a52d2;
+  --inverse: #2b2b30;
+  --inverse-fg: #ffffff;
+  --border-soft: #00000014;
+  --edge: #0000000f;
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.115), 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.05), 0 12px 24px rgb(0 0 0 / 0.05);
+  --shadow-control: 0 0 0 1px var(--border);
+  --shadow-overlay: 0 0 0 1px var(--edge), 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 3px rgb(0 0 0 / 0.06), 0 6px 6px rgb(0 0 0 / 0.06), 0 12px 12px rgb(0 0 0 / 0.06), 0 24px 24px rgb(0 0 0 / 0.04), 0 16px 48px rgb(0 0 0 / 0.12);
+  --shadow-hairline: 0 0 0 1px var(--edge);
+  --shadow-btn-secondary: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 8px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 2px 2px -1px rgb(0 0 0 / 0.03), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0.5px 0.5px rgb(0 0 0 / 0.04);
+  --shadow-btn-primary: inset 0 1px 2px -0.5px rgb(255 255 255 / 0.12), inset 0 0.5px 0.5px rgb(255 255 255 / 0.22), inset 0 8px 24px -4px rgb(255 255 255 / 0.08), 0 8px 8px -3px rgb(9 1 20 / 0.06), 0 5px 5px -2.5px rgb(9 1 20 / 0.06), 0 3px 3px -1.5px rgb(9 1 20 / 0.06), 0 2px 2px -1px rgb(9 1 20 / 0.06), 0 1px 1px -0.5px rgb(9 1 20 / 0.08), 0 0.5px 0.5px rgb(9 1 20 / 0.1);
+  --grad-primary: linear-gradient(180deg, #2b2b30 0%, #2b2b30 100%);
+  --series-1: #1e6af1;
+  --series-3: #697385;
+  --danger-solid: #dd2631;
+  --feature: #1e1e22;
+  --on-feature: #ffffff;
+  --scrim: rgb(0 0 0 / 0.4);
+  color-scheme: light;
+}
+
+html.dark .us {
+  --bg: #1a1a1a;
+  --canvas: #1a1a1a;
+  --fg: #ededed;
+  --fg-muted: #aaaaaf;
+  --fg-subtle: #929292;
+  --surface: #292929;
+  --raised: #333333;
+  --subtle: #1f1f1f;
+  --muted: #333333;
+  --track: #3b3b3b;
+  --track-strong: #484848;
+  --border: #3a3a3a;
+  --success: #a0efc0;
+  --success-soft: #a0efc024;
+  --success-text: #a0efc0;
+  --warning: #f0b232;
+  --warning-soft: #ffd24224;
+  --warning-text: #f5c35c;
+  --danger: #f06464;
+  --danger-soft: #f0646429;
+  --danger-text: #f06464;
+  --select: #216ef4;
+  --select-soft: #152646;
+  --select-text: #82adfd;
+  --inverse: #e9e9ec;
+  --inverse-fg: #0a0a0a;
+  --border-soft: #ffffff14;
+  --edge: #ffffff14;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.15);
+  --shadow-control: 0 0 0 1px var(--border);
+  --shadow-overlay: 0 0 0 1px var(--edge), 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 24px rgb(0 0 0 / 0.4), 0 24px 48px rgb(0 0 0 / 0.3);
+  --shadow-hairline: 0 0 0 1px var(--edge);
+  --shadow-btn-secondary: inset 0 0.5px 0.5px rgb(255 255 255 / 0.14), inset 0 1px 3px rgb(255 255 255 / 0.06), inset 0 -4px 12px -4px rgb(255 255 255 / 0.08);
+  --shadow-btn-primary: inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.16), inset 0 -3px 6px -2px rgb(0 0 0 / 0.06);
+  --grad-primary: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%, rgb(0 0 0 / 0.07) 100%), linear-gradient(#e9e9ec, #e9e9ec);
+  --series-1: #4c8dff;
+  --series-3: #8b93a3;
+  --danger-solid: #e5484d;
+  --feature: #1f1f23;
+  --scrim: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+/* Existing admin utilities (bg-bg-secondary, text-green-primary, …) and
+ * member utilities (text-ink, bg-clay, cck-card tones) read these names.
+ * Point them at the UI Stacks tokens so every page inside .us follows. */
+.us {
+  --bg-primary: var(--bg);
+  --bg-secondary: var(--surface);
+  --bg-card: var(--raised);
+  --bg-elevated: var(--subtle);
+  --border-hover: var(--track-strong);
+  --green-primary: var(--select);
+  --green-dim: var(--select-text);
+  --green-muted: var(--select-soft);
+  --amber: var(--warning);
+  --amber-dim: var(--warning-text);
+  --red: var(--danger);
+  --cyan: var(--series-1);
+  --text-primary: var(--fg);
+  --text-secondary: var(--fg-muted);
+  --text-dim: var(--fg-subtle);
+  --text-faint: var(--fg-subtle);
+
+  --paper: var(--bg);
+  --paper-card: var(--surface);
+  --paper-alt: var(--subtle);
+  --ink: var(--fg);
+  --ink-soft: var(--fg-muted);
+  --ink-muted: var(--fg-subtle);
+  --ink-faint: var(--fg-subtle);
+  --clay: var(--select);
+  --clay-dark: var(--select-text);
+  --clay-light: var(--select-text);
+  --sand: var(--border);
+  --sand-2: var(--track);
+
+  --dash-stage: var(--bg);
+  --dash-canvas: var(--bg);
+  --dash-surface: var(--surface);
+  --dash-line: var(--border);
+  --dash-hover: var(--subtle);
+  --dash-bar: var(--muted);
+
+  --tone-paper-bg: var(--surface);
+  --tone-paper-fg: var(--fg);
+  --tone-paper-soft: var(--fg-muted);
+  --tone-paper-edge: transparent;
+  --tone-paper-accent: var(--select);
+  --tone-oat-bg: var(--surface);
+  --tone-oat-fg: var(--fg);
+  --tone-oat-soft: var(--fg-muted);
+  --tone-oat-edge: transparent;
+  --tone-oat-accent: var(--select);
+  --tone-lavender-bg: var(--surface);
+  --tone-lavender-fg: var(--fg);
+  --tone-lavender-soft: var(--fg-muted);
+  --tone-lavender-edge: transparent;
+  --tone-lavender-accent: var(--select);
+  --tone-sage-bg: var(--surface);
+  --tone-sage-fg: var(--fg);
+  --tone-sage-soft: var(--fg-muted);
+  --tone-sage-edge: transparent;
+  --tone-sage-accent: var(--select);
+  --tone-blush-bg: var(--surface);
+  --tone-blush-fg: var(--fg);
+  --tone-blush-soft: var(--fg-muted);
+  --tone-blush-edge: transparent;
+  --tone-blush-accent: var(--select);
+  --tone-clay-bg: var(--surface);
+  --tone-clay-fg: var(--fg);
+  --tone-clay-soft: var(--fg-muted);
+  --tone-clay-edge: transparent;
+  --tone-clay-accent: var(--select);
+  --tone-ink-bg: var(--subtle);
+  --tone-ink-fg: var(--fg);
+  --tone-ink-soft: var(--fg-muted);
+  --tone-ink-edge: transparent;
+  --tone-ink-accent: var(--select);
+
+  --font-body-stack: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: -0.006em;
+}
+
+.us .uppercase.tracking-wider,
+.us .uppercase.tracking-wide {
+  text-transform: none;
+  letter-spacing: -0.006em;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+html.persona-pro .us :is(h1, h2, h3, h4, h5, h6),
+html.persona-pro .us .dash-title,
+.us .cck-card-title {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-feature-settings: normal;
+}
+
+html .us.cck-dash *:not(.cck-poster, .cck-poster *) {
+  letter-spacing: -0.006em !important;
+}
+
+html.persona-pro .us :focus-visible {
+  outline: 2px solid var(--select);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+html.persona-pro .us ::selection {
+  background-color: var(--select-soft);
+  color: var(--fg);
+}
+
+/* Cards: the kit's shadow is the edge (a 1px ring), radius 12px. */
+.us .cck-card {
+  border-radius: 12px;
+  border-color: transparent;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--fg);
+}
+
+.us :is(div, section, article, form, li, a).rounded-lg.border,
+.us :is(div, section, article, form, li, a).rounded-lg.border-border-default {
+  border-color: transparent;
+  border-radius: 12px;
+  background-color: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.us :where(input, textarea, select).border:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]) {
+  background-color: var(--surface);
+  color: var(--fg);
+  border-color: transparent;
+  border-radius: 10px;
+  box-shadow: var(--shadow-control);
+}
+
+.us :where(input, textarea, select).border:not([type="checkbox"]):not([type="radio"]):focus {
+  outline: none;
+  box-shadow: var(--shadow-control), 0 0 0 2px var(--bg), 0 0 0 4px var(--select);
+}
+
+/* Primary actions that were filled with the old accent become the kit's primary button. */
+.us :where(a, button).bg-ink {
+  background-color: transparent;
+  background-image: var(--grad-primary);
+  color: var(--inverse-fg);
+  box-shadow: var(--shadow-btn-primary);
+  border-radius: 9999px;
+}
+
+.us :where(a, button).border[class*="rounded-[6px]"] {
+  border-color: transparent;
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-btn-secondary);
+}
+
+.us button.rounded,
+.us button.rounded-lg,
+.us button.rounded-md {
+  border-radius: 9999px;
+}

@@ -79,7 +79,7 @@ export default function AdminError({
         <div style={{ padding: "1.5rem" }}>
           <p
             style={{
-              color: "#ff3333",
+              color: "var(--red)",
               fontSize: "0.875rem",
               marginBottom: "0.5rem",
             }}
@@ -115,7 +115,7 @@ export default function AdminError({
             onClick={reset}
             style={{
               backgroundColor: "transparent",
-              color: "#00ff41",
+              color: "var(--green-primary)",
               border: "1px solid #00ff41",
               padding: "0.5rem 1.25rem",
               borderRadius: "4px",

@@ -20,13 +20,13 @@ export function ResultsTab({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-6">
       <AwaitingScoreSection cohort={cohort} />
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <PublishPanel cohort={cohort} onAnnouncementChange={setAnnouncement} />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <ReviewsSection cohort={cohort} />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <PreviewEmailPanel
           cohort={cohort}
           announcementMode={announcement.mode}
@@ -34,13 +34,13 @@ export function ResultsTab({ cohort }: { cohort: string }) {
           announcedTrackWinnerIds={announcement.announcedTrackWinnerIds}
         />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <NotifyPanel cohort={cohort} />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <CorrectionPanel cohort={cohort} />
       </div>
-      <div className="border-t border-[#1e1e1e] pt-6">
+      <div className="border-t border-border-default pt-6">
         <ExportPanel cohort={cohort} />
       </div>
     </div>

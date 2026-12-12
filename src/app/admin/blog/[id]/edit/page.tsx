@@ -169,7 +169,7 @@ export default function EditBlogPostPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="w-5 h-5 text-[#555] animate-spin" />
+        <Loader2 className="w-5 h-5 text-text-faint animate-spin" />
       </div>
     )
   }
@@ -178,31 +178,31 @@ export default function EditBlogPostPage() {
     <div className="p-6 max-w-4xl space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <Link href={`/admin/blog/${id}`} className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors">
+        <Link href={`/admin/blog/${id}`} className="flex items-center gap-1.5 text-xs font-body text-text-faint hover:text-text-secondary transition-colors">
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to post
         </Link>
-        <h1 className="text-sm font-mono font-semibold text-[#e0e0e0]">Edit Post</h1>
+        <h1 className="text-sm font-body font-semibold text-text-primary">Edit Post</h1>
       </div>
 
       {/* Messages */}
       {error && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+        <div className="flex items-center gap-2 px-3 py-2 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">
           {error}
         </div>
       )}
       {success && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41]">
+        <div className="flex items-center gap-2 px-3 py-2 bg-green-primary/10 border border-green-primary/30 rounded text-[11px] font-body text-green-primary">
           {success}
         </div>
       )}
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
+        <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
           {/* Title */}
           <div>
-            <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Title</label>
+            <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Title</label>
             <input
               type="text"
               value={title}
@@ -210,27 +210,27 @@ export default function EditBlogPostPage() {
               required
               minLength={3}
               maxLength={200}
-              className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#e0e0e0] placeholder-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
+              className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors"
               placeholder="Post title"
             />
           </div>
 
           {/* Slug */}
           <div>
-            <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Slug</label>
+            <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Slug</label>
             <input
               type="text"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               required
-              className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#888] placeholder-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
+              className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-dim placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors"
               placeholder="post-slug"
             />
           </div>
 
           {/* Excerpt */}
           <div>
-            <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Excerpt</label>
+            <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Excerpt</label>
             <textarea
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
@@ -238,21 +238,21 @@ export default function EditBlogPostPage() {
               minLength={10}
               maxLength={500}
               rows={3}
-              className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#e0e0e0] placeholder-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors resize-vertical"
+              className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors resize-vertical"
               placeholder="Short description of the post"
             />
           </div>
 
           {/* Content */}
           <div>
-            <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Content</label>
+            <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Content</label>
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
               required
               minLength={50}
               rows={24}
-              className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#e0e0e0] placeholder-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors resize-vertical leading-relaxed"
+              className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors resize-vertical leading-relaxed"
               placeholder="Full post content..."
             />
           </div>
@@ -260,23 +260,23 @@ export default function EditBlogPostPage() {
           {/* Author + Status row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Author</label>
+              <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Author</label>
               <input
                 type="text"
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 required
                 maxLength={100}
-                className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#e0e0e0] placeholder-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
+                className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors"
                 placeholder="Author name"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Status</label>
+              <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Status</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as "DRAFT" | "PUBLISHED" | "ARCHIVED")}
-                className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#e0e0e0] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
+                className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary focus:outline-none focus:border-green-primary/50 transition-colors"
               >
                 <option value="DRAFT">Draft</option>
                 <option value="PUBLISHED">Published</option>
@@ -287,12 +287,12 @@ export default function EditBlogPostPage() {
 
           {/* Tags */}
           <div>
-            <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Tags</label>
+            <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Tags</label>
             <div className="flex flex-wrap gap-1.5 mb-2">
               {tags.map((tag) => (
-                <span key={tag} className="flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-[#1a1a1a] border border-[#222] text-[#888]">
+                <span key={tag} className="flex items-center gap-1 text-[10px] font-body px-2 py-0.5 rounded bg-bg-elevated border border-border-default text-text-dim">
                   {tag}
-                  <button type="button" onClick={() => removeTag(tag)} className="text-[#555] hover:text-[#ff3333] transition-colors">
+                  <button type="button" onClick={() => removeTag(tag)} className="text-text-faint hover:text-red transition-colors">
                     <X className="w-2.5 h-2.5" />
                   </button>
                 </span>
@@ -304,7 +304,7 @@ export default function EditBlogPostPage() {
               onChange={(e) => setTagInput(e.target.value)}
               onKeyDown={handleTagKeyDown}
               onBlur={() => { if (tagInput.trim()) addTag(tagInput) }}
-              className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#e0e0e0] placeholder-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
+              className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors"
               placeholder="Type tag and press Enter or comma to add"
             />
           </div>
@@ -312,22 +312,22 @@ export default function EditBlogPostPage() {
           {/* Published At + Reading Time + Featured row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Published At</label>
+              <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Published At</label>
               <input
                 type="date"
                 value={publishedAt}
                 onChange={(e) => setPublishedAt(e.target.value)}
-                className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#e0e0e0] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
+                className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary focus:outline-none focus:border-green-primary/50 transition-colors"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-1.5">Reading Time (min)</label>
+              <label className="block text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider mb-1.5">Reading Time (min)</label>
               <input
                 type="number"
                 value={readingTime}
                 onChange={(e) => setReadingTime(e.target.value ? parseInt(e.target.value, 10) : "")}
                 min={1}
-                className="w-full px-3 py-2 bg-[#0a0a0a] border border-[#1e1e1e] rounded text-sm font-mono text-[#e0e0e0] placeholder-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
+                className="w-full px-3 py-2 bg-bg-primary border border-border-default rounded text-sm font-body text-text-primary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 transition-colors"
                 placeholder="5"
               />
             </div>
@@ -337,28 +337,28 @@ export default function EditBlogPostPage() {
                   type="checkbox"
                   checked={featured}
                   onChange={(e) => setFeatured(e.target.checked)}
-                  className="w-4 h-4 rounded border-[#1e1e1e] bg-[#0a0a0a] text-[#00ff41] focus:ring-[#00ff41]/50 accent-[#00ff41]"
+                  className="w-4 h-4 rounded border-border-default bg-bg-primary text-green-primary focus:ring-green-primary/50 accent-green-primary"
                 />
-                <span className="text-[11px] font-mono text-[#888]">Featured post</span>
+                <span className="text-[11px] font-body text-text-dim">Featured post</span>
               </label>
             </div>
           </div>
 
           {/* Audiences & Intents */}
           <div className="pt-2 space-y-4">
-            <p className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Personalization Tags</p>
+            <p className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Personalization Tags</p>
             <fieldset className="space-y-2">
-              <legend className="font-mono text-xs text-[#555]">Audiences</legend>
+              <legend className="font-body text-xs text-text-faint">Audiences</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {AUDIENCES.map((a) => (
-                  <label key={a} className="flex items-center gap-2 text-xs font-mono text-[#888] cursor-pointer">
+                  <label key={a} className="flex items-center gap-2 text-xs font-body text-text-dim cursor-pointer">
                     <input
                       type="checkbox"
                       checked={audiences.includes(a)}
                       onChange={(e) =>
                         setAudiences(e.target.checked ? [...audiences, a] : audiences.filter((x) => x !== a))
                       }
-                      className="accent-[#00ff41]"
+                      className="accent-green-primary"
                     />
                     {AUDIENCE_LABELS[a]}
                   </label>
@@ -366,17 +366,17 @@ export default function EditBlogPostPage() {
               </div>
             </fieldset>
             <fieldset className="space-y-2">
-              <legend className="font-mono text-xs text-[#555]">Intents</legend>
+              <legend className="font-body text-xs text-text-faint">Intents</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {INTENTS.map((i) => (
-                  <label key={i} className="flex items-center gap-2 text-xs font-mono text-[#888] cursor-pointer">
+                  <label key={i} className="flex items-center gap-2 text-xs font-body text-text-dim cursor-pointer">
                     <input
                       type="checkbox"
                       checked={intents.includes(i)}
                       onChange={(e) =>
                         setIntents(e.target.checked ? [...intents, i] : intents.filter((x) => x !== i))
                       }
-                      className="accent-[#00ff41]"
+                      className="accent-green-primary"
                     />
                     {INTENT_LABELS[i]}
                   </label>
@@ -390,14 +390,14 @@ export default function EditBlogPostPage() {
         <div className="flex items-center justify-end gap-3">
           <Link
             href={`/admin/blog/${id}`}
-            className="px-4 py-2 text-[11px] font-mono text-[#555] hover:text-[#888] transition-colors"
+            className="px-4 py-2 text-[11px] font-body text-text-faint hover:text-text-dim transition-colors"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={isPending}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 bg-green-primary/10 border border-green-primary/30 rounded text-[11px] font-body text-green-primary hover:bg-green-primary/20 transition-colors disabled:opacity-50"
           >
             {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
             {isPending ? "Saving..." : "Save Changes"}

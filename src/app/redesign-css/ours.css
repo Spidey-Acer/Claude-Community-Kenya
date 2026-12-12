@@ -1,0 +1,778 @@
+@import "tailwindcss";
+@plugin "./hero.ts";
+@source "../../node_modules/@heroui/theme/dist/**/*.{js,mjs}";
+/* Dark mode is class based (html.dark), set before first paint by THEME_PREPAINT_SCRIPT. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Claude Community Kenya design tokens.
+ * Every colour below is copied from the computed CSS of www.claudekenya.org
+ * (audit, 30 November 2026). Do not add new hues. Kenyan identity comes from
+ * pattern, imagery, type and copy, drawn only in these colours.
+ */
+:root {
+  /* Public light theme */
+  --paper: #f4eee3;
+  --paper-card: #fbf7f0;
+  --paper-alt: #efe7d8;
+  --sand: #e4dac8;
+  --sand-2: #ddd3c2;
+  --ink: #23201b;
+  --ink-soft: #5c5349;
+  --ink-muted: #6a6155;
+  --ink-faint: #756a5c;
+  --clay: #a84e2d;
+  --clay-dark: #8f4023;
+  --clay-light: #e6906f;
+
+  /* On dark surfaces (footer, scrims) */
+  --on-dark: #fbf7f0;
+  --on-dark-soft: #e9e0d2;
+  --on-dark-muted: #c7beb0;
+  --on-dark-faint: #a79e90;
+  --dark-border: #3b352d;
+  --on-band-soft: #f8f2ea; /* 4.9:1 on clay #a84e2d */
+
+  /* Claude brand (intro loader, utility chrome) */
+  --claude-orange: #d97757;
+  --claude-black: #141413;
+  --claude-ivory: #faf9f5;
+
+  --error: #a03024;
+  /* Always-dark surfaces (hero bands, code blocks, scrims). Same as ink in light mode. */
+  --night: #23201b;
+      --think-muted: #78756e;
+}
+
+/*
+ * Claude-style dark theme, the default. Values checked against Claude's own published host tokens
+ * (claude.com docs, MCP Apps design guidelines): background #262624 / #30302E / #141413,
+ * text #FAF9F5 / #C2C0B6. Deeper areas use #1F1E1D, borders warm white at 15%.
+ * Text pairs were checked for WCAG AA (see scripts/contrast-check.py).
+ */
+html.dark {
+  color-scheme: dark;
+  --paper: #262624;
+  --paper-card: #30302e;
+  --paper-alt: #1f1e1d;
+  --sand: #3d3d3a;
+  --sand-2: rgba(222, 220, 209, 0.15);
+  --ink: #faf9f5;
+  --ink-soft: #c2c0b6;
+  --ink-muted: #a9a79e;
+  --ink-faint: #9c9a92;
+  --clay: #d97757;
+  --clay-dark: #c96442;
+  --clay-light: #e6906f;
+  --on-dark: #faf9f5;
+  --on-band-soft: #2b2824; /* the dark-theme clay is light, so band text goes dark: 4.8:1 on #d97757 */
+  --on-dark-soft: #e3e1d8;
+  --on-dark-muted: #c2c0b6;
+  --on-dark-faint: #a9a79e;
+  --dark-border: rgba(222, 220, 209, 0.15);
+  --claude-black: #1f1e1d;
+  --error: #e5877c;
+  --night: #1f1e1d;
+  --think-muted: #c2c0b6;
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.2), 0 12px 32px -16px rgba(0, 0, 0, 0.55);
+  --shadow-lift: 0 2px 0 rgba(0, 0, 0, 0.25), 0 24px 48px -20px rgba(0, 0, 0, 0.7);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-card: var(--paper-card);
+  --color-paper-alt: var(--paper-alt);
+  --color-sand: var(--sand);
+  --color-sand-2: var(--sand-2);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-clay: var(--clay);
+  --color-clay-dark: var(--clay-dark);
+  --color-clay-light: var(--clay-light);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-soft: var(--on-dark-soft);
+  --color-on-dark-muted: var(--on-dark-muted);
+  --color-on-dark-faint: var(--on-dark-faint);
+  --color-dark-border: var(--dark-border);
+  --color-on-band-soft: var(--on-band-soft);
+  --color-claude-orange: var(--claude-orange);
+  --color-claude-black: var(--claude-black);
+  --color-claude-ivory: var(--claude-ivory);
+  --color-error: var(--error);
+  --color-night: var(--night);
+
+/* One family everywhere (see src/app/fonts.ts). Every role token points at Inter. */
+  --font-sans: var(--font-family-base), ui-sans-serif, system-ui, sans-serif;
+  /* Round 13: display and serif roles use Inter Tight 500 site-wide (headings, big numbers, accent words). */
+  --font-serif: var(--font-family-poster), var(--font-family-base), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-family-poster), var(--font-family-base), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-family-base), ui-sans-serif, system-ui, sans-serif;
+  --font-poster: var(--font-family-poster), var(--font-family-base), ui-sans-serif, system-ui, sans-serif;
+  /* Two weights only: 400 and 500. Every weight utility resolves to one of them. */
+  --font-weight-thin: 400;
+  --font-weight-extralight: 400;
+  --font-weight-light: 400;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 500;
+  --font-weight-black: 500;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 0 rgba(35, 32, 27, 0.04), 0 12px 32px -16px rgba(35, 32, 27, 0.18);
+  --shadow-lift: 0 2px 0 rgba(35, 32, 27, 0.05), 0 24px 48px -20px rgba(35, 32, 27, 0.28);
+}
+
+@layer base {
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--clay);
+  color: var(--paper-card);
+}
+
+:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+}
+
+@layer components {
+/* ---------------------------------------------------------------- */
+/* Kenyan patterns, drawn only in brand tokens                       */
+/* ---------------------------------------------------------------- */
+
+/* Kikoi: woven coastal stripes, used as a thin rule */
+.kikoi {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--clay) 0 28px,
+    var(--paper) 28px 31px,
+    var(--ink) 31px 37px,
+    var(--paper) 37px 40px,
+    var(--clay-light) 40px 58px,
+    var(--sand) 58px 64px,
+    var(--clay-dark) 64px 70px,
+    var(--paper) 70px 73px
+  );
+}
+
+
+/* Beadwork dots: a quiet field for section backgrounds */
+.beads-field {
+  background-image:
+    radial-gradient(circle at center, color-mix(in srgb, var(--clay) 22%, transparent) 1.6px, transparent 2px),
+    radial-gradient(circle at center, color-mix(in srgb, var(--ink) 10%, transparent) 1.2px, transparent 1.6px);
+  background-size: 22px 22px, 22px 22px;
+  background-position: 0 0, 11px 11px;
+}
+
+/* Kanga border: pindo-style diamonds around a quote plate */
+.kanga-frame {
+  position: relative;
+  border: 14px solid transparent;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='42' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' fill='%23a84e2d'/%3E%3Cpath d='M7 0 14 7 7 14 0 7Z M21 0 28 7 21 14 14 7Z M35 0 42 7 35 14 28 7Z M7 28 14 35 7 42 0 35Z M21 28 28 35 21 42 14 35Z M35 28 42 35 35 42 28 35Z M7 14 14 21 7 28 0 21Z M35 14 42 21 35 28 28 21Z' fill='%23fbf7f0'/%3E%3Cpath d='M7 4 10 7 7 10 4 7Z M21 4 24 7 21 10 18 7Z M35 4 38 7 35 10 32 7Z M7 32 10 35 7 38 4 35Z M21 32 24 35 21 38 18 35Z M35 32 38 35 35 38 32 35Z M7 18 10 21 7 24 4 21Z M35 18 38 21 35 24 32 21Z' fill='%23a84e2d'/%3E%3C/svg%3E");
+  border-image-slice: 14;
+  border-image-repeat: round;
+}
+
+/* Beaded ring under avatars */
+.bead-ring {
+  background:
+    conic-gradient(
+      from 0deg,
+      var(--clay) 0 10%, var(--paper-card) 10% 12%,
+      var(--ink) 12% 20%, var(--paper-card) 20% 22%,
+      var(--clay-light) 22% 32%, var(--paper-card) 32% 34%,
+      var(--sand) 34% 44%, var(--paper-card) 44% 46%,
+      var(--clay-dark) 46% 56%, var(--paper-card) 56% 58%,
+      var(--clay) 58% 68%, var(--paper-card) 68% 70%,
+      var(--ink) 70% 78%, var(--paper-card) 78% 80%,
+      var(--clay-light) 80% 90%, var(--paper-card) 90% 92%,
+      var(--sand) 92% 100%
+    );
+}
+
+/* Grain for photo placeholders */
+.placeholder-weave {
+  background-color: var(--sand);
+  background-image:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--clay) 9%, transparent) 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 6%, transparent) 0 2px, transparent 2px 12px);
+}
+
+/* ---------------------------------------------------------------- */
+/* Loading states                                                    */
+/* ---------------------------------------------------------------- */
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--sand);
+  border-radius: 10px;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    color-mix(in srgb, var(--paper-card) 70%, transparent) 35%,
+    color-mix(in srgb, var(--clay-light) 28%, transparent) 50%,
+    color-mix(in srgb, var(--paper-card) 70%, transparent) 65%,
+    transparent 100%
+  );
+  animation: cck-shimmer 1.6s ease-in-out infinite;
+}
+.skeleton-kikoi {
+  height: 6px;
+  border-radius: 999px;
+  background-size: 146px 100%;
+  animation: cck-kikoi-run 2.4s linear infinite;
+}
+@keyframes cck-shimmer {
+  100% { transform: translateX(100%); }
+}
+@keyframes cck-kikoi-run {
+  from { background-position: 0 0; }
+  to { background-position: 146px 0; }
+}
+@keyframes cck-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes cck-bead-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes cck-rise {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cck-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-rise { animation: cck-rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-fade { animation: cck-fade 0.2s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .skeleton::after { display: none; }
+}
+
+/* ---------------------------------------------------------------- */
+/* Long-form content (blog posts, guides)                            */
+/* ---------------------------------------------------------------- */
+.prose-cck { color: var(--ink-soft); font-size: 1.0625rem; line-height: 1.75; }
+.prose-cck h2 { color: var(--ink); font-size: 1.75rem; line-height: 1.2; margin: 2.5rem 0 0.75rem; }
+.prose-cck h3 { color: var(--ink); font-size: 1.3rem; margin: 2rem 0 0.5rem; }
+.prose-cck p { margin: 0 0 1.15rem; }
+.prose-cck a { color: var(--clay); text-decoration: underline; text-underline-offset: 3px; }
+.prose-cck ul { list-style: disc; padding-left: 1.4rem; margin: 0 0 1.15rem; }
+.prose-cck ol { list-style: decimal; padding-left: 1.4rem; margin: 0 0 1.15rem; }
+.prose-cck li { margin: 0.35rem 0; }
+.prose-cck strong { color: var(--ink); font-weight: 500; }
+.prose-cck blockquote {
+  border-left: 4px solid var(--clay);
+  background: var(--paper-card);
+  padding: 1rem 1.25rem;
+  border-radius: 0 12px 12px 0;
+  font-family: var(--font-serif);
+  color: var(--ink);
+  margin: 1.5rem 0;
+}
+.prose-cck pre {
+  background: var(--claude-black);
+  color: var(--claude-ivory);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  font-family: var(--font-code);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin: 1.25rem 0 1.5rem;
+}
+.prose-cck code { font-family: var(--font-code); font-size: 0.9em; }
+.prose-cck :not(pre) > code { background: var(--sand); color: var(--ink); padding: 0.1em 0.35em; border-radius: 6px; }
+
+}
+
+/* ---------------------------------------------------------------- */
+/* Intro splash (ported from /loader-prototype v2)                    */
+/* ---------------------------------------------------------------- */
+html.scroll-locked, html.scroll-locked body { overflow: hidden; }
+/* Round 7: a modal, drawer or the search palette is open (useScrollLock). The page keeps its place; the scrollbar width is padded back. */
+html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: none; }
+html.modal-open body { padding-right: var(--scrollbar-comp, 0px); }
+#cck-loader { display: none; position: fixed; inset: 0; z-index: 1000; overflow: hidden; }
+html[data-intro="play"] #cck-loader, html[data-intro="reduced"] #cck-loader { display: block; }
+#cck-veil {
+  position: absolute; inset: 0; background: var(--claude-orange); will-change: transform;
+  display: flex; align-items: center; justify-content: center;
+}
+#cck-wave { position: absolute; left: 0; top: calc(100% - 1px); width: 100%; height: 16vh; display: block; }
+#cck-stage { width: min(92vw, calc(88vh * 506 / 700)); height: auto; max-height: 88vh; overflow: visible; will-change: transform, opacity; }
+
+/* ---------------------------------------------------------------- */
+/* Hero entrance, started by startIntro() while the veil lifts.         */
+/* The hidden start state only applies when the splash plays.          */
+/* ---------------------------------------------------------------- */
+html[data-intro="play"]:not(.cck-hero-go) [data-hero] { opacity: 0; }
+html[data-intro="play"]:not(.cck-hero-go) .hw > span { transform: translateY(115%); }
+html[data-intro].cck-hero-go:not([data-intro="skip"]) [data-hero] {
+  animation: cck-hero-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(0.35s + var(--i, 0) * 80ms);
+}
+html[data-intro].cck-hero-go:not([data-intro="skip"]) .hw > span {
+  animation: cck-word-rise 0.95s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--w, 0) * 35ms);
+}
+.hw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.hw > span { display: inline-block; }
+@keyframes cck-hero-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes cck-word-rise { from { transform: translateY(115%); } to { transform: none; } }
+
+/* Marquee band */
+@keyframes cck-marquee { to { transform: translateX(-50%); } }
+.marquee-track { animation: cck-marquee 38s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+
+/* Soft floating for hero cards (disabled under reduced motion) */
+@keyframes cck-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-8px) rotate(var(--r, 0deg)); } }
+.float-card { transform: rotate(var(--r, 0deg)); }
+@media (prefers-reduced-motion: no-preference) {
+  .float-card { animation: cck-float 7s ease-in-out infinite; animation-delay: var(--d, 0s); }
+}
+@keyframes cck-ping { 75%, 100% { transform: scale(2.2); opacity: 0; } }
+.ping { animation: cck-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+@layer components {
+/* Kanga pindo strip: a single row of diamonds on clay */
+.kanga-strip {
+  height: 14px;
+  background-color: var(--clay);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M7 0 14 7 7 14 0 7Z M21 0 28 7 21 14 14 7Z' fill='%23fbf7f0'/%3E%3Cpath d='M7 4 10 7 7 10 4 7Z M21 4 24 7 21 10 18 7Z' fill='%23a84e2d'/%3E%3Cpath d='M14 5.5 15.5 7 14 8.5 12.5 7Z' fill='%2323201b'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 28px 14px;
+}
+}
+
+/* Uiverse-style checkbox (MIT), recoloured to clay. */
+@layer components {
+  .cck-check { appearance: none; width: 1.25rem; height: 1.25rem; flex-shrink: 0; border: 1.5px solid var(--ink-faint); border-radius: 0.375rem; background: var(--paper); display: grid; place-items: center; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, transform 0.15s; }
+  .cck-check::after { content: ""; width: 0.38rem; height: 0.7rem; border: solid var(--paper-card); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg) scale(0); margin-top: -2px; transition: transform 0.18s cubic-bezier(.5,1.6,.5,1); }
+  .cck-check:checked { background: var(--clay); border-color: var(--clay); }
+  .cck-check:checked::after { transform: rotate(45deg) scale(1); }
+  .cck-check:active { transform: scale(0.92); }
+  .cck-check:focus-visible { outline: 3px solid color-mix(in srgb, var(--clay) 40%, transparent); outline-offset: 2px; }
+  .cck-check[aria-invalid="true"] { border-color: var(--error); }
+}
+
+/* ───────── Summit Season motion tokens (mirrors src/lib/motion.ts) ───────── */
+:root {
+  --ease-editorial: cubic-bezier(.65, .05, .36, 1);
+  --ease-ui: cubic-bezier(.4, 0, .2, 1);
+  --ease-cover: cubic-bezier(.85, 0, .15, 1);
+  --ease-reveal: cubic-bezier(.16, 1, .3, 1);
+  --dur-ui: 0.25s;
+  --dur-reveal: 0.7s;
+  --dur-cover: 1.2s;
+}
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+@layer components {
+  .cck-contour-drift { animation: cck-drift 38s var(--ease-editorial) infinite alternate; transform-origin: 50% 60%; }
+  .cck-clawd-bob { animation: cck-bob 2.4s var(--ease-ui) infinite; }
+  .cck-blink { animation: cck-blink 1.1s steps(1) infinite; }
+  @keyframes cck-drift { from { transform: translate3d(-1.5%, 0, 0) scale(1); } to { transform: translate3d(1.5%, -2%, 0) scale(1.04); } }
+  @keyframes cck-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
+  @keyframes cck-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .cck-contour-drift, .cck-clawd-bob, .cck-blink { animation: none; }
+  }
+  /* Gentle hover tilt: fine pointers only, never on touch or reduced motion. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .cck-tilt { transition: transform var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui); }
+    .cck-tilt:hover { transform: perspective(900px) rotateX(2deg) rotateY(-3deg) translateY(-4px); box-shadow: var(--shadow-lift); }
+  }
+  .cck-perf { background-image: radial-gradient(circle at 50% 50%, var(--paper) 3.5px, transparent 4px); background-size: 100% 14px; }
+  .cck-rail { scrollbar-width: none; }
+  .cck-rail::-webkit-scrollbar { display: none; }
+}
+
+@layer components {
+  /* The Kenyan flag waves only slightly, hinged at the pole, so the shield stays readable. */
+  .cck-flag-wave { transform-box: fill-box; transform-origin: 0% 50%; animation: cck-flag 3.2s var(--ease-ui) infinite alternate; }
+  @keyframes cck-flag { from { transform: skewY(-1.5deg) scaleX(1); } to { transform: skewY(1.5deg) scaleX(0.98); } }
+  @media (prefers-reduced-motion: reduce) { .cck-flag-wave { animation: none; } }
+}
+
+
+/* ───────── Type rules from Rico (@_heyrico): Inter, 400 and 500, -0.01em, no italics ───────── */
+:root { --font-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+@layer base {
+  html * { font-style: normal !important; }
+  html *:not(.cck-poster, .cck-poster *) { letter-spacing: -0.01em !important; }
+  b, strong, th { font-weight: 500; }
+  code, pre, kbd, samp { font-family: var(--font-code); }
+}
+
+/* Poster headline: Inter Tight 500, all caps, set tight. Overrides the site-wide -0.01em on purpose. */
+.cck-poster, .cck-poster * { font-family: var(--font-poster); font-weight: 500; text-transform: uppercase; line-height: 0.84; letter-spacing: -0.045em; }
+/* Our own kiondo weave: a low-contrast basket texture in paper and sand tones. */
+.cck-weave {
+  background-color: #efe7d8;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23e3d8c6' stroke-width='3'%3E%3Cpath d='M0 9h18M18 27h18' /%3E%3Cpath d='M27 0v18M9 18v18' /%3E%3C/g%3E%3Cg fill='none' stroke='%23eae1d2' stroke-width='3'%3E%3Cpath d='M18 9h18M0 27h18' /%3E%3Cpath d='M9 0v18M27 18v18' /%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 50% 0%, rgba(251,247,240,.7), transparent 70%);
+}
+.cck-grain { position: relative; }
+.cck-grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .14 0 0 0 0 .12 0 0 0 0 .1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* ───────── Reference touch kit (all textures generated by us) ───────── */
+/* Light grain for dark sections: screen-blended noise. */
+.cck-grain-dark { position: relative; }
+.cck-grain-dark::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: screen; z-index: 5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .97 0 0 0 0 .92 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* Field lines: thin vertical rules every 8.33% with short ticks, for the players field. */
+.cck-field {
+  background-color: var(--claude-black);
+  background-image:
+    linear-gradient(to right, rgba(251,247,240,.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251,247,240,.05) 1px, transparent 1px);
+  background-size: calc(100% / 12) 100%, 100% 22px;
+  background-position: 0 0, 0 0;
+}
+.cck-field-ticks { background-image: repeating-linear-gradient(to right, rgba(251,247,240,.18) 0 1px, transparent 1px 28px); height: 14px; }
+/* Halftone dots for the stats and talks block. */
+.cck-halftone { background-image: radial-gradient(rgba(251,247,240,.11) 1.1px, transparent 1.3px); background-size: 14px 14px; }
+/* Diagonal stripes, used on the podium steps and the footer band. */
+.cck-stripes { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.10) 0 2px, transparent 2px 12px); }
+/* Square corner brackets around a block. */
+.cck-brackets { position: relative; }
+.cck-brackets::before, .cck-brackets::after { content: ""; position: absolute; width: 14px; height: 14px; border-color: currentColor; opacity: .55; pointer-events: none; }
+.cck-brackets::before { top: 0; left: 0; border-top: 1.5px solid; border-left: 1.5px solid; }
+.cck-brackets::after { bottom: 0; right: 0; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+/* Ticket notches: two half circles cut where the stub meets the body. */
+.cck-notch { position: relative; }
+.cck-notch::before, .cck-notch::after { content: ""; position: absolute; left: -9px; width: 18px; height: 18px; border-radius: 999px; background: var(--notch-bg, var(--claude-black)); }
+.cck-notch::before { top: -9px; }
+.cck-notch::after { bottom: -9px; }
+/* Trading-card frame: a clay gradient edge with an inner hairline. */
+.cck-card-frame { padding: 5px; border-radius: 14px; background: linear-gradient(145deg, #f0b394 0%, #d97757 30%, #8f4023 62%, #e6906f 100%); box-shadow: 0 30px 60px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.08) inset; }
+/* Arrow nudge on hover for links and pills. */
+.cck-arrow { transition: transform .25s var(--ease-ui); display: inline-block; }
+:is(a, button):hover .cck-arrow { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) { :is(a, button):hover .cck-arrow { transform: none; } }
+/* Horizontal scan lines that fade across a card, our own take on a broadcast results card. */
+.cck-scan { background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,.12) 0 1px, transparent 1px 4px); }
+
+/* ───────── ClaudeThinking loader: Clawd on a skateboard ───────── */
+@keyframes cck-skate-glide {
+  0%, 100% { transform: translateX(calc(var(--skate-travel) * -1)) rotate(-6deg); }
+  50% { transform: translateX(var(--skate-travel)) rotate(6deg); }
+}
+@keyframes cck-skate-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.9px); } }
+@keyframes cck-skate-spin { to { transform: rotate(360deg); } }
+@keyframes cck-skate-trail-l { 0%, 50%, 100% { opacity: 0; transform: translateX(1.5px); } 22% { opacity: 0.9; transform: translateX(0); } }
+@keyframes cck-skate-trail-r { 0%, 50%, 100% { opacity: 0; transform: translateX(-1.5px); } 72% { opacity: 0.9; transform: translateX(0); } }
+@keyframes cck-think-label { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+.cck-skate-ride { transform-origin: 50% 92%; animation: cck-skate-glide 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; will-change: transform; }
+.cck-skate-body { animation: cck-skate-bob 0.7s ease-in-out infinite; }
+.cck-skate-wheel { transform-box: fill-box; transform-origin: center; animation: cck-skate-spin 0.5s linear infinite; }
+.cck-skate-trail { opacity: 0; }
+.cck-skate-trail-l { animation: cck-skate-trail-l 2.8s ease-in-out infinite; }
+.cck-skate-trail-r { animation: cck-skate-trail-r 2.8s ease-in-out infinite; }
+.cck-think-label { font-family: var(--font-family-base), system-ui, sans-serif; letter-spacing: -0.01em; animation: cck-think-label 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .cck-skate-ride, .cck-skate-body, .cck-skate-wheel { animation: none !important; transform: none !important; }
+  .cck-skate-trail { animation: none !important; opacity: 0 !important; }
+  .cck-think-label { animation: cck-think-label 1.8s ease-in-out infinite !important; animation-duration: 1.8s !important; animation-iteration-count: infinite !important; }
+}
+
+/* ───────── Dark theme adjustments that tokens alone cannot express ───────── */
+html.dark {
+  /* Clay text reads as clay-light on charcoal so it passes AA on cards. */
+  .text-clay { color: var(--clay-light); }
+  /* Clay-dark text (links, chips, the white pill on the clay band) fails AA on charcoal (3.4:1); lift it too. */
+  .text-clay-dark { color: var(--clay-light); }
+  .hover\:text-clay-dark:hover { color: var(--clay-light); }
+  /* Terracotta fills carry near-black text, as on claude.ai (contrast 6.6:1). */
+  .bg-clay, .bg-clay .text-paper-card, .bg-claude-orange { color: #141413; }
+  .bg-clay.text-paper-card { color: #141413; }
+  /* Light pills hover to a raised charcoal instead of white. */
+  .hover\:bg-white:hover { background-color: #3d3d3a; }
+  .bg-white { background-color: #30302e; }
+  /* The kiondo weave in charcoal. */
+  .cck-weave {
+    background-color: #2b2a28;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23343331' stroke-width='3'%3E%3Cpath d='M0 9h18M18 27h18' /%3E%3Cpath d='M27 0v18M9 18v18' /%3E%3C/g%3E%3Cg fill='none' stroke='%23302f2d' stroke-width='3'%3E%3Cpath d='M18 9h18M0 27h18' /%3E%3Cpath d='M9 0v18M27 18v18' /%3E%3C/g%3E%3C/svg%3E"),
+      radial-gradient(120% 90% at 50% 0%, rgba(250,249,245,.05), transparent 70%);
+  }
+  .cck-grain::after { mix-blend-mode: screen; opacity: .06; }
+  .text-ink\/85 { color: rgba(250, 249, 245, .85); }
+}
+.cck-think-muted { color: var(--think-muted); }
+
+/* KE hero: the fixed mark steps aside while the mobile menu is open. */
+html:has(#site-menu) [data-ke-layer] { visibility: hidden; }
+/* Round 15: the Next meetup bar steps aside while the phone menu (or any modal) is open. */
+html:has(#site-menu) [data-next-ticket] { visibility: hidden; }
+
+/* ───────── County maps (src/components/counties/CountyMaps.tsx) ───────── */
+.cm-root {
+  --cm-face: var(--paper-card);
+  --cm-side: color-mix(in oklab, var(--clay) 34%, var(--sand));
+  --cm-side-deep: color-mix(in oklab, var(--clay) 40%, var(--ink) 30%);
+  --cm-cast: rgba(35, 32, 27, 0.22);
+  --cm-dot: color-mix(in oklab, var(--ink) 16%, transparent);
+  --cm-wave: #6f9a98;
+  --cm-sea-top: rgba(111, 154, 152, 0);
+  --cm-sea-bottom: rgba(111, 154, 152, 0.22);
+  --cm-tilt: 56deg;
+  --cm-spin: -26deg;
+}
+html.dark .cm-root {
+  --cm-face: #30302e;
+  --cm-side: color-mix(in oklab, var(--clay) 30%, #1f1e1d);
+  --cm-side-deep: #141413;
+  --cm-cast: rgba(0, 0, 0, 0.5);
+  --cm-dot: rgba(250, 249, 245, 0.13);
+  --cm-wave: #7fa7a4;
+  --cm-sea-bottom: rgba(80, 120, 118, 0.24);
+}
+/* The cast shadows and the 3D tilt can poke past the page edge at 1024 to 1279; clip sideways only, so the skier can still sink below. */
+.cm-root { overflow-x: clip; }
+.cm-stage { perspective: 1700px; perspective-origin: 50% 20%; }
+.cm-block { width: min(100%, 30rem); margin-inline: auto; }
+@media (min-width: 1024px) {
+  .cm-block { left: min(var(--left), calc(100% - var(--plane) - 40px)); top: var(--top); width: calc(var(--plane) + 40px); margin: 0; }
+}
+.cm-scene { padding-top: calc(var(--card-w) / var(--card-ratio) * 0.78); transform-style: preserve-3d; perspective: inherit; }
+.cm-rise { transform-style: preserve-3d; transform-origin: 50% 70%; }
+.cm-plane {
+  width: min(var(--plane), 84vw);
+  margin-inline: auto;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--cm-tilt)) rotateZ(var(--cm-spin));
+}
+.cm-plane > svg { backface-visibility: hidden; }
+.cm-shadow { transform: translateZ(-46px) translate(18px, 22px); filter: blur(10px); }
+.cm-card { transform-origin: 50% 100%; transform: translate(-50%, -100%) translateZ(2px) rotateZ(calc(-1 * var(--cm-spin))) rotateX(calc(-1 * var(--cm-tilt) - 14deg)); }
+.cm-card { translate: 0 0; }
+.cm-pulse { transform-box: fill-box; transform-origin: center; animation: cm-pulse 2.4s ease-out infinite; }
+@keyframes cm-pulse { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+.cm-sea { background: linear-gradient(to bottom, var(--cm-sea-top), var(--cm-sea-bottom)); }
+.cm-waves { animation: cm-waves 18s linear infinite; }
+@keyframes cm-waves { to { transform: translateX(-50%); } }
+.cm-bob { animation: cm-bob 1.6s ease-in-out infinite; }
+@keyframes cm-bob { 50% { transform: translateY(-2.5%) rotate(-1deg); } }
+@media (max-width: 1023px) {
+  .cm-root { --cm-tilt: 42deg; --cm-spin: -14deg; }
+  .cm-scene { --card-w: min(270px, 66vw) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-pulse, .cm-waves, .cm-bob { animation: none !important; }
+}
+
+/* Round 7: the NBO, KSM and MBA codes in the KE hero link to the city pages. A glow inside the mask and a bar under the code on hover or focus. */
+.ke-glow { background: #fff; opacity: 0; mix-blend-mode: soft-light; transition: opacity .25s var(--ease-ui, ease); }
+.ke-code-bar { transform: scaleX(0); transition: transform .3s var(--ease-ui, ease); }
+.ke-code:hover .ke-code-bar, .ke-code:focus-visible .ke-code-bar { transform: scaleX(1); }
+.ke-mark:has([data-ke-code="NBO"]:is(:hover, :focus-visible)) [data-ke-glow="NBO"],
+.ke-mark:has([data-ke-code="KSM"]:is(:hover, :focus-visible)) [data-ke-glow="KSM"],
+.ke-mark:has([data-ke-code="MBA"]:is(:hover, :focus-visible)) [data-ke-glow="MBA"] { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .ke-glow, .ke-code-bar { transition: none; } }
+
+/* Round 8: the codes line of the wide KE mark fades as the mark shrinks into the navbar (GSAP tweens --codes). */
+.ke-mark-wide { -webkit-mask-image: linear-gradient(to bottom, #000 61%, rgb(0 0 0 / var(--codes, 1)) 61%); mask-image: linear-gradient(to bottom, #000 61%, rgb(0 0 0 / var(--codes, 1)) 61%); }
+.ke-mark-tall { -webkit-mask-image: linear-gradient(to bottom, #000 86%, rgb(0 0 0 / var(--codes, 1)) 86%); mask-image: linear-gradient(to bottom, #000 86%, rgb(0 0 0 / var(--codes, 1)) 86%); }
+
+/* ───────── Member app shell (round 10): Heyrico-style chrome in Claude colours ─────────
+ * Four greys per theme plus clay, hairline borders, almost no shadow. Clay is used once per view. */
+:root {
+  --dash-stage: #efe7d8;      /* behind the canvas: sidebar and top bar */
+  --dash-canvas: #f4eee3;     /* main canvas */
+  --dash-surface: #fbf7f0;    /* cards and rows */
+  --dash-line: rgba(35, 32, 27, 0.1);
+  --dash-hover: rgba(35, 32, 27, 0.055);
+  --dash-bar: rgba(35, 32, 27, 0.13);
+}
+html.dark {
+  --dash-stage: #1a1918;
+  --dash-canvas: #1f1e1d;
+  --dash-surface: #262624;
+  --dash-line: rgba(222, 220, 209, 0.09);
+  --dash-hover: rgba(222, 220, 209, 0.06);
+  --dash-bar: rgba(222, 220, 209, 0.14);
+}
+@layer base {
+  /* Rico's -0.15px tracking, a touch tighter than the site-wide -0.01em. */
+  html .cck-dash *:not(.cck-poster, .cck-poster *) { letter-spacing: -0.15px !important; }
+}
+.cck-dash { font-size: 13px; line-height: 1.45; }
+.cck-dash :where(h1, h2, h3, h4) { font-family: var(--font-family-base), ui-sans-serif, system-ui, sans-serif; line-height: 1.3; }
+.cck-dash .dash-title { font-family: var(--font-poster); font-weight: 500; }
+
+/* ───────── Claude rig on the auth panel (round 11) ───────── */
+.cck-rig-body, .cck-rig-eyes, .cck-rig-arm, .cck-rig-lids { transform-box: view-box; }
+.cck-rig-body { transition: transform 260ms ease-out; }
+.cck-rig-eyes { transition: transform 110ms ease-out; }
+.cck-rig-lids { transform-origin: 0 4.5px; transition: transform 90ms ease-in-out; }
+.cck-rig-arm { transition: transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1), fill 200ms; }
+.cck-rig-hop { animation: cck-rig-hop 620ms cubic-bezier(0.3, 1.6, 0.5, 1) 2; }
+.cck-rig-shake { animation: cck-rig-shake 460ms ease-in-out 1; }
+.cck-rig-breathe { animation: cck-rig-breathe 3.6s ease-in-out infinite; transform-origin: 12px 15px; }
+@keyframes cck-rig-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-2.6px); } 70% { transform: translateY(0.3px); } }
+@keyframes cck-rig-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-0.9px); } 40% { transform: translateX(0.8px); } 60% { transform: translateX(-0.5px); } 80% { transform: translateX(0.3px); } }
+@keyframes cck-rig-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.018); } }
+.cck-speech { transition: opacity 180ms ease-out, transform 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .cck-rig-body, .cck-rig-eyes, .cck-rig-arm, .cck-rig-lids, .cck-speech { transition: none; }
+  .cck-rig-hop, .cck-rig-shake, .cck-rig-breathe { animation: none; }
+}
+@keyframes cck-speech-in { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cck-speech { animation: none !important; } }
+
+/* ───────── Resources library (round 12): cards that read in dark mode ─────────
+ * Edge colours are chosen for 3:1 non-text contrast against both the page and the card:
+ * dark #7b7a73 on #262624 / #30302e (3.5 / 3.1), light #8c8579 on #f4eee3 / #fbf7f0 (3.2 / 3.4). */
+:root { --lib-card: #fbf7f0; --lib-edge: #8c8579; --lib-hover: #efe7d8; }
+html.dark { --lib-card: #30302e; --lib-edge: #7b7a73; --lib-hover: #383836; }
+/* Inter Tight 500 for library titles. Scoped on purpose: the global --font-display token is used by about 30 pages. */
+.cck-lib-title { font-family: var(--font-family-poster), var(--font-family-base), ui-sans-serif, system-ui, sans-serif; font-weight: 500; }
+
+/*
+ * Round 13: one card system for the whole site (home to dashboard).
+ * Colour-block cards: solid tone fill, 20px radius, label top-left, Inter Tight 500 title, body anchored at the bottom.
+ * Light tones in light mode, deeper tones in dark mode. Every tone has a same-hue edge at 3:1 or more against the page,
+ * so the card boundary is visible without a grey border. Text pairs inside each tone are 4.5:1 or more.
+ * Inside a card the ink, sand and clay tokens are re-pointed at the tone, so existing text-ink / bg-sand utilities follow it.
+ */
+:root {
+  --card-radius: 1.5rem;
+  --card-radius-media: 1rem;
+  --card-pad: 1.5rem;
+  --card-pad-dense: 1.25rem;
+  --card-gap: 0.75rem;
+  /* tone: background, text, secondary text, edge, accent */
+  --tone-paper-bg: #fbf7f0; --tone-paper-fg: #23201b; --tone-paper-soft: #5c5349; --tone-paper-edge: #8c8579; --tone-paper-accent: #8f4023;
+  --tone-oat-bg: #e6dccb; --tone-oat-fg: #141413; --tone-oat-soft: #4a443b; --tone-oat-edge: #a08048; --tone-oat-accent: #8f4023;
+  --tone-lavender-bg: #d6d3ea; --tone-lavender-fg: #141413; --tone-lavender-soft: #46415a; --tone-lavender-edge: #8f7cc9; --tone-lavender-accent: #7a3a20;
+  --tone-sage-bg: #cddbd1; --tone-sage-fg: #141413; --tone-sage-soft: #3b4a40; --tone-sage-edge: #6b9070; --tone-sage-accent: #7a3a20;
+  --tone-blush-bg: #f0d5ca; --tone-blush-fg: #141413; --tone-blush-soft: #55403a; --tone-blush-edge: #cd6d46; --tone-blush-accent: #7a3a20;
+  --tone-clay-bg: #d97757; --tone-clay-fg: #141413; --tone-clay-soft: #2b1a12; --tone-clay-edge: #d56844; --tone-clay-accent: #141413;
+  --tone-ink-bg: #1f1e1d; --tone-ink-fg: #faf9f5; --tone-ink-soft: #c2c0b6; --tone-ink-edge: #1f1e1d; --tone-ink-accent: #e6906f;
+}
+html.dark {
+  --tone-paper-bg: #30302e; --tone-paper-fg: #faf9f5; --tone-paper-soft: #c2c0b6; --tone-paper-edge: #7b7a73; --tone-paper-accent: #e6906f;
+  --tone-oat-bg: #3a362f; --tone-oat-fg: #faf9f5; --tone-oat-soft: #d3cec3; --tone-oat-edge: #787061; --tone-oat-accent: #efa587;
+  --tone-lavender-bg: #36334d; --tone-lavender-fg: #faf9f5; --tone-lavender-soft: #d2cde6; --tone-lavender-edge: #706b9d; --tone-lavender-accent: #f0ac90;
+  --tone-sage-bg: #2e3b31; --tone-sage-fg: #faf9f5; --tone-sage-soft: #c9d6c6; --tone-sage-edge: #5d7763; --tone-sage-accent: #efa587;
+  --tone-blush-bg: #4a332d; --tone-blush-fg: #faf9f5; --tone-blush-soft: #e6d0c8; --tone-blush-edge: #936559; --tone-blush-accent: #f3b49b;
+  --tone-clay-bg: #9c4a30; --tone-clay-fg: #faf9f5; --tone-clay-soft: #f6ddd2; --tone-clay-edge: #b35537; --tone-clay-accent: #faf9f5;
+  --tone-ink-bg: #141413; --tone-ink-fg: #faf9f5; --tone-ink-soft: #c2c0b6; --tone-ink-edge: #71716b; --tone-ink-accent: #e6906f;
+}
+
+@layer components {
+  .cck-card {
+    --t-bg: var(--tone-paper-bg); --t-fg: var(--tone-paper-fg); --t-soft: var(--tone-paper-soft); --t-edge: var(--tone-paper-edge); --t-accent: var(--tone-paper-accent);
+    position: relative;
+    border-radius: var(--card-radius);
+    border: 1px solid var(--t-edge);
+    background: var(--t-bg);
+    color: var(--t-fg);
+    padding: var(--card-pad);
+    box-shadow: none;
+    transition: transform 0.25s ease, background-color 0.2s ease;
+  }
+  /* Re-point the page tokens at the tone so nested utilities follow it. */
+  .cck-card, .cck-card-tone {
+    --ink: var(--t-fg);
+    --ink-soft: var(--t-soft);
+    --ink-muted: var(--t-soft);
+    --ink-faint: var(--t-soft);
+    --on-dark: var(--t-fg);
+    --on-dark-soft: var(--t-soft);
+    --on-dark-muted: var(--t-soft);
+    --on-dark-faint: var(--t-soft);
+    --on-band-soft: var(--t-soft);
+    --sand: color-mix(in srgb, var(--t-fg) 9%, var(--t-bg));
+    --paper-alt: color-mix(in srgb, var(--t-fg) 9%, var(--t-bg));
+    --sand-2: color-mix(in srgb, var(--t-fg) 22%, transparent);
+    --dark-border: color-mix(in srgb, var(--t-fg) 22%, transparent);
+    --clay: var(--t-accent);
+    --clay-dark: var(--t-accent);
+    --clay-light: var(--t-accent);
+    --dash-line: color-mix(in srgb, var(--t-fg) 13%, transparent);
+    --dash-hover: color-mix(in srgb, var(--t-fg) 6%, transparent);
+    --dash-bar: color-mix(in srgb, var(--t-fg) 28%, transparent);
+  }
+  /* Tone classes come after .cck-card so they win over its defaults. */
+  .tone-paper { --t-bg: var(--tone-paper-bg); --t-fg: var(--tone-paper-fg); --t-soft: var(--tone-paper-soft); --t-edge: var(--tone-paper-edge); --t-accent: var(--tone-paper-accent); }
+  .tone-oat { --t-bg: var(--tone-oat-bg); --t-fg: var(--tone-oat-fg); --t-soft: var(--tone-oat-soft); --t-edge: var(--tone-oat-edge); --t-accent: var(--tone-oat-accent); }
+  .tone-lavender { --t-bg: var(--tone-lavender-bg); --t-fg: var(--tone-lavender-fg); --t-soft: var(--tone-lavender-soft); --t-edge: var(--tone-lavender-edge); --t-accent: var(--tone-lavender-accent); }
+  .tone-sage { --t-bg: var(--tone-sage-bg); --t-fg: var(--tone-sage-fg); --t-soft: var(--tone-sage-soft); --t-edge: var(--tone-sage-edge); --t-accent: var(--tone-sage-accent); }
+  .tone-blush { --t-bg: var(--tone-blush-bg); --t-fg: var(--tone-blush-fg); --t-soft: var(--tone-blush-soft); --t-edge: var(--tone-blush-edge); --t-accent: var(--tone-blush-accent); }
+  .tone-clay { --t-bg: var(--tone-clay-bg); --t-fg: var(--tone-clay-fg); --t-soft: var(--tone-clay-soft); --t-edge: var(--tone-clay-edge); --t-accent: var(--tone-clay-accent); }
+  .tone-ink { --t-bg: var(--tone-ink-bg); --t-fg: var(--tone-ink-fg); --t-soft: var(--tone-ink-soft); --t-edge: var(--tone-ink-edge); --t-accent: var(--tone-ink-accent); }
+
+  .cck-card-dense { padding: var(--card-pad-dense); }
+  .cck-card-flush { padding: 0; overflow: hidden; }
+  .cck-card-hover:hover, a.cck-card:hover { background: color-mix(in srgb, var(--t-fg) 5%, var(--t-bg)); }
+  .cck-card-hover:focus-within, a.cck-card:focus-visible { outline: 2px solid var(--clay-light, #e6906f); outline-offset: 3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .cck-card-hover:hover, a.cck-card:hover { transform: translateY(-2px); }
+  }
+  .cck-card-label { font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--t-soft); }
+  .cck-card-title { font-family: var(--font-family-poster), var(--font-family-base), ui-sans-serif, system-ui, sans-serif; font-weight: 500; font-size: 1.5rem; line-height: 1.12; color: var(--t-fg); text-wrap: balance; }
+  .cck-card-body { font-size: 15px; line-height: 1.55; color: var(--t-soft); }
+  .cck-card-next { font-size: 14px; font-weight: 500; color: var(--t-fg); }
+  .cck-card-foot { margin-top: auto; }
+  .cck-card-media { overflow: hidden; border-radius: var(--card-radius-media); background: color-mix(in srgb, var(--t-fg) 9%, var(--t-bg)); }
+  .cck-pill { display: inline-flex; align-items: center; gap: 0.375rem; border-radius: 9999px; padding: 0.25rem 0.625rem; font-size: 12px; font-weight: 500; line-height: 1.3; background: color-mix(in srgb, var(--t-fg, var(--ink)) 9%, transparent); color: var(--t-fg, var(--ink)); }
+}
+
+/* One heading face across the site: Inter Tight 500 (the dashboard included). Body copy stays Inter. */
+h1, h2, h3, h4, .cck-dash :where(h1, h2, h3, h4) { font-family: var(--font-family-poster), var(--font-family-base), ui-sans-serif, system-ui, sans-serif; font-weight: 500; }

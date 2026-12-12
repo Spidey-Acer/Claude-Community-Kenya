@@ -34,10 +34,10 @@ export function TrackRadioGroup({
         return (
           <label
             key={track.key}
-            className={`flex min-h-11 cursor-pointer flex-col justify-center rounded border px-3 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-green-primary/60 ${
+            className={`flex min-h-11 cursor-pointer flex-col justify-center rounded border px-3 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-clay/60 ${
               selected
                 ? `border-l-4 ${trackTone(track.key).pill}`
-                : "border-border-default bg-bg-card hover:border-green-primary/40"
+                : "border-[var(--dash-line)] bg-[var(--dash-surface)] hover:border-clay/40"
             } ${disabled ? "opacity-50" : ""}`}
           >
             <input
@@ -48,17 +48,17 @@ export function TrackRadioGroup({
               onChange={() => onChange(track.key)}
               className="sr-only"
             />
-            <span className="font-mono text-sm font-bold text-text-primary">{track.label}</span>
+            <span className="text-sm font-bold text-ink">{track.label}</span>
             {/* The English gloss is the more useful second line for a reader
                 who doesn't speak Kiswahili, so it wins over the description
                 when both exist. Tracks with no gloss keep the description. */}
             {track.englishName ? (
-              <span className="mt-0.5 text-xs leading-snug text-text-secondary">
+              <span className="mt-0.5 text-xs leading-snug text-ink-soft">
                 {track.englishName}
               </span>
             ) : (
               track.description && (
-                <span className="mt-0.5 text-[11px] leading-snug text-text-dim">
+                <span className="mt-0.5 text-[11px] leading-snug text-ink-muted">
                   {track.description}
                 </span>
               )

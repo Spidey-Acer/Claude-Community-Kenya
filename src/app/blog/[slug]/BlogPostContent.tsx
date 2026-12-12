@@ -26,7 +26,7 @@ function ImageBlock({ alt, src }: { alt: string; src: string }) {
     <span className="block">
       {/* eslint-disable-next-line @next/next/no-img-element -- author-supplied remote or relative source */}
       <img src={src} alt={alt} loading="lazy" className="h-auto w-full rounded-card border border-sand" />
-      {alt && <span className="mt-2 block font-inter text-caption text-ink-muted">{alt}</span>}
+      {alt && <span className="mt-2 block font-body text-caption text-ink-muted">{alt}</span>}
     </span>
   );
 }
@@ -103,7 +103,7 @@ function renderListItem(item: InlineToken[], key: number): React.ReactNode {
 function renderTable(block: Extract<Block, { type: "table" }>): React.ReactNode {
   return (
     <div className="overflow-x-auto rounded-card border border-sand" tabIndex={0} role="region" aria-label="Table">
-      <table className="w-max min-w-full border-collapse text-left font-inter text-small">
+      <table className="w-max min-w-full border-collapse text-left font-body text-small">
         <thead className="bg-paper-alt text-ink">
           <tr>
             {block.header.map((cell, i) => (
@@ -187,7 +187,7 @@ interface BlogPostContentProps {
 }
 
 const TAG_CHIP =
-  "inline-flex min-h-11 items-center rounded-full border border-sand bg-paper-card px-4 font-inter text-small font-semibold text-ink transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
+  "inline-flex min-h-11 items-center rounded-full border border-sand bg-paper-card px-4 font-body text-small font-semibold text-ink transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
 
 export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinShareUrl, postUrl }: BlogPostContentProps) {
   const meta = `${formatDate(post.date)} · ${post.author} · ${post.readingTime} min read`;

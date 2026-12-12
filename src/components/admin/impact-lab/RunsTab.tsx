@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react"
 import { Loader2, Trash2, Download, CheckCircle2, ChevronRight, ChevronDown, Pencil, Save, X } from "lucide-react"
-import { apiGet, apiSend } from "./api"
+import { ApiError, apiGet, apiSend } from "./api"
 import { RunDetail } from "./RunDetail"
 import { TeamLookup } from "./TeamLookup"
 import { PlaceUnassignedPanel } from "./PlaceUnassignedPanel"
@@ -65,7 +65,19 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
     setBusy(true)
     setError(null)
     try {
-      await apiSend(`/api/admin/impact-lab/runs/${id}`, "PATCH", { isFinal: true })
+      try {
+        await apiSend(`/api/admin/impact-lab/runs/${id}`, "PATCH", { isFinal: true })
+      } catch (e) {
+        // Another run is already final: the server names what hangs off it and
+        // waits for an explicit replacement — swapping the final run detaches
+        // every submission and score written against the old one.
+        if (!(e instanceof ApiError) || e.code !== "FINAL_EXISTS") throw e
+        if (!window.confirm(`${e.message}\n\nReplace the final run?`)) return
+        await apiSend(`/api/admin/impact-lab/runs/${id}`, "PATCH", {
+          isFinal: true,
+          replaceFinal: true,
+        })
+      }
       await load()
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to mark final")
@@ -74,10 +86,20 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
     }
   }
 
-  async function remove(id: string) {
+  async function remove(id: string, name: string) {
+    if (!window.confirm(`Delete the run "${name}"? This cannot be undone.`)) return
     setBusy(true)
+    setError(null)
     try {
-      await apiSend(`/api/admin/impact-lab/runs/${id}`, "DELETE")
+      try {
+        await apiSend(`/api/admin/impact-lab/runs/${id}`, "DELETE")
+      } catch (e) {
+        // The run still has submissions or scores: the server refuses until the
+        // organiser confirms the cascade in so many words.
+        if (!(e instanceof ApiError) || e.code !== "RUN_HAS_WORK") throw e
+        if (!window.confirm(`${e.message}\n\nDelete the run and everything attached to it?`)) return
+        await apiSend(`/api/admin/impact-lab/runs/${id}?confirm=cascade`, "DELETE")
+      }
       await load()
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to delete")
@@ -122,35 +144,35 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
 
       {runs.some((r) => r.isFinal) && <PlaceUnassignedPanel cohort={cohort} onApplied={load} />}
 
-      {error && <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">{error}</div>}
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-hidden">
+      {error && <div className="p-2 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">{error}</div>}
+      <div className="bg-bg-secondary border border-border-default rounded-lg overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin text-[#333] mx-auto" /></div>
+          <div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin text-text-faint mx-auto" /></div>
         ) : runs.length === 0 ? (
-          <div className="p-8 text-center text-sm font-mono text-[#555]">No saved runs yet — generate and save from the Matching tab.</div>
+          <div className="p-8 text-center text-sm font-body text-text-faint">No saved runs yet — generate and save from the Matching tab.</div>
         ) : (
           <div className="overflow-x-auto">
           <table className="w-full min-w-[640px]">
             <thead>
-              <tr className="border-b border-[#1e1e1e]">
+              <tr className="border-b border-border-default">
                 {["Name", "Teams", "Avg", "Unassigned", "Status", ""].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">{h}</th>
+                  <th key={h} className="px-4 py-3 text-left text-[10px] font-body font-semibold text-text-faint uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#141414]">
+            <tbody className="divide-y divide-border-default">
               {runs.map((run) => {
                 const isExpanded = expanded.has(run.id)
                 return (
                   <Fragment key={run.id}>
-                    <tr className="hover:bg-[#111]">
+                    <tr className="hover:bg-bg-card">
                       <td className="px-4 py-3">
                         <div className="flex items-start gap-2">
                           <button
                             onClick={() => toggleExpand(run.id)}
                             aria-expanded={isExpanded}
                             aria-label={isExpanded ? `Collapse ${run.name}` : `Expand ${run.name}`}
-                            className="mt-0.5 text-[#555] hover:text-[#888] flex-shrink-0"
+                            className="mt-0.5 text-text-faint hover:text-text-dim flex-shrink-0"
                           >
                             {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                           </button>
@@ -161,23 +183,23 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
                                   aria-label={`Rename ${run.name}`}
                                   value={nameDraft}
                                   onChange={(e) => setNameDraft(e.target.value)}
-                                  className="bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-0.5 text-sm font-mono text-[#e0e0e0] w-40"
+                                  className="bg-bg-card border border-border-default rounded px-1.5 py-0.5 text-sm font-body text-text-primary w-40"
                                 />
-                                <button onClick={() => saveName(run.id)} disabled={busy || !nameDraft.trim()} title="Save name" aria-label="Save name" className="text-[#00ff41]/70 hover:text-[#00ff41] disabled:opacity-40">
+                                <button onClick={() => saveName(run.id)} disabled={busy || !nameDraft.trim()} title="Save name" aria-label="Save name" className="text-green-primary/70 hover:text-green-primary disabled:opacity-40">
                                   <Save className="w-3.5 h-3.5" />
                                 </button>
-                                <button onClick={() => setEditingNameId(null)} title="Cancel" aria-label="Cancel rename" className="text-[#555] hover:text-[#888]">
+                                <button onClick={() => setEditingNameId(null)} title="Cancel" aria-label="Cancel rename" className="text-text-faint hover:text-text-dim">
                                   <X className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             ) : (
                               <div className="flex items-center gap-1.5">
-                                <span className="text-sm font-mono text-[#e0e0e0]">{run.name}</span>
+                                <span className="text-sm font-body text-text-primary">{run.name}</span>
                                 <button
                                   onClick={() => { setEditingNameId(run.id); setNameDraft(run.name) }}
                                   title="Rename"
                                   aria-label={`Rename ${run.name}`}
-                                  className="text-[#555] hover:text-[#888]"
+                                  className="text-text-faint hover:text-text-dim"
                                 >
                                   <Pencil className="w-3 h-3" />
                                 </button>
@@ -191,17 +213,17 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
                                   value={notesDraft}
                                   onChange={(e) => setNotesDraft(e.target.value)}
                                   rows={2}
-                                  className="w-full bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-1 text-[11px] font-mono text-[#e0e0e0]"
+                                  className="w-full bg-bg-card border border-border-default rounded px-1.5 py-1 text-[11px] font-body text-text-primary"
                                 />
                                 <div className="flex items-center gap-2">
-                                  <button onClick={() => saveNotes(run.id)} disabled={busy} className="text-[10px] font-mono text-[#00ff41] hover:underline disabled:opacity-40">Save notes</button>
-                                  <button onClick={() => setEditingNotesId(null)} className="text-[10px] font-mono text-[#555] hover:underline">Cancel</button>
+                                  <button onClick={() => saveNotes(run.id)} disabled={busy} className="text-[10px] font-body text-green-primary hover:underline disabled:opacity-40">Save notes</button>
+                                  <button onClick={() => setEditingNotesId(null)} className="text-[10px] font-body text-text-faint hover:underline">Cancel</button>
                                 </div>
                               </div>
                             ) : (
                               <button
                                 onClick={() => { setEditingNotesId(run.id); setNotesDraft(run.notes ?? "") }}
-                                className="mt-0.5 block text-[11px] font-mono text-[#444] hover:text-[#666] text-left"
+                                className="mt-0.5 block text-[11px] font-body text-text-faint hover:text-text-dim text-left"
                               >
                                 {run.notes || "+ add notes"}
                               </button>
@@ -209,26 +231,30 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#888]">{run.teamCount}</td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#00ff41]">{run.averageScore}</td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#888]">{run.unassignedCount}</td>
+                      <td className="px-4 py-3 text-[11px] font-body text-text-dim">{run.teamCount}</td>
+                      <td className="px-4 py-3 text-[11px] font-body text-green-primary">{run.averageScore}</td>
+                      <td className="px-4 py-3 text-[11px] font-body text-text-dim">{run.unassignedCount}</td>
                       <td className="px-4 py-3">
                         {run.isFinal ? (
                           <div className="flex flex-col gap-1">
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41] w-fit">FINAL</span>
-                            <span className="text-[10px] font-mono text-[#00ff41]">LIVE on participant dashboards</span>
+                            <span className="text-[10px] font-body px-2 py-0.5 rounded bg-green-primary/10 border border-green-primary/30 text-green-primary w-fit">FINAL</span>
+                            <span className="text-[10px] font-body text-green-primary">LIVE on participant dashboards</span>
                           </div>
                         ) : (
-                          <span className="text-[10px] font-mono text-[#555]">draft</span>
+                          <span className="text-[10px] font-body text-text-faint">draft</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
                           {!run.isFinal && (
-                            <button onClick={() => markFinal(run.id)} disabled={busy} title="Mark final" className="text-[#00ff41]/70 hover:text-[#00ff41] disabled:opacity-40"><CheckCircle2 className="w-3.5 h-3.5" /></button>
+                            <button onClick={() => markFinal(run.id)} disabled={busy} title="Mark final" className="text-green-primary/70 hover:text-green-primary disabled:opacity-40"><CheckCircle2 className="w-3.5 h-3.5" /></button>
                           )}
-                          <a href={`/api/admin/impact-lab/runs/${run.id}/export`} title="Export teams CSV" className="text-[#00d4ff]/70 hover:text-[#00d4ff]"><Download className="w-3.5 h-3.5" /></a>
-                          <button onClick={() => remove(run.id)} disabled={busy} title="Delete" className="text-[#ff3333]/70 hover:text-[#ff3333] disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <a href={`/api/admin/impact-lab/runs/${run.id}/export`} title="Export teams CSV" className="text-cyan/70 hover:text-cyan"><Download className="w-3.5 h-3.5" /></a>
+                          {run.isFinal ? (
+                            <span title="The final run cannot be deleted — mark another run final first" className="text-text-faint opacity-40 cursor-not-allowed"><Trash2 className="w-3.5 h-3.5" /></span>
+                          ) : (
+                            <button onClick={() => remove(run.id, run.name)} disabled={busy} title="Delete" className="text-red/70 hover:text-red disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
+                          )}
                         </div>
                       </td>
                     </tr>

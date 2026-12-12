@@ -18,7 +18,7 @@ interface Status {
   failed?: string[]
 }
 
-const ROW = "flex items-center justify-between gap-3 py-1.5 border-b border-[#1e1e1e] last:border-b-0"
+const ROW = "flex items-center justify-between gap-3 py-1.5 border-b border-border-default last:border-b-0"
 
 export function MigrationsPanel() {
   const [status, setStatus] = useState<Status | null>(null)
@@ -63,43 +63,43 @@ export function MigrationsPanel() {
   }
 
   const groups: [string, string[] | undefined, string][] = [
-    ["Pending", status?.pending, "text-[#ffb000]"],
-    ["Failed", status?.failed, "text-[#ff3333]"],
-    ["Modified", status?.modified, "text-[#ff3333]"],
-    ["Applied", status?.applied, "text-[#666]"],
+    ["Pending", status?.pending, "text-amber"],
+    ["Failed", status?.failed, "text-red"],
+    ["Modified", status?.modified, "text-red"],
+    ["Applied", status?.applied, "text-text-dim"],
   ]
 
   return (
-    <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5">
+    <div className="bg-bg-secondary border border-border-default rounded-lg p-5">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Database className="w-4 h-4 text-[#00d4ff]" />
-          <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Database migrations</h2>
+          <Database className="w-4 h-4 text-cyan" />
+          <h2 className="text-sm font-body font-semibold text-text-primary">Database migrations</h2>
         </div>
         <button
           type="button"
           onClick={() => void load()}
-          className="inline-flex items-center gap-1 text-[11px] font-mono text-[#666] hover:text-[#00ff41]"
+          className="inline-flex items-center gap-1 text-[11px] font-body text-text-dim hover:text-green-primary"
         >
           <RefreshCw className="w-3 h-3" /> Refresh
         </button>
       </div>
-      <p className="text-[11px] font-mono text-[#666] mb-3">
+      <p className="text-[11px] font-body text-text-dim mb-3">
         {status ? `Database ${status.databaseHost}` : "Loading status"}
         {status?.tableMissing ? ". No _prisma_migrations table: this database was never migrated by Prisma." : ""}
       </p>
-      {error && <p className="text-[11px] font-mono text-[#ff3333] mb-3">{error}</p>}
+      {error && <p className="text-[11px] font-body text-red mb-3">{error}</p>}
       {status && !status.tableMissing && (
         <div className="space-y-3">
           {groups.map(([label, names, color]) =>
             names && names.length > 0 ? (
               <div key={label}>
-                <p className={`text-[10px] font-mono uppercase tracking-wider mb-1 ${color}`}>
+                <p className={`text-[10px] font-body uppercase tracking-wider mb-1 ${color}`}>
                   {label} ({names.length})
                 </p>
                 {names.map((name) => (
                   <div key={name} className={ROW}>
-                    <span className="text-[11px] font-mono text-[#e0e0e0] break-all">{name}</span>
+                    <span className="text-[11px] font-body text-text-primary break-all">{name}</span>
                     {label === "Pending" &&
                       (confirming === name ? (
                         <span className="flex items-center gap-2 shrink-0">
@@ -107,7 +107,7 @@ export function MigrationsPanel() {
                             type="button"
                             disabled={busy}
                             onClick={() => void apply(name)}
-                            className="text-[11px] font-mono px-2 py-1 rounded border border-[#ffb000] text-[#ffb000] hover:bg-[#ffb000]/10 disabled:opacity-50"
+                            className="text-[11px] font-body px-2 py-1 rounded border border-amber text-amber hover:bg-amber/10 disabled:opacity-50"
                           >
                             {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : "Apply now"}
                           </button>
@@ -115,7 +115,7 @@ export function MigrationsPanel() {
                             type="button"
                             disabled={busy}
                             onClick={() => setConfirming(null)}
-                            className="text-[11px] font-mono text-[#666] hover:text-[#e0e0e0]"
+                            className="text-[11px] font-body text-text-dim hover:text-text-primary"
                           >
                             Cancel
                           </button>
@@ -124,7 +124,7 @@ export function MigrationsPanel() {
                         <button
                           type="button"
                           onClick={() => setConfirming(name)}
-                          className="shrink-0 text-[11px] font-mono px-2 py-1 rounded border border-[#1e1e1e] text-[#e0e0e0] hover:border-[#00ff41]/40 hover:text-[#00ff41]"
+                          className="shrink-0 text-[11px] font-body px-2 py-1 rounded border border-border-default text-text-primary hover:border-green-primary/40 hover:text-green-primary"
                         >
                           Apply
                         </button>
@@ -135,7 +135,7 @@ export function MigrationsPanel() {
             ) : null,
           )}
           {groups.every(([, names]) => !names || names.length === 0) && (
-            <p className="text-[11px] font-mono text-[#666]">No migration files found.</p>
+            <p className="text-[11px] font-body text-text-dim">No migration files found.</p>
           )}
         </div>
       )}

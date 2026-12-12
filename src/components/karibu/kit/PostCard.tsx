@@ -32,7 +32,7 @@ export function PostCard({ post, tile = false }: { post: BlogPostView; tile?: bo
         {post.featured ? <span className={BADGE_CLAY}>Featured</span> : null}
       </p>
       <h3 className={`break-words font-display text-subtitle font-medium text-ink ${tile ? "cck-card-title sm:!text-[1.35rem]" : ""}`}>{post.title}</h3>
-      <p className={`mt-1 line-clamp-2 font-inter text-small text-ink-soft ${tile ? "lg:line-clamp-3" : ""}`}>{post.excerpt}</p>
+      <p className={`mt-1 line-clamp-2 font-body text-small text-ink-soft ${tile ? "lg:line-clamp-3" : ""}`}>{post.excerpt}</p>
       {tags.length > 0 && (
         <ul className={`mt-2 flex flex-wrap gap-2 ${tile ? "lg:mt-auto lg:pt-3" : ""}`} aria-label="Tags">
           {tags.map((tag) => (

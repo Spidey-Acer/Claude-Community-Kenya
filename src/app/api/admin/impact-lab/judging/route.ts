@@ -7,6 +7,7 @@ import { getRequestMetadata, logAudit } from "@/lib/audit-log"
 import {
   resolveJudge,
   buildJudgingView,
+  judgingClosedMessage,
   recordJudgeScore,
 } from "@/lib/impact-lab/judging/operations"
 
@@ -87,7 +88,7 @@ export const DELETE = createHandler({
 
     const run = await prisma.impactLabMatchRun.findUnique({
       where: { id: qp.data.runId },
-      select: { id: true, cohort: true, judgingClosedAt: true },
+      select: { id: true, cohort: true, judgingClosedAt: true, resultsPublishedAt: true },
     })
     if (!run) {
       return NextResponse.json(
@@ -96,11 +97,13 @@ export const DELETE = createHandler({
       )
     }
 
+    // Deleting scores after judging closed would change a result with
+    // nothing on screen to say so.
     if (run.judgingClosedAt) {
       return NextResponse.json(
         {
           success: false,
-          error: "Judging is closed — results have been published.",
+          error: judgingClosedMessage(run.resultsPublishedAt),
           code: "JUDGING_CLOSED",
         },
         { status: 409 }

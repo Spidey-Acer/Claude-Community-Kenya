@@ -195,8 +195,8 @@ export default function EditEventPage() {
   if (loading) {
     return (
       <div>
-        <header className="h-14 border-b border-[#1e1e1e] bg-[#0d0d0d] px-6 flex items-center"><h1 className="text-sm font-mono font-semibold text-[#e0e0e0] tracking-wide">Edit Event</h1></header>
-        <div className="p-6 flex items-center gap-2 text-sm font-mono text-[#555]">
+        <header className="h-14 border-b border-border-default bg-bg-secondary px-6 flex items-center"><h1 className="text-sm font-body font-semibold text-text-primary tracking-wide">Edit Event</h1></header>
+        <div className="p-6 flex items-center gap-2 text-sm font-body text-text-faint">
           <Loader2 className="w-4 h-4 animate-spin" />
           Loading event...
         </div>
@@ -206,36 +206,36 @@ export default function EditEventPage() {
 
   return (
     <div>
-      <header className="h-14 border-b border-[#1e1e1e] bg-[#0d0d0d] px-6 flex items-center"><h1 className="text-sm font-mono font-semibold text-[#e0e0e0] tracking-wide">Edit Event</h1></header>
+      <header className="h-14 border-b border-border-default bg-bg-secondary px-6 flex items-center"><h1 className="text-sm font-body font-semibold text-text-primary tracking-wide">Edit Event</h1></header>
       <div className="p-6 max-w-3xl space-y-4">
-        <Link href={`/admin/events/${id}`} className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors">
+        <Link href={`/admin/events/${id}`} className="flex items-center gap-1.5 text-xs font-body text-text-faint hover:text-text-secondary transition-colors">
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to event
         </Link>
 
         {error && (
-          <div className="p-3 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+          <div className="p-3 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">
             {error}
           </div>
         )}
         {success && (
-          <div className="p-3 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41]">
+          <div className="p-3 bg-green-primary/10 border border-green-primary/30 rounded text-[11px] font-body text-green-primary">
             Event updated successfully. Redirecting...
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Title & Description */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Basic Info</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Basic Info</h2>
             <FieldInput label="Title" value={title} onChange={setTitle} required />
             <FieldTextarea label="Description" value={description} onChange={setDescription} rows={3} required />
             <FieldTextarea label="Full Description" value={fullDescription} onChange={setFullDescription} rows={5} />
           </div>
 
           {/* Event Poster */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Event Poster</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Event Poster</h2>
             <PosterUpload
               posterUrl={posterUrl}
               onUpload={setPosterUrl}
@@ -246,8 +246,8 @@ export default function EditEventPage() {
           </div>
 
           {/* Date, Time, Venue */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Schedule & Location</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Schedule & Location</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldInput label="Date" type="date" value={date} onChange={setDate} required />
               <FieldInput label="Time" value={time} onChange={setTime} placeholder="e.g. 2:00 PM - 5:00 PM" required />
@@ -259,8 +259,8 @@ export default function EditEventPage() {
           </div>
 
           {/* Type, Status, Featured */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Classification</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Classification</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldSelect label="Type" value={type} onChange={setType} options={EVENT_TYPES.map(t => ({ value: t, label: TYPE_LABELS[t] }))} />
               <FieldSelect label="Status" value={status} onChange={setStatus} options={EVENT_STATUSES.map(s => ({ value: s, label: STATUS_LABELS[s] }))} />
@@ -274,16 +274,16 @@ export default function EditEventPage() {
                   id="featured"
                   checked={featured}
                   onChange={(e) => setFeatured(e.target.checked)}
-                  className="w-4 h-4 bg-[#111] border border-[#1e1e1e] rounded accent-[#00ff41]"
+                  className="w-4 h-4 bg-bg-card border border-border-default rounded accent-green-primary"
                 />
-                <label htmlFor="featured" className="text-xs font-mono text-[#888]">Featured event</label>
+                <label htmlFor="featured" className="text-xs font-body text-text-dim">Featured event</label>
               </div>
             </div>
           </div>
 
           {/* Organizer & Links */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Organizer & Links</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Organizer & Links</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldInput label="Host" value={host} onChange={setHost} placeholder="Optional" />
               {/* Renders publicly under "With thanks to" — per ambassador program
@@ -298,32 +298,32 @@ export default function EditEventPage() {
           </div>
 
           {/* Agenda */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Agenda</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Agenda</h2>
             <DynamicList items={agenda} onChange={setAgenda} placeholder="e.g. 2:00 PM - Welcome & Introductions" />
           </div>
 
           {/* Highlights */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Highlights</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Highlights</h2>
             <DynamicList items={highlights} onChange={setHighlights} placeholder="e.g. Live coding demo" />
           </div>
 
           {/* Audiences & Intents */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Personalization Tags</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Personalization Tags</h2>
             <fieldset className="space-y-2">
-              <legend className="font-mono text-xs text-[#555]">Audiences</legend>
+              <legend className="font-body text-xs text-text-faint">Audiences</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {AUDIENCES.map((a) => (
-                  <label key={a} className="flex items-center gap-2 text-xs font-mono text-[#888] cursor-pointer">
+                  <label key={a} className="flex items-center gap-2 text-xs font-body text-text-dim cursor-pointer">
                     <input
                       type="checkbox"
                       checked={audiences.includes(a)}
                       onChange={(e) =>
                         setAudiences(e.target.checked ? [...audiences, a] : audiences.filter((x) => x !== a))
                       }
-                      className="accent-[#00ff41]"
+                      className="accent-green-primary"
                     />
                     {AUDIENCE_LABELS[a]}
                   </label>
@@ -331,17 +331,17 @@ export default function EditEventPage() {
               </div>
             </fieldset>
             <fieldset className="space-y-2">
-              <legend className="font-mono text-xs text-[#555]">Intents</legend>
+              <legend className="font-body text-xs text-text-faint">Intents</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {INTENTS.map((i) => (
-                  <label key={i} className="flex items-center gap-2 text-xs font-mono text-[#888] cursor-pointer">
+                  <label key={i} className="flex items-center gap-2 text-xs font-body text-text-dim cursor-pointer">
                     <input
                       type="checkbox"
                       checked={intents.includes(i)}
                       onChange={(e) =>
                         setIntents(e.target.checked ? [...intents, i] : intents.filter((x) => x !== i))
                       }
-                      className="accent-[#00ff41]"
+                      className="accent-green-primary"
                     />
                     {INTENT_LABELS[i]}
                   </label>
@@ -354,14 +354,14 @@ export default function EditEventPage() {
           <div className="flex justify-end gap-3 pt-2">
             <Link
               href={`/admin/events/${id}`}
-              className="px-4 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-xs font-mono text-[#888] transition-all"
+              className="px-4 py-2 bg-bg-elevated hover:bg-bg-elevated border border-border-default rounded text-xs font-body text-text-dim transition-all"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={isPending}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-xs font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-xs font-body font-semibold text-green-primary transition-all disabled:opacity-50"
             >
               {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               Save Changes
@@ -383,8 +383,8 @@ function FieldInput({
   const inputId = `field-${label.toLowerCase().replace(/\s+/g, "-")}`
   return (
     <div>
-      <label htmlFor={inputId} className="block text-[11px] font-mono text-[#555] mb-1.5">
-        {label}{required && <span className="text-[#ff3333] ml-0.5">*</span>}
+      <label htmlFor={inputId} className="block text-[11px] font-body text-text-faint mb-1.5">
+        {label}{required && <span className="text-red ml-0.5">*</span>}
       </label>
       <input
         id={inputId}
@@ -393,7 +393,7 @@ function FieldInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         required={required}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
       />
     </div>
   )
@@ -407,8 +407,8 @@ function FieldTextarea({
   const inputId = `field-${label.toLowerCase().replace(/\s+/g, "-")}`
   return (
     <div>
-      <label htmlFor={inputId} className="block text-[11px] font-mono text-[#555] mb-1.5">
-        {label}{required && <span className="text-[#ff3333] ml-0.5">*</span>}
+      <label htmlFor={inputId} className="block text-[11px] font-body text-text-faint mb-1.5">
+        {label}{required && <span className="text-red ml-0.5">*</span>}
       </label>
       <textarea
         id={inputId}
@@ -416,7 +416,7 @@ function FieldTextarea({
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
         required={required}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 resize-none"
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 resize-none"
       />
     </div>
   )
@@ -430,12 +430,12 @@ function FieldSelect({
   const inputId = `field-${label.toLowerCase().replace(/\s+/g, "-")}`
   return (
     <div>
-      <label htmlFor={inputId} className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
+      <label htmlFor={inputId} className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
       <select
         id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50"
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary focus:outline-none focus:border-green-primary/50"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
@@ -483,13 +483,13 @@ function PosterUpload({
   if (posterUrl) {
     return (
       <div className="space-y-3">
-        <div className="relative w-full max-w-xs overflow-hidden rounded-lg border border-[#1e1e1e]">
+        <div className="relative w-full max-w-xs overflow-hidden rounded-lg border border-border-default">
           <Image src={posterUrl} alt="Event poster" width={320} height={180} className="w-full h-auto object-cover" />
         </div>
         <button
           type="button"
           onClick={onRemove}
-          className="flex items-center gap-1.5 text-[11px] font-mono text-[#ff3333] hover:text-[#ff5555] transition-colors"
+          className="flex items-center gap-1.5 text-[11px] font-body text-red hover:text-red transition-colors"
         >
           <Trash2 className="w-3 h-3" />
           Remove poster
@@ -499,14 +499,14 @@ function PosterUpload({
   }
 
   return (
-    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-[#1e1e1e] rounded-lg cursor-pointer hover:border-[#00ff41]/30 transition-colors">
+    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-border-default rounded-lg cursor-pointer hover:border-green-primary/30 transition-colors">
       {isUploading ? (
-        <Loader2 className="w-5 h-5 text-[#00ff41] animate-spin" />
+        <Loader2 className="w-5 h-5 text-green-primary animate-spin" />
       ) : (
         <>
-          <Upload className="w-5 h-5 text-[#555] mb-2" />
-          <span className="text-[11px] font-mono text-[#555]">Click to upload poster</span>
-          <span className="text-[10px] font-mono text-[#333] mt-1">JPEG, PNG, WebP, GIF — max 5MB</span>
+          <Upload className="w-5 h-5 text-text-faint mb-2" />
+          <span className="text-[11px] font-body text-text-faint">Click to upload poster</span>
+          <span className="text-[10px] font-body text-text-faint mt-1">JPEG, PNG, WebP, GIF — max 5MB</span>
         </>
       )}
       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFileChange} className="hidden" />
@@ -537,18 +537,18 @@ function DynamicList({
     <div className="space-y-2">
       {items.map((item, i) => (
         <div key={i} className="flex items-center gap-2">
-          <span className="text-[10px] font-mono text-[#333] w-5 text-right">{i + 1}.</span>
+          <span className="text-[10px] font-body text-text-faint w-5 text-right">{i + 1}.</span>
           <input
             type="text"
             value={item}
             onChange={(e) => updateItem(i, e.target.value)}
             placeholder={placeholder}
-            className="flex-1 bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+            className="flex-1 bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
           />
           <button
             type="button"
             onClick={() => removeItem(i)}
-            className="p-1.5 text-[#555] hover:text-[#ff3333] transition-colors"
+            className="p-1.5 text-text-faint hover:text-red transition-colors"
             aria-label={`Remove item ${i + 1}`}
           >
             <X className="w-3.5 h-3.5" />
@@ -558,7 +558,7 @@ function DynamicList({
       <button
         type="button"
         onClick={addItem}
-        className="flex items-center gap-1.5 text-[11px] font-mono text-[#555] hover:text-[#00ff41] transition-colors"
+        className="flex items-center gap-1.5 text-[11px] font-body text-text-faint hover:text-green-primary transition-colors"
       >
         <Plus className="w-3 h-3" />
         Add item

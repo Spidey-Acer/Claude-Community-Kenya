@@ -93,14 +93,14 @@ function CheckedInField({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-4 text-center">
-        <Loader2 className="mx-auto h-4 w-4 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-4 w-4 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError}
       </div>
     )
@@ -108,19 +108,19 @@ function CheckedInField({ cohort }: { cohort: string }) {
 
   if (!runId) {
     return (
-      <p className="text-[11px] font-mono text-[#555]">
+      <p className="text-[11px] font-body text-text-faint">
         Mark a run final to record a door count.
       </p>
     )
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+    <div className="space-y-2 rounded-lg border border-border-default bg-bg-secondary p-4">
       <label htmlFor="checked-in-recorded" className="block">
-        <span className="text-[11px] font-mono font-semibold text-[#e0e0e0]">
+        <span className="text-[11px] font-body font-semibold text-text-primary">
           Checked in at the door (Luma)
         </span>
-        <span className="mt-1 block text-[11px] font-mono leading-relaxed text-[#888]">
+        <span className="mt-1 block text-[11px] font-body leading-relaxed text-text-dim">
           The platform&apos;s own self-service check-in under-counts a room where people
           walk in and start building without opening the site — this is the number that
           goes on public artefacts.
@@ -138,22 +138,22 @@ function CheckedInField({ cohort }: { cohort: string }) {
             setSaved(false)
           }}
           placeholder="e.g. 70"
-          className="w-32 rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+          className="w-32 rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
         />
         <button
           type="button"
           onClick={() => void save()}
           disabled={saving}
-          className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-green-primary/40 bg-green-primary/10 px-3 py-1.5 text-[11px] font-body uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-40"
         >
           <Save className="h-3.5 w-3.5" />
           {saving ? "Saving…" : "Save"}
         </button>
         {saved && !saveError && (
-          <span className="text-[11px] font-mono text-[#00ff41]">Saved.</span>
+          <span className="text-[11px] font-body text-green-primary">Saved.</span>
         )}
         {saveError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[11px] font-body text-red">
             {saveError}
           </span>
         )}
@@ -272,7 +272,7 @@ export function ExportPanel({ cohort }: { cohort: string }) {
       description:
         "Five sheets — Results, Submissions, Judging detail, Participants, Summary. The working record: sortable, filterable, complete.",
       Icon: FileSpreadsheet,
-      accentClass: "text-[#00ff41]",
+      accentClass: "text-green-primary",
     },
     {
       format: "pdf",
@@ -280,15 +280,15 @@ export function ExportPanel({ cohort }: { cohort: string }) {
       description:
         "Cover, winners, full ranking, then a page per team with its submission and every judge's feedback. A4, made for print.",
       Icon: FileText,
-      accentClass: "text-[#00d4ff]",
+      accentClass: "text-cyan",
     },
   ] as const
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Export the record</h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">Export the record</h2>
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           The complete results of the event in one file — what every team built, how it was
           judged, and who won. Generated fresh on each download; nothing is stored.
         </p>
@@ -305,7 +305,7 @@ export function ExportPanel({ cohort }: { cohort: string }) {
               type="button"
               onClick={() => void download(format)}
               disabled={building !== null}
-              className="group flex items-start gap-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4 text-left transition-colors hover:border-[#333] hover:bg-[#111] disabled:cursor-not-allowed disabled:opacity-60"
+              className="group flex items-start gap-3 rounded-lg border border-border-default bg-bg-secondary p-4 text-left transition-colors hover:border-border-hover hover:bg-bg-card disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isBuilding ? (
                 <Loader2 className={`mt-0.5 h-5 w-5 shrink-0 animate-spin ${accentClass}`} aria-hidden />
@@ -316,10 +316,10 @@ export function ExportPanel({ cohort }: { cohort: string }) {
                 />
               )}
               <span>
-                <span className="block text-[12px] font-mono font-semibold text-[#e0e0e0]">
+                <span className="block text-[12px] font-body font-semibold text-text-primary">
                   {isBuilding ? `Building ${format === "xlsx" ? "Excel" : "PDF"}…` : label}
                 </span>
-                <span className="mt-1 block text-[11px] font-mono leading-relaxed text-[#888]">
+                <span className="mt-1 block text-[11px] font-body leading-relaxed text-text-dim">
                   {description}
                 </span>
               </span>
@@ -329,21 +329,21 @@ export function ExportPanel({ cohort }: { cohort: string }) {
       </div>
 
       {state.status === "building" && (
-        <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4" role="status">
-          <div className="flex items-center justify-between gap-3 text-[11px] font-mono text-[#e0e0e0]">
+        <div className="space-y-2 rounded-lg border border-border-default bg-bg-secondary p-4" role="status">
+          <div className="flex items-center justify-between gap-3 text-[11px] font-body text-text-primary">
             <span className="truncate">{state.label}</span>
-            <span className="shrink-0 text-[#888]">{state.percent}%</span>
+            <span className="shrink-0 text-text-dim">{state.percent}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1e1e1e]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-elevated">
             <div
-              className="h-full rounded-full bg-[#00d4ff] transition-[width] duration-300"
+              className="h-full rounded-full bg-cyan transition-[width] duration-300"
               style={{ width: `${state.percent}%` }}
             />
           </div>
-          <div className="flex items-center justify-between gap-3 text-[10px] font-mono text-[#555]">
+          <div className="flex items-center justify-between gap-3 text-[10px] font-body text-text-faint">
             <span>Elapsed {Math.max(0, Math.round((now - state.startedAt) / 1000))}s</span>
             {now - state.lastEventAt > STALL_THRESHOLD_MS && (
-              <span className="flex items-center gap-1 text-[#ffb000]">
+              <span className="flex items-center gap-1 text-amber">
                 <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
                 No progress for {Math.round((now - state.lastEventAt) / 1000)}s — may have stalled.
               </span>
@@ -353,12 +353,12 @@ export function ExportPanel({ cohort }: { cohort: string }) {
       )}
 
       {state.status === "failed" && (
-        <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+        <p role="alert" className="text-[11px] font-body text-red">
           {state.message}
         </p>
       )}
 
-      <div className="space-y-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]">
+      <div className="space-y-2 rounded border border-amber/30 bg-amber/10 p-3 text-[11px] font-body text-amber">
         <p>
           {published
             ? "Ranks in both files show the announced placing (the panel's deliberated podium) and the raw score order side by side, each labelled — the two disagree by design."
@@ -370,8 +370,8 @@ export function ExportPanel({ cohort }: { cohort: string }) {
         </p>
       </div>
 
-      <p className="flex items-start gap-2 text-[11px] font-mono text-[#888]">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ff3333]" aria-hidden />
+      <p className="flex items-start gap-2 text-[11px] font-body text-text-dim">
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red" aria-hidden />
         <span>
           Both files contain every participant&apos;s name and email. Share them deliberately.
         </span>

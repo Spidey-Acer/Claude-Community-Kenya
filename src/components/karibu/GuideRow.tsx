@@ -24,8 +24,8 @@ export function GuideRow({ guide }: { guide: GuideView }) {
         className="flex min-h-16 items-center justify-between gap-3 py-3 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
       >
         <span className="min-w-0">
-          <span className="block break-words font-inter text-subtitle font-semibold text-ink">{guide.title}</span>
-          <span className="block font-inter text-small text-ink-soft">
+          <span className="block break-words font-body text-subtitle font-semibold text-ink">{guide.title}</span>
+          <span className="block font-body text-small text-ink-soft">
             {audienceLabel}
             {meta ? ` · ${meta}` : ""}
           </span>
@@ -36,7 +36,7 @@ export function GuideRow({ guide }: { guide: GuideView }) {
         href={downloadHref}
         download
         aria-label={`Download ${guide.title}`}
-        className="inline-flex min-h-11 items-center px-1 font-inter text-body font-semibold text-clay hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+        className="inline-flex min-h-11 items-center px-1 font-body text-body font-semibold text-clay hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
       >
         Download
       </a>

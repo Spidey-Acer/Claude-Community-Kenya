@@ -67,3 +67,6 @@ scripts/output/
 # cck-admin-mcp package
 /mcp/node_modules
 /mcp/build
+
+# Local throwaway Postgres (npm run db:local)
+.pg/

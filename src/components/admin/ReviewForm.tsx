@@ -44,10 +44,10 @@ export function ReviewForm({ id, currentStatus, apiPath }: ReviewFormProps) {
 
   if (currentStatus === "APPROVED" || currentStatus === "REJECTED") {
     return (
-      <div className={`p-3 rounded border text-xs font-mono flex items-center gap-2 ${
+      <div className={`p-3 rounded border text-xs font-body flex items-center gap-2 ${
         currentStatus === "APPROVED"
-          ? "bg-[#00ff41]/10 border-[#00ff41]/30 text-[#00ff41]"
-          : "bg-[#ff3333]/10 border-[#ff3333]/30 text-[#ff3333]"
+          ? "bg-green-primary/10 border-green-primary/30 text-green-primary"
+          : "bg-red/10 border-red/30 text-red"
       }`}>
         {currentStatus === "APPROVED" ? <CheckCircle className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
         This application has been {currentStatus.toLowerCase()}.
@@ -58,24 +58,24 @@ export function ReviewForm({ id, currentStatus, apiPath }: ReviewFormProps) {
   return (
     <div className="space-y-3">
       <div>
-        <label htmlFor={`review-notes-${id}`} className="block text-[11px] font-mono text-[#555] mb-1.5">Review Notes (optional)</label>
+        <label htmlFor={`review-notes-${id}`} className="block text-[11px] font-body text-text-faint mb-1.5">Review Notes (optional)</label>
         <textarea
           id={`review-notes-${id}`}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
           placeholder="Add internal notes about this application..."
-          className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 resize-none"
+          className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 resize-none"
         />
       </div>
 
       {error && (
-        <div className="p-2.5 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+        <div className="p-2.5 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">
           {error}
         </div>
       )}
       {success && (
-        <div className="p-2.5 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41]">
+        <div className="p-2.5 bg-green-primary/10 border border-green-primary/30 rounded text-[11px] font-body text-green-primary">
           {success}
         </div>
       )}
@@ -85,7 +85,7 @@ export function ReviewForm({ id, currentStatus, apiPath }: ReviewFormProps) {
           <button
             onClick={() => handleAction("UNDER_REVIEW")}
             disabled={isPending}
-            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#00d4ff]/10 hover:bg-[#00d4ff]/20 border border-[#00d4ff]/30 rounded text-[11px] font-mono font-semibold text-[#00d4ff] transition-all disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-cyan/10 hover:bg-cyan/20 border border-cyan/30 rounded text-[11px] font-body font-semibold text-cyan transition-all disabled:opacity-50"
           >
             <Clock className="w-3 h-3" />
             Mark Under Review
@@ -94,7 +94,7 @@ export function ReviewForm({ id, currentStatus, apiPath }: ReviewFormProps) {
         <button
           onClick={() => handleAction("APPROVED")}
           disabled={isPending}
-          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[11px] font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-[11px] font-body font-semibold text-green-primary transition-all disabled:opacity-50"
         >
           {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle className="w-3 h-3" />}
           Approve
@@ -102,7 +102,7 @@ export function ReviewForm({ id, currentStatus, apiPath }: ReviewFormProps) {
         <button
           onClick={() => handleAction("REJECTED")}
           disabled={isPending}
-          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/30 rounded text-[11px] font-mono font-semibold text-[#ff3333] transition-all disabled:opacity-50"
+          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-red/10 hover:bg-red/20 border border-red/30 rounded text-[11px] font-body font-semibold text-red transition-all disabled:opacity-50"
         >
           <XCircle className="w-3 h-3" />
           Reject

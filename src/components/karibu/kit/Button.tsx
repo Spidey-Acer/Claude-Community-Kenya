@@ -96,7 +96,7 @@ export function Button({
   return (
     <div>
       {control}
-      <p id={reasonId} className="mt-2 font-inter text-caption text-ink-muted">
+      <p id={reasonId} className="mt-2 font-body text-caption text-ink-muted">
         {reason}
       </p>
     </div>

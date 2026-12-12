@@ -60,7 +60,7 @@ export function CodeBlock({ code, label = "Code", className = "" }: CodeBlockPro
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-4 font-inter text-small font-semibold text-ink-soft transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-4 font-body text-small font-semibold text-ink-soft transition-colors hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clay"
         >
           {state === "copied" ? (
             <Check className="size-4 text-success" aria-hidden="true" />

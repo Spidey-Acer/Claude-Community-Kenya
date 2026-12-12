@@ -94,7 +94,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
         </div>
       )}
 
-      <div className="mt-8 max-w-[65ch] space-y-4 font-inter text-body text-ink-soft">
+      <div className="mt-8 max-w-[65ch] space-y-4 font-body text-body text-ink-soft">
         {post.fullDescription.split(/\n{2,}/).map((paragraph, i) => (
           <p key={i} className="whitespace-pre-wrap wrap-anywhere">
             {paragraph}
@@ -146,7 +146,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
           <CommentForm slug={post.slug} />
         </div>
         {commentsFailed ? (
-          <p className="font-inter text-body text-ink-soft">
+          <p className="font-body text-body text-ink-soft">
             Comments couldn&apos;t be loaded right now. Refresh to try again.
           </p>
         ) : (

@@ -151,7 +151,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />
           <span className="h-2.5 w-2.5 rounded-full bg-green-primary" />
         </div>
-        <span className="ml-2 font-mono text-xs text-text-dim">
+        <span className="ml-2 font-body text-xs text-text-dim">
           project/{slug}
         </span>
       </div>
@@ -166,11 +166,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </div>
         )}
 
-        <h3 className="mb-1 font-mono text-lg font-semibold text-green-primary">
+        <h3 className="mb-1 font-body text-lg font-semibold text-green-primary">
           {project.name}
         </h3>
 
-        <p className="mb-3 font-mono text-xs text-text-dim">
+        <p className="mb-3 font-body text-xs text-text-dim">
           by {project.builder}
         </p>
 
@@ -182,7 +182,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           {project.stack.map((tech) => (
             <span
               key={tech}
-              className="border border-border-default bg-bg-elevated px-2 py-0.5 font-mono text-xs text-text-dim"
+              className="border border-border-default bg-bg-elevated px-2 py-0.5 font-body text-xs text-text-dim"
             >
               {tech}
             </span>
@@ -195,7 +195,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               href={project.demoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/link inline-flex items-center gap-1.5 font-mono text-sm text-green-primary hover:text-amber transition-colors duration-200"
+              className="group/link inline-flex items-center gap-1.5 font-body text-sm text-green-primary hover:text-amber transition-colors duration-200"
               aria-label={`View demo of ${project.name}`}
             >
               <ExternalLink className="h-4 w-4 transition-transform duration-200 group-hover/link:scale-110" aria-hidden="true" />
@@ -207,7 +207,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               href={project.repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/link inline-flex items-center gap-1.5 font-mono text-sm text-green-primary hover:text-amber transition-colors duration-200"
+              className="group/link inline-flex items-center gap-1.5 font-body text-sm text-green-primary hover:text-amber transition-colors duration-200"
               aria-label={`View source code of ${project.name}`}
             >
               <Github className="h-4 w-4 transition-transform duration-200 group-hover/link:scale-110" aria-hidden="true" />
@@ -217,7 +217,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
 
         <div className="mt-4 border-t border-border-default pt-3">
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-text-dim">
+          <span className="inline-flex items-center gap-1.5 font-body text-xs text-text-dim">
             <span className="h-1.5 w-1.5 rounded-full bg-green-primary" />
             Built with Claude Code
           </span>

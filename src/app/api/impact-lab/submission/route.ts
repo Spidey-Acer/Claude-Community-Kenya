@@ -31,6 +31,24 @@ interface ResolvedContext {
   teamId: string
   teamName: string
   closeAt: Date | null
+  /** Results are out for this run — the submission is frozen for good. */
+  resultsPublished: boolean
+}
+
+/**
+ * What the member may do with the submission right now. The clock is only one
+ * of three locks: the event itself closing and the results being published
+ * both freeze it too, and the GET used to say "open" while every PUT was
+ * refused for those reasons (alpha scenario C, 2026-12-12).
+ */
+function submissionStatus(
+  context: ResolvedContext,
+  memberEvent: MemberEvent,
+  now: Date
+): "open" | "closed" {
+  if (context.resultsPublished) return "closed"
+  if (memberEvent.status !== "LIVE") return "closed"
+  return submissionWindow(context.closeAt, now)
 }
 
 /**
@@ -61,7 +79,7 @@ async function findContext(memberEvent: MemberEvent): Promise<ResolvedContext | 
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort: memberEvent.cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, submissionsCloseAt: true },
+    select: { id: true, result: true, submissionsCloseAt: true, resultsPublishedAt: true },
   })
   if (!run) return null
 
@@ -77,6 +95,7 @@ async function findContext(memberEvent: MemberEvent): Promise<ResolvedContext | 
     teamId: teamRef.teamId,
     teamName: teamRef.teamName,
     closeAt: run.submissionsCloseAt,
+    resultsPublished: run.resultsPublishedAt !== null,
   }
 }
 
@@ -148,7 +167,7 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     success: true,
-    status: submissionWindow(context.closeAt, new Date()),
+    status: submissionStatus(context, memberEvent, new Date()),
     teamName: context.teamName,
     eventName: memberEvent.name,
     eventCohort: memberEvent.cohort,
@@ -204,6 +223,17 @@ export async function PUT(request: NextRequest) {
         success: false,
         error: "You are not on a team yet — please speak to an organiser.",
         code: "NO_TEAM",
+      },
+      { status: 403 }
+    )
+  }
+
+  if (context.resultsPublished) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Results have been published, so your submission is now the record and can no longer change.",
+        code: "RESULTS_PUBLISHED",
       },
       { status: 403 }
     )
@@ -266,6 +296,9 @@ export async function PUT(request: NextRequest) {
     },
     update: {
       ...parsed.data,
+      // The team may have been renamed (track switch, table rename) since the
+      // row was created — keep the denormalised name current on every save.
+      teamName: context.teamName,
       lastEditedByEmail: check.email,
     },
   })

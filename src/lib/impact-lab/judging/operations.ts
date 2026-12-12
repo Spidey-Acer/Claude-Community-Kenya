@@ -309,6 +309,17 @@ export async function buildJudgingView(
  * Returns `{ ok: true, data }` on success or `{ ok: false, error, status }` on
  * validation/domain failure, so the route can wrap the result in NextResponse.
  */
+/**
+ * Judging closes before results go out — and can be closed with nothing
+ * published yet. Saying "results have been published" in that gap sent judges
+ * looking for results that did not exist (alpha scenario C, 2026-12-12).
+ */
+export function judgingClosedMessage(resultsPublishedAt: Date | null): string {
+  return resultsPublishedAt
+    ? "Judging is closed and the results have been published."
+    : "Judging is closed. An organiser can reopen it from the admin desk if a score still needs to land."
+}
+
 export async function recordJudgeScore(
   cohortParam: string | null,
   rawBody: unknown,
@@ -340,7 +351,7 @@ export async function recordJudgeScore(
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, judgingClosedAt: true },
+    select: { id: true, result: true, judgingClosedAt: true, resultsPublishedAt: true },
   })
   if (!run) {
     return { ok: false, error: "No final run to judge against.", status: 409 }
@@ -349,7 +360,7 @@ export async function recordJudgeScore(
   if (run.judgingClosedAt) {
     return {
       ok: false,
-      error: "Judging is closed — results have been published.",
+      error: judgingClosedMessage(run.resultsPublishedAt),
       status: 409,
       code: "JUDGING_CLOSED",
     }

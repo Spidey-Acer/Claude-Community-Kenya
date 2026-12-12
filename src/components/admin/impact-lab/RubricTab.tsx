@@ -87,8 +87,8 @@ function anchorsToRecord(rows: AnchorRow[]): Record<string, string> | null {
   return Object.fromEntries(entries.map((r) => [r.value.trim(), r.text]))
 }
 
-const FIELD = "w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] placeholder:text-[#444] focus:border-[#00ff41] focus:outline-none disabled:cursor-not-allowed disabled:text-[#666]"
-const LEGEND = "text-[10px] font-mono uppercase tracking-wider text-[#555]"
+const FIELD = "w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary placeholder:text-text-faint focus:border-green-primary focus:outline-none disabled:cursor-not-allowed disabled:text-text-dim"
+const LEGEND = "text-[10px] font-body uppercase tracking-wider text-text-faint"
 
 export function RubricTab({ cohort }: { cohort: string }) {
   const [data, setData] = useState<RubricData | null>(null)
@@ -288,14 +288,14 @@ export function RubricTab({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (!data || !draft) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {error ?? "No data"}
       </div>
     )
@@ -305,11 +305,11 @@ export function RubricTab({ cohort }: { cohort: string }) {
     <div className="space-y-4">
       {/* ── Frozen state ──────────────────────────────────────────────────── */}
       {frozen ? (
-        <div className="flex items-start gap-2 rounded-lg border border-[#ffb000]/40 bg-[#ffb000]/10 p-4 text-[11px] font-mono text-[#ffb000]">
+        <div className="flex items-start gap-2 rounded-lg border border-amber/40 bg-amber/10 p-4 text-[11px] font-body text-amber">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <div className="space-y-1">
             <p className="font-semibold uppercase tracking-wider">Structure locked</p>
-            <p className="text-[#e0c080]">
+            <p className="text-amber">
               {data.scorecardCount > 0
                 ? `${data.scorecardCount} scorecard${data.scorecardCount === 1 ? " has" : "s have"} been recorded for this cohort.`
                 : "Judging is closed for this cohort."}{" "}
@@ -317,14 +317,14 @@ export function RubricTab({ cohort }: { cohort: string }) {
               scale, a weight or the scoring mode would silently rewrite scores that judges already
               gave. Those fields are read-only.
             </p>
-            <p className="text-[#e0c080]">
+            <p className="text-amber">
               Labels, guidance, score anchors and the display order are still editable — they carry
               no arithmetic.
             </p>
           </div>
         </div>
       ) : (
-        <div className="flex items-start gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3 text-[11px] font-mono text-[#00d4ff]">
+        <div className="flex items-start gap-2 rounded border border-cyan/30 bg-cyan/10 p-3 text-[11px] font-body text-cyan">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             No scores recorded yet, so the whole rubric is editable. It locks to labels-only the
@@ -334,15 +334,15 @@ export function RubricTab({ cohort }: { cohort: string }) {
       )}
 
       {/* ── Source ────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-default bg-bg-secondary p-4">
         <div className="space-y-1">
           <p className={LEGEND}>Live rubric for {cohort}</p>
-          <p className="text-[12px] font-mono text-[#e0e0e0]">
+          <p className="text-[12px] font-body text-text-primary">
             {data.source === "database" ? (
               <>
                 Custom rubric
                 {data.provenance && (
-                  <span className="text-[#555]">
+                  <span className="text-text-faint">
                     {" "}
                     · saved by {data.provenance.updatedByEmail} ·{" "}
                     {new Date(data.provenance.updatedAt).toLocaleString("en-KE", {
@@ -355,8 +355,8 @@ export function RubricTab({ cohort }: { cohort: string }) {
               </>
             ) : (
               <>
-                Built-in rubric &mdash; <span className="text-[#888]">{data.builtInLabel}</span>
-                <span className="text-[#555]"> · saving below overrides it for this cohort</span>
+                Built-in rubric &mdash; <span className="text-text-dim">{data.builtInLabel}</span>
+                <span className="text-text-faint"> · saving below overrides it for this cohort</span>
               </>
             )}
           </p>
@@ -370,7 +370,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
                 ? "Reverting would recalculate recorded totals against different criteria."
                 : `Revert to the built-in rubric (${data.builtInLabel})`
             }
-            className="flex items-center gap-1.5 rounded border border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#888] hover:border-[#ff3333]/40 hover:text-[#ff3333] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded border border-border-default px-3 py-1.5 text-[11px] font-body text-text-dim hover:border-red/40 hover:text-red disabled:cursor-not-allowed disabled:opacity-40"
           >
             <RotateCcw className="h-3 w-3" /> Revert to built-in
           </button>
@@ -378,9 +378,9 @@ export function RubricTab({ cohort }: { cohort: string }) {
       </div>
 
       {/* ── Paste and extract ─────────────────────────────────────────────── */}
-      <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+      <div className="space-y-3 rounded-lg border border-border-default bg-bg-secondary p-4">
         <p className={LEGEND}>Paste the panel&apos;s rubric</p>
-        <p className="text-[11px] font-mono text-[#666]">
+        <p className="text-[11px] font-body text-text-dim">
           A Google Form, a table from a doc, an email. Claude proposes the structure; nothing is
           saved until you press Save below.
         </p>
@@ -389,13 +389,13 @@ export function RubricTab({ cohort }: { cohort: string }) {
           onChange={(e) => setPaste(e.target.value)}
           rows={5}
           placeholder="Problem Definition & User Insight — 10 points. Clear articulation of a specific, high-value problem…"
-          className={`${FIELD} resize-y font-mono`}
+          className={`${FIELD} resize-y font-body`}
         />
         <div className="flex items-center gap-3">
           <button
             onClick={runExtract}
             disabled={extracting || paste.trim().length < 20}
-            className="flex items-center gap-1.5 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-3 py-1.5 text-[11px] font-body text-green-primary hover:bg-green-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {extracting ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -404,37 +404,37 @@ export function RubricTab({ cohort }: { cohort: string }) {
             )}
             {extracting ? "Reading…" : "Extract criteria"}
           </button>
-          <span className="text-[10px] font-mono text-[#444]">
+          <span className="text-[10px] font-body text-text-faint">
             {paste.length.toLocaleString()} characters
           </span>
         </div>
 
         {extractError && (
-          <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+          <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
             {extractError}
           </div>
         )}
 
         {extract && (
-          <div className="space-y-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/5 p-3 text-[11px] font-mono">
-            <p className="text-[#00d4ff]">
+          <div className="space-y-2 rounded border border-cyan/30 bg-cyan/5 p-3 text-[11px] font-body">
+            <p className="text-cyan">
               Scoring mode read as <span className="font-semibold">{extract.draft.scoring}</span> —{" "}
-              <span className="text-[#88c8d8]">{extract.scoringReasoning}</span>
+              <span className="text-cyan">{extract.scoringReasoning}</span>
             </p>
             {extract.notes.length > 0 && (
-              <ul className="ml-4 list-disc space-y-0.5 text-[#888]">
+              <ul className="ml-4 list-disc space-y-0.5 text-text-dim">
                 {extract.notes.map((note) => (
                   <li key={note}>{note}</li>
                 ))}
               </ul>
             )}
             {!extract.valid && (
-              <p className="text-[#ffb000]">
+              <p className="text-amber">
                 The draft below needs fixing before it will save — the problems are marked on the
                 fields.
               </p>
             )}
-            <p className="text-[#444]">
+            <p className="text-text-faint">
               Drafted by {extract.model}. Check every number against the paste before saving.
             </p>
           </div>
@@ -442,7 +442,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
       </div>
 
       {/* ── The rubric ────────────────────────────────────────────────────── */}
-      <div className="space-y-4 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+      <div className="space-y-4 rounded-lg border border-border-default bg-bg-secondary p-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
           <div className="space-y-1">
             <label className={LEGEND} htmlFor="rubric-label">
@@ -455,7 +455,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
               className={FIELD}
             />
             {issueFor("label") && (
-              <p className="text-[10px] font-mono text-[#ff3333]">{issueFor("label")}</p>
+              <p className="text-[10px] font-body text-red">{issueFor("label")}</p>
             )}
           </div>
           <div className="space-y-1">
@@ -472,7 +472,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
               <option value="normalized">normalized — weights out of 100</option>
               <option value="points">points — raw score is the points</option>
             </select>
-            <p className="text-[10px] font-mono text-[#555]">
+            <p className="text-[10px] font-body text-text-faint">
               {draft.scoring === "points"
                 ? "Weight is locked to max: the raw score is the points."
                 : "Bottom of each scale earns zero."}
@@ -481,16 +481,16 @@ export function RubricTab({ cohort }: { cohort: string }) {
         </div>
 
         {/* Live preview */}
-        <div className="flex flex-wrap items-center gap-4 rounded border border-[#1e1e1e] bg-[#111] px-3 py-2 text-[11px] font-mono">
-          <span className="text-[#888]">
+        <div className="flex flex-wrap items-center gap-4 rounded border border-border-default bg-bg-card px-3 py-2 text-[11px] font-body">
+          <span className="text-text-dim">
             Maximum total:{" "}
-            <span className="font-semibold text-[#00ff41]">{maxTotal}</span>
+            <span className="font-semibold text-green-primary">{maxTotal}</span>
           </span>
-          <span className={weightsOff ? "text-[#ffb000]" : "text-[#888]"}>
+          <span className={weightsOff ? "text-amber" : "text-text-dim"}>
             Weights sum to <span className="font-semibold">{weightSum}</span>
             {draft.scoring === "normalized" && " (target 100)"}
           </span>
-          <span className="text-[#555]">
+          <span className="text-text-faint">
             {draft.criteria.length} criteri{draft.criteria.length === 1 ? "on" : "a"}
           </span>
         </div>
@@ -498,7 +498,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
         {weightsOff && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded border border-[#ffb000]/40 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+            className="flex items-start gap-2 rounded border border-amber/40 bg-amber/10 p-3 text-[11px] font-body text-amber"
           >
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
@@ -512,7 +512,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
         {/* Criteria */}
         <div className="space-y-2">
           {draft.criteria.map((c, i) => (
-            <div key={i} className="space-y-2 rounded border border-[#1e1e1e] bg-[#111] p-3">
+            <div key={i} className="space-y-2 rounded border border-border-default bg-bg-card p-3">
               <div className="grid gap-2 sm:grid-cols-[140px_1fr_auto]">
                 <div className="space-y-1">
                   <label className={LEGEND}>Key</label>
@@ -537,7 +537,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
                     onClick={() => move(i, -1)}
                     disabled={i === 0}
                     aria-label={`Move ${c.label || c.key} up`}
-                    className="rounded border border-[#1e1e1e] p-1.5 text-[#666] hover:text-[#00ff41] disabled:opacity-30"
+                    className="rounded border border-border-default p-1.5 text-text-dim hover:text-green-primary disabled:opacity-30"
                   >
                     <ArrowUp className="h-3 w-3" />
                   </button>
@@ -545,7 +545,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
                     onClick={() => move(i, 1)}
                     disabled={i === draft.criteria.length - 1}
                     aria-label={`Move ${c.label || c.key} down`}
-                    className="rounded border border-[#1e1e1e] p-1.5 text-[#666] hover:text-[#00ff41] disabled:opacity-30"
+                    className="rounded border border-border-default p-1.5 text-text-dim hover:text-green-primary disabled:opacity-30"
                   >
                     <ArrowDown className="h-3 w-3" />
                   </button>
@@ -554,7 +554,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
                     disabled={frozen}
                     aria-label={`Remove ${c.label || c.key}`}
                     title={frozen ? "Removing a criterion would orphan recorded scores." : "Remove"}
-                    className="rounded border border-[#1e1e1e] p-1.5 text-[#666] hover:text-[#ff3333] disabled:opacity-30"
+                    className="rounded border border-border-default p-1.5 text-text-dim hover:text-red disabled:opacity-30"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -589,7 +589,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
                       className={FIELD}
                     />
                     {issueFor(`criteria.${i}.${field}`) && (
-                      <p className="text-[10px] font-mono text-[#ff3333]">
+                      <p className="text-[10px] font-body text-red">
                         {issueFor(`criteria.${i}.${field}`)}
                       </p>
                     )}
@@ -598,10 +598,10 @@ export function RubricTab({ cohort }: { cohort: string }) {
               </div>
 
               {issueFor(`criteria.${i}.key`) && (
-                <p className="text-[10px] font-mono text-[#ff3333]">{issueFor(`criteria.${i}.key`)}</p>
+                <p className="text-[10px] font-body text-red">{issueFor(`criteria.${i}.key`)}</p>
               )}
               {issueFor(`criteria.${i}.label`) && (
-                <p className="text-[10px] font-mono text-[#ff3333]">
+                <p className="text-[10px] font-body text-red">
                   {issueFor(`criteria.${i}.label`)}
                 </p>
               )}
@@ -612,16 +612,16 @@ export function RubricTab({ cohort }: { cohort: string }) {
             onClick={addCriterion}
             disabled={frozen}
             title={frozen ? "A new criterion has no value on any existing scorecard." : "Add a criterion"}
-            className="flex items-center gap-1.5 rounded border border-dashed border-[#1e1e1e] px-3 py-2 text-[11px] font-mono text-[#666] hover:border-[#00ff41]/40 hover:text-[#00ff41] disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex items-center gap-1.5 rounded border border-dashed border-border-default px-3 py-2 text-[11px] font-body text-text-dim hover:border-green-primary/40 hover:text-green-primary disabled:cursor-not-allowed disabled:opacity-30"
           >
             <Plus className="h-3 w-3" /> Add criterion
           </button>
         </div>
 
         {/* Score anchors */}
-        <div className="space-y-2 border-t border-[#1e1e1e] pt-3">
+        <div className="space-y-2 border-t border-border-default pt-3">
           <p className={LEGEND}>Score anchors (optional)</p>
-          <p className="text-[11px] font-mono text-[#666]">
+          <p className="text-[11px] font-body text-text-dim">
             Text shown beside each score so judges calibrate the same way. Leave empty for a long
             scale — ten anchors on a 1&ndash;10 scale is noise.
           </p>
@@ -648,7 +648,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
               <button
                 onClick={() => setAnchors(anchors.filter((_, j) => j !== i))}
                 aria-label="Remove anchor"
-                className="rounded border border-[#1e1e1e] p-1.5 text-[#666] hover:text-[#ff3333]"
+                className="rounded border border-border-default p-1.5 text-text-dim hover:text-red"
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -656,14 +656,14 @@ export function RubricTab({ cohort }: { cohort: string }) {
           ))}
           <button
             onClick={() => setAnchors([...anchors, { value: "", text: "" }])}
-            className="flex items-center gap-1.5 rounded border border-dashed border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#666] hover:border-[#00ff41]/40 hover:text-[#00ff41]"
+            className="flex items-center gap-1.5 rounded border border-dashed border-border-default px-3 py-1.5 text-[11px] font-body text-text-dim hover:border-green-primary/40 hover:text-green-primary"
           >
             <Plus className="h-3 w-3" /> Add anchor
           </button>
           {issues
             .filter((i) => i.path[0] === "scoreLabels")
             .map((i) => (
-              <p key={i.path.join(".")} className="text-[10px] font-mono text-[#ff3333]">
+              <p key={i.path.join(".")} className="text-[10px] font-body text-red">
                 {i.message}
               </p>
             ))}
@@ -674,14 +674,14 @@ export function RubricTab({ cohort }: { cohort: string }) {
       {(error || unplacedIssues.length > 0) && (
         <div
           role="alert"
-          className="space-y-1 rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff3333]"
+          className="space-y-1 rounded border border-red/30 bg-red/10 p-3 text-[11px] font-body text-red"
         >
           {error && <p>{error}</p>}
           {unplacedIssues.length > 0 && (
             <ul className="ml-4 list-disc space-y-0.5">
               {unplacedIssues.map((i) => (
                 <li key={`${i.path.join(".")}-${i.message}`}>
-                  {i.path.length > 0 && <span className="text-[#ff8888]">{i.path.join(".")}: </span>}
+                  {i.path.length > 0 && <span className="text-red">{i.path.join(".")}: </span>}
                   {i.message}
                 </li>
               ))}
@@ -690,7 +690,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
         </div>
       )}
       {notice && (
-        <div className="rounded border border-[#00ff41]/30 bg-[#00ff41]/10 p-3 text-[11px] font-mono text-[#00ff41]">
+        <div className="rounded border border-green-primary/30 bg-green-primary/10 p-3 text-[11px] font-body text-green-primary">
           {notice}
         </div>
       )}
@@ -699,7 +699,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
         <button
           onClick={save}
           disabled={saving}
-          className="flex items-center gap-1.5 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex items-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-2 text-[11px] font-body text-green-primary hover:bg-green-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
           Save rubric
@@ -707,7 +707,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
         <button
           onClick={load}
           disabled={saving}
-          className="rounded border border-[#1e1e1e] px-3 py-2 text-[11px] font-mono text-[#666] hover:text-[#e0e0e0] disabled:opacity-40"
+          className="rounded border border-border-default px-3 py-2 text-[11px] font-body text-text-dim hover:text-text-primary disabled:opacity-40"
         >
           Discard changes
         </button>

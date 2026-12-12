@@ -62,7 +62,7 @@ export function CommentForm({ slug }: CommentFormProps) {
   if (successMessage) {
     return (
       <div role="status" className="rounded-card border border-success/30 bg-success/10 p-4">
-        <p className="font-inter text-body font-medium text-success">{successMessage} Thank you!</p>
+        <p className="font-body text-body font-medium text-success">{successMessage} Thank you!</p>
         <Button variant="quiet" onClick={() => setSuccessMessage(null)} className="mt-2">
           Write another comment
         </Button>
@@ -76,7 +76,7 @@ export function CommentForm({ slug }: CommentFormProps) {
         <div
           id={errorId}
           role="alert"
-          className="rounded-card border border-error/30 bg-error/10 p-3 font-inter text-small text-error"
+          className="rounded-card border border-error/30 bg-error/10 p-3 font-body text-small text-error"
         >
           {error}
         </div>

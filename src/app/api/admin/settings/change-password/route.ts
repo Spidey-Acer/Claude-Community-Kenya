@@ -75,7 +75,9 @@ export async function POST(request: NextRequest) {
     const newHash = await bcrypt.hash(newPassword, 12)
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: newHash },
+      // passwordChangedAt ends every session issued before now, this one
+      // included: the form signs the user out to sign in again.
+      data: { passwordHash: newHash, passwordChangedAt: new Date() },
     })
 
     await logAudit({

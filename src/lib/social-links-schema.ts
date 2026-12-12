@@ -46,7 +46,7 @@ export const SOCIAL_PLATFORM_DB_FIELD: Record<SocialPlatformKey, string> = {
 export const SOCIAL_PLATFORM_FALLBACK: Record<SocialPlatformKey, string | undefined> = {
   whatsapp: SOCIAL_LINKS.whatsapp,
   discord: SOCIAL_LINKS.discord,
-  twitter: SOCIAL_LINKS.twitter,
+  twitter: undefined,
   linkedin: SOCIAL_LINKS.linkedin,
   instagram: SOCIAL_LINKS.instagram,
   youtube: undefined,

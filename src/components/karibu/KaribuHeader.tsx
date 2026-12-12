@@ -93,7 +93,7 @@ export function KaribuHeader() {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative rounded-full px-3.5 py-2 font-inter text-[14.5px] font-medium transition-colors ${
+                  className={`relative rounded-full px-3.5 py-2 font-body text-[14.5px] font-medium transition-colors ${
                     active ? "text-ink" : "text-ink-soft hover:text-ink"
                   }`}
                 >
@@ -114,7 +114,7 @@ export function KaribuHeader() {
           <NavbarItem className="hidden sm:flex">
             <Link
               href={isAuthed ? "/dashboard" : "/login"}
-              className="rounded-full px-3.5 py-2 font-inter text-[14.5px] font-medium text-ink-soft transition-colors hover:text-ink"
+              className="rounded-full px-3.5 py-2 font-body text-[14.5px] font-medium text-ink-soft transition-colors hover:text-ink"
             >
               {isAuthed ? "Dashboard" : "Sign in"}
             </Link>
@@ -122,7 +122,7 @@ export function KaribuHeader() {
           <NavbarItem>
             <Link
               href={JOIN_NAV.href}
-              className="inline-flex h-10 items-center rounded-full bg-band-bg px-4 font-inter sm:px-5 text-small font-medium text-on-band transition-colors hover:bg-band-bg-hover"
+              className="inline-flex h-10 items-center rounded-full bg-band-bg px-4 font-body sm:px-5 text-small font-medium text-on-band transition-colors hover:bg-band-bg-hover"
             >
               {JOIN_NAV.label}
             </Link>

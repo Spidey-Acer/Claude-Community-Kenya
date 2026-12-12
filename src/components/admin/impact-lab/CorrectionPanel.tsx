@@ -155,14 +155,14 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError}
       </div>
     )
@@ -170,7 +170,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
 
   if (!published || !current) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
+      <p className="p-8 text-center text-sm font-body text-text-faint">
         Publish results above to unlock corrections.
       </p>
     )
@@ -189,10 +189,10 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">
           Correct a published result
         </h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           Rewrites the results pages and share cards to say what the panel actually announced.
           It sends no email — the recipients already sent keep their mail exactly as it was,
           and nobody receives a second one. Use this only to fix a wrong announcement, not to
@@ -200,16 +200,16 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
         </p>
       </div>
 
-      <div className="rounded border border-[#1e1e1e] bg-[#0d0d0d] p-3">
-        <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+      <div className="rounded border border-border-default bg-bg-secondary p-3">
+        <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           Currently announced — {currentSummary.label}
         </p>
         <ul className="mt-1 space-y-0.5">
           {currentSummary.lines.length === 0 ? (
-            <li className="text-[11px] font-mono text-[#555]">Nothing announced (score order only).</li>
+            <li className="text-[11px] font-body text-text-faint">Nothing announced (score order only).</li>
           ) : (
             currentSummary.lines.map((line) => (
-              <li key={line} className="text-[11px] font-mono text-[#e0e0e0]">
+              <li key={line} className="text-[11px] font-body text-text-primary">
                 {line}
               </li>
             ))
@@ -220,13 +220,13 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
       <AnnouncementSelector eligibleTeams={eligibleWinners} tracks={tracks} onChange={setSelection} />
 
       {proposedSummary && (
-        <div className="rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
+        <div className="rounded border border-amber/30 bg-amber/10 p-3">
+          <p className="text-[10px] font-body uppercase tracking-wider text-amber">
             Proposed — {proposedSummary.label}
           </p>
           <ul className="mt-1 space-y-0.5">
             {proposedSummary.lines.map((line) => (
-              <li key={line} className="text-[11px] font-mono text-[#e0e0e0]">
+              <li key={line} className="text-[11px] font-body text-text-primary">
                 {line}
               </li>
             ))}
@@ -242,7 +242,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
       />
 
       <label className="block max-w-xs">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           Type CORRECT to confirm
         </span>
         <input
@@ -250,7 +250,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder="CORRECT"
-          className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono uppercase text-[#e0e0e0] focus:border-[#ffb000] focus:outline-none"
+          className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body uppercase text-text-primary focus:border-amber focus:outline-none"
         />
       </label>
 
@@ -259,21 +259,21 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
           type="button"
           onClick={() => void correct()}
           disabled={disabledReason !== null || correcting}
-          className="flex items-center gap-2 rounded border border-[#ffb000]/40 bg-[#ffb000]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#ffb000] transition-colors hover:bg-[#ffb000]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-amber/40 bg-amber/10 px-4 py-2 text-[11px] font-body uppercase tracking-wider text-amber transition-colors hover:bg-amber/20 disabled:opacity-40"
         >
           <Sparkles className="h-3.5 w-3.5" />
           {correcting ? "Correcting…" : "Correct results"}
         </button>
         {disabledReason && (
-          <span className="text-[11px] font-mono text-[#888]">{disabledReason}</span>
+          <span className="text-[11px] font-body text-text-dim">{disabledReason}</span>
         )}
         {correctError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[11px] font-body text-red">
             {correctError}
           </span>
         )}
         {correctedAt && !correctError && (
-          <span className="text-[11px] font-mono text-[#00ff41]">
+          <span className="text-[11px] font-body text-green-primary">
             Corrected — results pages and share cards now reflect this. No email was sent.
           </span>
         )}

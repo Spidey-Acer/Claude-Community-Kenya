@@ -106,7 +106,7 @@ export function GifPicker({ onSelect }: GifPickerProps) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search GIFs, or pick from trending..."
           aria-label="Search GIFs"
-          className="w-full rounded-lg border border-sand-2 bg-paper-card min-h-11 py-1.5 pl-8 pr-3 font-inter text-small text-ink placeholder:text-ink-muted/70 focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
+          className="w-full rounded-lg border border-sand-2 bg-paper-card min-h-11 py-1.5 pl-8 pr-3 font-body text-small text-ink placeholder:text-ink-muted/70 focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
         />
       </div>
 
@@ -114,19 +114,19 @@ export function GifPicker({ onSelect }: GifPickerProps) {
         * users hear the search resolve (or fail) after they stop typing. */}
       <div aria-live="polite">
         {state.kind === "loading" && (
-          <div className="flex items-center gap-2 py-4 font-inter text-caption text-ink-muted">
+          <div className="flex items-center gap-2 py-4 font-body text-caption text-ink-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> {term ? "Searching..." : "Loading trending GIFs..."}
           </div>
         )}
 
         {state.kind === "unavailable" && (
-          <div className="flex items-center gap-2 py-4 font-inter text-caption text-ink-muted">
+          <div className="flex items-center gap-2 py-4 font-body text-caption text-ink-muted">
             <ImageOff className="h-3.5 w-3.5 shrink-0" /> {state.message}
           </div>
         )}
 
         {state.kind === "empty" && (
-          <p className="py-4 font-inter text-caption text-ink-muted">No GIFs found for &ldquo;{query}&rdquo;.</p>
+          <p className="py-4 font-body text-caption text-ink-muted">No GIFs found for &ldquo;{query}&rdquo;.</p>
         )}
 
         {state.kind === "results" && (
@@ -151,7 +151,7 @@ export function GifPicker({ onSelect }: GifPickerProps) {
                   // reduced motion show a describable tile instead.
                   <span className="flex h-20 w-full flex-col items-center justify-center gap-1 bg-paper-card px-1 text-center">
                     <ImageIcon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                    <span className="line-clamp-2 font-inter text-caption leading-tight text-ink-soft">
+                    <span className="line-clamp-2 font-body text-caption leading-tight text-ink-soft">
                       {item.description || "GIF"}
                     </span>
                   </span>
@@ -165,7 +165,7 @@ export function GifPicker({ onSelect }: GifPickerProps) {
           {/* Required by GIPHY's API terms whenever results are shown. Text
             * mark rather than their hosted PNG — the old static asset URL
             * 404s, and a broken image is worse attribution than none. */}
-          <p className="mt-2 font-inter text-caption font-semibold text-ink-muted">
+          <p className="mt-2 font-body text-caption font-semibold text-ink-muted">
             Powered by GIPHY
           </p>
         </>

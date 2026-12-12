@@ -1,4 +1,7 @@
-import "dotenv/config"
+import { config } from "dotenv"
+// Same precedence as Next: .env.local wins over .env, so the Prisma CLI, the seed and the
+// scripts see the same DATABASE_URL as `next dev` (a laptop usually has only .env.local).
+config({ path: [".env.local", ".env"] })
 import { defineConfig } from "prisma/config"
 
 export default defineConfig({

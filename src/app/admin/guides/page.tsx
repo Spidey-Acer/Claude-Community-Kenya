@@ -4,10 +4,12 @@ import { prisma } from "@/lib/prisma"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { GuidesManager } from "@/components/admin/GuidesManager"
 import { hasPermission, type UserRole } from "@/lib/rbac"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function GuidesAdminPage() {
+  await requireAdminSession()
   const session = await auth()
   const role = (session?.user as { role?: string } | undefined)?.role as UserRole | undefined
 

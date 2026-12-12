@@ -109,7 +109,7 @@ export function TeamDetail({
       {team.submission ? (
         <div className="mt-4 space-y-4">
           <div>
-            <h3 className="font-mono text-lg font-bold text-text-primary break-words">
+            <h3 className="font-body text-lg font-bold text-text-primary break-words">
               {team.submission.projectName}
             </h3>
             <p className={`${BODY} mt-1.5`}>{team.submission.pitch}</p>
@@ -134,7 +134,7 @@ export function TeamDetail({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${TAP} ${FOCUS_RING} inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-bg-card px-3 py-2 font-mono text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary`}
+                  className={`${TAP} ${FOCUS_RING} inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-bg-card px-3 py-2 font-body text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary`}
                 >
                   {link.label}
                   <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
@@ -217,14 +217,14 @@ function TeamIdentity({
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {isOnStage && <span className={ON_STAGE_PILL}>ON STAGE</span>}
       {team.table !== null && (
-        <span className="font-mono text-base font-bold text-text-primary">
+        <span className="font-body text-base font-bold text-text-primary">
           Table {team.table}
         </span>
       )}
-      <span className="font-mono text-xs uppercase tracking-wider text-text-dim">
+      <span className="font-body text-xs uppercase tracking-wider text-text-dim">
         {team.teamName}
       </span>
-      <span className={`rounded-full border px-2 py-0.5 font-mono text-xs uppercase tracking-wider ${trackTone(team.trackKey).pill}`}>
+      <span className={`rounded-full border px-2 py-0.5 font-body text-xs uppercase tracking-wider ${trackTone(team.trackKey).pill}`}>
         {team.trackLabel}
       </span>
     </div>
@@ -258,11 +258,11 @@ function MemberList({ team }: { team: JudgeTeamRow }) {
         {team.members.map((member) => (
           <li key={member.id} className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-[15px] text-text-primary">{member.fullName}</span>
-            <span className="font-mono text-xs uppercase tracking-wider text-text-dim">
+            <span className="font-body text-xs uppercase tracking-wider text-text-dim">
               {member.primaryRole}
             </span>
             {member.isLeader && (
-              <span className="font-mono text-xs uppercase tracking-wider text-green-primary">
+              <span className="font-body text-xs uppercase tracking-wider text-green-primary">
                 Leader
               </span>
             )}
@@ -294,7 +294,7 @@ function ClaudeAssist({
         type="button"
         onClick={onAsk}
         disabled={assisting || !hasSubmission}
-        className={`w-full ${TAP} ${FOCUS_RING} rounded-lg border border-cyan/30 bg-cyan/5 px-3 py-2.5 font-mono text-xs uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/10 disabled:opacity-40`}
+        className={`w-full ${TAP} ${FOCUS_RING} rounded-lg border border-cyan/30 bg-cyan/5 px-3 py-2.5 font-body text-xs uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/10 disabled:opacity-40`}
       >
         {assisting
           ? "Reading the submission…"
@@ -307,7 +307,7 @@ function ClaudeAssist({
 
   return (
     <div className="rounded-lg border border-cyan/30 bg-cyan/5 p-4">
-      <p className="font-mono text-xs uppercase tracking-wider text-cyan">
+      <p className="font-body text-xs uppercase tracking-wider text-cyan">
         Reading help · not a score
       </p>
       <p className="mt-2 text-[15px] leading-relaxed text-text-primary">
@@ -380,12 +380,12 @@ function SaveBar({
     <div className="fixed inset-x-0 bottom-12 z-20 border-t border-border-default bg-bg-primary/95 px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:px-0">
       <div className="mx-auto flex max-w-3xl flex-col gap-2 lg:max-w-none">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="font-mono text-xl font-bold tabular-nums text-text-primary">
+          <span className="font-body text-xl font-bold tabular-nums text-text-primary">
             {total} / {totalOutOf}
           </span>
           <span
             aria-live="polite"
-            className={`font-mono text-xs uppercase tracking-wider ${
+            className={`font-body text-xs uppercase tracking-wider ${
               dirty ? "text-amber" : savedAtLabel ? "text-green-primary" : "text-text-dim"
             }`}
           >
@@ -393,7 +393,7 @@ function SaveBar({
           </span>
         </div>
         {partial && (
-          <p className="font-mono text-xs uppercase tracking-wider text-amber">
+          <p className="font-body text-xs uppercase tracking-wider text-amber">
             {scoredCount} of {criteriaCount} criteria scored
           </p>
         )}

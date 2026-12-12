@@ -55,6 +55,8 @@ export const PATCH = createHandler({
       }
       if (body.resetPassword) {
         updateData.passwordHash = await bcrypt.hash(body.resetPassword, 12)
+        // Ends the user's existing sessions (src/lib/session-revocation.ts).
+        updateData.passwordChangedAt = new Date()
         changes.password = "Reset by admin"
       }
 

@@ -11,7 +11,7 @@ type HandlerContext<
   request: NextRequest
   user: ApiUser
   params: TParams
-} & ([TBody] extends [undefined] ? {} : { body: TBody })
+} & ([TBody] extends [undefined] ? unknown : { body: TBody })
 
 type HandlerConfig<
   TSchema extends z.ZodType | undefined = undefined,

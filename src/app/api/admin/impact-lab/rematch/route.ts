@@ -16,7 +16,7 @@ import { toMatchParticipant } from "@/lib/impact-lab/mappers"
 import { toRematchParticipant } from "@/lib/impact-lab/mappers"
 import { resolveSettings } from "@/lib/impact-lab/teams/settings"
 import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
-import { readLockedRun, withRunLock } from "@/lib/impact-lab/run-lock"
+import { readLockedRun, withRunLock, withRunLockBusyHandling } from "@/lib/impact-lab/run-lock"
 
 const rematchSchema = z.object({
   cohort: z.string().max(60).optional(),
@@ -45,7 +45,7 @@ const rematchSchema = z.object({
  * Same authority level as marking a run final: this republishes teams to
  * participants' dashboards, so it requires `approve`, not just `edit`.
  */
-export const POST = createHandler({
+const rematch = createHandler({
   resource: "impact-lab",
   action: "approve",
   schema: rematchSchema,
@@ -135,6 +135,27 @@ export const POST = createHandler({
       originalResult.unassignedIds ?? []
     )
 
+    // A collapsed team takes its submission down with it: the row stays, keyed
+    // to a teamId that no longer exists in the result, and nothing on the
+    // Submissions tab said so (alpha scenario D, 2026-12-12). Name them in the
+    // response — on the dry run too, so the organiser sees it before writing.
+    const collapsedTeamIds = outcome.summary.collapsedTeamIds
+    const detachedSubmissions =
+      collapsedTeamIds.length === 0
+        ? []
+        : await prisma.impactLabSubmission.findMany({
+            where: { runId: run.id, teamId: { in: collapsedTeamIds } },
+            select: { id: true, teamId: true, teamName: true, projectName: true },
+          })
+    const detachedWarning =
+      detachedSubmissions.length === 0
+        ? []
+        : [
+            `${detachedSubmissions.length} submission${detachedSubmissions.length === 1 ? "" : "s"} (${detachedSubmissions
+              .map((s) => `${s.teamName}: ${s.projectName}`)
+              .join("; ")}) belong to teams this rematch dissolves. They stay on record but no longer match a team.`,
+          ]
+
     const responseData = {
       runId: run.id,
       cohort,
@@ -142,8 +163,9 @@ export const POST = createHandler({
       teams: outcome.teams,
       unassignedIds: outcome.unassignedIds,
       averageScore: outcome.averageScore,
-      warnings: outcome.warnings,
+      warnings: [...outcome.warnings, ...detachedWarning],
       summary: outcome.summary,
+      detachedSubmissions,
     }
 
     if (!write) {
@@ -200,6 +222,7 @@ export const POST = createHandler({
         newTeamCount: outcome.summary.newTeamIds.length,
         droppedNoShowCount: outcome.summary.droppedNoShowIds.length,
         movedCount: outcome.summary.moves.length,
+        detachedSubmissionCount: detachedSubmissions.length,
       },
       ...getRequestMetadata(request),
     })
@@ -207,6 +230,9 @@ export const POST = createHandler({
     return NextResponse.json({ success: true, data: responseData })
   },
 })
+
+/** A run-lock timeout answers 503 RUN_BUSY instead of an empty 500. */
+export const POST = withRunLockBusyHandling(rematch)
 
 // ─── place-unassigned mode ───────────────────────────────────────────────
 

@@ -40,7 +40,7 @@ export function Badge({
       className={cn(
         isPro
           ? "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider transition-colors duration-200"
-          : "inline-flex items-center border px-2.5 py-0.5 font-mono text-xs font-medium uppercase tracking-wider transition-colors duration-200",
+          : "inline-flex items-center border px-2.5 py-0.5 font-body text-xs font-medium uppercase tracking-wider transition-colors duration-200",
         isPro ? proVariantStyles[variant] : devVariantStyles[variant],
         className
       )}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, IBM_Plex_Sans, Inter, Inter_Tight } from "next/font/google";
+import localFont from "next/font/local";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
@@ -12,39 +12,67 @@ import { getBandData } from "@/lib/band-data";
 import { buildBandCopy } from "@/components/karibu/band-copy";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import "./globals.css";
+import { SPLASH_PREPAINT_SCRIPT } from "@/redesign/intro/Splash";
+import { RevealInit } from "@/redesign/ui/RevealInit";
 import { serializeJsonLd } from "@/lib/json-ld"
 
-const jetbrainsMono = JetBrains_Mono({
+// The fonts are stored in src/app/fonts (latin files from Google Fonts) and loaded with
+// next/font/local. This avoids a build-time download from Google Fonts, which sometimes made
+// Vercel builds fail (vercel/next.js#99114).
+//
+// Public site type (12 December 2026): Claude's own pairing, a serif for headings over a
+// grotesk for body, in open faces. Anthropic Serif / Tiempos -> Source Serif 4; Anthropic
+// Sans / Styrene -> Archivo. The hero's giant words use Archivo's expanded width. All SIL OFL.
+// JetBrains Mono stays for the Terminal Noir staff surfaces, and the orange strip keeps its Fraunces italic.
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
+  weight: "100 800",
   display: "swap",
 });
 
-const ibmPlexSans = IBM_Plex_Sans({
-  variable: "--font-ibm-plex-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-// ─── Public site type (UI redesign) ───
-// Inter 400/500 for body copy, Inter Tight 500 for every heading. Both SIL
-// Open Font Licence, self-hosted via next/font (no CDN). Inter Tight takes the
-// --font-display variable the Karibu components already read, so Fraunces and
-// Newsreader are no longer loaded.
-const interTight = Inter_Tight({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500"],
-  style: ["normal"],
-  display: "swap",
-});
-
-const inter = Inter({
+// Inter, self-hosted: the face UI Stacks uses on its app shells. Scoped to
+// those shells in uistacks.css so the public site keeps Archivo.
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  style: ["normal"],
+  weight: "100 900",
+  display: "swap",
+});
+
+// Headings and the serif utilities (variable: weight 300-800, optical size 8-60).
+const sourceSerif = localFont({
+  src: "./fonts/source-serif-4-latin.woff2",
+  variable: "--font-display",
+  weight: "300 800",
+  style: "normal",
+  display: "swap",
+});
+
+// Body and UI copy (variable: weight 400-700).
+const archivo = localFont({
+  src: "./fonts/archivo-latin.woff2",
+  variable: "--font-body",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
+});
+
+// Fraunces italic, weight 300: only the sitewide orange strip above the navbar, as on the live site.
+const fraunces = localFont({
+  src: "./fonts/fraunces-italic-latin.woff2",
+  variable: "--font-band",
+  weight: "300",
+  style: "italic",
+  display: "swap",
+});
+
+// Archivo Expanded 800, latin only: the home cover's giant words.
+const archivoExpanded = localFont({
+  src: "./fonts/archivo-expanded-latin.woff2",
+  variable: "--font-hero-face",
+  weight: "800",
+  style: "normal",
   display: "swap",
 });
 
@@ -148,7 +176,6 @@ const jsonLd = {
   description:
     SITE_SELF_DESCRIPTION,
   sameAs: [
-    "https://twitter.com/ClaudeCommunityKE",
     "https://discord.gg/CkD9QWjsHm",
     "https://linkedin.com/company/claude-community-kenya",
   ],
@@ -162,6 +189,7 @@ const jsonLd = {
     name: "Kenya",
   },
 };
+
 
 const DEFAULT_CITIES = ["Nairobi", "Mombasa", "Kisumu"];
 
@@ -238,6 +266,8 @@ export default async function RootLayout({
   const citiesActive = parseCities(tickerSettings?.citiesActive);
   const bandCopy = buildBandCopy({ ...bandData, citiesActive });
 
+
+
   const audienceState: AudienceState = hasCompletedKaribu && session
     ? {
         audience: session.audience,
@@ -260,7 +290,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark persona-pro ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${interTight.variable} ${inter.variable}`}
+      className={`dark persona-pro ${inter.variable} ${jetbrainsMono.variable} ${sourceSerif.variable} ${archivo.variable} ${fraunces.variable} ${archivoExpanded.variable}`}
     >
       <head>
         <script
@@ -278,13 +308,16 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){var d=document.documentElement;d.classList.add('js');var t='dark';try{var s=localStorage.getItem('cck-theme');if(s==='light')t='light';else if(s==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';}catch(e){}d.setAttribute('data-theme',t);d.classList.remove(t==='dark'?'light':'dark');d.classList.add(t);})();",
+              "(function(){var d=document.documentElement;d.classList.add('js');var t='dark';try{var s=localStorage.getItem('cck-theme');if(s==='light')t='light';else if(s==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';}catch(e){}d.setAttribute('data-theme',t);d.classList.remove(t==='dark'?'light':'dark');d.classList.add(t);new MutationObserver(function(){try{var s=localStorage.getItem('cck-theme');t=s==='light'||(s==='system'&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';}catch(e){}if(d.getAttribute('data-theme')!==t||d.classList.contains(t==='dark'?'light':'dark')){d.classList.remove(t==='dark'?'light':'dark');d.classList.add(t);d.setAttribute('data-theme',t);}}).observe(d,{attributes:true,attributeFilter:['class','data-theme']});})();",
           }}
         />
+        {/* Our redesign: the Claude splash intro decides before paint whether to play. */}
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_PREPAINT_SCRIPT }} />
       </head>
       <body className="antialiased">
         <GoogleAnalytics />
         <WebVitals />
+        <RevealInit />
         <ConditionalLayout
           audienceState={audienceState}
           showKaribu={showKaribu}

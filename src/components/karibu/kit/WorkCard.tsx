@@ -55,18 +55,18 @@ export function WorkCard({ submission, compact = false }: WorkCardProps) {
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col p-5">
-        <p className="mb-1.5 font-inter text-caption font-semibold text-ink-muted">
+        <p className="mb-1.5 font-body text-caption font-semibold text-ink-muted">
           {TYPE_LABELS[submission.type]}
         </p>
         {!compact && submission.eventName && (
-          <p className="mb-1.5 break-words font-inter text-caption font-semibold text-clay">
+          <p className="mb-1.5 break-words font-body text-caption font-semibold text-clay">
             From {submission.eventName}
           </p>
         )}
         <h3 className="mb-1.5 break-words font-display text-subtitle font-medium leading-tight text-ink transition-colors group-hover:text-clay">
           {submission.title}
         </h3>
-        <p className="mb-3 line-clamp-3 flex-1 font-inter text-small text-ink-soft">
+        <p className="mb-3 line-clamp-3 flex-1 font-body text-small text-ink-soft">
           {submission.shortDescription}
         </p>
         {!compact && <NeedsBadges needs={submission.needs} />}
@@ -99,7 +99,7 @@ function EngagementStrip({ submission }: { submission: ShowcasePostView }) {
   const reactions = topReactions(submission.reactionCounts);
   return (
     <div className="mt-3 flex items-center justify-between border-t border-sand pt-3">
-      <div className="flex items-center gap-4 font-inter text-caption text-ink-muted">
+      <div className="flex items-center gap-4 font-body text-caption text-ink-muted">
         <span className="flex items-center gap-1 font-medium">
           <Heart className="h-3.5 w-3.5" aria-hidden="true" />
           {submission.upvoteCount}
@@ -112,7 +112,7 @@ function EngagementStrip({ submission }: { submission: ShowcasePostView }) {
         </span>
       </div>
       {reactions.length > 0 && (
-        <div className="flex items-center gap-1.5 font-inter text-caption text-ink-muted" aria-label="Top reactions">
+        <div className="flex items-center gap-1.5 font-body text-caption text-ink-muted" aria-label="Top reactions">
           {reactions.map(([emoji, count]) => (
             <span key={emoji} className="tabular-nums">
               {emoji}

@@ -117,7 +117,7 @@ export function KaribuModal() {
             <div className="flex-1 overflow-y-auto p-6">
               <KaribuConversation onComplete={handleComplete} />
             </div>
-            <div className="flex justify-between px-5 py-2.5 border-t border-white/[0.04] font-mono text-[10px] text-text-dim/60">
+            <div className="flex justify-between px-5 py-2.5 border-t border-white/[0.04] font-body text-[10px] text-text-dim/60">
               <span>
                 Press <span className="border border-border-default px-1.5 rounded">esc</span> to skip
               </span>

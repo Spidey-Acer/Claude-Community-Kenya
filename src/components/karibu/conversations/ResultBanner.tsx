@@ -18,18 +18,18 @@ interface ResultBannerProps {
 export function ResultBanner({ result, ctaUrl }: ResultBannerProps) {
   return (
     <section aria-label="The room's decision" className={`${PANEL_DARK} space-y-4 p-5`}>
-      <p className="font-inter text-small font-semibold text-on-panel-dark-muted">Nairobi picked this</p>
+      <p className="font-body text-small font-semibold text-on-panel-dark-muted">Nairobi picked this</p>
       <h2 className={`${H2_ON_DARK} break-words`}>
         {result.winner.title}
       </h2>
-      <p className="font-inter text-body text-on-panel-dark-muted">{result.winner.statement}</p>
+      <p className="font-body text-body text-on-panel-dark-muted">{result.winner.statement}</p>
 
       {result.runnersUp.length > 0 && (
         <div>
-          <p className="mb-2 font-inter text-small font-semibold text-on-panel-dark-muted">Runners-up</p>
+          <p className="mb-2 font-body text-small font-semibold text-on-panel-dark-muted">Runners-up</p>
           <ul className="space-y-1.5" role="list">
             {result.runnersUp.map((r, i) => (
-              <li key={i} className="font-inter text-body text-on-panel-dark">
+              <li key={i} className="font-body text-body text-on-panel-dark">
                 {r.title}
               </li>
             ))}
@@ -37,7 +37,7 @@ export function ResultBanner({ result, ctaUrl }: ResultBannerProps) {
         </div>
       )}
 
-      {result.note && <p className="font-inter text-small italic text-on-panel-dark-muted">{result.note}</p>}
+      {result.note && <p className="font-body text-small italic text-on-panel-dark-muted">{result.note}</p>}
 
       {ctaUrl && (
         <Button variant="onDark" href={ctaUrl} external className="w-full sm:w-auto">

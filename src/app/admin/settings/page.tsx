@@ -9,10 +9,12 @@ import { AdminUserManager } from "@/components/admin/AdminUserManager"
 import { MigrationsPanel } from "@/components/admin/MigrationsPanel"
 import { SOCIAL_PLATFORM_DB_FIELD, SOCIAL_PLATFORM_KEYS, type SocialPlatformKey } from "@/lib/social-links-schema"
 import { Settings, ShieldAlert } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function SettingsPage() {
+  await requireAdminSession()
   const session = await auth()
   const sessionUser = session?.user as { role?: string } | undefined
 
@@ -100,26 +102,26 @@ export default async function SettingsPage() {
         <MigrationsPanel />
 
         {/* Security Info */}
-        <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5">
+        <div className="bg-bg-secondary border border-border-default rounded-lg p-5">
           <div className="flex items-center gap-2 mb-3">
-            <ShieldAlert className="w-4 h-4 text-[#ffb000]" />
-            <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Security</h2>
+            <ShieldAlert className="w-4 h-4 text-amber" />
+            <h2 className="text-sm font-body font-semibold text-text-primary">Security</h2>
           </div>
-          <div className="space-y-2 text-[11px] font-mono text-[#666]">
+          <div className="space-y-2 text-[11px] font-body text-text-dim">
             <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-[#00ff41]" />
+              <Settings className="w-3 h-3 text-green-primary" />
               <span>Sessions expire after 24 hours (JWT strategy)</span>
             </div>
             <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-[#00ff41]" />
+              <Settings className="w-3 h-3 text-green-primary" />
               <span>All admin actions are recorded in the audit log</span>
             </div>
             <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-[#00ff41]" />
+              <Settings className="w-3 h-3 text-green-primary" />
               <span>CSRF protection enabled on all mutation endpoints</span>
             </div>
             <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-[#00ff41]" />
+              <Settings className="w-3 h-3 text-green-primary" />
               <span>Rate limiting enforced via Upstash Redis</span>
             </div>
           </div>

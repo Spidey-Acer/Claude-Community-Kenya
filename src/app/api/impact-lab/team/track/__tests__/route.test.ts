@@ -33,6 +33,10 @@ const mockTx = {
   impactLabParticipant: {
     update: vi.fn(async () => undefined),
   },
+  // A track switch renames the team, and the submission's teamName follows.
+  impactLabSubmission: {
+    updateMany: vi.fn(async () => ({ count: 0 })),
+  },
 }
 
 vi.mock("@/lib/prisma", () => ({

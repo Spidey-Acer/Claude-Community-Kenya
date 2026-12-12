@@ -104,11 +104,13 @@ interface EventsData {
   publicEvents: ConversationsEventOption[]
 }
 
-const STATUS_COLOR: Record<EventStatus, string> = {
-  LIVE: "#00ff41",
-  DRAFT: "#666666",
-  CLOSED: "#ffb000",
-  ARCHIVED: "#ff3333",
+// Token classes, not hex: the warm palette comes from `.persona-pro` and a
+// literal colour here is the one thing it cannot restyle.
+const STATUS_CLASS: Record<EventStatus, string> = {
+  LIVE: "text-green-primary border-green-primary/25",
+  DRAFT: "text-text-dim border-border-default",
+  CLOSED: "text-amber border-amber/25",
+  ARCHIVED: "text-red border-red/25",
 }
 
 const TRANSITIONS: Record<EventStatus, { to: EventStatus; label: string }[]> = {
@@ -125,8 +127,8 @@ const TRANSITIONS: Record<EventStatus, { to: EventStatus; label: string }[]> = {
 }
 
 const FIELD =
-  "w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] placeholder:text-[#444] focus:border-[#00ff41] focus:outline-none disabled:cursor-not-allowed disabled:text-[#666]"
-const LEGEND = "text-[10px] font-mono uppercase tracking-wider text-[#555]"
+  "w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary placeholder:text-text-faint focus:border-green-primary focus:outline-none disabled:cursor-not-allowed disabled:text-text-dim"
+const LEGEND = "text-[10px] font-body uppercase tracking-wider text-text-faint"
 
 const EMPTY_FORM = {
   organisationId: "",
@@ -317,7 +319,7 @@ export function EventsTab() {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
@@ -326,12 +328,12 @@ export function EventsTab() {
     return (
       <div
         role="alert"
-        className="space-y-2 rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff3333]"
+        className="space-y-2 rounded border border-red/30 bg-red/10 p-3 text-[11px] font-body text-red"
       >
         <p>{error ?? "No data"}</p>
         <button
           onClick={() => void load()}
-          className="rounded border border-[#ff3333]/40 px-3 py-1.5 text-[#ff3333] hover:bg-[#ff3333]/10"
+          className="rounded border border-red/40 px-3 py-1.5 text-red hover:bg-red/10"
         >
           Try again
         </button>
@@ -342,12 +344,12 @@ export function EventsTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-mono text-[#555]">
+        <p className="text-xs font-body text-text-faint">
           {data.events.length} event{data.events.length === 1 ? "" : "s"}
         </p>
         <button
           onClick={() => setShowForm((s) => !s)}
-          className="flex items-center gap-1.5 rounded border border-[#00ff41]/30 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20"
+          className="flex items-center gap-1.5 rounded border border-green-primary/30 bg-green-primary/10 px-3 py-1.5 text-[11px] font-body text-green-primary hover:bg-green-primary/20"
         >
           <Plus className="h-3 w-3" /> New event
         </button>
@@ -356,14 +358,14 @@ export function EventsTab() {
       {error && (
         <div
           role="alert"
-          className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+          className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red"
         >
           {error}
         </div>
       )}
 
       {showForm && (
-        <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+        <div className="space-y-3 rounded-lg border border-border-default bg-bg-secondary p-4">
           <p className={LEGEND}>New event</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
@@ -395,7 +397,7 @@ export function EventsTab() {
                 placeholder="afretec-makerthon-2026-08"
                 className={FIELD}
               />
-              <p className="text-[10px] font-mono text-[#444]">
+              <p className="text-[10px] font-body text-text-faint">
                 Lowercase letters, digits and hyphens only.
               </p>
             </div>
@@ -484,7 +486,7 @@ export function EventsTab() {
           {formError && (
             <div
               role="alert"
-              className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+              className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red"
             >
               {formError}
             </div>
@@ -494,7 +496,7 @@ export function EventsTab() {
             <button
               onClick={createEvent}
               disabled={creating || !formValid}
-              className="flex items-center gap-1.5 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-2 text-[11px] font-body text-green-primary hover:bg-green-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {creating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
               Create draft
@@ -506,7 +508,7 @@ export function EventsTab() {
                 setFormError(null)
               }}
               disabled={creating}
-              className="rounded border border-[#1e1e1e] px-3 py-2 text-[11px] font-mono text-[#666] hover:text-[#e0e0e0] disabled:opacity-40"
+              className="rounded border border-border-default px-3 py-2 text-[11px] font-body text-text-dim hover:text-text-primary disabled:opacity-40"
             >
               Cancel
             </button>
@@ -514,42 +516,38 @@ export function EventsTab() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-[#1e1e1e] bg-[#0d0d0d]">
+      <div className="overflow-hidden rounded-lg border border-border-default bg-bg-secondary">
         {data.events.length === 0 ? (
-          <div className="p-8 text-center text-sm font-mono text-[#555]">
+          <div className="p-8 text-center text-sm font-body text-text-faint">
             No events yet — create one above.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#1e1e1e]">
+                <tr className="border-b border-border-default">
                   {["Name", "Organisation", "Cohort", "Status", "Tracks", "Report", "Public page", "Created", ""].map((h) => (
                     <th
                       key={h}
-                      className="px-4 py-3 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                      className="px-4 py-3 text-left text-[10px] font-body font-semibold uppercase tracking-wider text-text-faint"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#141414]">
+              <tbody className="divide-y divide-border-default">
                 {data.events.map((event) => (
                   <Fragment key={event.id}>
-                    <tr className="hover:bg-[#111]">
-                      <td className="px-4 py-3 text-sm font-mono text-[#e0e0e0]">{event.name}</td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#888]">
+                    <tr className="hover:bg-bg-card">
+                      <td className="px-4 py-3 text-sm font-body text-text-primary">{event.name}</td>
+                      <td className="px-4 py-3 text-[11px] font-body text-text-dim">
                         {event.organisationName}
                       </td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#666]">{event.cohort}</td>
+                      <td className="px-4 py-3 text-[11px] font-body text-text-dim">{event.cohort}</td>
                       <td className="px-4 py-3">
                         <span
-                          className="rounded border px-2 py-0.5 text-[10px] font-mono"
-                          style={{
-                            color: STATUS_COLOR[event.status],
-                            borderColor: `${STATUS_COLOR[event.status]}40`,
-                          }}
+                          className={`rounded border px-2 py-0.5 text-[10px] font-body ${STATUS_CLASS[event.status]}`}
                         >
                           {event.status}
                         </span>
@@ -561,7 +559,7 @@ export function EventsTab() {
                               ? cancelEditTracks()
                               : startEditTracks(event)
                           }
-                          className="rounded border border-[#1e1e1e] px-2 py-1 text-[10px] font-mono text-[#888] hover:border-[#ffb000]/40 hover:text-[#ffb000]"
+                          className="rounded border border-border-default px-2 py-1 text-[10px] font-body text-text-dim hover:border-amber/40 hover:text-amber"
                         >
                           {event.tracks.length > 0 ? `${event.tracks.length} track${event.tracks.length === 1 ? "" : "s"}` : "None"}
                         </button>
@@ -578,7 +576,7 @@ export function EventsTab() {
                             )
                           }
                           disabled={linking === event.cohort}
-                          className="w-full max-w-[180px] rounded border border-[#1e1e1e] bg-[#111] px-2 py-1 text-[10px] font-mono text-[#888] focus:border-[#00ff41]/50 focus:outline-none disabled:opacity-40"
+                          className="w-full max-w-[180px] rounded border border-border-default bg-bg-card px-2 py-1 text-[10px] font-body text-text-dim focus:border-green-primary/50 focus:outline-none disabled:opacity-40"
                         >
                           <option value="">None</option>
                           {data.conversationsEvents.map((ce) => (
@@ -604,7 +602,7 @@ export function EventsTab() {
                             )
                           }
                           disabled={linking === event.cohort}
-                          className="w-full max-w-[180px] rounded border border-[#1e1e1e] bg-[#111] px-2 py-1 text-[10px] font-mono text-[#888] focus:border-[#00ff41]/50 focus:outline-none disabled:opacity-40"
+                          className="w-full max-w-[180px] rounded border border-border-default bg-bg-card px-2 py-1 text-[10px] font-body text-text-dim focus:border-green-primary/50 focus:outline-none disabled:opacity-40"
                         >
                           <option value="">None</option>
                           {data.publicEvents.map((pe) => (
@@ -614,7 +612,7 @@ export function EventsTab() {
                           ))}
                         </select>
                       </td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#666]">
+                      <td className="px-4 py-3 text-[11px] font-body text-text-dim">
                         {new Date(event.createdAt).toLocaleDateString("en-KE", { dateStyle: "medium" })}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -624,7 +622,7 @@ export function EventsTab() {
                               key={to}
                               onClick={() => void transition(event.cohort, to)}
                               disabled={transitioning === event.cohort}
-                              className="rounded border border-[#1e1e1e] px-2.5 py-1 text-[10px] font-mono text-[#888] hover:border-[#00ff41]/40 hover:text-[#00ff41] disabled:cursor-not-allowed disabled:opacity-40"
+                              className="rounded border border-border-default px-2.5 py-1 text-[10px] font-body text-text-dim hover:border-green-primary/40 hover:text-green-primary disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               {transitioning === event.cohort ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -637,11 +635,11 @@ export function EventsTab() {
                       </td>
                     </tr>
                     {rowErrors[event.cohort] && (
-                      <tr className="bg-[#0a0a0a]">
+                      <tr className="bg-bg-primary">
                         <td colSpan={9} className="px-4 py-2">
                           <p
                             role="alert"
-                            className="flex items-start gap-2 text-[11px] font-mono text-[#ff3333]"
+                            className="flex items-start gap-2 text-[11px] font-body text-red"
                           >
                             <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                             {rowErrors[event.cohort]}
@@ -650,7 +648,7 @@ export function EventsTab() {
                       </tr>
                     )}
                     {editingTracksCohort === event.cohort && (
-                      <tr className="bg-[#0a0a0a]">
+                      <tr className="bg-bg-primary">
                         <td colSpan={9} className="px-4 py-4">
                           <div className="space-y-3">
                             <p className={LEGEND}>
@@ -660,7 +658,7 @@ export function EventsTab() {
                             {trackDraft.map((track, i) => (
                               <div
                                 key={i}
-                                className="grid grid-cols-1 gap-2 rounded border border-[#1e1e1e] p-3 sm:grid-cols-[1fr_1fr_2fr_auto]"
+                                className="grid grid-cols-1 gap-2 rounded border border-border-default p-3 sm:grid-cols-[1fr_1fr_2fr_auto]"
                               >
                                 <div className="space-y-1">
                                   <label className={LEGEND}>Key</label>
@@ -705,7 +703,7 @@ export function EventsTab() {
                                   <button
                                     onClick={() => setTrackDraft(trackDraft.filter((_, j) => j !== i))}
                                     aria-label={`Remove track ${track.label || i + 1}`}
-                                    className="rounded border border-[#1e1e1e] p-2 text-[#ff3333]/70 hover:text-[#ff3333]"
+                                    className="rounded border border-border-default p-2 text-red/70 hover:text-red"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
@@ -810,7 +808,7 @@ export function EventsTab() {
                             ))}
 
                             {tracksError && (
-                              <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+                              <p role="alert" className="text-[11px] font-body text-red">
                                 {tracksError}
                               </p>
                             )}
@@ -818,14 +816,14 @@ export function EventsTab() {
                             <div className="flex items-center gap-2">
                               <button
                                 onClick={() => setTrackDraft([...trackDraft, { ...EMPTY_TRACK }])}
-                                className="flex items-center gap-1.5 rounded border border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#888] hover:border-[#00ff41]/40 hover:text-[#00ff41]"
+                                className="flex items-center gap-1.5 rounded border border-border-default px-3 py-1.5 text-[11px] font-body text-text-dim hover:border-green-primary/40 hover:text-green-primary"
                               >
                                 <Plus className="h-3 w-3" /> Add track
                               </button>
                               <button
                                 onClick={() => void saveTracks()}
                                 disabled={tracksSaving}
-                                className="flex items-center gap-1.5 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:opacity-40"
+                                className="flex items-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-3 py-1.5 text-[11px] font-body text-green-primary hover:bg-green-primary/20 disabled:opacity-40"
                               >
                                 {tracksSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
                                 Save tracks
@@ -833,7 +831,7 @@ export function EventsTab() {
                               <button
                                 onClick={cancelEditTracks}
                                 disabled={tracksSaving}
-                                className="flex items-center gap-1.5 rounded border border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#666] hover:text-[#e0e0e0] disabled:opacity-40"
+                                className="flex items-center gap-1.5 rounded border border-border-default px-3 py-1.5 text-[11px] font-body text-text-dim hover:text-text-primary disabled:opacity-40"
                               >
                                 <X className="h-3 w-3" /> Cancel
                               </button>

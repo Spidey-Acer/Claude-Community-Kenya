@@ -13,11 +13,11 @@ export function SeedDrawer({ seedProblems }: { seedProblems: ConversationsSeedPr
   return (
     <section aria-label="Example problem statements">
       <details className="group rounded-card border border-sand bg-paper-card p-5">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center font-inter text-body font-semibold text-ink marker:content-none">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center font-body text-body font-semibold text-ink marker:content-none">
           <span className="mr-2 inline-block transition-transform group-open:rotate-90">→</span>
           If your table is stuck &mdash; what a sharp problem sounds like
         </summary>
-        <p className="mb-4 mt-3 font-inter text-small text-ink-muted">
+        <p className="mb-4 mt-3 font-body text-small text-ink-muted">
           These are examples to prime the conversation, not a menu to choose
           from. The strongest contribution is the one only your table could
           have written.
@@ -26,9 +26,9 @@ export function SeedDrawer({ seedProblems }: { seedProblems: ConversationsSeedPr
           {seedProblems.map((p, i) => (
             <div key={i} className="rounded-ctl border border-sand-2 bg-paper p-4">
               <h4 className="mb-1.5 font-display text-body font-medium text-ink">{p.title}</h4>
-              <p className="mb-2 font-inter text-small text-ink-soft">{p.statement}</p>
+              <p className="mb-2 font-body text-small text-ink-soft">{p.statement}</p>
               {p.buildWedge && (
-                <p className="font-inter text-caption italic text-ink-muted">{p.buildWedge}</p>
+                <p className="font-body text-caption italic text-ink-muted">{p.buildWedge}</p>
               )}
             </div>
           ))}

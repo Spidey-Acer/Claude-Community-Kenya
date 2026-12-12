@@ -87,6 +87,8 @@ async function main() {
         where: { email: resetEmail },
         data: {
           passwordHash: await bcrypt.hash(password, BCRYPT_COST),
+          // Ends every session issued before now (src/lib/session-revocation.ts).
+          passwordChangedAt: new Date(),
           // Any outstanding reset token is a second way in — retire it.
           passwordResetToken: null,
           passwordResetExpires: null,
@@ -95,7 +97,7 @@ async function main() {
       console.log(`\nPassword reset for ${resetEmail} (${existing.role})\n`);
       console.log(`    ${password}\n`);
       console.log("Shown once — it is not stored anywhere in plaintext. Save it now.");
-      console.log("Existing sessions stay valid for up to 5 minutes (see auth.ts REVALIDATE_MS).");
+      console.log("Every existing session for this account is now signed out.");
       return;
     }
 

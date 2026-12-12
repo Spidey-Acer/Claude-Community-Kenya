@@ -49,6 +49,9 @@ const requiredUrl = z
 const optionalUrl = z
   .string()
   .max(1000)
+  // `null` and a missing key both mean "no link": the form sends null for an
+  // untouched optional field and the old `.optional()` rejected it outright.
+  .nullable()
   .optional()
   .transform((v) => withScheme(v ?? ""))
   .transform((v) => (v === "" ? null : zodSanitizeUrl(v)))
@@ -130,6 +133,7 @@ function optionalMultilineText(max: number) {
 const optionalUrlAsEmpty = z
   .string()
   .max(1000)
+  .nullable()
   .optional()
   .transform((v) => withScheme(v ?? ""))
   .transform((v) => (v === "" ? "" : zodSanitizeUrl(v)))

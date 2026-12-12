@@ -239,7 +239,7 @@ export function IdeaPanel() {
             {techStack.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-2">
                 {techStack.map((tech) => (
-                  <li key={tech} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-sand-2 bg-paper-alt pl-3 font-inter text-small text-ink-soft">
+                  <li key={tech} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-sand-2 bg-paper-alt pl-3 font-body text-small text-ink-soft">
                     {tech}
                     <button
                       type="button"
@@ -273,7 +273,7 @@ export function IdeaPanel() {
         {!isPending && <Send aria-hidden="true" className="size-5" />}
         Send application
       </Button>
-      <p className="font-inter text-caption text-ink-muted">
+      <p className="font-body text-caption text-ink-muted">
         You keep full ownership of your idea. We only share approved ideas publicly.
       </p>
     </form>

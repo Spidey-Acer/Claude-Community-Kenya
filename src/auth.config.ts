@@ -2,9 +2,27 @@ import type { NextAuthConfig } from "next-auth"
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
 
+/** Session lifetime in seconds: 24 hours. */
+const SESSION_MAX_AGE = 24 * 60 * 60
+
 export const authConfig = {
   pages: {
     signIn: "/login",
+  },
+  // Shared by both NextAuth instances. The proxy (src/proxy.ts) re-encodes the
+  // session cookie on nearly every request; without maxAge here it used
+  // Auth.js's 30-day default while src/auth.ts said 24 hours. Auth.js derives
+  // jwt.maxAge from session.maxAge, so one value sets both the token's exp and
+  // the cookie's Expires.
+  //
+  // Each re-encode sets exp to now + 24 hours, so this is a 24-hour IDLE limit:
+  // a session unused for 24 hours ends. An active one rolls forward, but never
+  // past the 7-day ABSOLUTE cap from sign-in (MAX_SESSION_AGE_MS), and a
+  // credential change, deactivation or role change ends it sooner. Both are
+  // enforced by the Node jwt callback (src/lib/session-revocation.ts).
+  session: {
+    strategy: "jwt",
+    maxAge: SESSION_MAX_AGE,
   },
   providers: [], // Providers defined in auth.ts (non-Edge only)
   callbacks: {

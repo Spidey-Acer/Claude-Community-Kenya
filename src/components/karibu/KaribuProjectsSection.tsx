@@ -19,10 +19,10 @@ export function KaribuProjectsSection({ projects }: { projects: EventProject[] }
 
   return (
     <section aria-labelledby="projects-heading">
-      <h2 id="projects-heading" className="mb-1.5 font-newsreader text-[24px] font-medium text-ink">
+      <h2 id="projects-heading" className="mb-1.5 font-serif text-[24px] font-medium text-ink">
         What was built
       </h2>
-      <p className="mb-6 font-inter text-[14.5px] leading-[1.6] text-ink-soft">
+      <p className="mb-6 font-body text-[14.5px] leading-[1.6] text-ink-soft">
         Every project submitted before the lock. Teams that opted in share their full write-up and code.
       </p>
       <ul className="space-y-4">
@@ -40,15 +40,15 @@ function ProjectCard({ project }: { project: EventProject }) {
   return (
     <div className="space-y-3 rounded-2xl border border-sand bg-paper-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="font-newsreader text-[19px] text-ink">{project.name}</span>
-        <span className="flex items-baseline gap-2 whitespace-nowrap font-inter text-[12.5px] text-ink-muted">
+        <span className="font-serif text-[19px] text-ink">{project.name}</span>
+        <span className="flex items-baseline gap-2 whitespace-nowrap font-body text-[12.5px] text-ink-muted">
           <span>{project.track}</span>
           {project.honour && <span className="font-semibold text-clay">{project.honour}</span>}
         </span>
       </div>
 
       {project.pitch && (
-        <p className="font-inter text-[15px] leading-[1.5] text-ink">{project.pitch}</p>
+        <p className="font-body text-[15px] leading-[1.5] text-ink">{project.pitch}</p>
       )}
 
       {project.descriptionParagraphs.length > 0 && (
@@ -57,16 +57,16 @@ function ProjectCard({ project }: { project: EventProject }) {
 
       {project.review && (
         <div>
-          <p className="font-inter text-[14.5px] italic leading-[1.6] text-ink-soft">
+          <p className="font-body text-[14.5px] italic leading-[1.6] text-ink-soft">
             {project.review.text}
           </p>
-          <p className="mt-1 font-inter text-[13px] text-ink-muted">{project.review.signedBy}</p>
-          <p className="font-inter text-[13px] text-ink-muted">{REVIEW_PROVENANCE_PUBLIC}</p>
+          <p className="mt-1 font-body text-[13px] text-ink-muted">{project.review.signedBy}</p>
+          <p className="font-body text-[13px] text-ink-muted">{REVIEW_PROVENANCE_PUBLIC}</p>
         </div>
       )}
 
       {project.members && (
-        <p className="font-inter text-[13px] text-ink-muted">{project.members}</p>
+        <p className="font-body text-[13px] text-ink-muted">{project.members}</p>
       )}
 
       {project.links.length > 0 && (
@@ -77,7 +77,7 @@ function ProjectCard({ project }: { project: EventProject }) {
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-inter text-[13.5px] font-semibold text-clay hover:underline"
+              className="font-body text-[13.5px] font-semibold text-clay hover:underline"
             >
               {link.label}
             </a>
@@ -95,18 +95,18 @@ function DescriptionBlock({ paragraphs }: { paragraphs: string[] }) {
   return (
     <div className="space-y-2">
       {shown.map((p, i) => (
-        <p key={i} className="font-inter text-[14.5px] leading-[1.6] text-ink-soft">
+        <p key={i} className="font-body text-[14.5px] leading-[1.6] text-ink-soft">
           {p}
         </p>
       ))}
       {rest.length > 0 && (
         <details>
-          <summary className="cursor-pointer font-inter text-[13px] font-semibold text-clay hover:underline [&::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer font-body text-[13px] font-semibold text-clay hover:underline [&::-webkit-details-marker]:hidden">
             Read more
           </summary>
           <div className="mt-2 space-y-2">
             {rest.map((p, i) => (
-              <p key={i} className="font-inter text-[14.5px] leading-[1.6] text-ink-soft">
+              <p key={i} className="font-body text-[14.5px] leading-[1.6] text-ink-soft">
                 {p}
               </p>
             ))}

@@ -87,27 +87,27 @@ export function PreviewEmailPanel({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">
           Preview a team&apos;s email
         </h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           Renders the exact email one team will receive — same template, same numbers — so you
           can check it before any of them go out. Nothing on this screen sends mail.
         </p>
       </div>
 
       {loadError && (
-        <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+        <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
           {loadError}
         </div>
       )}
 
       <label className="block max-w-md">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">Team</span>
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">Team</span>
         <select
           value={selectedTeamId}
           onChange={(e) => void loadPreview(e.target.value)}
-          className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+          className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
         >
           <option value="">— pick a team —</option>
           {(teams ?? []).map((t) => (
@@ -120,25 +120,25 @@ export function PreviewEmailPanel({
 
       {loadingPreview && (
         <div className="p-8 text-center">
-          <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+          <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
         </div>
       )}
 
       {previewError && (
         <div
           role="alert"
-          className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+          className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red"
         >
           {previewError}
         </div>
       )}
 
       {preview && (
-        <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+        <div className="space-y-3 rounded-lg border border-border-default bg-bg-secondary p-4">
           {!preview.published && (
             <div
               role="status"
-              className="flex items-start gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+              className="flex items-start gap-2 rounded border border-amber/30 bg-amber/10 p-3 text-[11px] font-body text-amber"
             >
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
@@ -149,13 +149,13 @@ export function PreviewEmailPanel({
           )}
 
           <div className="flex items-center gap-2">
-            <Eye className="h-3.5 w-3.5 shrink-0 text-[#00d4ff]" />
-            <p className="text-[11px] font-mono text-[#888]">
-              Subject: <span className="text-[#e0e0e0]">{preview.subject}</span>
+            <Eye className="h-3.5 w-3.5 shrink-0 text-cyan" />
+            <p className="text-[11px] font-body text-text-dim">
+              Subject: <span className="text-text-primary">{preview.subject}</span>
             </p>
           </div>
-          <p className="text-[11px] font-mono text-[#888]">
-            <span className="font-semibold text-[#00ff41]">{preview.recipientCount}</span>{" "}
+          <p className="text-[11px] font-body text-text-dim">
+            <span className="font-semibold text-green-primary">{preview.recipientCount}</span>{" "}
             recipient{preview.recipientCount === 1 ? "" : "s"} on {preview.teamName} —{" "}
             {preview.projectName}
           </p>
@@ -164,7 +164,7 @@ export function PreviewEmailPanel({
             title={`Email preview — ${preview.projectName}`}
             srcDoc={preview.html}
             sandbox=""
-            className="h-[640px] w-full rounded border border-[#1e1e1e] bg-[#0a0a0a]"
+            className="h-[640px] w-full rounded border border-border-default bg-bg-primary"
           />
         </div>
       )}
@@ -253,14 +253,14 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
   if (published === null && !loadError) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError}
       </div>
     )
@@ -268,7 +268,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
 
   if (!published) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
+      <p className="p-8 text-center text-sm font-body text-text-faint">
         Publish results above to unlock the send panel.
       </p>
     )
@@ -279,8 +279,8 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Send results email</h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">Send results email</h2>
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           Sends the standalone results email — winners and each team&apos;s own scorecard — to
           every published recipient. Resumable: a repeat press only reaches whoever is still
           unsent.
@@ -289,7 +289,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
 
       <div
         role="alert"
-        className="flex items-start gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+        className="flex items-start gap-2 rounded border border-amber/30 bg-amber/10 p-3 text-[11px] font-body text-amber"
       >
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
@@ -309,18 +309,18 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
       {counts && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
-            { label: "Queued", value: counts.queued, color: "#888" },
-            { label: "Sent", value: counts.sent, color: "#00ff41" },
-            { label: "Failed", value: counts.failed, color: "#ff3333" },
+            { label: "Queued", value: counts.queued, color: "var(--text-dim)" },
+            { label: "Sent", value: counts.sent, color: "var(--green-primary)" },
+            { label: "Failed", value: counts.failed, color: "var(--red)" },
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded border border-[#1e1e1e] bg-[#0d0d0d] p-3 text-center"
+              className="rounded border border-border-default bg-bg-secondary p-3 text-center"
             >
-              <p className="text-lg font-mono font-bold" style={{ color: stat.color }}>
+              <p className="text-lg font-body font-bold" style={{ color: stat.color }}>
                 {stat.value}
               </p>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+              <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
                 {stat.label}
               </p>
             </div>
@@ -333,30 +333,30 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
           type="button"
           onClick={() => void sendNext()}
           disabled={sending || remaining === 0}
-          className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-2 text-[11px] font-body uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-40"
         >
           <Send className="h-3.5 w-3.5" />
           {sending ? "Sending…" : "Send next 25"}
         </button>
         {remaining === 0 && counts && (
-          <span className="text-[11px] font-mono text-[#00ff41]">Everyone has been sent.</span>
+          <span className="text-[11px] font-body text-green-primary">Everyone has been sent.</span>
         )}
         {lastResult && (
-          <span className="text-[11px] font-mono text-[#888]">
+          <span className="text-[11px] font-body text-text-dim">
             Last batch: {lastResult.sent} sent, {lastResult.failed} failed, {lastResult.remaining}{" "}
             remaining.
           </span>
         )}
         {sendError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[11px] font-body text-red">
             {sendError}
           </span>
         )}
       </div>
 
-      <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+      <div className="space-y-2 rounded-lg border border-border-default bg-bg-secondary p-4">
         <label className="block max-w-sm">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+          <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
             Send to one address first
           </span>
           <div className="mt-1 flex gap-2">
@@ -365,21 +365,21 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
             />
             <button
               type="button"
               onClick={() => void sendTest()}
               disabled={testSending || testEmail.trim() === ""}
-              className="shrink-0 rounded border border-[#00d4ff]/40 bg-[#00d4ff]/10 px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+              className="shrink-0 rounded border border-cyan/40 bg-cyan/10 px-3 py-1.5 text-[11px] font-body uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/20 disabled:opacity-40"
             >
               {testSending ? "Sending…" : "Send test"}
             </button>
           </div>
         </label>
-        {testResult && <p className="text-[11px] font-mono text-[#00ff41]">{testResult}</p>}
+        {testResult && <p className="text-[11px] font-body text-green-primary">{testResult}</p>}
         {testError && (
-          <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <p role="alert" className="text-[11px] font-body text-red">
             {testError}
           </p>
         )}

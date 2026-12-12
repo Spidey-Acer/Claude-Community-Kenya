@@ -49,6 +49,18 @@ export const HARD_TEAM_SIZE_CAP = 8
  */
 export const TEAM_TOO_LARGE_WARNING = "Teams over five are not eligible to win"
 
+const SIZE_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"]
+
+/**
+ * The warning for a cohort's actual `maxTeamSize`. Identical to
+ * `TEAM_TOO_LARGE_WARNING` at the default of 5; an event run at 4 said
+ * "over five" while refusing a fifth member (alpha scenario B, 2026-12-12).
+ */
+export function teamTooLargeWarning(maxTeamSize: number): string {
+  const word = SIZE_WORDS[maxTeamSize] ?? String(maxTeamSize)
+  return `Teams over ${word} are not eligible to win`
+}
+
 /**
  * `settings.maxTeamSize` from a run's stored settings JSON, defensively —
  * that JSON is admin-authored and not schema-enforced at read time. Falls
@@ -189,7 +201,7 @@ export function placeParticipant(
   return {
     status: "ok",
     state: { teams: clearOrphanedLeaders(nextTeams), unassignedIds: unassignedWithoutThem },
-    warning: !wasAlreadyOnTarget && nextSize > maxTeamSize ? TEAM_TOO_LARGE_WARNING : undefined,
+    warning: !wasAlreadyOnTarget && nextSize > maxTeamSize ? teamTooLargeWarning(maxTeamSize) : undefined,
   }
 }
 

@@ -61,7 +61,7 @@ export function CommunityActions({ id, title, currentStatus }: CommunityActionsP
   return (
     <div className="space-y-2">
       {error && (
-        <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+        <div className="p-2 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">
           {error}
         </div>
       )}
@@ -70,7 +70,7 @@ export function CommunityActions({ id, title, currentStatus }: CommunityActionsP
         <button
           onClick={() => handleStatusChange("APPROVED")}
           disabled={isPending}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[11px] font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-[11px] font-body font-semibold text-green-primary transition-all disabled:opacity-50"
         >
           {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
           Approve
@@ -81,7 +81,7 @@ export function CommunityActions({ id, title, currentStatus }: CommunityActionsP
         <button
           onClick={() => handleStatusChange("REJECTED")}
           disabled={isPending}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-[#ffb000]/10 hover:bg-[#ffb000]/20 border border-[#ffb000]/30 rounded text-[11px] font-mono font-semibold text-[#ffb000] transition-all disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-amber/10 hover:bg-amber/20 border border-amber/30 rounded text-[11px] font-body font-semibold text-amber transition-all disabled:opacity-50"
         >
           {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
           Reject
@@ -90,14 +90,14 @@ export function CommunityActions({ id, title, currentStatus }: CommunityActionsP
 
       {showDeleteConfirm ? (
         <div className="space-y-2">
-          <p className="text-[11px] font-mono text-[#ff3333]">
+          <p className="text-[11px] font-body text-red">
             Delete &ldquo;{title}&rdquo;? This cannot be undone.
           </p>
           <div className="flex gap-2">
             <button
               onClick={handleDelete}
               disabled={isPending}
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/30 rounded text-[11px] font-mono font-semibold text-[#ff3333] transition-all disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-red/10 hover:bg-red/20 border border-red/30 rounded text-[11px] font-body font-semibold text-red transition-all disabled:opacity-50"
             >
               {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
               Confirm
@@ -105,7 +105,7 @@ export function CommunityActions({ id, title, currentStatus }: CommunityActionsP
             <button
               onClick={() => setShowDeleteConfirm(false)}
               disabled={isPending}
-              className="flex-1 px-3 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#888] transition-all disabled:opacity-50"
+              className="flex-1 px-3 py-2 bg-bg-elevated hover:bg-bg-elevated border border-border-default rounded text-[11px] font-body text-text-dim transition-all disabled:opacity-50"
             >
               Cancel
             </button>
@@ -114,7 +114,7 @@ export function CommunityActions({ id, title, currentStatus }: CommunityActionsP
       ) : (
         <button
           onClick={() => setShowDeleteConfirm(true)}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/30 rounded text-[11px] font-mono font-semibold text-[#ff3333] transition-all"
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-red/10 hover:bg-red/20 border border-red/30 rounded text-[11px] font-body font-semibold text-red transition-all"
         >
           <Trash2 className="w-3 h-3" />
           Delete Submission

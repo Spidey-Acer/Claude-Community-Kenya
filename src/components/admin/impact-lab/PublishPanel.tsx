@@ -70,13 +70,13 @@ export function TrackPickerGrid({
         const selected = byTrack[track.label] ?? ""
         return (
           <label key={track.key} className="block">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+            <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
               {track.label} — winner
             </span>
             <select
               value={selected}
               onChange={(e) => onSelect(track.label, e.target.value)}
-              className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
             >
               <option value="">— not announced —</option>
               {options.map((t) => (
@@ -151,10 +151,10 @@ export function AnnouncementSelector({
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           What was announced
         </span>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[11px] font-body text-text-primary">
           <input
             type="radio"
             name="announcement-mode"
@@ -164,11 +164,11 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("tracks")
             }}
-            className="accent-[#00ff41]"
+            className="accent-green-primary"
           />
           One winner per track
         </label>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[11px] font-body text-text-primary">
           <input
             type="radio"
             name="announcement-mode"
@@ -177,11 +177,11 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("podium")
             }}
-            className="accent-[#00ff41]"
+            className="accent-green-primary"
           />
           An overall podium (1st, 2nd, 3rd)
         </label>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[11px] font-body text-text-primary">
           <input
             type="radio"
             name="announcement-mode"
@@ -191,12 +191,12 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("champion")
             }}
-            className="accent-[#00ff41]"
+            className="accent-green-primary"
           />
           A champion, plus a winner per track
         </label>
         {tracks.length === 0 && (
-          <span className="text-[10px] font-mono text-[#555]">
+          <span className="text-[10px] font-body text-text-faint">
             (no tracks declared for this event — Events tab)
           </span>
         )}
@@ -206,7 +206,7 @@ export function AnnouncementSelector({
         <div className="grid gap-3 sm:grid-cols-3">
           {PODIUM_LABELS.map((label, i) => (
             <label key={label} className="block">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+              <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
                 {label}
               </span>
               <select
@@ -216,7 +216,7 @@ export function AnnouncementSelector({
                   next[i] = e.target.value
                   setPodium(next)
                 }}
-                className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+                className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
               >
                 <option value="">— not announced —</option>
                 {eligibleTeams.map((t) => (
@@ -248,13 +248,13 @@ export function AnnouncementSelector({
       {mode === "champion" && (
         <div className="space-y-3">
           <label className="block max-w-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+            <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
               Champion (announced)
             </span>
             <select
               value={champion}
               onChange={(e) => setChampion(e.target.value)}
-              className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body text-text-primary focus:border-green-primary focus:outline-none"
             >
               <option value="">— not announced —</option>
               {eligibleTeams.map((t) => (
@@ -276,7 +276,7 @@ export function AnnouncementSelector({
       )}
 
       {mode === "podium" && announcedTeamIds.length !== 3 && (
-        <p className="text-[11px] font-mono text-[#ffb000]">
+        <p className="text-[11px] font-body text-amber">
           {announcedTeamIds.length} of the usual 3 announced winners selected. Publishing with
           fewer (or none) ranks everyone by score alone — confirm this is intended before
           continuing.
@@ -284,14 +284,14 @@ export function AnnouncementSelector({
       )}
 
       {mode === "champion" && champion === "" && (
-        <p className="text-[11px] font-mono text-[#ffb000]">
+        <p className="text-[11px] font-body text-amber">
           Pick the announced champion before publishing.
         </p>
       )}
       {mode === "champion" &&
         champion !== "" &&
         byTrack[trackByTeamId.get(champion) ?? ""] !== champion && (
-          <p className="text-[11px] font-mono text-[#ffb000]">
+          <p className="text-[11px] font-body text-amber">
             The champion&apos;s own track ({trackByTeamId.get(champion) ?? "unknown"}) needs the
             champion picked as its winner above too, or publishing will be refused.
           </p>
@@ -300,7 +300,7 @@ export function AnnouncementSelector({
       {confirmPodium && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff3333]"
+          className="flex items-start gap-2 rounded border border-red/30 bg-red/10 p-3 text-[11px] font-body text-red"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
@@ -390,20 +390,20 @@ export function AnnouncementHeadlines({
   if (ids.length === 0) return null
 
   return (
-    <div className="space-y-1.5 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-[#00d4ff]">
+    <div className="space-y-1.5 rounded border border-cyan/30 bg-cyan/10 p-3">
+      <p className="text-[10px] font-body uppercase tracking-wider text-cyan">
         What each team will be told
       </p>
       {loading && (
-        <p className="text-[11px] font-mono text-[#888]">Reading back each team&apos;s email…</p>
+        <p className="text-[11px] font-body text-text-dim">Reading back each team&apos;s email…</p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+        <p role="alert" className="text-[11px] font-body text-red">
           {error}
         </p>
       )}
       {rows?.map((row) => (
-        <p key={row.teamId} className="text-[11px] font-mono text-[#e0e0e0]">
+        <p key={row.teamId} className="text-[11px] font-body text-text-primary">
           <span className="font-semibold">{row.projectName}</span> will be told: {row.headline}
         </p>
       ))}
@@ -439,14 +439,14 @@ function ReadinessPanel({
 }) {
   if (error) {
     return (
-      <div role="alert" className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div role="alert" className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         Could not run the pre-publish checks: {error}
       </div>
     )
   }
   if (!readiness) {
     return (
-      <p className="text-[11px] font-mono text-[#555]">
+      <p className="text-[11px] font-body text-text-faint">
         {checking ? "Running pre-publish checks…" : "Pre-publish checks have not run yet."}
       </p>
     )
@@ -456,40 +456,40 @@ function ReadinessPanel({
   const warns = readiness.issues.filter((i) => i.level === "warn")
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+    <div className="space-y-3 rounded-lg border border-border-default bg-bg-secondary p-4">
       <div className="flex items-center gap-2">
         {readiness.ready ? (
-          <CheckCircle2 className="h-4 w-4 text-[#00ff41]" />
+          <CheckCircle2 className="h-4 w-4 text-green-primary" />
         ) : (
-          <AlertTriangle className="h-4 w-4 text-[#ff3333]" />
+          <AlertTriangle className="h-4 w-4 text-red" />
         )}
-        <p className="text-[11px] font-mono font-semibold text-[#e0e0e0]">
+        <p className="text-[11px] font-body font-semibold text-text-primary">
           {readiness.ready
             ? "Pre-publish checks pass"
             : `${blocks.filter((b) => !b.acknowledged).length} check${
                 blocks.filter((b) => !b.acknowledged).length === 1 ? "" : "s"
               } block publishing`}
-          {checking && <span className="ml-2 font-normal text-[#555]">rechecking…</span>}
+          {checking && <span className="ml-2 font-normal text-text-faint">rechecking…</span>}
         </p>
       </div>
 
       {[...blocks, ...warns].map((issue, i) => (
         <div
           key={`${issue.code}-${i}`}
-          className={`rounded border p-2 text-[11px] font-mono ${
+          className={`rounded border p-2 text-[11px] font-body ${
             issue.level === "warn" || issue.acknowledged
-              ? "border-[#ffb000]/30 bg-[#ffb000]/10 text-[#ffb000]"
-              : "border-[#ff3333]/30 bg-[#ff3333]/10 text-[#ff3333]"
+              ? "border-amber/30 bg-amber/10 text-amber"
+              : "border-red/30 bg-red/10 text-red"
           }`}
         >
           <p>{issue.message}</p>
           {issue.ack && (
-            <label className="mt-2 flex items-start gap-2 text-[#888]">
+            <label className="mt-2 flex items-start gap-2 text-text-dim">
               <input
                 type="checkbox"
                 checked={acks[issue.ack]}
                 onChange={(e) => onAck(issue.ack as ReadinessAck, e.target.checked)}
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#ffb000]"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-amber"
               />
               <span>{ACK_LABELS[issue.ack]}</span>
             </label>
@@ -497,45 +497,45 @@ function ReadinessPanel({
         </div>
       ))}
 
-      <p className="text-[11px] font-mono text-[#888]">
-        <span className="font-semibold text-[#00ff41]">{readiness.recipients}</span> recipient
+      <p className="text-[11px] font-body text-text-dim">
+        <span className="font-semibold text-green-primary">{readiness.recipients}</span> recipient
         {readiness.recipients === 1 ? "" : "s"} will be queued for the results email (counted by
         the server, the same way publishing queues them).
       </p>
 
       {readiness.cards.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-[10px] font-mono uppercase tracking-wider text-[#555]">
+          <summary className="cursor-pointer text-[10px] font-body uppercase tracking-wider text-text-faint">
             What each card and certificate will print ({readiness.cards.length})
           </summary>
-          <div className="mt-2 overflow-x-auto rounded border border-[#1e1e1e]">
+          <div className="mt-2 overflow-x-auto rounded border border-border-default">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#1e1e1e]">
+                <tr className="border-b border-border-default">
                   {["Team", "Project", "Track", "Title", "Judges", "Headline"].map((h) => (
                     <th
                       key={h}
-                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-body font-semibold uppercase tracking-wider text-text-faint"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#141414]">
+              <tbody className="divide-y divide-border-default">
                 {readiness.cards.map((c) => (
                   <tr key={c.teamId}>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">
-                      {c.teamName} <span className="text-[#555]">({c.teamId})</span>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">
+                      {c.teamName} <span className="text-text-faint">({c.teamId})</span>
                     </td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#e0e0e0]">{c.projectName}</td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">{c.track}</td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">
+                    <td className="px-3 py-2 text-[11px] font-body text-text-primary">{c.projectName}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">{c.track}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">
                       {c.title}
                       {c.overallRank !== null ? ` · #${c.overallRank}` : ""}
                     </td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">{c.judgeCount ?? "-"}</td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#e0e0e0]">{c.headlines.join(" / ")}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">{c.judgeCount ?? "-"}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-primary">{c.headlines.join(" / ")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -722,14 +722,14 @@ export function PublishPanel({
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError || !judging) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {loadError ?? "No data"}
       </div>
     )
@@ -737,7 +737,7 @@ export function PublishPanel({
 
   if (!judging.finalRunId) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
+      <p className="p-8 text-center text-sm font-body text-text-faint">
         No final run to publish yet — mark a run final to start judging.
       </p>
     )
@@ -746,16 +746,16 @@ export function PublishPanel({
   if (publishStatus?.published) {
     return (
       <div className="space-y-4">
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Publish results</h2>
-        <div className="flex items-start gap-3 rounded-lg border border-[#00ff41]/30 bg-[#00ff41]/10 p-4">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#00ff41]" />
+        <h2 className="text-sm font-body font-semibold text-text-primary">Publish results</h2>
+        <div className="flex items-start gap-3 rounded-lg border border-green-primary/30 bg-green-primary/10 p-4">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-primary" />
           <div>
-            <p className="text-[12px] font-mono font-semibold text-[#00ff41]">
+            <p className="text-[12px] font-body font-semibold text-green-primary">
               Results published
               {publishStatus.publishedAt &&
                 ` on ${new Date(publishStatus.publishedAt).toLocaleString()}`}
             </p>
-            <p className="mt-1 text-[11px] font-mono text-[#888]">
+            <p className="mt-1 text-[11px] font-body text-text-dim">
               {publishStatus.recipients} recipient{publishStatus.recipients === 1 ? "" : "s"}{" "}
               queued for the results email. Announced the wrong winners? Use the correction
               panel below the send section — it never sends a second email.
@@ -785,8 +785,8 @@ export function PublishPanel({
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Publish results</h2>
-          <p className="mt-1 text-[11px] font-mono text-[#888]">
+          <h2 className="text-sm font-body font-semibold text-text-primary">Publish results</h2>
+          <p className="mt-1 text-[11px] font-body text-text-dim">
             A one-way door. This closes submissions and judging, freezes the result, and
             queues one email per recipient. It cannot be undone or run twice.
           </p>
@@ -794,7 +794,7 @@ export function PublishPanel({
         <button
           type="button"
           onClick={() => void load()}
-          className="shrink-0 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-[#888] hover:bg-[#222]"
+          className="shrink-0 rounded border border-border-default bg-bg-elevated px-3 py-1.5 text-[10px] font-body uppercase tracking-wider text-text-dim hover:bg-bg-elevated"
         >
           Refresh
         </button>
@@ -803,10 +803,10 @@ export function PublishPanel({
       {unscoredSubmitted.length > 0 && (
         <div
           role="alert"
-          className={`flex items-start gap-2 rounded border p-3 text-[11px] font-mono ${
+          className={`flex items-start gap-2 rounded border p-3 text-[11px] font-body ${
             allowUnscored
-              ? "border-[#ffb000]/30 bg-[#ffb000]/10 text-[#ffb000]"
-              : "border-[#ff3333]/30 bg-[#ff3333]/10 text-[#ff3333]"
+              ? "border-amber/30 bg-amber/10 text-amber"
+              : "border-red/30 bg-red/10 text-red"
           }`}
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -821,12 +821,12 @@ export function PublishPanel({
       )}
 
       {unscoredSubmitted.length > 0 && (
-        <label className="flex items-start gap-2 text-[11px] font-mono text-[#888]">
+        <label className="flex items-start gap-2 text-[11px] font-body text-text-dim">
           <input
             type="checkbox"
             checked={allowUnscored}
             onChange={(e) => setAllowUnscored(e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#ffb000]"
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-amber"
           />
           <span>
             Publish with unscored teams as participants ({unscoredSubmitted.length}{" "}
@@ -844,18 +844,18 @@ export function PublishPanel({
       />
 
       {preview && (
-        <div className="space-y-4 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <div className="space-y-4 rounded-lg border border-border-default bg-bg-secondary p-4">
+          <p className="text-[10px] font-body uppercase tracking-wider text-text-faint">
             Preview — exactly what participants will see, by position only
           </p>
 
           {preview.overall.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap">
-              <Trophy className="h-3.5 w-3.5 shrink-0 text-[#ffb000]" />
+              <Trophy className="h-3.5 w-3.5 shrink-0 text-amber" />
               {preview.overall.map((row) => (
                 <span
                   key={row.teamId}
-                  className="rounded border border-[#ffb000]/30 bg-[#ffb000]/10 px-2 py-1 text-[11px] font-mono text-[#ffb000]"
+                  className="rounded border border-amber/30 bg-amber/10 px-2 py-1 text-[11px] font-body text-amber"
                 >
                   #{row.rank} {row.projectName}
                 </span>
@@ -865,37 +865,37 @@ export function PublishPanel({
 
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {preview.trackWinners.map((w) => (
-              <div key={w.track} className="rounded border border-[#1e1e1e] bg-[#111] p-2">
-                <p className="truncate text-[9px] font-mono uppercase tracking-wider text-[#555]">
+              <div key={w.track} className="rounded border border-border-default bg-bg-card p-2">
+                <p className="truncate text-[9px] font-body uppercase tracking-wider text-text-faint">
                   {w.track}
                 </p>
-                <p className="truncate text-[11px] font-mono text-[#e0e0e0]">{w.projectName}</p>
+                <p className="truncate text-[11px] font-body text-text-primary">{w.projectName}</p>
               </div>
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded border border-[#1e1e1e]">
+          <div className="overflow-x-auto rounded border border-border-default">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#1e1e1e]">
+                <tr className="border-b border-border-default">
                   {["Position", "Project", "Track"].map((h) => (
                     <th
                       key={h}
-                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                      className="whitespace-nowrap px-3 py-2 text-left text-[10px] font-body font-semibold uppercase tracking-wider text-text-faint"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#141414]">
+              <tbody className="divide-y divide-border-default">
                 {preview.ranking.map((row) => (
                   <tr key={row.teamId}>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#555]">{row.rank}</td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#e0e0e0]">
+                    <td className="px-3 py-2 text-[11px] font-body text-text-faint">{row.rank}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-primary">
                       {row.projectName}
                     </td>
-                    <td className="px-3 py-2 text-[11px] font-mono text-[#888]">{row.track}</td>
+                    <td className="px-3 py-2 text-[11px] font-body text-text-dim">{row.track}</td>
                   </tr>
                 ))}
               </tbody>
@@ -921,7 +921,7 @@ export function PublishPanel({
       />
 
       <label className="block max-w-xs">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           Type PUBLISH to confirm
         </span>
         <input
@@ -929,7 +929,7 @@ export function PublishPanel({
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder="PUBLISH"
-          className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono uppercase text-[#e0e0e0] focus:border-[#ff3333] focus:outline-none"
+          className="mt-1 w-full rounded border border-border-default bg-bg-card px-2 py-1.5 text-[11px] font-body uppercase text-text-primary focus:border-red focus:outline-none"
         />
       </label>
 
@@ -938,16 +938,16 @@ export function PublishPanel({
           type="button"
           onClick={() => void publish()}
           disabled={disabledReason !== null || publishing}
-          className="flex items-center gap-2 rounded border border-[#ff3333]/40 bg-[#ff3333]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#ff3333] transition-colors hover:bg-[#ff3333]/20 disabled:opacity-40"
+          className="flex items-center gap-2 rounded border border-red/40 bg-red/10 px-4 py-2 text-[11px] font-body uppercase tracking-wider text-red transition-colors hover:bg-red/20 disabled:opacity-40"
         >
           <Send className="h-3.5 w-3.5" />
           {publishing ? "Publishing…" : "Publish results"}
         </button>
         {disabledReason && (
-          <span className="text-[11px] font-mono text-[#888]">{disabledReason}</span>
+          <span className="text-[11px] font-body text-text-dim">{disabledReason}</span>
         )}
         {publishError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[11px] font-body text-red">
             {publishError}
           </span>
         )}

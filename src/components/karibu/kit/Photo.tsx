@@ -31,7 +31,7 @@ export function Photo({ src, alt, caption, ratio = "4/3", priority = false, size
       <div className={`relative w-full overflow-hidden rounded-card bg-paper-alt ${RATIO_CLASS[ratio]}`}>
         <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className="object-cover" />
       </div>
-      <figcaption className="mt-2 font-inter text-caption text-ink-muted">{caption}</figcaption>
+      <figcaption className="mt-2 font-body text-caption text-ink-muted">{caption}</figcaption>
     </figure>
   );
 }

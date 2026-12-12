@@ -89,7 +89,7 @@ export function LearnFaq() {
           <p className={`mb-2 ${LEAD}`}>Common questions from people picking up Claude for the first time.</p>
           <Link
             href="/faq"
-            className="inline-flex min-h-11 items-center font-inter text-body font-semibold text-clay hover:text-clay-dark"
+            className="inline-flex min-h-11 items-center font-body text-body font-semibold text-clay hover:text-clay-dark"
           >
             All questions
           </Link>

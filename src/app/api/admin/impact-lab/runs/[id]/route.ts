@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { judgeSchema, JUDGE_LIST_MAX } from "@/lib/impact-lab/teams/roster"
+import { withRunLockBusyHandling } from "@/lib/impact-lab/run-lock"
 import {
   commendationsSchema,
   handleAddTeam,
@@ -56,6 +57,10 @@ const updateSchema = z.object({
   name: z.string().min(1).max(120).optional(),
   notes: z.string().max(1000).nullable().optional(),
   isFinal: z.boolean().optional(),
+  // Marking a run final while another run is already final (and so carries
+  // the live submissions and scores) is refused with 409 FINAL_EXISTS unless
+  // the organiser sends this explicitly — the Runs tab asks first.
+  replaceFinal: z.boolean().optional(),
   // Lets the Matching tab attach explanations to a run it auto-saved before
   // Claude had finished writing them. Filtered to the run's own teams.
   explanations: z.array(explanationSchema).max(200).optional(),
@@ -67,7 +72,15 @@ const updateSchema = z.object({
   // silently shifting an organiser's intended EAT deadline by hours. The UI
   // is responsible for converting to an offset-bearing string (Z or numeric)
   // before it ever reaches this endpoint.
-  submissionsCloseAt: z.string().datetime({ offset: true }).nullable().optional(),
+  submissionsCloseAt: z
+    .string()
+    .datetime({
+      offset: true,
+      message:
+        "Deadline must be a full date-time with a timezone offset, e.g. 2026-07-26T09:00:00+03:00 (or null to remove it).",
+    })
+    .nullable()
+    .optional(),
   // Move (or unassign, or place an unassigned participant) one participant
   // within this run's roster from the admin desk. Handled as its own branch,
   // separate from the rename/finalize fields above — a request combining a
@@ -132,7 +145,7 @@ const updateSchema = z.object({
  * swap — the previous final in the cohort is unset in the same transaction, so
  * the "at most one final per cohort" rule can never be transiently violated.
  */
-export const PATCH = createHandler<typeof updateSchema, { id: string }>({
+const patchRun = createHandler<typeof updateSchema, { id: string }>({
   resource: "impact-lab",
   action: "edit",
   schema: updateSchema,
@@ -217,7 +230,21 @@ export const PATCH = createHandler<typeof updateSchema, { id: string }>({
       )
     }
 
-    const { name, notes, isFinal, submissionsCloseAt } = body
+    const { name, notes, isFinal, submissionsCloseAt, replaceFinal } = body
+
+    // Published results were computed against the submissions as they stood at
+    // the deadline. Reopening the window afterwards would let a team overwrite
+    // the submission the judges scored (alpha scenario C, 2026-12-12).
+    if (submissionsCloseAt !== undefined && existing.resultsPublishedAt) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Results are published — the submission deadline can no longer change.",
+          code: "RESULTS_PUBLISHED",
+        },
+        { status: 409 }
+      )
+    }
 
     const closeAtUpdate =
       submissionsCloseAt === undefined
@@ -238,6 +265,43 @@ export const PATCH = createHandler<typeof updateSchema, { id: string }>({
     if (isFinal === true) {
       const approveCheck = await checkApiPermission("impact-lab", "approve")
       if (!approveCheck.authorized) return approveCheck.response
+
+      // Swapping the final run detaches every submission and score written
+      // against the current one. Name what would be left behind and make the
+      // organiser say so (alpha scenario D, 2026-12-12).
+      if (!existing.isFinal && !replaceFinal) {
+        const currentFinal = await prisma.impactLabMatchRun.findFirst({
+          where: { cohort: existing.cohort, isFinal: true, NOT: { id } },
+          select: {
+            id: true,
+            name: true,
+            resultsPublishedAt: true,
+            _count: { select: { submissions: true, scores: true } },
+          },
+        })
+        if (currentFinal) {
+          const { submissions, scores } = currentFinal._count
+          const carried =
+            submissions > 0 || scores > 0
+              ? ` It carries ${submissions} submission${submissions === 1 ? "" : "s"} and ${scores} score${scores === 1 ? "" : "s"} that would be detached from the new teams.`
+              : ""
+          return NextResponse.json(
+            {
+              success: false,
+              error: `"${currentFinal.name}" is already the final run.${carried} Confirm the replacement to continue.`,
+              code: "FINAL_EXISTS",
+              currentFinal: {
+                id: currentFinal.id,
+                name: currentFinal.name,
+                submissionCount: submissions,
+                scoreCount: scores,
+                resultsPublished: currentFinal.resultsPublishedAt !== null,
+              },
+            },
+            { status: 409 }
+          )
+        }
+      }
 
       try {
         await prisma.$transaction([
@@ -298,13 +362,51 @@ export const PATCH = createHandler<typeof updateSchema, { id: string }>({
   },
 })
 
+/** A run-lock timeout answers 503 RUN_BUSY instead of an empty 500. */
+export const PATCH = withRunLockBusyHandling(patchRun)
+
 export const DELETE = createHandler<undefined, { id: string }>({
   resource: "impact-lab",
   action: "delete",
   handler: async ({ request, user, params }) => {
     const { id } = params
-    const existing = await prisma.impactLabMatchRun.findUnique({ where: { id } })
+    const existing = await prisma.impactLabMatchRun.findUnique({
+      where: { id },
+      include: { _count: { select: { submissions: true, scores: true } } },
+    })
     if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+
+    // Deleting a run cascades to its submissions and scores. The final run is
+    // the one teams are submitting against, so it is never deletable in place
+    // — un-final it (or mark another run final) first. A draft that still has
+    // work attached needs the organiser to say they mean it (`?confirm=cascade`).
+    // Alpha scenario D, 2026-12-12: the old handler deleted the live final with
+    // 15 submissions on a single click.
+    if (existing.isFinal) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "This is the final run — teams and submissions hang off it. Mark another run final (or un-final this one) before deleting it.",
+          code: "FINAL_RUN",
+        },
+        { status: 409 }
+      )
+    }
+    const { submissions, scores } = existing._count
+    const confirmed = new URL(request.url).searchParams.get("confirm") === "cascade"
+    if ((submissions > 0 || scores > 0) && !confirmed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `This run still has ${submissions} submission${submissions === 1 ? "" : "s"} and ${scores} score${scores === 1 ? "" : "s"} attached. Deleting it removes them too.`,
+          code: "RUN_HAS_WORK",
+          submissionCount: submissions,
+          scoreCount: scores,
+        },
+        { status: 409 }
+      )
+    }
 
     await prisma.impactLabMatchRun.delete({ where: { id } })
 
@@ -315,7 +417,7 @@ export const DELETE = createHandler<undefined, { id: string }>({
       action: "DELETE",
       entity: "ImpactLabMatchRun",
       entityId: id,
-      changes: { name: existing.name },
+      changes: { name: existing.name, submissionsRemoved: submissions, scoresRemoved: scores },
       ...getRequestMetadata(request),
     })
 

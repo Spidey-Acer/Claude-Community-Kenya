@@ -475,6 +475,14 @@ export async function handleRenameTeamsByTable(
 
     const renaming = renameTeamsByTable(teams, tracks, { tableOnly })
     await writeRunResult(tx, runId, { ...(fresh?.result as object), teams: renaming.teams })
+    // A submission carries its team's name denormalised (the judging CSV and
+    // the Submissions tab read it) — keep it in step with the rename.
+    for (const team of renaming.teams) {
+      await tx.impactLabSubmission.updateMany({
+        where: { runId, teamId: team.id, NOT: { teamName: team.name } },
+        data: { teamName: team.name },
+      })
+    }
     return { status: "ok" as const, renamed: renaming.renamed }
   })
 

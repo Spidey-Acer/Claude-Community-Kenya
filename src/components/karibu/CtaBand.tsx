@@ -18,7 +18,7 @@ interface CtaBandProps {
 }
 
 const DISCORD_LINK =
-  "inline-flex min-h-ctl w-full items-center justify-center gap-2 rounded-full border border-ink text-ink px-5 font-inter text-body font-semibold transition-colors hover:bg-ink/10 active:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 sm:w-auto";
+  "inline-flex min-h-ctl w-full items-center justify-center gap-2 rounded-full border border-ink text-ink px-5 font-body text-body font-semibold transition-colors hover:bg-ink/10 active:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 sm:w-auto";
 
 export function CtaBand({
   heading = "Come build with us.",

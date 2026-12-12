@@ -130,10 +130,10 @@ export default function EditCommunityPage() {
   if (loading) {
     return (
       <div>
-        <header className="h-14 border-b border-[#1e1e1e] bg-[#0d0d0d] px-6 flex items-center">
-          <h1 className="text-sm font-mono font-semibold text-[#e0e0e0] tracking-wide">Edit Submission</h1>
+        <header className="h-14 border-b border-border-default bg-bg-secondary px-6 flex items-center">
+          <h1 className="text-sm font-body font-semibold text-text-primary tracking-wide">Edit Submission</h1>
         </header>
-        <div className="p-6 flex items-center gap-2 text-sm font-mono text-[#555]">
+        <div className="p-6 flex items-center gap-2 text-sm font-body text-text-faint">
           <Loader2 className="w-4 h-4 animate-spin" />
           Loading submission...
         </div>
@@ -143,38 +143,38 @@ export default function EditCommunityPage() {
 
   return (
     <div>
-      <header className="h-14 border-b border-[#1e1e1e] bg-[#0d0d0d] px-6 flex items-center">
-        <h1 className="text-sm font-mono font-semibold text-[#e0e0e0] tracking-wide">Edit Submission</h1>
+      <header className="h-14 border-b border-border-default bg-bg-secondary px-6 flex items-center">
+        <h1 className="text-sm font-body font-semibold text-text-primary tracking-wide">Edit Submission</h1>
       </header>
       <div className="p-6 max-w-3xl space-y-4">
-        <Link href={`/admin/community/${id}`} className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors">
+        <Link href={`/admin/community/${id}`} className="flex items-center gap-1.5 text-xs font-body text-text-faint hover:text-text-secondary transition-colors">
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to submission
         </Link>
 
         {error && (
-          <div className="p-3 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+          <div className="p-3 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">
             {error}
           </div>
         )}
         {success && (
-          <div className="p-3 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41]">
+          <div className="p-3 bg-green-primary/10 border border-green-primary/30 rounded text-[11px] font-body text-green-primary">
             Submission updated successfully. Redirecting...
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Basic Info */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Basic Info</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Basic Info</h2>
             <FieldInput label="Title" value={title} onChange={setTitle} required />
             <FieldTextarea label="Short Description" value={shortDescription} onChange={setShortDescription} rows={2} required />
             <FieldTextarea label="Full Description" value={fullDescription} onChange={setFullDescription} rows={5} />
           </div>
 
           {/* Links */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Links</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Links</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldInput label="URL" type="url" value={url} onChange={setUrl} placeholder="https://..." />
               <FieldInput label="Repository URL" type="url" value={repoUrl} onChange={setRepoUrl} placeholder="https://github.com/..." />
@@ -182,14 +182,14 @@ export default function EditCommunityPage() {
           </div>
 
           {/* Install Instructions */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Install Instructions</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Install Instructions</h2>
             <FieldTextarea label="Install Instructions" value={installInstructions} onChange={setInstallInstructions} rows={4} />
           </div>
 
           {/* Classification */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Classification</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Classification</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldSelect label="Type" value={type} onChange={setType} options={SUBMISSION_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))} />
               <FieldSelect label="Status" value={status} onChange={setStatus} options={SUBMISSION_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))} />
@@ -198,8 +198,8 @@ export default function EditCommunityPage() {
           </div>
 
           {/* Review */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-            <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Review</h2>
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 space-y-4">
+            <h2 className="text-[11px] font-body font-semibold text-text-faint uppercase tracking-wider">Review</h2>
             <FieldTextarea label="Review Notes" value={reviewNotes} onChange={setReviewNotes} rows={3} />
           </div>
 
@@ -207,14 +207,14 @@ export default function EditCommunityPage() {
           <div className="flex justify-end gap-3 pt-2">
             <Link
               href={`/admin/community/${id}`}
-              className="px-4 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-xs font-mono text-[#888] transition-all"
+              className="px-4 py-2 bg-bg-elevated hover:bg-bg-elevated border border-border-default rounded text-xs font-body text-text-dim transition-all"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={isPending}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-xs font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-xs font-body font-semibold text-green-primary transition-all disabled:opacity-50"
             >
               {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               Save Changes
@@ -236,8 +236,8 @@ function FieldInput({
   const inputId = `field-${label.toLowerCase().replace(/\s+/g, "-")}`
   return (
     <div>
-      <label htmlFor={inputId} className="block text-[11px] font-mono text-[#555] mb-1.5">
-        {label}{required && <span className="text-[#ff3333] ml-0.5">*</span>}
+      <label htmlFor={inputId} className="block text-[11px] font-body text-text-faint mb-1.5">
+        {label}{required && <span className="text-red ml-0.5">*</span>}
       </label>
       <input
         id={inputId}
@@ -246,7 +246,7 @@ function FieldInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         required={required}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50"
       />
     </div>
   )
@@ -260,8 +260,8 @@ function FieldTextarea({
   const inputId = `field-${label.toLowerCase().replace(/\s+/g, "-")}`
   return (
     <div>
-      <label htmlFor={inputId} className="block text-[11px] font-mono text-[#555] mb-1.5">
-        {label}{required && <span className="text-[#ff3333] ml-0.5">*</span>}
+      <label htmlFor={inputId} className="block text-[11px] font-body text-text-faint mb-1.5">
+        {label}{required && <span className="text-red ml-0.5">*</span>}
       </label>
       <textarea
         id={inputId}
@@ -269,7 +269,7 @@ function FieldTextarea({
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
         required={required}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 resize-none"
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary placeholder:text-text-faint focus:outline-none focus:border-green-primary/50 resize-none"
       />
     </div>
   )
@@ -283,12 +283,12 @@ function FieldSelect({
   const inputId = `field-${label.toLowerCase().replace(/\s+/g, "-")}`
   return (
     <div>
-      <label htmlFor={inputId} className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
+      <label htmlFor={inputId} className="block text-[11px] font-body text-text-faint mb-1.5">{label}</label>
       <select
         id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50"
+        className="w-full bg-bg-card border border-border-default rounded px-3 py-2 text-xs font-body text-text-secondary focus:outline-none focus:border-green-primary/50"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>

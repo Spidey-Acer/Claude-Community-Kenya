@@ -39,7 +39,7 @@ export function AuthShell({ heading, lead, children, footer }: AuthShellProps) {
           {lead && <p className={LEAD}>{lead}</p>}
         </header>
         <div className="mt-5">{children}</div>
-        {footer && <p className="mt-5 text-center font-inter text-small text-ink-soft">{footer}</p>}
+        {footer && <p className="mt-5 text-center font-body text-small text-ink-soft">{footer}</p>}
       </div>
     </div>
   );

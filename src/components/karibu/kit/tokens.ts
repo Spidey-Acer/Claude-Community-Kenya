@@ -15,7 +15,7 @@
 
 export const WRAP = "mx-auto max-w-[1180px] px-5 md:px-10";
 /** Kept for pages not yet rebuilt. Plain caption-size clay text: no uppercase, no tracking. */
-export const EYEBROW = "font-inter text-caption font-semibold text-clay";
+export const EYEBROW = "font-body text-caption font-semibold text-clay";
 export const H1 =
   "break-words font-display text-display font-medium tracking-tight text-ink sm:text-display-sm lg:text-display-lg";
 /** H1 for a `PANEL_DARK` band (the home hero): same type, light text. */
@@ -26,17 +26,17 @@ export const H2 = "font-display text-title font-medium tracking-tight text-ink s
 export const H2_ON_DARK = "font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm";
 /** Standalone text link: 44px tall tap target, no underline, colour change on hover. */
 export const LINK =
-  "inline-flex min-h-11 items-center font-inter text-body font-semibold text-clay transition-colors hover:text-clay-dark";
+  "inline-flex min-h-11 items-center font-body text-body font-semibold text-clay transition-colors hover:text-clay-dark";
 /** Title inside an EmptyState card: sized here so the card adds no override. */
 export const EMPTY_TITLE = "font-display text-title font-medium tracking-tight text-ink";
-export const SUBHEAD = "font-inter text-subtitle font-semibold text-ink";
-export const LEAD = "font-inter text-body text-ink-soft";
-export const META = "font-inter text-caption text-ink-muted";
-export const BADGE = "rounded-full px-2.5 py-1 font-inter text-caption font-semibold";
+export const SUBHEAD = "font-body text-subtitle font-semibold text-ink";
+export const LEAD = "font-body text-body text-ink-soft";
+export const META = "font-body text-caption text-ink-muted";
+export const BADGE = "rounded-full px-2.5 py-1 font-body text-caption font-semibold";
 export const BADGE_CLAY = `${BADGE} bg-paper-alt text-clay`;
 export const BADGE_SAND = `${BADGE} bg-paper-alt text-ink-muted`;
 const BTN_BASE =
-  "inline-flex min-h-ctl items-center justify-center gap-2 rounded-full px-6 font-inter text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
+  "inline-flex min-h-ctl items-center justify-center gap-2 rounded-full px-6 font-body text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
 export const BTN_PRIMARY = `${BTN_BASE} bg-band-bg text-on-band hover:bg-band-bg-hover active:translate-y-px active:bg-band-bg-hover`;
 export const BTN_OUTLINE = `${BTN_BASE} border border-sand-2 bg-paper-card text-ink hover:border-ink active:bg-paper-alt`;
 /** No border, no fill: for the third action on a screen. */
@@ -51,7 +51,7 @@ export const BTN_ON_BAND = `${BTN_BASE} bg-paper text-ink hover:bg-paper-card ac
  * does not zoom on focus.
  */
 export const INPUT =
-  "min-h-ctl w-full rounded-ctl border border-sand-2 bg-paper px-3 py-3 font-inter text-body text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20";
+  "min-h-ctl w-full rounded-ctl border border-sand-2 bg-paper px-3 py-3 font-body text-body text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20";
 /** Add after INPUT: a control whose Field reports an error gets a red border (aria-invalid is set by Field). */
 export const INPUT_INVALID = "aria-invalid:border-error/60";
 /** Dark slab that stays dark in both themes (never `bg-ink`; see CLAUDE.md). */

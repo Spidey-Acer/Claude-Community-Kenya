@@ -45,7 +45,7 @@ const SORTS: Array<{ key: ShowcaseSort; label: string }> = [
 ]
 
 const CHIP_BASE =
-  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 font-inter text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 font-body text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
 const CHIP_ON = `${CHIP_BASE} border-ink bg-ink text-paper`
 const CHIP_OFF = `${CHIP_BASE} border-sand-2 bg-paper-card text-ink hover:border-ink`
 
@@ -169,7 +169,7 @@ export function ShowcaseFeed({
             ) : (
               // An out-of-range ?page (stale bookmark, removed post): keep the
               // pagination visible so the visitor can get back.
-              <p className="font-inter text-body text-ink-soft">
+              <p className="font-body text-body text-ink-soft">
                 That page number has no posts. Use the page controls to go back.
               </p>
             )}
@@ -181,7 +181,7 @@ export function ShowcaseFeed({
           </>
         ) : hasFilters ? (
           <div className="flex flex-col items-start gap-2">
-            <p className="font-inter text-body text-ink-soft">Nothing matches this filter yet.</p>
+            <p className="font-body text-body text-ink-soft">Nothing matches this filter yet.</p>
             <Button variant="outline" onClick={() => router.push("/showcase")}>
               Clear filters
             </Button>
@@ -189,7 +189,7 @@ export function ShowcaseFeed({
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-card border border-sand bg-paper-card p-5">
             <Clawd size="sm" />
-            <p className="font-inter text-body text-ink-soft">
+            <p className="font-body text-body text-ink-soft">
               <span className="font-semibold text-ink">Nothing here yet. Be the first.</span> Built something with
               Claude, such as a demo, a launch or a work in progress? Post it and let the community react.
             </p>
@@ -213,7 +213,7 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
       type="button"
       onClick={onClear}
       aria-label={`Remove filter: ${label}`}
-      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-clay bg-paper-card px-4 font-inter text-small font-semibold text-clay transition-colors hover:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+      className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-clay bg-paper-card px-4 font-body text-small font-semibold text-clay transition-colors hover:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
     >
       <span className="min-w-0 break-words text-left">{label}</span>
       <X className="size-4 shrink-0" aria-hidden="true" />

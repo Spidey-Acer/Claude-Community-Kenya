@@ -2,24 +2,33 @@ import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import { z } from "zod"
 import bcrypt from "bcryptjs"
+import { cache } from "react"
 import { authConfig } from "./auth.config"
+import { createJwtCallback, signInStamp, type UserStamp } from "@/lib/session-revocation"
 
-/**
- * How long a JWT's cached role/active flag is trusted before it is re-read from
- * the database. The window is the worst-case delay between revoking an admin
- * and that revocation taking effect.
- */
 async function getPrisma() {
   const { prisma } = await import("@/lib/prisma")
   return prisma
 }
 
+/**
+ * One primary-key read per user per request (React cache() dedupes the
+ * repeated auth() calls a page and its layout make). Deliberately no cache
+ * across requests: two instances disagreeing about a session could loop.
+ */
+const loadUserStamp = cache(async (userId: string): Promise<UserStamp> => {
+  const prisma = await getPrisma()
+  const row = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { passwordChangedAt: true, active: true, role: true },
+  })
+  return row ? { passwordChangedAt: row.passwordChangedAt, active: row.active, role: row.role } : null
+})
+
+// The session strategy and the 24-hour maxAge live in authConfig, so the proxy
+// (src/proxy.ts) re-encodes cookies with the same lifetime as this instance.
 export const { auth, signIn, signOut, handlers } = NextAuth({
   ...authConfig,
-  session: {
-    strategy: "jwt",
-    maxAge: 24 * 60 * 60, // 24 hours
-  },
   providers: [
     Credentials({
       async authorize(credentials) {
@@ -73,6 +82,10 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
             email: user.email,
             name: `${user.firstName} ${user.lastName}`,
             role: user.role,
+            // From the same row as the hash just verified, so a reset that
+            // commits while bcrypt runs leaves this sign-in with a stale
+            // stamp and the session ends on its next read.
+            pwdAt: signInStamp(user),
           }
         } catch (error) {
           console.error("[auth] Authorize error:", error)
@@ -83,22 +96,13 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
   ],
   callbacks: {
     ...authConfig.callbacks,
-    async jwt({ token, user }) {
-      // Seed the token from the authorized user at sign-in only. Do NOT mutate
-      // the token on subsequent requests: rotating the JWT (and thus the session
-      // cookie) on every navigation makes the edge proxy and the Node page layer
-      // read different session states, which produced an /admin ↔ /admin/login
-      // redirect loop in production. Interval-based DB re-validation was reverted
-      // for this reason and must be re-implemented without per-request cookie
-      // rotation (e.g. a short maxAge, or a session-version check that doesn't
-      // re-issue the token).
-      if (user && typeof user === "object" && "role" in user) {
-        token.role = (user as { role?: string }).role
-        token.loginTime = Date.now()
-        token.sessionId = crypto.randomUUID()
-      }
-      return token
-    },
+    // Seeds the token at sign-in only. On later calls it returns the SAME token
+    // unchanged, or null when its pwdAt no longer matches the user's row. It
+    // never mutates the token: rotating the JWT on every navigation made the
+    // proxy and the Node page layer read different session states, which
+    // produced an /admin ↔ /admin/login redirect loop in production. The
+    // proxy stays DB-free; see src/lib/session-revocation.ts and route-gate.ts.
+    jwt: createJwtCallback({ loadUserStamp }),
     async session({ session, token }) {
       if (session.user && typeof token.role === "string") {
         const u = session.user as {

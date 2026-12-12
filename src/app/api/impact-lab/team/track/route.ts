@@ -7,7 +7,12 @@ import { guardClosedCohort } from "@/lib/impact-lab/events/cohort-guard"
 import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
 import { resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
 import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/teams/member"
-import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
+import {
+  readLockedRun,
+  withRunLock,
+  withRunLockBusyHandling,
+  writeRunResult,
+} from "@/lib/impact-lab/run-lock"
 import { clearOrphanedLeaders, type TeamWithLeader } from "@/lib/impact-lab/teams/roster"
 import { submissionWindow } from "@/lib/impact-lab/submission-state"
 import { nextFreeTeamName } from "@/lib/impact-lab/teams/team-names"
@@ -82,7 +87,9 @@ function noTeam(): NextResponse {
   )
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withRunLockBusyHandling(switchTrack)
+
+async function switchTrack(request: NextRequest): Promise<NextResponse> {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
@@ -191,6 +198,14 @@ export async function POST(request: NextRequest) {
     await writeRunResult(tx, run.id, {
       ...(fresh?.result as object),
       teams: teams.map((t) => (t.id === mine.id ? moved : t)),
+    })
+
+    // The team's submission carries its name denormalised (judging CSV,
+    // Submissions tab). A rename that left it behind showed the old track's
+    // name next to the new track's project (alpha scenario B, 2026-12-12).
+    await tx.impactLabSubmission.updateMany({
+      where: { runId: run.id, teamId: mine.id },
+      data: { teamName: moved.name },
     })
 
     // The caller's own declared track follows the team they just moved, so
