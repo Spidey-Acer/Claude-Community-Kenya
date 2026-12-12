@@ -13,8 +13,6 @@ import { VerifyEmailBanner } from "../VerifyEmailBanner";
 import { extractFrozenTeams } from "@/lib/impact-lab/teams/member";
 import { isResultsSnapshot, type ResultsSnapshot } from "@/lib/impact-lab/results/results";
 import { MemberShell } from "@/redesign/member/MemberShell";
-import { btn } from "@/redesign/member/primitives";
-import { cn } from "@/redesign/lib/format";
 import { ImpactLabClient } from "./ImpactLabClient";
 import { resultsSubtitle } from "./resultsViewCopy";
 
@@ -122,13 +120,13 @@ export default async function ImpactLabPage({
         {/* Same header rhythm as the member home: one title, one status line. */}
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="mb-1 text-[12px] font-medium uppercase tracking-[0.12em] text-clay">Impact Lab</p>
+            <p className="mb-1 text-[13px] font-medium leading-5 text-fg-subtle">Impact Lab</p>
             {/* The event's own name while it runs; the generic title once it
                 has wrapped, when this page is a record rather than a venue. */}
-            <h1 className="dash-title text-[24px] leading-tight text-ink sm:text-[26px]">
+            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-fg">
               {cohortActive && activeEvent?.name ? activeEvent.name : "Impact Lab Hackathon"}
             </h1>
-            <p className="mt-1 text-[13.5px] text-ink-muted">
+            <p className="mt-1 text-sm leading-5 text-fg-muted">
               {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject })}
             </p>
           </div>
@@ -145,7 +143,7 @@ export default async function ImpactLabPage({
                 key={e.cohort}
                 href={`/dashboard/impact-lab?cohort=${encodeURIComponent(e.cohort)}`}
                 aria-current={picked?.cohort === e.cohort ? "page" : undefined}
-                className={cn(btn.base, picked?.cohort === e.cohort ? btn.strong : btn.quiet)}
+                className={picked?.cohort === e.cohort ? "us-btn us-btn-primary" : "us-btn us-btn-secondary"}
               >
                 {e.name}
               </Link>

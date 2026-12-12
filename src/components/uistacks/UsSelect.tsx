@@ -267,7 +267,9 @@ export function UsSelect({
   const menu = open ? (
     <div
       ref={menuRef}
-      className="us us-menu fixed z-[200] max-w-[calc(100vw-32px)] rounded-[16px] p-1.5 shadow-[var(--shadow-overlay)]"
+      className={`us us-menu fixed z-[200] max-w-[calc(100vw-32px)] rounded-[16px] p-1.5 shadow-[var(--shadow-overlay)]${
+        buttonRef.current?.closest(".us-force-dark") ? " us-force-dark" : ""
+      }`}
       onMouseDown={(e) => e.preventDefault()}
     >
       <div ref={listRef} role="listbox" id={listId} className="flex max-h-[280px] flex-col gap-0.5 overflow-y-auto">

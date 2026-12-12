@@ -168,9 +168,22 @@ export function extractFrozenTeams(result: unknown): Team[] | null {
 export interface JoinRequestView {
   id: string
   trackKey: string | null
+  /** The team they asked to join, or null on an older broadcast request. */
+  targetTeamId: string | null
   note: string | null
   createdAt: string
   status: JoinRequestStatus
+}
+
+/** A published team an unassigned member can ask to join. No member names. */
+export interface JoinableTeamView {
+  id: string
+  name: string
+  trackKey: string | null
+  memberCount: number
+  spotsLeft: number
+  /** Someone is on the team and a seat is left, so an accept can land. */
+  open: boolean
 }
 
 /** One pending ask, as a team with room sees it in its inbox. */
@@ -204,8 +217,10 @@ export interface JoinRequestMineView {
   myRequest: JoinRequestView | null
   /** The caller's resolved track; null means "pick a track first". */
   myTrackKey: string | null
-  /** How many teams in their track still have room, i.e. who will see the ask. */
+  /** How many teams in their track still have room. */
   teamsWithRoom: number
+  /** Every seated team, so the asker can search and pick one. */
+  teams: JoinableTeamView[]
 }
 
 // ─── Access gate ─────────────────────────────────────────────────────────────

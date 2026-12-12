@@ -507,19 +507,14 @@ export function ImpactLabClient({
         <div className="space-y-6">
           {cohortActive && <DeadlineCountdown cohort={cohort} />}
           {cohortActive && hasTracks && <TrackPicker cohort={cohort} tracks={tracks!} />}
-          <section
-            className="rounded-lg border border-clay/30 bg-[var(--dash-surface)] p-4 sm:p-6"
-            aria-label="Team status"
-          >
-            <div className="flex flex-wrap items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-clay/30 bg-clay/10">
-                <Users className="h-5 w-5 text-clay" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="text-base font-bold text-ink">
+          <section className="rounded-[12px] bg-surface p-5 text-fg shadow-[var(--shadow-card)]" aria-label="Team status">
+            <div className="flex items-start gap-3">
+              <Users className="mt-0.5 size-5 shrink-0 text-fg-muted" strokeWidth={1.5} aria-hidden />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[17px] font-medium leading-6 tracking-[-0.01em] text-fg">
                   You&apos;re not on a team yet
                 </h2>
-                <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+                <p className="mt-1 text-pretty text-[14px] leading-[22px] text-fg-muted">
                   {profile.consentToMatch
                     ? "Ask to join a team below to get on one now. The organizers can also place you on a team once they have checked you in at the desk. You can also reach out on "
                     : "You chose to pick your own team: ask to join one below. To be placed by the organizers instead, tick \"Place me on a team\" in your profile. You can also find an organizer at the venue, or reach out on "}
@@ -527,7 +522,7 @@ export function ImpactLabClient({
                     href={SOCIAL_LINKS.discord}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-clay hover:underline"
+                    className="font-medium text-select-text hover:underline"
                   >
                     Discord
                   </a>{" "}
@@ -536,7 +531,7 @@ export function ImpactLabClient({
                     href={SOCIAL_LINKS.whatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-clay hover:underline"
+                    className="font-medium text-select-text hover:underline"
                   >
                     WhatsApp
                   </a>{" "}
@@ -546,11 +541,10 @@ export function ImpactLabClient({
             </div>
           </section>
 
-          {/* Finding an organiser in a loud room is not a plan. This lets the
-              person raise one ask that every team in their track with room can
-              see and accept — the only self-service way onto a team once the
-              roster is locked. `onPlaced` re-runs the load above, which flips
-              this whole branch to the team reveal. */}
+          {/* They search the published teams and ask one of them. Accepting is
+              the self-service way onto a team once the roster is locked.
+              `onPlaced` re-runs the load above, which flips this branch to the
+              team reveal. */}
           {cohortActive && (
             <JoinRequestCard
               cohort={cohort}
@@ -564,24 +558,14 @@ export function ImpactLabClient({
 
           <JudgesPanel judges={judges} />
 
-          <section
-            className="rounded-lg border border-[var(--dash-line)] bg-[var(--dash-surface)] p-5"
-            aria-label="Your matching profile"
-          >
-            <p className="text-[11px] uppercase tracking-wider text-ink-muted mb-2">
-              Matching profile
-            </p>
-            <p className="text-sm text-ink">
-              {profile.fullName}
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              {profile.primaryRole} &middot;{" "}
-              {profile.experienceLevel.toLowerCase()}
+          <section className="rounded-[12px] bg-surface p-5 text-fg shadow-[var(--shadow-card)]" aria-label="Your matching profile">
+            <p className="mb-1 text-[13px] font-medium leading-5 text-fg-subtle">Matching profile</p>
+            <p className="text-[17px] font-medium leading-6 tracking-[-0.01em] text-fg">{profile.fullName}</p>
+            <p className="mt-1 text-[14px] leading-[22px] text-fg-muted">
+              {profile.primaryRole} &middot; {profile.experienceLevel.toLowerCase()}
             </p>
             {profile.technicalSkills.length > 0 && (
-              <p className="mt-1 text-xs text-ink-muted">
-                {profile.technicalSkills.join(", ")}
-              </p>
+              <p className="mt-1 text-[13px] leading-5 text-fg-subtle">{profile.technicalSkills.join(", ")}</p>
             )}
           </section>
 

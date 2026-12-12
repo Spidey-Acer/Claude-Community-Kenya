@@ -76,6 +76,12 @@ async function acceptRequest(
 
     const asker = requests[index]
 
+    // A request aimed at one named team is not a broadcast. Another team
+    // accepting it would seat them somewhere they did not ask to go.
+    if (asker.targetTeamId && asker.targetTeamId !== myTeam.id) {
+      return { status: "not_found" }
+    }
+
     // The asker may have been seated some other way since they asked
     // (organiser placement, a roster add). Accepting would silently pull them
     // off that team, so close the request instead and leave them where they are.

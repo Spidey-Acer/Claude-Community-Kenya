@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { cn } from "@/redesign/lib/format";
 import { DashIcon } from "./DashIcons";
-import { Badge, btn, Panel, PanelHead } from "./primitives";
+import { Badge, Panel, PanelHead } from "./primitives";
 
 /** One upcoming event as the agenda shows it. Mapped from getUpcomingEvents() on the server. */
 export interface AgendaEvent {
@@ -96,8 +96,8 @@ export function EventsAgenda({ events }: { events: AgendaEvent[] }) {
           <p className="text-[13px] font-medium text-ink">{none ? "No upcoming events yet" : "Nothing on this day"}</p>
           <p className="mt-1 text-[12.5px] text-ink-muted">{none ? "New meetups in Nairobi, Mombasa and Kisumu will appear here when they are announced." : "Pick another day, or clear the filter to see everything coming up."}</p>
           <div className="mt-3 flex justify-center gap-2">
-            {picked && <button type="button" onClick={() => setPicked(null)} className={cn(btn.base, btn.quiet)}>Show all</button>}
-            {none && <Link href="/events" className={cn(btn.base, btn.quiet)}>See past events</Link>}
+            {picked && <button type="button" onClick={() => setPicked(null)} className="us-btn us-btn-secondary">Show all</button>}
+            {none && <Link href="/events" className="us-btn us-btn-secondary">See past events</Link>}
           </div>
         </div>
       ) : (
@@ -117,9 +117,9 @@ export function EventsAgenda({ events }: { events: AgendaEvent[] }) {
                 <span className="hidden sm:inline-flex"><Badge tone="outline">{e.kind}</Badge></span>
                 <span className="hidden sm:contents">
                   {e.registerUrl ? (
-                    <a href={e.registerUrl} target="_blank" rel="noopener noreferrer" className={cn(btn.base, btn.quiet)}>Register<span className="sr-only"> for {e.title} (opens in a new tab)</span></a>
+                    <a href={e.registerUrl} target="_blank" rel="noopener noreferrer" className="us-btn us-btn-secondary">Register<span className="sr-only"> for {e.title} (opens in a new tab)</span></a>
                   ) : (
-                    <Link href={`/events/${e.slug}`} className={cn(btn.base, btn.quiet)}>Details<span className="sr-only"> for {e.title}</span></Link>
+                    <Link href={`/events/${e.slug}`} className="us-btn us-btn-secondary">Details<span className="sr-only"> for {e.title}</span></Link>
                   )}
                 </span>
               </li>

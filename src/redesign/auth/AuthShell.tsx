@@ -17,6 +17,7 @@ export function AuthShell({
   panelTitle = "Build with Claude in Nairobi, Kisumu and Mombasa.",
   panelLead = "Sign in to see upcoming events, your Impact Lab team and what the community has shipped.",
   switcher,
+  hideThemeToggle = false,
 }: {
   title: ReactNode;
   lead: ReactNode;
@@ -24,6 +25,8 @@ export function AuthShell({
   panelTitle?: string;
   panelLead?: string;
   switcher?: ReactNode;
+  /** Admin sign-in stays dark and does not offer the site theme switch. */
+  hideThemeToggle?: boolean;
 }) {
   return (
     <section data-auth-root className="flex min-h-dvh items-stretch bg-paper-alt p-3 sm:p-5 lg:p-6">
@@ -33,7 +36,7 @@ export function AuthShell({
             <Link href="/" aria-label="Claude Community Kenya, home" className="inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-clay">
               <Wordmark />
             </Link>
-            <ThemeToggle />
+            {hideThemeToggle ? <span className="size-10" aria-hidden="true" /> : <ThemeToggle />}
           </div>
 
           <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-8 lg:py-10">

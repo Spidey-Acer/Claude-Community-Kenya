@@ -52,19 +52,24 @@ interface WindowResponse {
   serverNow?: string;
 }
 
-/** Card and digit classes per colour state, using the dashboard's own tokens. */
-const TONE_STYLES: Record<CountdownTone, { card: string; digits: string }> = {
-  calm: { card: "border-[var(--dash-line)]", digits: "text-ink" },
-  warn: { card: "border-clay/40 bg-clay/5", digits: "text-clay" },
-  urgent: { card: "border-[#ff3333]/40 bg-[#ff3333]/5", digits: "text-[#ff3333]" },
-  closed: { card: "border-[var(--dash-line)]", digits: "text-ink-muted" },
+/** Digit colour per remaining-time state. The card itself stays a UIStacks surface. */
+const DIGIT_TONE: Record<CountdownTone, string> = {
+  calm: "text-fg",
+  warn: "text-warning-text",
+  urgent: "text-danger-text",
+  closed: "text-fg-muted",
 };
 
-/** "4:00 pm" in the reader's own timezone — the card only renders client-side. */
+/** Full local close time, so the deadline is a clock reading and not only a countdown. */
 function localCloseTime(closeAt: string): string {
-  return new Date(closeAt)
-    .toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    .toLowerCase();
+  return new Date(closeAt).toLocaleString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
 }
 
 export function DeadlineCountdown({
@@ -155,45 +160,32 @@ export function DeadlineCountdown({
   if (!closeAt || remaining === null) return null;
 
   const tone: CountdownTone = closed ? "closed" : countdownTone(remaining);
-  const styles = TONE_STYLES[tone];
+  const digits = DIGIT_TONE[tone];
   const pulsing = !closed && remaining > 0 && remaining <= PULSE_WINDOW_MS;
 
   return (
     <section
       aria-label="Submission deadline"
-      className={`w-full rounded-lg border bg-[var(--dash-surface)] p-4 sm:p-5 ${styles.card}`}
+      className="w-full rounded-[12px] bg-surface p-5 text-fg shadow-[var(--shadow-card)]"
     >
-      <div
-        className={
-          compact
-            ? "flex flex-col gap-3"
-            : "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-x-6"
-        }
-      >
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] uppercase tracking-wider text-ink-muted">
-            Submission window
-          </p>
-          <p className="mt-1.5 text-sm text-ink-soft">
-            {closed
-              ? "Submissions are closed"
-              : `Submissions close at ${localCloseTime(closeAt)}`}
-          </p>
-        </div>
-
+      <div className={compact ? "flex flex-col gap-3" : "flex flex-col gap-4"}>
         <div className="min-w-0">
+          <p className="text-[13px] font-medium leading-5 text-fg-subtle">Submission time</p>
           <p
             aria-hidden="true"
-            className={`tabular-nums font-bold leading-none break-normal ${
-              compact ? "text-4xl" : "text-4xl sm:text-5xl"
-            } ${styles.digits} ${
-              pulsing ? "motion-safe:animate-pulse" : ""
-            }`}
+            className={`mt-2 font-semibold tabular-nums leading-none tracking-[-0.03em] ${
+              compact ? "text-[32px]" : "text-[40px] sm:text-[44px]"
+            } ${digits} ${pulsing ? "motion-safe:animate-pulse" : ""}`}
           >
             {formatRemaining(closed ? 0 : remaining)}
           </p>
-          <p className="mt-1.5 text-[11px] uppercase tracking-wider text-ink-muted">
-            {closed ? "submissions are closed" : "left to submit"}
+          <p className="mt-2 text-sm leading-5 text-fg-muted">
+            {closed
+              ? `Submissions closed ${localCloseTime(closeAt)}`
+              : `Closes ${localCloseTime(closeAt)}`}
+          </p>
+          <p className="mt-0.5 text-[13px] leading-5 text-fg-subtle">
+            {closed ? "The window has shut" : "Left to submit"}
           </p>
         </div>
       </div>

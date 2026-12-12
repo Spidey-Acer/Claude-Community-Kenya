@@ -126,7 +126,7 @@ describe("POST /api/impact-lab/team/join-request", () => {
     runIs(result)
     lockedRunIs(result)
 
-    const res = await POST(request("POST", { note: "I can do Flutter" }))
+    const res = await POST(request("POST", { note: "I can do Flutter", teamId: "team-1" }))
     const json = await res.json()
 
     expect(res.status).toBe(200)
@@ -140,6 +140,7 @@ describe("POST /api/impact-lab/team/join-request", () => {
     const written = writtenResult()
     expect(written.joinRequests).toHaveLength(1)
     expect(written.joinRequests[0].participantId).toBe("me")
+    expect(written.joinRequests[0].targetTeamId).toBe("team-1")
   })
 
   it("re-opens the caller's existing request instead of stacking a second one", async () => {
@@ -154,7 +155,7 @@ describe("POST /api/impact-lab/team/join-request", () => {
     runIs(result)
     lockedRunIs(result)
 
-    const res = await POST(request("POST", {}))
+    const res = await POST(request("POST", { teamId: "team-1" }))
     expect(res.status).toBe(200)
 
     const written = writtenResult()
@@ -186,6 +187,27 @@ describe("POST /api/impact-lab/team/join-request", () => {
     expect(res.status).toBe(423)
     expect(json.code).toBe("SUBMISSIONS_CLOSED")
     expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
+  })
+
+  it("400s when no team was picked", async () => {
+    runIs({ teams: [team("team-1", ["a"], "health")], unassignedIds: ["me"] })
+
+    const res = await POST(request("POST", { note: "hello" }))
+    const json = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(json.code).toBe("TEAM_REQUIRED")
+    expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
+  })
+
+  it("400s a team that is already full", async () => {
+    runIs({ teams: [team("team-1", ["a", "b", "c", "d", "e"], "health")], unassignedIds: ["me"] })
+
+    const res = await POST(request("POST", { teamId: "team-1" }))
+    const json = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(json.code).toBe("TEAM_FULL")
   })
 
   it("400s a note longer than the 200-character limit", async () => {
@@ -345,5 +367,21 @@ describe("GET /api/impact-lab/team/join-request", () => {
     expect(json.myTrackKey).toBe("health")
     // team-1 only: team-2 is full, team-3 is a different track, team-4 is empty.
     expect(json.teamsWithRoom).toBe(1)
+    expect(json.teams.find((t: { id: string }) => t.id === "team-1")).toMatchObject({ open: true, spotsLeft: 4 })
+    expect(json.teams.find((t: { id: string }) => t.id === "team-4")).toBeUndefined()
+  })
+
+  it("hides a request that was aimed at a different team", async () => {
+    runIs({
+      teams: [team("team-1", ["me", "a"], "health"), team("team-2", ["b"], "health")],
+      unassignedIds: ["asker"],
+      joinRequests: [{ ...askerInHealth, targetTeamId: "team-2" }],
+    })
+
+    const res = await GET(request("GET"))
+    const json = await res.json()
+
+    expect(json.onTeam).toBe(true)
+    expect(json.requests).toEqual([])
   })
 })

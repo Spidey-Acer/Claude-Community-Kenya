@@ -70,6 +70,8 @@ const splitMulti = (v: string): string[] =>
 const inputClass = usInput;
 const labelClass = usLabel;
 
+const ROLE_OPTIONS = ["Builder", "Designer", "Presenter", "Data", "Product"];
+
 export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tracks }: MatchProfileFormProps) {
   const hasTracks = Boolean(tracks && tracks.length > 0);
   const [csrfToken, setCsrfToken] = useState("");
@@ -231,24 +233,23 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
           <label htmlFor="il-primaryRole" className={labelClass}>
             Primary role
           </label>
-          <input
+          <UsSelect
             id="il-primaryRole"
-            type="text"
             required
-            maxLength={60}
             value={primaryRole}
             onChange={(e) => setPrimaryRole(e.target.value)}
             className={inputClass}
-            list="il-role-options"
-            placeholder="e.g. Builder"
-          />
-          <datalist id="il-role-options">
-            <option value="Builder" />
-            <option value="Designer" />
-            <option value="Presenter" />
-            <option value="Data" />
-            <option value="Product" />
-          </datalist>
+          >
+            <option value="">Select a role</option>
+            {!ROLE_OPTIONS.includes(primaryRole) && primaryRole ? (
+              <option value={primaryRole}>{primaryRole}</option>
+            ) : null}
+            {ROLE_OPTIONS.map((role) => (
+              <option key={role} value={role}>
+                {role}
+              </option>
+            ))}
+          </UsSelect>
         </div>
         <div>
           <label htmlFor="il-secondaryRoles" className={labelClass}>
@@ -357,10 +358,8 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
         </div>
       </div>
 
-      <fieldset className="mt-5 space-y-3 rounded-[14px] bg-surface p-4 shadow-[var(--shadow-control)]">
-        <legend className="px-1 text-sm font-medium leading-5 text-fg">
-          Consent
-        </legend>
+      <div className="mt-5 space-y-3 rounded-[14px] bg-subtle p-4">
+        <p className="text-sm font-medium leading-5 text-fg">Consent</p>
         <label className="flex cursor-pointer items-start gap-2.5">
           <input
             type="checkbox"
@@ -389,7 +388,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
             once teams are revealed.
           </span>
         </label>
-      </fieldset>
+      </div>
 
       {!isNew && (
         <p className="mt-3 text-[13px] leading-5 text-fg-subtle">

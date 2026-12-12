@@ -371,6 +371,11 @@ export interface JoinRequest {
   trackKey: string | null
   /** One optional line about what they can build. */
   note?: string
+  /**
+   * The team they asked to join. Absent on requests raised before a person
+   * could pick a team, which still reach every team in the asker's track.
+   */
+  targetTeamId?: string
   createdAt: string
   status: JoinRequestStatus
   /** Set on acceptance — the team that took them. */

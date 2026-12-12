@@ -1046,6 +1046,26 @@ body::before {
   color-scheme: light;
 }
 
+/* Admin stays on the dark palette even when the rest of the site is light. */
+.admin-dark {
+  color-scheme: dark;
+  --paper: #262624;
+  --paper-card: #30302e;
+  --paper-alt: #1f1e1d;
+  --ink: #faf9f5;
+  --ink-soft: #c2c0b6;
+  --ink-muted: #a9a79e;
+  --ink-faint: #9c9a92;
+  --clay: #d97757;
+  --clay-dark: #c96442;
+  --clay-light: #e6906f;
+  --sand: #3d3d3a;
+  --sand-2: #4a4a46;
+  --success: #8fbf7c;
+  --error: #e5877c;
+  --panel-dark: #1f1e1d;
+}
+
 /* ─── Anthropic wordmark: dark-theme legibility ───────────────────────────
  * The wordmark asset is a solid near-black mark on transparency, so it
  * vanishes on the dark paper-card. Invert it in the dark theme (the default). */

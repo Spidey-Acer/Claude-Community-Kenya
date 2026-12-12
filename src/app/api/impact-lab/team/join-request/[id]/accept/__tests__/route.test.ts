@@ -210,6 +210,21 @@ describe("POST /api/impact-lab/team/join-request/[id]/accept", () => {
     expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
   })
 
+  it("404s a request aimed at a different team", async () => {
+    lockedRunIs({
+      teams: [team("team-1", ["me"], "health"), team("team-2", ["b"], "health")],
+      unassignedIds: ["asker"],
+      joinRequests: [{ ...openRequest, targetTeamId: "team-2" }],
+    })
+
+    const res = await accept()
+    const json = await res.json()
+
+    expect(res.status).toBe(404)
+    expect(json.code).toBe("NOT_FOUND")
+    expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
+  })
+
   it("404s an unknown request id", async () => {
     lockedRunIs({
       teams: [team("team-1", ["me"], "health")],

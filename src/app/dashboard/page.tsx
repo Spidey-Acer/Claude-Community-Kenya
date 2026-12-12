@@ -8,15 +8,14 @@ import { getUpcomingEvents } from "@/lib/events/queries";
 import { getSocialLinks } from "@/lib/social-links";
 import { openRegistrationEvent, resolveMemberEvent, type EventRecord } from "@/lib/impact-lab/events/event-store";
 import { extractFrozenTeams } from "@/lib/impact-lab/teams/member";
+import { extractJoinRequests } from "@/lib/impact-lab/teams/roster";
 import type { Team } from "@/lib/matching";
 import type { Event } from "@/lib/types";
 import { CLAWD_BODY, CLAWD_EYES } from "@/redesign/ui/Clawd";
-import { cn } from "@/redesign/lib/format";
-import { toneClass, type Tone } from "@/redesign/lib/tones";
 import { MemberShell, type NextUpItem } from "@/redesign/member/MemberShell";
 import { EventsAgenda, type AgendaEvent } from "@/redesign/member/EventsAgenda";
 import { DashIcon, type DashIconName } from "@/redesign/member/DashIcons";
-import { Badge, btn, Panel, PanelHead } from "@/redesign/member/primitives";
+import { Badge, Panel, PanelHead } from "@/redesign/member/primitives";
 import { VerifyEmailBanner } from "./VerifyEmailBanner";
 import { ProfileEditor } from "./ProfileEditor";
 
@@ -30,6 +29,68 @@ const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
 
 function formatJoinDate(d: Date): string {
   return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+}
+
+function formatDeadline(d: Date): string {
+  return d.toLocaleString("en-GB", {
+    timeZone: "Africa/Nairobi",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
+interface LabNotice {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+}
+
+function labUpdateNotices(input: {
+  participantId: string;
+  teams: Team[] | null;
+  myTeam: Team | null;
+  result: unknown;
+  closeAt: Date | null;
+}): LabNotice[] {
+  const notices: LabNotice[] = [];
+  const requests = extractJoinRequests(input.result);
+  const mine = requests.find((r) => r.participantId === input.participantId && r.status !== "withdrawn");
+  if (mine?.status === "accepted" && input.myTeam) {
+    notices.push({
+      id: "accepted",
+      title: `You're on ${input.myTeam.name}`,
+      body: "A team accepted your request. Open Impact Lab for your teammates and the submission time.",
+      href: "/dashboard/impact-lab",
+    });
+  } else if (mine?.status === "open") {
+    const name = input.teams?.find((t) => t.id === mine.targetTeamId)?.name;
+    notices.push({
+      id: "waiting",
+      title: name ? `Waiting on ${name}` : "Your join request is open",
+      body: name
+        ? `${name} has your request. This updates when they accept you.`
+        : "This updates when a team accepts you.",
+      href: "/dashboard/impact-lab",
+    });
+  }
+  if (input.closeAt && !Number.isNaN(input.closeAt.getTime())) {
+    const past = input.closeAt.getTime() < Date.now();
+    const when = formatDeadline(input.closeAt);
+    notices.push({
+      id: "deadline",
+      title: past ? "Submissions are closed" : `Submissions close ${when}`,
+      body: past
+        ? `The window closed ${when}.`
+        : "That is the deadline for your team's project.",
+      href: "/dashboard/impact-lab",
+    });
+  }
+  return notices;
 }
 
 export default async function DashboardPage() {
@@ -102,6 +163,7 @@ export default async function DashboardPage() {
   // For the redesign card: which event the card is about, and the member's own team once it is revealed.
   let labEvent: EventRecord | null = memberEvent;
   let myTeam: Team | null = null;
+  let labNotices: LabNotice[] = [];
   if (memberEvent) {
     if (memberEvent.status !== "LIVE") {
       // Closed event: the card is a link to the record.
@@ -118,7 +180,7 @@ export default async function DashboardPage() {
       const finalRun = await prisma.impactLabMatchRun.findFirst({
         where: { cohort: memberEvent.cohort, isFinal: true },
         orderBy: { createdAt: "desc" },
-        select: { result: true },
+        select: { result: true, submissionsCloseAt: true },
       });
       // Frozen JSON, not schema-enforced — a malformed run degrades to waiting.
       const teams = finalRun ? extractFrozenTeams(finalRun.result) : null;
@@ -127,6 +189,13 @@ export default async function DashboardPage() {
       } else {
         myTeam = teams.find((t) => t.memberIds.includes(memberEvent.participantId)) ?? null;
         impactLabStatus = myTeam ? "revealed" : "unassigned";
+        labNotices = labUpdateNotices({
+          participantId: memberEvent.participantId,
+          teams,
+          myTeam,
+          result: finalRun?.result,
+          closeAt: finalRun?.submissionsCloseAt ?? null,
+        });
       }
     } else {
       impactLabStatus = "verify";
@@ -181,60 +250,70 @@ export default async function DashboardPage() {
 
   return (
     <MemberShell member={{ firstName: user.firstName, lastName: user.lastName, email: user.email, role: user.role }} nextUp={nextUp}>
-      <div className="space-y-5">
-        {/* Greeting and one status line */}
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="space-y-6">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h1 className="dash-title text-[24px] leading-tight text-ink sm:text-[26px]">Hello, {user.firstName}.</h1>
-            <p className="mt-1 text-[13.5px] text-ink-muted">{statusLine(nextEvent)}</p>
+            <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.02em] text-fg">Overview</h1>
+            <p className="mt-1 max-w-xl text-sm leading-5 text-fg-muted">Hello, {user.firstName}. {statusLine(nextEvent)}</p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm leading-5">
+              {socialLinks.discord && (
+                <a href={socialLinks.discord} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-fg">
+                  Discord<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
+              <Link href="/dashboard#profile" className="text-fg-muted hover:text-fg">Edit profile</Link>
+              {isAdmin && <Link href="/admin" className="text-fg-muted hover:text-fg">Admin</Link>}
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link href="/dashboard/submit" className="us-btn us-btn-secondary">Submit a project</Link>
+            <Link href="/dashboard/impact-lab" className="us-btn us-btn-primary">Open Impact Lab</Link>
           </div>
         </header>
 
-        {/* Quick actions */}
-        <nav aria-label="Quick actions" className="-mx-1 overflow-x-auto px-1 pb-0.5">
-          <ul className="flex w-max gap-1.5">
-            {socialLinks.discord && (
-              <li><a href={socialLinks.discord} target="_blank" rel="noopener noreferrer" className={cn(btn.base, btn.quiet)}><DashIcon name="discord" className="size-3.5" />Discord<span className="sr-only"> (opens in a new tab)</span></a></li>
-            )}
-            <li><Link href="/dashboard/submit" className={cn(btn.base, btn.quiet)}><DashIcon name="upload" className="size-3.5" />Submit your project</Link></li>
-            <li><Link href="/dashboard/impact-lab" className={cn(btn.base, btn.quiet)}><DashIcon name="lab" className="size-3.5" />Open Impact Lab</Link></li>
-            <li><Link href="/dashboard#profile" className={cn(btn.base, btn.quiet)}><DashIcon name="profile" className="size-3.5" />Edit profile</Link></li>
-            {isAdmin && (
-              <li><Link href="/admin" className={cn(btn.base, btn.quiet)}><DashIcon name="admin" className="size-3.5" />Admin</Link></li>
-            )}
-          </ul>
-        </nav>
-
         {needsVerify && <VerifyEmailBanner variant="redesign" />}
 
-        {/* KPI tiles */}
-        <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {kpis.map((k, i) => (
-            <Link key={k.id} href={k.href} className={cn("cck-card cck-card-hover group flex min-h-[120px] flex-col justify-between gap-4 p-4", toneClass(TILE_TONES[i]))}>
-              <span className="flex items-center gap-1.5 text-[12.5px] text-ink-muted"><DashIcon name={k.icon} className="size-3.5" />{k.label}</span>
-              <span>
-                <span className="cck-card-title block text-[26px] leading-none">{k.value}</span>
-                <span className="mt-1.5 block truncate text-[12px] text-ink-muted">{k.sublabel}</span>
-              </span>
+        {labNotices.length > 0 && (
+          <section aria-label="Impact Lab updates" className="space-y-2">
+            {labNotices.map((notice) => (
+              <Link
+                key={notice.id}
+                href={notice.href}
+                className="block rounded-[12px] bg-select-soft px-4 py-3 text-select-text transition-colors hover:bg-subtle hover:text-fg"
+              >
+                <p className="text-sm font-medium leading-5">{notice.title}</p>
+                <p className="mt-0.5 text-[13px] leading-5">{notice.body}</p>
+              </Link>
+            ))}
+          </section>
+        )}
+
+        <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {kpis.map((k) => (
+            <Link key={k.id} href={k.href} className="rounded-[12px] bg-surface p-4 text-fg shadow-[var(--shadow-card)] transition-colors hover:bg-subtle">
+              <span className="flex items-center gap-1.5 text-[13px] leading-5 text-fg-muted"><DashIcon name={k.icon} className="size-3.5" />{k.label}</span>
+              <span className="mt-3 block text-[26px] font-semibold leading-none tracking-[-0.02em] text-fg">{k.value}</span>
+              <span className="mt-2 block truncate text-[13px] leading-5 text-fg-subtle">{k.sublabel}</span>
             </Link>
           ))}
         </section>
 
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <EventsAgenda events={agenda} />
-          <ImpactLabPanel status={impactLabStatus} event={labEvent} team={myTeam} />
-        </div>
-
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          {subs.length > 0 ? <Submissions items={subs} /> : <SubmissionsEmpty />}
-          <ProfileEditor
-            initialFirstName={user.firstName}
-            initialLastName={user.lastName}
-            initialPhone={user.phone}
-            initialImageUrl={user.imageUrl}
-            email={user.email}
-            memberSince={memberSince}
-          />
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,0.85fr)]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <ImpactLabPanel status={impactLabStatus} event={labEvent} team={myTeam} />
+            {subs.length > 0 ? <Submissions items={subs} /> : <SubmissionsEmpty />}
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
+            <EventsAgenda events={agenda} />
+            <ProfileEditor
+              initialFirstName={user.firstName}
+              initialLastName={user.lastName}
+              initialPhone={user.phone}
+              initialImageUrl={user.imageUrl}
+              email={user.email}
+              memberSince={memberSince}
+            />
+          </div>
         </div>
       </div>
     </MemberShell>
@@ -263,9 +342,6 @@ const EVENT_KIND: Record<Event["type"], string> = {
   hackathon: "Hackathon",
   conversations: "Conversations",
 };
-
-/** Same order as the tiles in our redesign: oat, lavender, sage, blush. */
-const TILE_TONES: Tone[] = ["oat", "lavender", "sage", "blush"];
 
 interface Kpi {
   id: string;
@@ -353,7 +429,7 @@ function ImpactLabPanel({ status, event, team }: { status: ImpactLabStatus | nul
           <p className="text-[15px] font-medium leading-snug text-ink">No Impact Lab is open right now</p>
           <p className="mt-1 text-[12.5px] text-ink-muted">When the next lab opens for registration, your status shows up here.</p>
           <div className="mt-4 flex gap-2">
-            <Link href="/reports" className={cn(btn.base, btn.ghost)}>Past results</Link>
+            <Link href="/reports" className="us-btn us-btn-secondary">Past results</Link>
           </div>
         </div>
       </Panel>
@@ -370,12 +446,12 @@ function ImpactLabPanel({ status, event, team }: { status: ImpactLabStatus | nul
       <div className="p-4">
         {event && <p className="text-[15px] font-medium leading-snug text-ink">{event.name}</p>}
         {meta && <p className="mt-0.5 text-[12.5px] text-ink-muted">{meta}</p>}
-        <div className="mt-4 rounded-[8px] border border-[var(--dash-line)] px-3 py-2.5">
-          <p className="text-[13px] font-medium text-ink">{copy.title}</p>
-          <p className="mt-0.5 text-[12.5px] text-ink-muted">{copy.description}</p>
+        <div className="mt-4 rounded-[14px] bg-subtle px-3 py-2.5">
+          <p className="text-sm font-medium leading-5 text-fg">{copy.title}</p>
+          <p className="mt-0.5 text-[13px] leading-5 text-fg-muted">{copy.description}</p>
         </div>
         {team && (
-          <dl className="mt-3 divide-y divide-[var(--dash-line)] rounded-[8px] border border-[var(--dash-line)] text-[13px]">
+          <dl className="mt-3 divide-y divide-[var(--border)] rounded-[14px] text-[13px] shadow-[var(--shadow-control)]">
             <Row k="Team" v={team.name} />
             {typeof team.table === "number" && <Row k="Table" v={`Table ${team.table}`} />}
             {track && <Row k="Track" v={track} />}
@@ -389,8 +465,8 @@ function ImpactLabPanel({ status, event, team }: { status: ImpactLabStatus | nul
           </div>
         )}
         <div className="mt-4 flex gap-2">
-          <Link href="/dashboard/impact-lab" className={cn(btn.base, btn.strong)}>{copy.action}<DashIcon name="arrow" className="size-3.5" /></Link>
-          <Link href="/reports" className={cn(btn.base, btn.ghost)}>Past results</Link>
+          <Link href="/dashboard/impact-lab" className="us-btn us-btn-primary">{copy.action}<DashIcon name="arrow" className="size-3.5" /></Link>
+          <Link href="/reports" className="us-btn us-btn-secondary">Past results</Link>
         </div>
       </div>
     </Panel>
@@ -465,8 +541,8 @@ function SubmissionsEmpty() {
         <p className="mt-4 text-[14px] font-medium text-ink">Claude has not seen a submission from you yet</p>
         <p className="mt-1 max-w-sm text-[13px] text-ink-muted">Ship something small with Claude, then share it. Your projects, ideas and demo requests appear here.</p>
         <div className="mt-4 flex gap-2">
-          <Link href="/dashboard/submit" className={cn(btn.base, btn.strong)}>Submit your project</Link>
-          <Link href="/resources" className={cn(btn.base, btn.quiet)}>Read a guide</Link>
+          <Link href="/dashboard/submit" className="us-btn us-btn-primary">Submit your project</Link>
+          <Link href="/resources" className="us-btn us-btn-secondary">Read a guide</Link>
         </div>
       </div>
     </Panel>

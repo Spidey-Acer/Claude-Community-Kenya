@@ -90,54 +90,49 @@ export function JoinRequestsInbox({
 
   return (
     <section
-      className="mt-8 rounded-xl border border-[var(--dash-line)] bg-[var(--dash-surface)] p-4 sm:p-5"
+      className="mt-8 rounded-[12px] bg-surface p-5 text-fg shadow-[var(--shadow-card)]"
       aria-label="People asking to join"
     >
-      <h3 className="text-sm uppercase tracking-wider text-ink">
+      <h3 className="text-[17px] font-medium leading-6 tracking-[-0.01em] text-fg">
         People asking to join
       </h3>
-      <p className="mt-1 break-words text-sm text-ink-muted">
-        Nobody placed them on a team. Accepting puts them on yours straight away.
+      <p className="mt-1 break-words text-[14px] leading-[22px] text-fg-muted">
+        They picked your team. Accepting puts them on it straight away.
       </p>
 
       {requests.length === 0 ? (
-        <p className="mt-4 text-sm text-ink-muted">No requests right now.</p>
+        <p className="mt-4 text-sm leading-5 text-fg-muted">No requests right now.</p>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1">
           {requests.map((r) => (
-            <li
-              key={r.id}
-              className="rounded-lg border border-[var(--dash-line)] bg-[var(--dash-canvas)] p-4 sm:p-5"
-            >
-              <p className="flex flex-wrap items-center gap-2 break-words text-sm text-ink">
+            <li key={r.id} className="rounded-[12px] bg-subtle p-3">
+              <p className="flex flex-wrap items-center gap-2 break-words text-sm font-medium leading-5 text-fg">
                 <span
                   aria-hidden="true"
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                    r.checkedIn ? "bg-clay" : "bg-text-dim"
-                  }`}
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${r.checkedIn ? "bg-success-text" : "bg-fg-subtle"}`}
                 />
                 {r.participant.fullName}
-                <span className="text-[11px] text-ink-muted">
+                <span className="text-[13px] font-normal text-fg-muted">
                   {r.checkedIn ? "in the room" : "not checked in"}
                 </span>
               </p>
-              <p className="mt-1 break-words text-xs text-ink-muted">
+              <p className="mt-1 break-words text-[13px] leading-5 text-fg-muted">
                 {r.participant.primaryRole || "No role given"} &middot;{" "}
                 {r.participant.experienceLevel.toLowerCase()}
               </p>
               {r.participant.technicalSkills.length > 0 && (
-                <p className="mt-1 break-words text-xs text-ink-muted">
+                <p className="mt-1 break-words text-[13px] leading-5 text-fg-subtle">
                   {r.participant.technicalSkills.join(", ")}
                 </p>
               )}
               {r.note && (
-                <p className="mt-2 break-words text-sm text-ink-soft">{r.note}</p>
+                <p className="mt-2 break-words text-sm leading-5 text-fg">{r.note}</p>
               )}
               <button
                 type="button"
                 onClick={() => void accept(r.id)}
                 disabled={busyId === r.id}
-                className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded border border-clay/40 bg-clay/10 px-4 text-[11px] font-semibold uppercase tracking-wider text-clay transition-colors hover:bg-clay/20 disabled:opacity-40 sm:w-auto"
+                className="us-btn us-btn-primary mt-3 disabled:opacity-40"
               >
                 {busyId === r.id ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -152,12 +147,12 @@ export function JoinRequestsInbox({
       )}
 
       {warning && (
-        <p role="status" className="mt-3 break-words text-sm text-clay">
+        <p role="status" className="mt-3 break-words text-[13px] leading-5 text-warning-text">
           {warning}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 break-words text-sm text-error">
+        <p role="alert" className="mt-3 break-words text-[13px] leading-5 text-danger-text">
           {error}
         </p>
       )}

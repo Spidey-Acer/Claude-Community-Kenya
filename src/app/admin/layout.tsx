@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!role || !hasPermission(role, "dashboard", "view")) {
     return (
       <AdminProviders>
-        <div className="us flex min-h-dvh items-center justify-center bg-bg p-6 text-fg">
+        <div className="us us-force-dark flex min-h-dvh items-center justify-center bg-bg p-6 text-fg">
           <div className="w-full max-w-md space-y-4 rounded-[12px] bg-surface p-6 shadow-[var(--shadow-card)]">
             <h1 className="text-base font-semibold text-danger-text">
               Admin access denied
@@ -68,7 +68,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <AdminProviders>
       {/* Phone: menu bar stacked above the page. 1024px and up: 240px rail beside it. */}
-      <div className="us flex h-dvh flex-col overflow-hidden bg-bg text-fg lg:flex-row">
+      <div className="us us-force-dark flex h-dvh flex-col overflow-hidden bg-bg text-fg lg:flex-row">
         <AdminSidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>

@@ -18,6 +18,7 @@ import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run
 import { resolveTrack } from "@/lib/impact-lab/judging/tracks"
 import { submissionWindow } from "@/lib/impact-lab/submission-state"
 import type {
+  JoinableTeamView,
   JoinRequestInboxItem,
   JoinRequestMineView,
   JoinRequestView,
@@ -42,7 +43,58 @@ import type { Team } from "@/lib/matching"
 
 const bodySchema = z.object({
   note: z.string().trim().max(JOIN_REQUEST_NOTE_MAX).optional(),
+  /** The team they picked. Required once they are clear to ask. */
+  teamId: z.string().trim().min(1).max(80).optional(),
 })
+
+type TargetVerdict = "ok" | "missing" | "full" | "wrong_track"
+
+/** Whether `teamId` is a seated team this person is allowed to ask. */
+function assessTarget(
+  teams: Team[],
+  teamId: string,
+  trackKey: string | null,
+  maxTeamSize: number
+): TargetVerdict {
+  const team = teams.find((t) => t.id === teamId)
+  if (!team || team.memberIds.length === 0) return "missing"
+  if (team.memberIds.length >= maxTeamSize) return "full"
+  if (trackKey && team.trackKey && team.trackKey !== trackKey) return "wrong_track"
+  return "ok"
+}
+
+function targetError(verdict: Exclude<TargetVerdict, "ok">): NextResponse {
+  if (verdict === "missing") {
+    return NextResponse.json(
+      { success: false, error: "That team is not open to join.", code: "TEAM_NOT_FOUND" },
+      { status: 404 }
+    )
+  }
+  if (verdict === "full") {
+    return NextResponse.json(
+      { success: false, error: "That team is already full.", code: "TEAM_FULL" },
+      { status: 400 }
+    )
+  }
+  return NextResponse.json(
+    { success: false, error: "Pick a team in your track.", code: "WRONG_TRACK" },
+    { status: 400 }
+  )
+}
+
+/** Seated teams only — an empty team has nobody who can accept. */
+function toJoinableTeams(teams: Team[], maxTeamSize: number): JoinableTeamView[] {
+  return teams
+    .filter((t) => t.memberIds.length > 0)
+    .map((t) => ({
+      id: t.id,
+      name: t.name,
+      trackKey: t.trackKey ?? null,
+      memberCount: t.memberIds.length,
+      spotsLeft: Math.max(0, maxTeamSize - t.memberIds.length),
+      open: t.memberIds.length < maxTeamSize,
+    }))
+}
 
 /** Teams are the unit of "room to spare"; 5 is the default `maxTeamSize`. */
 interface RunContext {
@@ -101,6 +153,7 @@ function toMineView(request: JoinRequest): JoinRequestView {
   return {
     id: request.id,
     trackKey: request.trackKey,
+    targetTeamId: request.targetTeamId ?? null,
     note: request.note ?? null,
     createdAt: request.createdAt,
     status: request.status,
@@ -192,6 +245,16 @@ export async function POST(request: NextRequest) {
   const meId = memberEvent.participantId
   const trackKey = context.myTrackKey
   const note = parsed.data.note?.length ? parsed.data.note : undefined
+  const teamId = parsed.data.teamId
+  if (!teamId) {
+    return NextResponse.json(
+      { success: false, error: "Pick a team to join.", code: "TEAM_REQUIRED" },
+      { status: 400 }
+    )
+  }
+
+  const early = assessTarget(context.teams, teamId, trackKey, context.maxTeamSize)
+  if (early !== "ok") return targetError(early)
 
   const saved = await withRunLock(context.runId, async (tx) => {
     const fresh = await readLockedRun(tx, context.runId)
@@ -202,12 +265,16 @@ export async function POST(request: NextRequest) {
     // the read above and here, in which case they no longer need to ask.
     if (teams.some((t) => t.memberIds.includes(meId))) return "on_team" as const
 
+    const verdict = assessTarget(teams, teamId, trackKey, readMaxTeamSize(fresh?.settings))
+    if (verdict !== "ok") return verdict
+
     const existing = extractJoinRequests(fresh?.result)
     const mineIndex = existing.findIndex((r) => r.participantId === meId)
     const entry: JoinRequest = {
       id: mineIndex >= 0 ? existing[mineIndex].id : crypto.randomUUID(),
       participantId: meId,
       trackKey,
+      targetTeamId: teamId,
       note,
       createdAt: new Date().toISOString(),
       status: "open",
@@ -222,6 +289,7 @@ export async function POST(request: NextRequest) {
   })
 
   if (saved === null) return noRun()
+  if (saved === "missing" || saved === "full" || saved === "wrong_track") return targetError(saved)
   if (saved === "on_team") {
     return NextResponse.json(
       {
@@ -339,6 +407,7 @@ export async function GET(request: NextRequest) {
       myRequest: mine ? toMineView(mine) : null,
       myTrackKey: context.myTrackKey,
       teamsWithRoom: teamsWithRoom(context.teams, context.myTrackKey, context.maxTeamSize),
+      teams: toJoinableTeams(context.teams, context.maxTeamSize),
     }
     return NextResponse.json({ success: true, ...view })
   }
@@ -347,8 +416,13 @@ export async function GET(request: NextRequest) {
   const myTeamTrackKey = context.myTeam.trackKey ?? null
   const hasRoom = myTeamSize < context.maxTeamSize
 
+  const myTeamId = context.myTeam.id
   const relevant = hasRoom
-    ? open.filter((r) => joinRequestReachesTeam(r.trackKey, myTeamTrackKey))
+    ? open.filter((r) =>
+        r.targetTeamId
+          ? r.targetTeamId === myTeamId
+          : joinRequestReachesTeam(r.trackKey, myTeamTrackKey)
+      )
     : []
 
   const people = relevant.length

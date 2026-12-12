@@ -2,8 +2,11 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { TextField } from "@/redesign/forms/Fields";
-import { cn } from "@/redesign/lib/format";
-import { Badge, btn, Panel, PanelHead } from "@/redesign/member/primitives";
+import { Badge, Panel, PanelHead } from "@/redesign/member/primitives";
+import { UsPhotoDrop } from "@/components/uistacks/UsPhotoDrop";
+
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 interface ProfileEditorProps {
   initialFirstName: string;
@@ -29,6 +32,8 @@ export function ProfileEditor({
   const [lastName, setLastName] = useState(initialLastName);
   const [phone, setPhone] = useState(initialPhone ?? "");
   const [imageUrl, setImageUrl] = useState(initialImageUrl ?? "");
+  const [previewUrl, setPreviewUrl] = useState(initialImageUrl ?? "");
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -45,8 +50,55 @@ export function ProfileEditor({
     setLastName(initialLastName);
     setPhone(initialPhone ?? "");
     setImageUrl(initialImageUrl ?? "");
+    setPreviewUrl(initialImageUrl ?? "");
     setError(null);
     setEditing(false);
+  }
+
+  async function onPhoto(file: File) {
+    setError(null);
+    if (!PHOTO_TYPES.has(file.type)) {
+      setError("Use a JPG, PNG or WEBP photo.");
+      return;
+    }
+    if (file.size > PHOTO_MAX_BYTES) {
+      setError("That photo is over 5 MB.");
+      return;
+    }
+    const local = URL.createObjectURL(file);
+    setPreviewUrl(local);
+    setUploading(true);
+    try {
+      const presign = await fetch("/api/showcase/media/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ files: [{ fileName: file.name, contentType: file.type, size: file.size }] }),
+      });
+      const started = await presign.json();
+      if (!presign.ok || !started.success) throw new Error(started.error || "Could not start the upload.");
+      const target = started.data.uploads[0] as { uploadUrl: string; key: string };
+      const put = await fetch(target.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!put.ok) throw new Error("The upload did not finish.");
+      const done = await fetch("/api/showcase/media/finalize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ key: target.key }),
+      });
+      const finalized = await done.json();
+      if (!done.ok || !finalized.success) throw new Error(finalized.error || "Could not process that photo.");
+      setImageUrl(finalized.data.media.url as string);
+      setPreviewUrl(finalized.data.media.url as string);
+    } catch (err) {
+      setPreviewUrl(imageUrl);
+      setError(err instanceof Error ? err.message : "Could not upload that photo.");
+    } finally {
+      URL.revokeObjectURL(local);
+      setUploading(false);
+    }
   }
 
   function handleSave(e: React.FormEvent) {
@@ -92,7 +144,7 @@ export function ProfileEditor({
     <Panel aria-labelledby="profile-h" id="profile" className="scroll-mt-20">
       <PanelHead id="profile-h" title="Profile">
         {!editing && (
-          <button type="button" onClick={() => { setSuccess(false); setEditing(true); }} className={cn(btn.base, btn.quiet)}>
+          <button type="button" onClick={() => { setSuccess(false); setEditing(true); }} className="us-btn us-btn-secondary">
             Edit profile
           </button>
         )}
@@ -125,15 +177,15 @@ export function ProfileEditor({
             <TextField label="First name" name="profile-firstName" required maxLength={60} autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             <TextField label="Last name" name="profile-lastName" required maxLength={60} autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
             <TextField label="Phone" name="profile-phone" type="tel" optional maxLength={20} autoComplete="tel" placeholder="+254 7XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <TextField label="Photo URL" name="profile-imageUrl" type="url" optional placeholder="https://..." value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
+            <UsPhotoDrop previewUrl={previewUrl} initials={initials} busy={uploading || !csrfToken} onFile={(file) => void onPhoto(file)} />
           </div>
           <p className="text-[12.5px] text-ink-muted">You cannot change your email here. Contact us if you need to update it.</p>
           {error && <p role="alert" className="text-[13px] font-medium text-error">{error}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={isPending || !csrfToken} className={cn(btn.base, btn.strong, "disabled:opacity-50")}>
+            <button type="submit" disabled={isPending || uploading || !csrfToken} className="us-btn us-btn-primary disabled:opacity-50">
               {isPending ? "Saving" : "Save"}
             </button>
-            <button type="button" onClick={reset} disabled={isPending} className={cn(btn.base, btn.ghost, "disabled:opacity-50")}>
+            <button type="button" onClick={reset} disabled={isPending} className="us-btn us-btn-secondary disabled:opacity-50">
               Cancel
             </button>
             {isPending && <Badge tone="muted">Saving your changes</Badge>}

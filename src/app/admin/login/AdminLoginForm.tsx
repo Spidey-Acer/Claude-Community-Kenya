@@ -60,8 +60,9 @@ export function AdminLoginForm() {
 
   return (
     <HeroProvider>
-      <div className="karibu cck-rd">
+      <div className="karibu cck-rd admin-dark">
         <AuthShell
+          hideThemeToggle
           title="Staff sign in."
           lead="The admin panel is for the volunteer team. Members sign in on the regular page."
           panelTitle="Run the community from one calm place."
