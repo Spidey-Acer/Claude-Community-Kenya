@@ -11,7 +11,7 @@
 
 import { describe, expect, it, vi } from "vitest"
 import type { JWT } from "next-auth/jwt"
-import { createJwtCallback, isRevoked, signInStamp } from "../session-revocation"
+import { createJwtCallback, isRevoked, MAX_SESSION_AGE_MS, signInStamp } from "../session-revocation"
 
 const CHANGED_AT = new Date("2026-12-12T10:00:00.000Z")
 const LATER = new Date("2026-12-12T11:00:00.000Z")
@@ -37,7 +37,7 @@ describe("isRevoked", () => {
   ])("%s", (_label, tokenStamp, row, expected) => {
     // Active user, role unchanged: only the credential stamp decides.
     const current = row && { ...row, active: true, role: "ADMIN" }
-    expect(isRevoked({ pwdAt: tokenStamp, role: "ADMIN" }, current)).toBe(expected)
+    expect(isRevoked({ pwdAt: tokenStamp, role: "ADMIN", loginTime: Date.now() }, current)).toBe(expected)
   })
 
   // Deactivation or a role change also ends the session. A role that differs
@@ -51,12 +51,40 @@ describe("isRevoked", () => {
     ["deactivated and demoted", { active: false, role: "MEMBER" }, true],
   ])("%s", (_label, state, expected) => {
     const row = { passwordChangedAt: CHANGED_AT, ...state }
-    expect(isRevoked({ pwdAt: CHANGED_AT.getTime(), role: "ADMIN" }, row)).toBe(expected)
+    expect(isRevoked({ pwdAt: CHANGED_AT.getTime(), role: "ADMIN", loginTime: Date.now() }, row)).toBe(expected)
   })
 
   it("revokes a token with no role claim", () => {
     const row = { passwordChangedAt: null, active: true, role: "MEMBER" }
-    expect(isRevoked({ pwdAt: null }, row)).toBe(true)
+    expect(isRevoked({ pwdAt: null, loginTime: Date.now() }, row)).toBe(true)
+  })
+})
+
+// Absolute cap: however active, a session ends 7 days after sign-in. The idle
+// limit (24 h, src/auth.config.ts) rolls forward on every read; this does not.
+describe("isRevoked: 7-day absolute cap", () => {
+  const NOW = LATER.getTime()
+  const MINUTE = 60_000
+  const row = { passwordChangedAt: CHANGED_AT, active: true, role: "ADMIN" }
+  const claims = (loginTime: unknown) => ({ pwdAt: CHANGED_AT.getTime(), role: "ADMIN", loginTime })
+
+  it("is 7 days in ms", () => {
+    expect(MAX_SESSION_AGE_MS).toBe(604_800_000)
+  })
+
+  it("accepts a session signed in 7 days minus 1 minute ago", () => {
+    expect(isRevoked(claims(NOW - MAX_SESSION_AGE_MS + MINUTE), row, NOW)).toBe(false)
+  })
+
+  it("revokes a session signed in 7 days plus 1 minute ago", () => {
+    expect(isRevoked(claims(NOW - MAX_SESSION_AGE_MS - MINUTE), row, NOW)).toBe(true)
+  })
+
+  it.each([
+    ["missing", undefined],
+    ["non-numeric", "2026-12-12"],
+  ])("revokes a token whose loginTime is %s", (_label, loginTime) => {
+    expect(isRevoked(claims(loginTime), row, NOW)).toBe(true)
   })
 })
 
@@ -66,7 +94,7 @@ function token(extra: Partial<JWT> = {}): JWT {
     email: "a@example.com",
     name: "A B",
     role: "ADMIN",
-    loginTime: 1,
+    loginTime: Date.now() - 60_000,
     sessionId: "s1",
     pwdAt: CHANGED_AT.getTime(),
     ...extra,
@@ -167,6 +195,29 @@ describe("createJwtCallback on a session read", () => {
     })
 
     expect(await jwt({ token: token() })).toBeNull()
+  })
+
+  it("rejects a token past the 7-day cap without rewriting it", async () => {
+    const jwt = createJwtCallback({
+      loadUserStamp: async () => ({ passwordChangedAt: CHANGED_AT, active: true, role: "ADMIN" }),
+    })
+    const t = token({ loginTime: Date.now() - MAX_SESSION_AGE_MS - 60_000 })
+    const snapshot = structuredClone(t)
+
+    expect(await jwt({ token: t })).toBeNull()
+    expect(t).toEqual(snapshot)
+  })
+
+  it("still applies the 7-day cap when the database read throws", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const jwt = createJwtCallback({
+      loadUserStamp: async () => {
+        throw new Error("P1001: cannot reach database")
+      },
+    })
+
+    expect(await jwt({ token: token({ loginTime: Date.now() - MAX_SESSION_AGE_MS - 60_000 }) })).toBeNull()
+    error.mockRestore()
   })
 
   it("rejects the token when the user row no longer exists", async () => {

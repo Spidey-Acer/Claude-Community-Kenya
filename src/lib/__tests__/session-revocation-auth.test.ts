@@ -35,7 +35,8 @@ const CLAIMS = {
   name: "A B",
   role: "ADMIN",
   sessionId: "s1",
-  loginTime: CHANGED_AT.getTime() + 60_000,
+  // Relative to now so the 7-day absolute cap never ages this fixture out.
+  loginTime: Date.now() - 60_000,
 }
 
 async function readSession(pwdAt: number | null, changedAt: Date | null) {

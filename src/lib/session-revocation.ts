@@ -34,6 +34,29 @@ export type UserStamp = { passwordChangedAt: Date | null; active: boolean; role:
 export interface TokenClaims {
   pwdAt?: unknown
   role?: unknown
+  loginTime?: unknown
+}
+
+/**
+ * Absolute session cap: 7 days from sign-in, in ms. The 24-hour idle limit
+ * (src/auth.config.ts) rolls forward on every read; this one does not.
+ */
+export const MAX_SESSION_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * True when the token is older than the absolute cap.
+ *
+ * A missing or non-numeric `loginTime` counts as past the cap. Every token
+ * minted since auth was added (commit 4be17694, 2026-03-04) sets loginTime at
+ * sign-in through the only provider, Credentials, and no later call rewrites
+ * it, so a live token without one is not expected.
+ *
+ * @param loginTime the token's `loginTime` claim (ms since epoch)
+ * @param now the current time in ms; defaults to the clock
+ */
+export function isPastCap(loginTime: unknown, now: number = Date.now()): boolean {
+  if (typeof loginTime !== "number") return true
+  return now - loginTime > MAX_SESSION_AGE_MS
 }
 
 /**
@@ -47,8 +70,9 @@ export function signInStamp(row: { passwordChangedAt: Date | null }): number | n
 }
 
 /**
- * True when the session must end: the user no longer exists, was deactivated,
- * has a different role than the token carries, or changed the credential.
+ * True when the session must end: it is past the 7-day absolute cap, or the
+ * user no longer exists, was deactivated, has a different role than the token
+ * carries, or changed the credential.
  *
  * A role that differs in either direction revokes. A demoted admin loses admin
  * on the next read instead of keeping it until the token expires; a promoted
@@ -58,10 +82,13 @@ export function signInStamp(row: { passwordChangedAt: Date | null }): number | n
  * @param token the token's claims. A missing or non-numeric `pwdAt` (tokens
  *   issued before this check existed) counts as null, so such a token stays
  *   valid only while the credential has never been changed. A missing `role`
- *   never equals the row's role, so such a token is revoked.
+ *   never equals the row's role, so such a token is revoked. A missing
+ *   `loginTime` is past the cap (see isPastCap).
  * @param row the user's current row, or null when the user no longer exists
+ * @param now the current time in ms; defaults to the clock
  */
-export function isRevoked(token: TokenClaims, row: UserStamp): boolean {
+export function isRevoked(token: TokenClaims, row: UserStamp, now: number = Date.now()): boolean {
+  if (isPastCap(token.loginTime, now)) return true
   if (row === null || !row.active) return true
   if (token.role !== row.role) return true
   const issued = typeof token.pwdAt === "number" ? token.pwdAt : null
@@ -85,7 +112,7 @@ interface JwtParams {
  * (the stamp authorize() returned). On every other call it checks the token
  * against the database and returns the same token or null. If the database
  * read fails it logs and returns the token (fail open): throwing would clear
- * every cookie during a database blip.
+ * every cookie during a database blip. The 7-day cap still applies then.
  */
 export function createJwtCallback(deps: RevocationDeps) {
   return async function jwt({ token, user }: JwtParams): Promise<JWT | null> {
@@ -102,10 +129,12 @@ export function createJwtCallback(deps: RevocationDeps) {
 
     try {
       const row = await deps.loadUserStamp(token.sub)
-      return isRevoked({ pwdAt: token.pwdAt, role: token.role }, row) ? null : token
+      const claims = { pwdAt: token.pwdAt, role: token.role, loginTime: token.loginTime }
+      return isRevoked(claims, row) ? null : token
     } catch (error) {
       console.error("[auth] revocation check failed", error)
-      return token
+      // Fail open on the database checks only; the 7-day cap needs no read.
+      return isPastCap(token.loginTime) ? null : token
     }
   }
 }

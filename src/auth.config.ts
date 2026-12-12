@@ -16,9 +16,10 @@ export const authConfig = {
   // the cookie's Expires.
   //
   // Each re-encode sets exp to now + 24 hours, so this is a 24-hour IDLE limit:
-  // a session unused for 24 hours ends; an active one rolls forward until a
-  // credential change, deactivation or role change revokes it
-  // (src/lib/session-revocation.ts).
+  // a session unused for 24 hours ends. An active one rolls forward, but never
+  // past the 7-day ABSOLUTE cap from sign-in (MAX_SESSION_AGE_MS), and a
+  // credential change, deactivation or role change ends it sooner. Both are
+  // enforced by the Node jwt callback (src/lib/session-revocation.ts).
   session: {
     strategy: "jwt",
     maxAge: SESSION_MAX_AGE,

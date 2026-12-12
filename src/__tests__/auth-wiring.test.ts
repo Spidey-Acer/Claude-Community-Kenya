@@ -131,6 +131,22 @@ describe("src/auth.ts wiring", () => {
     expect(await config().callbacks.jwt({ token: token as JWT })).toBeNull()
   })
 
+  it("revokes a session 7 days after sign-in, however active", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      const signedInAt = Date.now()
+      const token = await signIn()
+
+      vi.setSystemTime(signedInAt + 7 * 24 * 60 * 60 * 1000 - 60_000)
+      expect(await config().callbacks.jwt({ token: token as JWT })).toBe(token)
+
+      vi.setSystemTime(signedInAt + 7 * 24 * 60 * 60 * 1000 + 60_000)
+      expect(await config().callbacks.jwt({ token: token as JWT })).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("revokes the session of a demoted admin", async () => {
     const token = await signIn()
     expect(token).toMatchObject({ role: "ADMIN" })
