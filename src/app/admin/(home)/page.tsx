@@ -60,11 +60,11 @@ export default async function AdminDashboard() {
   const stats = await getDashboardStats()
 
   const statCards = [
-    { label: "Speaker Apps", value: stats.speakers, pending: stats.pendingSpeakers, href: "/admin/speakers", icon: Mic2, color: "var(--green-primary)" },
-    { label: "Idea Submissions", value: stats.ideas, pending: stats.pendingIdeas, href: "/admin/ideas", icon: Lightbulb, color: "var(--cyan)" },
-    { label: "Join Applications", value: stats.applications, pending: stats.pendingApplications, href: "/admin/applications", icon: Users, color: "var(--amber)" },
-    { label: "Volunteers", value: stats.volunteers, pending: stats.pendingVolunteers, href: "/admin/volunteers", icon: HandHeart, color: "#a855f7" },
-    { label: "Contact Messages", value: stats.messages, pending: stats.unreadMessages, href: "/admin/contact", icon: MessageSquare, color: "var(--red)" },
+    { label: "Speaker Apps", value: stats.speakers, pending: stats.pendingSpeakers, href: "/admin/speakers", icon: Mic2 },
+    { label: "Idea Submissions", value: stats.ideas, pending: stats.pendingIdeas, href: "/admin/ideas", icon: Lightbulb },
+    { label: "Join Applications", value: stats.applications, pending: stats.pendingApplications, href: "/admin/applications", icon: Users },
+    { label: "Volunteers", value: stats.volunteers, pending: stats.pendingVolunteers, href: "/admin/volunteers", icon: HandHeart },
+    { label: "Contact Messages", value: stats.messages, pending: stats.unreadMessages, href: "/admin/contact", icon: MessageSquare },
   ]
 
   return (
@@ -86,24 +86,24 @@ export default async function AdminDashboard() {
 
         {/* Stat Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          {statCards.map(({ label, value, pending, href, icon: Icon, color }) => (
+          {statCards.map(({ label, value, pending, href, icon: Icon }) => (
             <Link
               key={label}
               href={href}
-              className="bg-bg-secondary border border-border-default hover:border-border-hover rounded-lg p-4 group transition-all"
+              className="group rounded-[12px] bg-surface p-4 shadow-[var(--shadow-card)]"
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className="w-8 h-8 rounded flex items-center justify-center" style={{ backgroundColor: `${color}15`, border: `1px solid ${color}30` }}>
-                  <Icon className="w-4 h-4" style={{ color }} />
+              <div className="mb-3 flex items-center justify-between">
+                <div className="grid size-8 place-items-center rounded-full bg-subtle text-fg-muted">
+                  <Icon className="size-4" />
                 </div>
                 {pending > 0 && (
-                  <span className="text-[10px] font-body font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}40` }}>
+                  <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[12px] font-medium leading-4 text-warning-text">
                     {pending} new
                   </span>
                 )}
               </div>
-              <div className="text-2xl font-body font-bold text-text-primary group-hover:text-white transition-colors">{value}</div>
-              <div className="text-[11px] font-body text-text-dim mt-0.5">{label}</div>
+              <div className="text-[28px] font-semibold leading-none tracking-[-0.02em] text-fg">{value}</div>
+              <div className="mt-1.5 text-[13px] text-fg-muted">{label}</div>
             </Link>
           ))}
         </div>

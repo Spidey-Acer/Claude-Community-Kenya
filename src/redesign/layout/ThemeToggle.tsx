@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/redesign/lib/format";
 import { currentTheme, setTheme, type Theme } from "@/redesign/lib/theme";
 
-export function ThemeToggle({ className, withLabel }: { className?: string; withLabel?: boolean }) {
+export function ThemeToggle({ className, withLabel, bare }: { className?: string; withLabel?: boolean; bare?: boolean }) {
   const [theme, set] = useState<Theme>("dark");
   useEffect(() => {
     // Read the class the prepaint script set; React state starts at the server default.
@@ -22,7 +22,13 @@ export function ThemeToggle({ className, withLabel }: { className?: string; with
       onClick={() => setTheme(next)}
       aria-label={`Switch to ${next} mode`}
       aria-pressed={theme === "dark"}
-      className={cn("inline-flex h-10 items-center gap-2 rounded-full border border-sand-2 bg-paper-card px-3 text-sm text-ink-soft transition-colors hover:border-ink-faint hover:text-ink", withLabel ? "" : "w-10 justify-center px-0", className)}
+      className={cn(
+        bare
+          ? "grid size-9 place-items-center rounded-full text-fg-muted transition-colors hover:bg-subtle hover:text-fg"
+          : "inline-flex h-10 items-center gap-2 rounded-full border border-sand-2 bg-paper-card px-3 text-sm text-ink-soft transition-colors hover:border-ink-faint hover:text-ink",
+        !bare && !withLabel && "w-10 justify-center px-0",
+        className,
+      )}
     >
       <svg viewBox="0 0 20 20" className="size-[18px]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
         {theme === "dark" ? (

@@ -31,6 +31,15 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
+// Inter, self-hosted: the face UI Stacks uses on its app shells. Scoped to
+// those shells in uistacks.css so the public site keeps Archivo.
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  variable: "--font-inter",
+  weight: "100 900",
+  display: "swap",
+});
+
 // Headings and the serif utilities (variable: weight 300-800, optical size 8-60).
 const sourceSerif = localFont({
   src: "./fonts/source-serif-4-latin.woff2",
@@ -281,7 +290,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark persona-pro ${jetbrainsMono.variable} ${sourceSerif.variable} ${archivo.variable} ${fraunces.variable} ${archivoExpanded.variable}`}
+      className={`dark persona-pro ${inter.variable} ${jetbrainsMono.variable} ${sourceSerif.variable} ${archivo.variable} ${fraunces.variable} ${archivoExpanded.variable}`}
     >
       <head>
         <script

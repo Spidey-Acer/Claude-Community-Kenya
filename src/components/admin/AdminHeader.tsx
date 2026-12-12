@@ -3,20 +3,19 @@ import { auth } from "@/auth"
 export async function AdminHeader({ title }: { title: string }) {
   const session = await auth()
   const user = session?.user as { name?: string; email?: string; role?: string } | undefined
+  const initial = user?.name?.charAt(0).toUpperCase() ?? "A"
 
   return (
-    <header className="h-14 border-b border-border-default bg-bg-secondary px-6 flex items-center justify-between">
-      <h1 className="text-sm font-body font-semibold text-text-primary tracking-wide">{title}</h1>
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-[var(--border)] bg-bg pl-6 pr-4">
+      <h1 className="min-w-0 truncate text-[14px] font-medium tracking-normal text-fg">{title}</h1>
       {user && (
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <div className="text-xs font-body text-text-secondary">{user.name}</div>
-            <div className="text-[10px] font-body text-text-dim">{user.role?.replace("_", " ")}</div>
+        <div className="ml-auto flex items-center gap-2.5">
+          <div className="hidden text-right sm:block">
+            <div className="text-[14px] leading-4 text-fg">{user.name}</div>
+            <div className="text-[12px] leading-4 text-fg-subtle">{user.role?.replaceAll("_", " ").toLowerCase()}</div>
           </div>
-          <div className="w-7 h-7 rounded-full bg-green-primary/20 border border-green-primary/30 flex items-center justify-center">
-            <span className="text-[10px] font-body font-bold text-green-primary">
-              {user.name?.charAt(0).toUpperCase() ?? "A"}
-            </span>
+          <div className="grid size-8 place-items-center rounded-full bg-raised text-[13px] font-medium text-fg shadow-[var(--shadow-control)]">
+            {initial}
           </div>
         </div>
       )}

@@ -16,7 +16,6 @@ import {
   MessageSquare,
   Settings,
   LogOut,
-  ChevronRight,
   Library,
   BookOpen,
   UsersRound,
@@ -29,6 +28,7 @@ import {
   PanelLeftOpen,
   Menu,
   X,
+  Search,
 } from "lucide-react"
 import { LogoMark } from "@/redesign/layout/Logo"
 import { cn } from "@/lib/utils"
@@ -58,28 +58,24 @@ const COLLAPSED_KEY = "cck-admin-sidebar-collapsed"
 
 // Duplicated from rolePermissions in @/lib/rbac rather than imported: rbac.ts
 // pulls in @/auth (bcryptjs, a Prisma dynamic import) at module scope, which
-// breaks the client bundle. AdminUserManager.tsx and
-// admin/volunteers/[id]/page.tsx hit the same wall and duplicate ROLE_LABELS
-// / ROLE_COLORS locally for the same reason — this follows that precedent.
-// Keep in sync with rbac.ts's `reports` entry if that ever changes.
+// breaks the client bundle. Keep in sync with rbac.ts's `reports` entry.
 const REPORTS_VISIBLE_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
 
+const focus =
+  "outline-none focus-visible:ring-2 focus-visible:ring-[var(--select)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
+
 /**
- * Admin navigation shell.
- *
- * Desktop (md+): the original sticky rail with a collapse toggle.
- * Mobile (below md): the rail is hidden entirely — it used to occupy 256 of
- * a phone's 375px and crush every page — replaced by a top bar with a
- * hamburger that opens the same nav as an off-canvas drawer.
+ * Admin navigation. Same shell as the Stacks CRM preview: 240px column,
+ * pill search, 36px nav rows, active row on --subtle. Below 1024px it
+ * becomes a menu over the page.
  */
 export function AdminSidebar() {
   const pathname = usePathname()
   const { data: session } = useSession()
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  // localStorage is read after mount — reading it during render would make the
-  // server and client HTML disagree and trigger a hydration error.
   const [hydrated, setHydrated] = useState(false)
+  const [query, setQuery] = useState("")
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
@@ -97,9 +93,13 @@ export function AdminSidebar() {
   }, [drawerOpen])
 
   const role = (session?.user as { role?: string } | undefined)?.role
+  const name = session?.user?.name ?? "Staff"
+  const initials = name.charAt(0).toUpperCase() || "A"
   const visibleNavItems = navItems.filter(
     (item) => item.href !== "/admin/reports" || REPORTS_VISIBLE_ROLES.has(role ?? "")
   )
+  const q = query.trim().toLowerCase()
+  const shown = q ? visibleNavItems.filter((item) => item.label.toLowerCase().includes(q)) : visibleNavItems
 
   function toggleCollapsed() {
     setCollapsed((prev) => {
@@ -113,167 +113,181 @@ export function AdminSidebar() {
     return pathname.startsWith(href)
   }
 
-  // Rendered twice (drawer + rail); the drawer passes onNavigate so tapping a
-  // link closes it — cheaper and lint-cleaner than watching pathname in an
-  // effect.
-  const renderNav = (onNavigate?: () => void) => (
-    <nav className={cn("flex-1 overflow-y-auto p-3 space-y-0.5", collapsed && "md:p-2")}>
-      {visibleNavItems.map(({ href, label, icon: Icon, exact }) => {
-        const active = isActive(href, exact)
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            title={collapsed ? label : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded text-sm font-body transition-all group px-3 py-2.5",
-              collapsed && "md:px-0 md:justify-center",
-              active
-                ? "bg-green-primary/10 text-green-primary border border-green-primary/20"
-                : "text-text-secondary hover:text-text-primary hover:bg-bg-card border border-transparent"
-            )}
-          >
-            <Icon className={cn("w-4 h-4 flex-shrink-0", active ? "text-green-primary" : "text-current")} />
-            <span className={cn("flex-1", collapsed && "md:hidden")}>{label}</span>
-            {active && (
-              <ChevronRight className={cn("w-3 h-3 text-green-primary", collapsed && "md:hidden")} />
-            )}
-          </Link>
-        )
-      })}
+  const renderNav = (rail: boolean, onNavigate?: () => void) => (
+    <nav className="mt-4 flex-1 overflow-y-auto" aria-label="Admin">
+      {!rail && <p className="px-2 text-[12px] leading-4 text-fg-subtle">Menu</p>}
+      <ul className={cn("space-y-0.5", !rail && "mt-1")}>
+        {shown.map(({ href, label, icon: Icon, exact }) => {
+          const active = isActive(href, exact)
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                onClick={onNavigate}
+                title={rail ? label : undefined}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex h-9 items-center gap-2.5 rounded-[10px] px-2 text-[14px] transition-colors",
+                  focus,
+                  rail && "justify-center px-0",
+                  active ? "bg-subtle text-fg" : "text-fg-muted hover:bg-subtle hover:text-fg",
+                )}
+              >
+                <Icon className="size-4 shrink-0" />
+                {rail ? <span className="sr-only">{label}</span> : <span className="truncate">{label}</span>}
+              </Link>
+            </li>
+          )
+        })}
+        {shown.length === 0 && !rail && (
+          <li className="px-2 py-2 text-[13px] text-fg-subtle">No matches</li>
+        )}
+      </ul>
     </nav>
   )
 
-  const footer = (
-    <div className={cn("border-t border-border-default p-3", collapsed && "md:p-2")}>
+  const footer = (rail: boolean) => (
+    <div className="mt-auto pt-3">
       <button
+        type="button"
         onClick={() => signOut({ callbackUrl: "/admin/login" })}
-        title={collapsed ? "Sign Out" : undefined}
+        title={rail ? "Sign out" : undefined}
         className={cn(
-          "w-full flex items-center gap-3 rounded text-sm font-body text-text-dim hover:text-red hover:bg-red/10 border border-transparent hover:border-red/20 transition-all px-3 py-2.5",
-          collapsed && "md:px-0 md:justify-center"
+          "flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2 text-[14px] text-fg-muted hover:bg-subtle hover:text-fg",
+          focus,
+          rail && "justify-center px-0",
         )}
       >
-        <LogOut className="w-4 h-4" />
-        <span className={cn(collapsed && "md:hidden")}>Sign Out</span>
+        <LogOut className="size-4 shrink-0" />
+        {rail ? <span className="sr-only">Sign out</span> : "Sign out"}
       </button>
+      <div className={cn("mt-1 flex items-center gap-2.5 rounded-[10px] px-2 py-1.5", rail && "justify-center px-0")}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-[13px] font-medium text-fg shadow-[var(--shadow-control)]">
+          {initials}
+        </span>
+        {!rail && (
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[14px] text-fg">{name}</span>
+            <span className="block truncate text-[12px] leading-4 text-fg-subtle">{role?.replaceAll("_", " ").toLowerCase() ?? "Staff"}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  )
+
+  const brand = (rail: boolean, onNavigate?: () => void) => (
+    <div className={cn("flex items-center gap-1", rail && "flex-col")}>
       <Link
-        href="/"
+        href="/admin"
+        onClick={onNavigate}
         className={cn(
-          "mt-1 w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-body text-text-dim hover:text-text-secondary transition-colors",
-          collapsed && "md:hidden"
+          "flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 hover:bg-subtle",
+          focus,
+          rail && "flex-none justify-center px-0",
         )}
       >
-        <span>← Back to site</span>
+        <LogoMark size={22} />
+        {!rail && (
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[14px] font-medium text-fg">Claude Kenya</span>
+            <span className="block truncate text-[12px] leading-4 text-fg-subtle">Admin</span>
+          </span>
+        )}
       </Link>
     </div>
   )
 
-  const logo = (
-    <Link href="/admin" className="flex items-center gap-2.5 group" title="Claude Community Kenya admin">
-      <LogoMark size={30} />
-      <div className={cn(collapsed && "md:hidden")}>
-        <div className="text-[12px] font-body font-semibold text-text-primary leading-none">Claude Community Kenya</div>
-        <div className="text-[11px] font-body text-text-dim leading-none mt-1">Admin</div>
+  const body = (rail: boolean, onNavigate?: () => void, onClose?: () => void) => (
+    <>
+      <div className={cn("flex items-start gap-1", rail && "flex-col items-center")}>
+        <div className="min-w-0 flex-1">{brand(rail, onNavigate)}</div>
+        {!rail && onClose && (
+          <button type="button" onClick={onClose} aria-label="Close menu" className={cn("grid size-9 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg", focus)}>
+            <X className="size-4" />
+          </button>
+        )}
+        {!onClose && (
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!rail}
+            className={cn("grid size-9 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg", focus)}
+          >
+            {rail ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          </button>
+        )}
       </div>
-    </Link>
+
+      {rail ? (
+        <button
+          type="button"
+          aria-label="Search menu"
+          onClick={() => {
+            setCollapsed(false)
+            localStorage.setItem(COLLAPSED_KEY, "0")
+          }}
+          className={cn("mt-3 grid size-9 place-items-center self-center rounded-full bg-surface text-fg-subtle shadow-[var(--shadow-control)] hover:text-fg-muted", focus)}
+        >
+          <Search className="size-4" />
+        </button>
+      ) : (
+        <label className="mt-3 flex h-9 items-center gap-2 rounded-full bg-surface px-3 text-[14px] text-fg-subtle shadow-[var(--shadow-control)]">
+          <Search className="size-4 shrink-0" />
+          <span className="sr-only">Search menu</span>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search"
+            className="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle shadow-none"
+          />
+        </label>
+      )}
+
+      {renderNav(rail, onNavigate)}
+      {footer(rail)}
+    </>
   )
 
   return (
     <>
-      {/* Mobile top bar */}
-      <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border-default bg-bg-secondary px-4">
-        {logo}
+      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-[var(--border)] bg-bg px-3 lg:hidden">
+        <Link href="/admin" className="flex items-center gap-2.5">
+          <LogoMark size={22} />
+          <span className="text-[14px] font-medium text-fg">Admin</span>
+        </Link>
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
           aria-label="Open admin menu"
           aria-expanded={drawerOpen}
-          className="flex h-11 w-11 items-center justify-center rounded text-text-secondary hover:bg-bg-card hover:text-text-primary transition-colors"
+          className={cn("grid size-9 place-items-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg", focus)}
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="size-4" />
         </button>
       </header>
 
-      {/* Mobile drawer + backdrop */}
       {drawerOpen && (
-        <div className="md:hidden fixed inset-0 z-50">
-          <div
-            className="absolute inset-0 bg-black/60"
-            aria-hidden="true"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <div
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={() => setDrawerOpen(false)} />
+          <aside
             role="dialog"
             aria-label="Admin navigation"
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-border-default bg-bg-secondary"
+            className="absolute inset-y-0 left-0 flex w-[240px] max-w-[85vw] flex-col overflow-y-auto border-r border-[var(--border)] bg-bg px-3 pb-3 pt-4"
           >
-            <div className="flex items-center justify-between border-b border-border-default p-4">
-              {logo}
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close admin menu"
-                className="flex h-11 w-11 items-center justify-center rounded text-text-dim hover:bg-bg-card hover:text-text-primary transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            {renderNav(() => setDrawerOpen(false))}
-            {footer}
-          </div>
+            {body(false, () => setDrawerOpen(false), () => setDrawerOpen(false))}
+          </aside>
         </div>
       )}
 
-      {/* Desktop rail */}
       <aside
         className={cn(
-          "hidden md:flex sticky top-0 h-screen shrink-0 bg-bg-secondary border-r border-border-default flex-col",
+          "hidden h-dvh shrink-0 flex-col border-r border-[var(--border)] bg-bg px-3 pb-3 pt-4 lg:flex",
           hydrated && "transition-[width] duration-200 motion-reduce:transition-none",
-          collapsed ? "w-16" : "w-64"
+          collapsed ? "w-[68px] px-2" : "w-[240px]",
         )}
       >
-        {/* Logo + collapse toggle */}
-        <div
-          className={cn(
-            "border-b border-border-default flex items-center",
-            collapsed ? "p-3 justify-center" : "p-5 justify-between"
-          )}
-        >
-          {logo}
-          {!collapsed && (
-            <button
-              onClick={toggleCollapsed}
-              aria-label="Collapse sidebar"
-              aria-expanded="true"
-              className="p-1.5 rounded text-text-dim hover:text-text-primary hover:bg-bg-card transition-colors"
-            >
-              <PanelLeftClose className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Expand button when collapsed */}
-        {collapsed && (
-          <div className="p-3 border-b border-border-default flex justify-center">
-            <button
-              onClick={toggleCollapsed}
-              aria-label="Expand sidebar"
-              aria-expanded="false"
-              title="Expand sidebar"
-              className="p-1.5 rounded text-text-dim hover:text-text-primary hover:bg-bg-card transition-colors"
-            >
-              <PanelLeftOpen className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {/* Navigation — scrolls internally, the rail itself stays pinned */}
-        {renderNav()}
-
-        {/* Sign Out */}
-        {footer}
+        {body(collapsed)}
       </aside>
     </>
   )

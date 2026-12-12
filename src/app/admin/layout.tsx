@@ -24,18 +24,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!role || !hasPermission(role, "dashboard", "view")) {
     return (
       <AdminProviders>
-        <div className="min-h-screen bg-bg-primary flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-bg-secondary border border-border-default rounded-lg p-6 space-y-4">
-            <h1 className="font-body text-base font-semibold text-red">
+        <div className="us flex min-h-dvh items-center justify-center bg-bg p-6 text-fg">
+          <div className="w-full max-w-md space-y-4 rounded-[12px] bg-surface p-6 shadow-[var(--shadow-card)]">
+            <h1 className="text-base font-semibold text-danger-text">
               Admin access denied
             </h1>
-            <p className="font-body text-xs text-text-dim leading-relaxed">
+            <p className="text-[14px] leading-relaxed text-fg-muted">
               You&apos;re signed in as{" "}
-              <span className="text-text-primary">{session.user.email}</span>
+              <span className="text-fg">{session.user.email}</span>
               {role ? ` (${ROLE_LABELS[role] ?? role})` : ""}.
               This account doesn&apos;t have permission to access the admin panel.
             </p>
-            <p className="font-body text-xs text-text-dim leading-relaxed">
+            <p className="text-[14px] leading-relaxed text-fg-muted">
               Sign out and sign in with an admin account, or go back to the site.
             </p>
             <div className="flex gap-2 pt-2">
@@ -47,14 +47,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               >
                 <button
                   type="submit"
-                  className="px-3 py-2 text-xs font-body border border-green-primary/40 text-green-primary rounded hover:bg-green-primary/10 transition-colors"
+                  className="rounded-full bg-[image:var(--grad-primary)] px-3.5 py-2 text-[13px] font-medium text-[var(--inverse-fg)] shadow-[var(--shadow-btn-primary)]"
                 >
                   Sign out
                 </button>
               </form>
               <Link
                 href="/"
-                className="px-3 py-2 text-xs font-body border border-border-default text-text-secondary rounded hover:border-border-hover hover:text-text-primary transition-colors"
+                className="rounded-full bg-surface px-3.5 py-2 text-[13px] font-medium text-fg shadow-[var(--shadow-btn-secondary)]"
               >
                 Go to homepage
               </Link>
@@ -67,11 +67,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminProviders>
-      {/* Column below md so the mobile top bar stacks above the content;
-        * row from md up where the sticky rail sits beside it. */}
-      <div className="flex min-h-screen flex-col bg-bg-primary md:flex-row">
+      {/* Phone: menu bar stacked above the page. 1024px and up: 240px rail beside it. */}
+      <div className="us flex h-dvh flex-col overflow-hidden bg-bg text-fg lg:flex-row">
         <AdminSidebar />
-        <main className="flex-1 min-w-0">{children}</main>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+        </div>
       </div>
     </AdminProviders>
   )

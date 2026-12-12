@@ -2,6 +2,7 @@
 @import "../../src/styles/glitch.css";
 @import "../../src/styles/terminal-effects.css";
 @import "./redesign-css/carryover.css";
+@import "./uistacks.css";
 /* UI redesign: HeroUI (MIT) for the site navbar, themed in hero.ts. Dark is class based (html.dark). */
 @plugin "./hero.ts";
 @source "../../node_modules/@heroui/theme/dist/**/*.{js,mjs}";
@@ -148,6 +149,27 @@
   --color-text-secondary: var(--text-secondary);
   --color-text-dim: var(--text-dim);
   --color-text-faint: var(--text-faint);
+
+  /* UI Stacks utilities (bg-bg, text-fg, bg-surface, border-border, …).
+   * Values live on .us, so the public site does not pick them up. */
+  --color-bg: var(--bg);
+  --color-canvas: var(--canvas);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-subtle: var(--subtle);
+  --color-track: var(--track);
+  --color-track-strong: var(--track-strong);
+  --color-danger-text: var(--danger-text);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-select-soft: var(--select-soft);
+  --color-select-text: var(--select-text);
 
   /* Kenyan Flag Palette */
   --color-kenya-black: #000000;
