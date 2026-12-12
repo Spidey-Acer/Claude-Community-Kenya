@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/utils"
 import { ArrowLeft, Edit, ExternalLink, Calendar, MapPin, Clock, Users } from "lucide-react"
 import { DeleteEventButton } from "@/components/admin/DeleteEventButton"
 import { GuestListUpload } from "@/components/admin/GuestListUpload"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -19,6 +20,7 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminSession()
   const { id } = await params
   const event = await prisma.event.findUnique({ where: { id } })
   if (!event) notFound()

@@ -3,12 +3,14 @@ import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { TeamMemberEditForm } from "./TeamMemberEditForm"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export default async function EditTeamMemberPage({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminSession()
   const { id } = await params
   const member = await prisma.teamMember.findUnique({ where: { id } })
   if (!member) notFound()

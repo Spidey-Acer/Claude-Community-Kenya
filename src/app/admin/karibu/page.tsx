@@ -8,6 +8,7 @@ import {
   type Audience,
   type Intent,
 } from "@/lib/karibu/types"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic"
  * recent completions with JoinApplication linkage.
  */
 export default async function KaribuAdminPage() {
+  await requireAdminSession()
   const now = new Date()
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const sevenDaysAgo = new Date(startOfToday)

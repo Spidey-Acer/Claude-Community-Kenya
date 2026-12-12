@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { resolvePhotoUrls } from "@/lib/data"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { PhotoEditForm } from "./PhotoEditForm"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 /**
  * Admin edit page for a single meetup photo.
@@ -13,6 +14,7 @@ export default async function EditPhotoPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAdminSession()
   const { id } = await params
   const [photo, events] = await Promise.all([
     prisma.meetupPhoto.findUnique({ where: { id } }),

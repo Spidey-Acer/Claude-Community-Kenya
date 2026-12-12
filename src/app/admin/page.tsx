@@ -4,6 +4,7 @@ import { AdminHeader } from "@/components/admin/AdminHeader"
 import { Mic2, Lightbulb, Users, MessageSquare, Calendar, FileText, Activity, HandHeart } from "lucide-react"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -53,6 +54,7 @@ async function getDashboardStats() {
 }
 
 export default async function AdminDashboard() {
+  await requireAdminSession()
   const session = await auth()
   const user = session?.user as { name?: string; role?: string } | undefined
   const stats = await getDashboardStats()

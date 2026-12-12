@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { signOut } from "next-auth/react"
 import { Lock, Loader2, CheckCircle, AlertTriangle } from "lucide-react"
 import { csrfHeaders } from "@/lib/csrf-client"
 
@@ -40,7 +41,10 @@ export function ChangePasswordForm() {
           setCurrentPassword("")
           setNewPassword("")
           setConfirmPassword("")
-          setTimeout(() => setSaved(false), 3000)
+          // The change ended every session, this one included. Sign out
+          // cleanly rather than re-issuing this session's token, which is
+          // what caused the old /admin <-> /admin/login loop.
+          await signOut({ callbackUrl: "/admin/login?reason=password-changed" })
         }
       } catch {
         setError("Network error — please try again")

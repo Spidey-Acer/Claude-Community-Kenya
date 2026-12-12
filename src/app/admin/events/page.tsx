@@ -4,6 +4,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge"
 import { formatDate } from "@/lib/utils"
 import { Calendar, Plus } from "lucide-react"
 import Link from "next/link"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -16,6 +17,7 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 export default async function EventsAdminPage() {
+  await requireAdminSession()
   const events = await prisma.event.findMany({
     orderBy: { date: "desc" },
   })

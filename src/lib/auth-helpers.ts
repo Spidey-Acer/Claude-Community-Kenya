@@ -1,4 +1,23 @@
+import { redirect } from "next/navigation"
+import type { Session } from "next-auth"
 import { auth } from "@/auth"
+
+/**
+ * First line of every server-rendered admin page except /admin/login.
+ *
+ * The admin layout renders its children when there is no session (so the
+ * login page gets a clean layout), and the proxy accepts any token that
+ * decodes, so without this a session ended by a credential change could still
+ * render admin data. Enforced by src/app/admin/__tests__/require-admin-session.test.ts.
+ *
+ * @returns the session, when there is one
+ * @throws Next's redirect to /admin/login when there is none
+ */
+export async function requireAdminSession(): Promise<Session> {
+  const session = await auth()
+  if (!session?.user) redirect("/admin/login")
+  return session
+}
 
 /**
  * Returns the user id of the current session, or null if not signed in.

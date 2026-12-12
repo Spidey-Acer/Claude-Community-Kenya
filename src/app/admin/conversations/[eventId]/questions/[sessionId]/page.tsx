@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -20,6 +21,7 @@ export default async function QuestionsReadViewPage({
 }: {
   params: Promise<{ eventId: string; sessionId: string }>
 }) {
+  await requireAdminSession()
   const { eventId, sessionId } = await params
 
   const session = await prisma.eventQuestionSession.findUnique({

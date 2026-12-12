@@ -155,3 +155,26 @@ describe("POST /api/reset-password single use", () => {
     expect([a.status, b.status].sort()).toEqual([200, 400])
   })
 })
+
+// A reset ends every session issued before it: the route stamps
+// passwordChangedAt with the app clock, the same clock as the token's loginTime.
+describe("POST /api/reset-password ends other sessions", () => {
+  it("stamps passwordChangedAt with the app clock on success", async () => {
+    const before = Date.now()
+
+    const res = await POST(reset(RAW_TOKEN))
+
+    expect(res.status).toBe(200)
+    const changedAt = (row as Row & { passwordChangedAt?: unknown }).passwordChangedAt
+    expect(changedAt).toBeInstanceOf(Date)
+    expect((changedAt as Date).getTime()).toBeGreaterThanOrEqual(before)
+    expect((changedAt as Date).getTime()).toBeLessThanOrEqual(Date.now())
+  })
+
+  it("does not stamp it when the token is refused", async () => {
+    const res = await POST(reset("c".repeat(64)))
+
+    expect(res.status).toBe(400)
+    expect((row as Row & { passwordChangedAt?: unknown }).passwordChangedAt).toBeUndefined()
+  })
+})

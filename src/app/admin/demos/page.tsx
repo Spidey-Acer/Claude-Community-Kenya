@@ -4,10 +4,12 @@ import { StatusBadge } from "@/components/admin/StatusBadge"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ChevronRight, Presentation } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function DemosPage() {
+  await requireAdminSession()
   const demoRequests = await prisma.demoRequest.findMany({
     orderBy: { createdAt: "desc" },
   })

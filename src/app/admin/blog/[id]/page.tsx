@@ -6,10 +6,12 @@ import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ArrowLeft, Edit, Trash2, Eye, Clock, Star, Tag, User, Calendar } from "lucide-react"
 import { DeleteBlogButton } from "./DeleteBlogButton"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function BlogPostDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminSession()
   const { id } = await params
   const post = await prisma.blogPost.findUnique({ where: { id } })
   if (!post) notFound()

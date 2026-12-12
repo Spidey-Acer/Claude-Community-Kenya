@@ -2,10 +2,12 @@ import { Suspense } from "react"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { ImpactLabDashboard } from "@/components/admin/impact-lab/ImpactLabDashboard"
 import { defaultAdminCohort } from "@/lib/impact-lab/event-store"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function ImpactLabAdminPage() {
+  await requireAdminSession()
   const cohort = await defaultAdminCohort()
   return (
     <div>
