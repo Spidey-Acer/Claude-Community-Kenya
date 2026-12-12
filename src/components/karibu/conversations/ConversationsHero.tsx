@@ -38,10 +38,10 @@ export function ConversationsHero({
 
   return (
     <header className="space-y-3">
-      <p className="font-inter text-small font-semibold text-clay">Claude Conversations</p>
+      <p className="font-body text-small font-semibold text-clay">Claude Conversations</p>
       <h1 className={H1}>{heroHeadline}</h1>
       <p className={LEAD}>{heroSubline}</p>
-      <p className="font-inter text-small font-semibold text-ink-soft">
+      <p className="font-body text-small font-semibold text-ink-soft">
         {dateLine} · {venue}, {city}
       </p>
       {lumaUrl && (

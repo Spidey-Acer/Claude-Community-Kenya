@@ -140,7 +140,7 @@ export function CommunityResourceCard({ submission }: CommunityResourceCardProps
             <span className="h-2.5 w-2.5 rounded-full bg-amber" />
             <span className="h-2.5 w-2.5 rounded-full bg-green-primary" />
           </div>
-          <span className="ml-2 font-mono text-xs text-text-dim">
+          <span className="ml-2 font-body text-xs text-text-dim">
             community/{submission.slug}
           </span>
         </div>
@@ -151,7 +151,7 @@ export function CommunityResourceCard({ submission }: CommunityResourceCardProps
           <div className="mb-3">
             <span
               className={cn(
-                "inline-block rounded-sm border px-2 py-0.5 font-mono text-xs uppercase tracking-wider",
+                "inline-block rounded-sm border px-2 py-0.5 font-body text-xs uppercase tracking-wider",
                 typeConfig.devColor,
                 typeConfig.devBg,
                 typeConfig.devBorder
@@ -162,7 +162,7 @@ export function CommunityResourceCard({ submission }: CommunityResourceCardProps
           </div>
 
           {/* Title */}
-          <h3 className="mb-2 font-mono text-lg font-semibold text-green-primary transition-colors duration-200 group-hover:text-amber">
+          <h3 className="mb-2 font-body text-lg font-semibold text-green-primary transition-colors duration-200 group-hover:text-amber">
             {submission.title}
           </h3>
 
@@ -177,7 +177,7 @@ export function CommunityResourceCard({ submission }: CommunityResourceCardProps
               {submission.tags.slice(0, 5).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded border border-border-default px-2 py-0.5 font-mono text-[10px] text-text-dim"
+                  className="rounded border border-border-default px-2 py-0.5 font-body text-[10px] text-text-dim"
                 >
                   {tag}
                 </span>
@@ -188,11 +188,11 @@ export function CommunityResourceCard({ submission }: CommunityResourceCardProps
           {/* Footer: upvotes + links */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4 text-text-dim">
-              <span className="flex items-center gap-1 font-mono text-xs">
+              <span className="flex items-center gap-1 font-body text-xs">
                 <ArrowUp className="h-3.5 w-3.5" />
                 {submission.upvoteCount}
               </span>
-              <span className="font-mono text-xs">
+              <span className="font-body text-xs">
                 {submission.commentCount} {submission.commentCount === 1 ? "comment" : "comments"}
               </span>
             </div>
@@ -208,7 +208,7 @@ export function CommunityResourceCard({ submission }: CommunityResourceCardProps
 
           {/* Submitter */}
           {submission.submitterName && (
-            <p className="mt-3 border-t border-border-default pt-3 font-mono text-xs text-text-dim">
+            <p className="mt-3 border-t border-border-default pt-3 font-body text-xs text-text-dim">
               by {submission.submitterName}
             </p>
           )}

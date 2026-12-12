@@ -30,7 +30,7 @@ export default function PhotoRemovalPage() {
       />
       <div className={`${WRAP} grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]`}>
         <KaribuPhotoRemovalForm />
-        <aside className="space-y-3 font-inter text-small text-ink-soft">
+        <aside className="space-y-3 font-body text-small text-ink-soft">
           <h2 className="font-display text-title font-medium text-ink">What happens next</h2>
           <p>A CCK organiser reads the request, finds the photo and takes it off the site.</p>
           <p>We reply to the email you gave once it is done.</p>

@@ -93,7 +93,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 </div>
               </div>
               <div className="mt-6 cck-card tone-oat">
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-clay">{event.city} on the map</p>
+                <p className="font-body text-[11px] uppercase tracking-[0.2em] text-clay">{event.city} on the map</p>
                 <KenyaMap className="mx-auto mt-2 w-full max-w-[240px]" fill="var(--paper-card)" />
               </div>
             </aside>

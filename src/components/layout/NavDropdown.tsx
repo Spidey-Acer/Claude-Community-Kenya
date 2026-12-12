@@ -94,7 +94,7 @@ export function NavDropdown({ item }: NavDropdownProps) {
         aria-controls={menuId}
         className={cn(
           "relative inline-flex items-center gap-1 px-3 py-2 text-sm transition-colors",
-          isPro ? "font-medium" : "font-mono",
+          isPro ? "font-medium" : "font-body",
           isActive
             ? isPro
               ? "text-text-primary"
@@ -159,12 +159,12 @@ export function NavDropdown({ item }: NavDropdownProps) {
                             : "text-[#e8e6dc] hover:bg-[#252524] hover:text-[#faf9f5]"
                           : childActive
                             ? "bg-green-primary/10 text-green-primary"
-                            : "font-mono text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+                            : "font-body text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                       )}
                     >
                       <div className={cn(
                         "text-[13.5px]",
-                        isPro ? "font-medium" : "font-mono",
+                        isPro ? "font-medium" : "font-body",
                       )}>
                         {isPro ? child.label : child.label.toUpperCase()}
                       </div>

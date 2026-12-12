@@ -32,7 +32,7 @@ import {
 import { PhotoFlag } from "@/components/karibu/PhotoFlag";
 
 const LIST = "flex flex-col gap-3";
-const GROUP_LABEL = "mb-3 font-inter text-small font-medium text-clay";
+const GROUP_LABEL = "mb-3 font-body text-small font-medium text-clay";
 
 /** "12 November 2026" style date for a report's ISO timestamp. */
 function reportDate(iso: string): string {
@@ -83,7 +83,7 @@ export function KaribuHome({
               footer={
                 <Link
                   href="/photos/remove"
-                  className="inline-flex min-h-11 items-center font-inter text-small text-on-panel-dark-muted underline decoration-on-panel-dark-muted/50 underline-offset-4 transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light"
+                  className="inline-flex min-h-11 items-center font-body text-small text-on-panel-dark-muted underline decoration-on-panel-dark-muted/50 underline-offset-4 transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light"
                 >
                   Want a photo of you removed?
                 </Link>
@@ -116,7 +116,7 @@ function Hero({ nextEvent }: { nextEvent: Event | null }) {
   return (
     <section className="space-y-5 lg:max-w-[min(480px,40vw)]">
       <h1 className={H1_ON_DARK}>Learn Claude with people near you.</h1>
-      <p className="max-w-[620px] font-inter text-body text-on-panel-dark-muted">
+      <p className="max-w-[620px] font-body text-body text-on-panel-dark-muted">
         Free, independent and run by volunteers. Meetups, workshops and a WhatsApp room that answers questions.
         Beginners are welcome.
       </p>
@@ -324,13 +324,13 @@ function HowToJoin() {
           <li key={step.title} className="flex gap-3">
             <span
               aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink font-inter text-small font-medium text-ink"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink font-body text-small font-medium text-ink"
             >
               {index + 1}
             </span>
             <div>
-              <p className="font-inter text-body font-medium text-ink">{step.title}</p>
-              <p className="font-inter text-small text-ink-soft">{step.body}</p>
+              <p className="font-body text-body font-medium text-ink">{step.title}</p>
+              <p className="font-body text-small text-ink-soft">{step.body}</p>
             </div>
           </li>
         ))}

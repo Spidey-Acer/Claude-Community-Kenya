@@ -16,9 +16,9 @@ export default function GlobalError({
           <span className="h-3 w-3 rounded-full bg-red" />
           <span className="h-3 w-3 rounded-full bg-amber" />
           <span className="h-3 w-3 rounded-full bg-green-primary" />
-          <span className="ml-2 font-mono text-xs text-text-dim">claude-community-kenya — error</span>
+          <span className="ml-2 font-body text-xs text-text-dim">claude-community-kenya — error</span>
         </div>
-        <div className="p-6 font-mono text-sm">
+        <div className="p-6 font-body text-sm">
           <p className="text-red mb-2">[ERROR] Something went wrong.</p>
           <p className="text-text-secondary mb-6 leading-relaxed break-words">
             {error.message || "An unexpected error occurred while loading this page."}

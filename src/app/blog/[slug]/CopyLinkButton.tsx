@@ -41,7 +41,7 @@ export function CopyLinkButton({ url }: CopyLinkButtonProps) {
         )}
         {state === "copied" ? "Copied" : "Copy link"}
       </button>
-      <span role="status" className={state === "failed" ? "font-inter text-[13px] text-error" : "sr-only"}>
+      <span role="status" className={state === "failed" ? "font-body text-[13px] text-error" : "sr-only"}>
         {state === "copied" && "Link copied to clipboard"}
         {state === "failed" && "Could not copy. Select the address bar link instead."}
       </span>

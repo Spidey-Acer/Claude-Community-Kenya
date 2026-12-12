@@ -193,7 +193,7 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
             {media.kind === "mp4" ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-ink-muted">
                 <Film className="h-6 w-6" />
-                <span className="font-inter text-caption">MP4</span>
+                <span className="font-body text-caption">MP4</span>
               </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element -- R2-hosted upload, not a Next-optimizable local asset
@@ -225,12 +225,12 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
               {item.status === "error" ? (
                 <>
                   <AlertTriangle className="h-4 w-4 text-error" />
-                  <span className="font-inter text-caption leading-tight text-error">{item.error}</span>
+                  <span className="font-body text-caption leading-tight text-error">{item.error}</span>
                 </>
               ) : (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin text-clay" />
-                  <span className="font-inter text-caption text-ink-soft">
+                  <span className="font-body text-caption text-ink-soft">
                     {item.status === "finalizing" ? "Processing..." : `${item.progress}%`}
                   </span>
                 </>
@@ -255,7 +255,7 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
             className="flex size-28 flex-col items-center justify-center gap-1 rounded-ctl border border-dashed border-sand-2 text-ink-muted transition-colors hover:border-clay hover:text-clay disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload className="h-5 w-5" />
-            <span className="font-inter text-caption">Add file</span>
+            <span className="font-body text-caption">Add file</span>
           </button>
         )}
       </div>
@@ -273,7 +273,7 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
       {rejections.length > 0 && (
         <div role="alert" className="space-y-0.5">
           {rejections.map((msg) => (
-            <p key={msg} className="font-inter text-small text-error">
+            <p key={msg} className="font-body text-small text-error">
               {msg}
             </p>
           ))}
@@ -291,7 +291,7 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
             : ""}
       </p>
 
-      <p className="font-inter text-small text-ink-muted">
+      <p className="font-body text-small text-ink-muted">
         Up to {MAX_MEDIA_PER_POST} files. Images up to {Math.round(MAX_IMAGE_BYTES / (1024 * 1024))}MB, MP4 demos up to{" "}
         {Math.round(MAX_DEMO_BYTES / (1024 * 1024))}MB.
       </p>

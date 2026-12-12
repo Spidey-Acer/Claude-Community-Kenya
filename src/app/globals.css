@@ -13,8 +13,8 @@
    * so they're available to plain CSS rules — Tailwind v4 @theme inline
    * registers tokens for utilities but doesn't expose CSS vars at :root). */
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-  --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display), Georgia, "Times New Roman", serif;
 
   /* Backgrounds */
   --bg-primary: #0a0a0a;
@@ -41,6 +41,7 @@
   --text-primary: #e0e0e0;
   --text-secondary: #a0a0a0;
   --text-dim: #8a8a8a;
+  --text-faint: #6f6f6f;
   --white: #ffffff;
 
   /* ─── Karibu identity (warm-light redesign) ───
@@ -115,9 +116,9 @@
   --on-band-soft: #F1E6D8;
   --on-band-light: #E6906F;
 
-  /* UI redesign: one heading face, Inter Tight 500 (loaded as --font-display). Newsreader is no longer loaded. */
-  --font-newsreader-stack: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-inter-stack: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Public site type: Source Serif 4 for headings (loaded as --font-display), Archivo for body (--font-body). Claude's serif-over-grotesk pairing in open faces. */
+  --font-serif-stack: var(--font-display), Georgia, "Times New Roman", serif;
+  --font-body-stack: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 
   /* ─── Motion tokens (Karibu motion layer) ─── */
   --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1); /* confident ease-out for entrances */
@@ -146,6 +147,7 @@
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-dim: var(--text-dim);
+  --color-text-faint: var(--text-faint);
 
   /* Kenyan Flag Palette */
   --color-kenya-black: #000000;
@@ -155,8 +157,8 @@
 
   /* Fonts */
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-  --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display), Georgia, "Times New Roman", serif;
 
   /* ─── Karibu identity tokens (warm-light redesign) ───
    * Additive Tailwind utilities: bg-paper, text-ink, border-sand, etc.
@@ -199,10 +201,12 @@
   --color-on-band-soft: var(--on-band-soft);
   --color-on-band-light: var(--on-band-light);
 
-  --font-newsreader: var(--font-newsreader-stack);
-  --font-inter: var(--font-inter-stack);
-  /* Inter Tight 500, loaded in layout.tsx as the --font-display variable. */
-  --font-display: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  
+  --font-body: var(--font-body-stack);
+  /* Source Serif 4, loaded in layout.tsx as the --font-display variable. */
+  --font-display: var(--font-display), Georgia, "Times New Roman", serif;
+  /* Archivo Expanded 800, loaded in layout.tsx as --font-hero-face. Home cover only. */
+  --font-hero: var(--font-hero-face), var(--font-display), Georgia, "Times New Roman", serif;
 
   /* ─── Karibu rebuilt: shared size scale (phone first) ───
    * Utilities: text-display|title|subtitle|body|small|caption (+ -sm / -lg
@@ -263,19 +267,19 @@
   --text-primary: #faf9f5;
   --text-secondary: #b0aea5;
   --text-dim: #9a9890;
+  --text-faint: #7d7b74;
 }
 
 /* Pro: refined typography — display serif for headlines, sans for body.
  *
  * `persona-pro` sits on <html>, so these element-scoped rules outrank the
- * `.font-newsreader` / `.font-inter` utilities a Karibu component asks for
- * (0,1,1 beats 0,1,0) and every Karibu heading rendered in Fraunces instead
- * of Newsreader. Karibu owns its own display type, so the legacy rules are
+ * `.font-serif` / `.font-body` utilities a Karibu component asks for
+ * (0,1,1 beats 0,1,0). Karibu owns its own display type, so the legacy rules are
  * held out of the `.karibu` subtree and each component's own utility wins. */
 .persona-pro h1:not(.karibu *),
 .persona-pro h2:not(.karibu *),
 .persona-pro h3:not(.karibu *) {
-  font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
   font-weight: 500;
   letter-spacing: -0.025em;
   font-feature-settings: "ss01", "ss02";
@@ -291,7 +295,7 @@
 
 /* Pro: tighter optical tracking at huge sizes */
 .persona-pro .display-xl {
-  font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 0.95;
@@ -460,8 +464,8 @@ body:has(.karibu) {
  * Terminal Noir's heading defaults. These are unlayered, so they beat the
  * Tailwind `font-*` utilities (which live in @layer utilities) no matter how
  * specific the utility is — cascade layers lose to unlayered rules. Inside
- * `.karibu` each component picks its own face (`font-newsreader` for display,
- * `font-inter` for body), so the subtree is held out and the utilities win. */
+ * `.karibu` each component picks its own face (`font-serif` for display,
+ * `font-body` for body), so the subtree is held out and the utilities win. */
 h1:not(.karibu *),
 h2:not(.karibu *),
 h3:not(.karibu *),
@@ -848,6 +852,35 @@ body::before {
   }
 }
 
+/* Home cover lines: each rises out of a clipped box (the parent is
+ * overflow-hidden). Same degrade path as [data-hero-rise]: visible by
+ * default, animated only under `.js`, still under reduced motion. --i is
+ * the line's order. */
+[data-hero-line] {
+  display: block;
+}
+.js [data-hero-line] {
+  animation: hero-line 0.9s var(--ease-entrance) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+  will-change: transform;
+}
+
+@keyframes hero-line {
+  from {
+    transform: translateY(115%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-hero-line] {
+    animation: none;
+    transform: none;
+  }
+}
+
 /* Scroll-drawn progress line (degrade-safe): the parent is the static track;
  * this fill scales from the left on first intersect (same shared observer as
  * [data-reveal]). No JS → full width. Reduced-motion → instant full. */
@@ -875,7 +908,7 @@ body::before {
 .karibu {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-inter-stack);
+  font-family: var(--font-body-stack);
   min-height: 100vh;
 }
 .karibu ::selection {
@@ -896,7 +929,7 @@ body::before {
   color: var(--ink);
   border: 2px solid var(--clay);
   border-radius: 0 0 0.5rem 0;
-  font-family: var(--font-inter-stack);
+  font-family: var(--font-body-stack);
   font-weight: 600;
 }
 
@@ -1118,7 +1151,7 @@ body::before {
     .cck-card-hover:hover, a.cck-card:hover { transform: translateY(-2px); }
   }
   .cck-card-label { font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--t-soft); }
-  .cck-card-title { font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif; font-weight: 500; font-size: 1.5rem; line-height: 1.12; letter-spacing: -0.01em; color: var(--t-fg); text-wrap: balance; overflow-wrap: anywhere; }
+  .cck-card-title { font-family: var(--font-display), Georgia, "Times New Roman", serif; font-weight: 500; font-size: 1.5rem; line-height: 1.12; letter-spacing: -0.01em; color: var(--t-fg); text-wrap: balance; overflow-wrap: anywhere; }
   .cck-card-body { font-size: 15px; line-height: 1.55; color: var(--t-soft); }
   .cck-card-next { font-size: 14px; font-weight: 500; color: var(--t-fg); }
   .cck-card-foot { margin-top: auto; }
@@ -1126,10 +1159,10 @@ body::before {
   .cck-pill { display: inline-flex; align-items: center; gap: 0.375rem; border-radius: 9999px; padding: 0.25rem 0.625rem; font-size: 12px; font-weight: 500; line-height: 1.3; background: color-mix(in srgb, var(--t-fg, var(--ink)) 9%, transparent); color: var(--t-fg, var(--ink)); }
 }
 
-/* One heading face across the public site: Inter Tight 500. Body copy stays Inter
- * at two weights only (400 and 500), so semibold and bold settle at 500. */
+/* One heading face across the public site: Source Serif 4 at 500. Body copy is
+ * Archivo, 400 to 700. */
 .karibu :is(h1, h2, h3, h4) {
-  font-family: var(--font-display), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
   font-weight: 500;
   letter-spacing: -0.01em;
 }

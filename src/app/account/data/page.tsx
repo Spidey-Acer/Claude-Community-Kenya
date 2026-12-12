@@ -55,7 +55,7 @@ export default async function AccountDataPage() {
 
           {hasPersonalization && (
             <div className="mt-4 space-y-4">
-              <p className="font-inter text-small text-ink-soft">
+              <p className="font-body text-small text-ink-soft">
                 Resetting clears the <code>cck-audience</code> cookie and removes the linked session from the
                 database. The welcome wizard will run again on your next visit.
               </p>

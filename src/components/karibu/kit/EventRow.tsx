@@ -39,13 +39,13 @@ export function EventRow({ event, href, tile = false }: EventRowProps) {
     >
       <div className={`text-center leading-tight ${tile ? "lg:flex lg:items-baseline lg:gap-1.5 lg:text-left" : ""}`}>
         <span className="block font-display text-subtitle font-medium text-ink">{day}</span>
-        <span className="block font-inter text-caption text-ink-muted">{month}</span>
+        <span className="block font-body text-caption text-ink-muted">{month}</span>
       </div>
       <div className="min-w-0">
-        <p className="break-words font-inter text-subtitle font-semibold text-ink">
+        <p className="break-words font-body text-subtitle font-semibold text-ink">
           {splitEventTitle(event.title, event.city)}
         </p>
-        <p className="font-inter text-small text-ink-soft">
+        <p className="font-body text-small text-ink-soft">
           {event.city} · {TYPE_LABEL[event.type]}
         </p>
       </div>

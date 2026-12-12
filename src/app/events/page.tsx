@@ -24,7 +24,7 @@ export default async function EventsPage() {
         <Container>
           <div className="relative isolate overflow-hidden cck-card tone-ink px-7 py-10 sm:px-12">
             <BeadRing size={420} className="pointer-events-none absolute -right-24 -top-24 -z-10 opacity-20" />
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-clay-light">Upcoming</p>
+            <p className="font-body text-[11px] uppercase tracking-[0.22em] text-clay-light">Upcoming</p>
             {upcoming.length ? (
               <h2 id="upcoming" className="mt-3 text-4xl text-on-dark">{upcoming.length} coming up</h2>
             ) : (

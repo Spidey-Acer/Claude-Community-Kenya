@@ -18,7 +18,7 @@ export default async function GalleryPage() {
     <>
       <PageHero eyebrow="Gallery" title={<>The faces <em className="font-display text-clay">of CCK.</em></>} lead="Every photo here is from a real community event. Select one to see it larger.">
         {(realPhotos.length > 0 || eventAlbums.length > 0) && (
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-muted">
+          <p className="font-body text-xs uppercase tracking-[0.2em] text-ink-muted">
             {[realPhotos.length > 0 && `${realPhotos.length} ${realPhotos.length === 1 ? "photo" : "photos"}`, eventAlbums.length > 0 && `${eventAlbums.length} event ${eventAlbums.length === 1 ? "album" : "albums"}`].filter(Boolean).join(" · ")}
           </p>
         )}

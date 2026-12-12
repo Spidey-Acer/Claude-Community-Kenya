@@ -33,14 +33,14 @@ export function BuiltWithPanel({ builtWith }: BuiltWithPanelProps) {
       <div className="space-y-4">
         {groups.map((group) => (
           <div key={group.label}>
-            <div className="mb-1.5 font-inter text-caption font-semibold text-on-panel-dark-muted">
+            <div className="mb-1.5 font-body text-caption font-semibold text-on-panel-dark-muted">
               {group.label}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {group.items.map((item) => (
                 <span
                   key={item}
-                  className="max-w-full rounded-full border border-footer-border px-3 py-1 font-inter text-small text-on-panel-dark wrap-anywhere"
+                  className="max-w-full rounded-full border border-footer-border px-3 py-1 font-body text-small text-on-panel-dark wrap-anywhere"
                 >
                   {item}
                 </span>
@@ -50,10 +50,10 @@ export function BuiltWithPanel({ builtWith }: BuiltWithPanelProps) {
         ))}
         {builtWith.tokensPerRun != null && (
           <div>
-            <div className="mb-1.5 font-inter text-caption font-semibold text-on-panel-dark-muted">
+            <div className="mb-1.5 font-body text-caption font-semibold text-on-panel-dark-muted">
               Tokens per run
             </div>
-            <p className="font-inter text-small tabular-nums text-on-panel-dark">
+            <p className="font-body text-small tabular-nums text-on-panel-dark">
               {builtWith.tokensPerRun.toLocaleString("en-KE")}
             </p>
           </div>

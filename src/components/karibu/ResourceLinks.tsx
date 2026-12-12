@@ -14,7 +14,7 @@ import type { Resource } from "@/data/resources";
 
 const VISIBLE_LINKS = 3;
 const LINK_ROW =
-  "flex min-h-11 items-center break-words py-2 font-inter text-body text-ink transition-colors hover:text-clay active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
+  "flex min-h-11 items-center break-words py-2 font-body text-body text-ink transition-colors hover:text-clay active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
 
 /** Renders one resource as a single tappable link row. */
 function LinkRow({ resource }: { resource: Resource }) {
@@ -44,7 +44,7 @@ function LinkGroup({ category }: { category: string }) {
       </ul>
       {rest.length > 0 && (
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center font-inter text-body font-semibold text-clay hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center font-body text-body font-semibold text-clay hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay [&::-webkit-details-marker]:hidden">
             Show all<span className="sr-only">{` ${category} links`}</span>
           </summary>
           <ul className="divide-y divide-sand border-b border-sand">

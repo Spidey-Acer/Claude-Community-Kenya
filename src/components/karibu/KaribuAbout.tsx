@@ -100,7 +100,7 @@ export function KaribuAbout({
           {VALUES.map((v) => (
             <div key={v.title} className="rounded-card border border-sand bg-paper-card p-6">
               <h3 className="mb-2 font-display text-subtitle font-medium text-ink">{v.title}</h3>
-              <p className="font-inter text-small text-ink-soft">{v.body}</p>
+              <p className="font-body text-small text-ink-soft">{v.body}</p>
             </div>
           ))}
         </div>
@@ -113,7 +113,7 @@ export function KaribuAbout({
               <TeamCard key={m.slug ?? `${m.name}-${i}`} member={m} />
             ))}
           </div>
-          <p className="mt-4 font-inter text-caption text-ink-muted">
+          <p className="mt-4 font-body text-caption text-ink-muted">
             Plus the volunteers who set up chairs, answer questions, and keep
             the rooms warm.
           </p>
@@ -204,12 +204,12 @@ function Timeline({ entries }: { entries: TimelineEntry[] }) {
         <li key={t.hash} className="mb-7 last:mb-0">
           <span className="absolute -left-[7px] mt-1.5 h-3.5 w-3.5 rounded-full border-2 border-paper bg-clay" />
           <Reveal index={i}>
-            <div className="font-inter text-caption font-semibold text-clay">
+            <div className="font-body text-caption font-semibold text-clay">
               {t.date}
             </div>
             <div className="font-display text-subtitle font-medium text-ink">{t.title}</div>
             {t.description && (
-              <p className="mt-1 max-w-2xl font-inter text-small text-ink-soft">
+              <p className="mt-1 max-w-2xl font-body text-small text-ink-soft">
                 {t.description}
               </p>
             )}
@@ -244,8 +244,8 @@ function TeamCard({ member }: { member: TeamMemberView }) {
           <span className="font-display text-title text-ink-muted">{initials}</span>
         )}
       </div>
-      <div className="font-inter text-small font-semibold text-ink">{member.name}</div>
-      <div className="font-inter text-caption text-ink-muted">{member.role}</div>
+      <div className="font-body text-small font-semibold text-ink">{member.name}</div>
+      <div className="font-body text-caption text-ink-muted">{member.role}</div>
       <div className="mt-1 flex items-center text-ink-muted">
         {member.github && (
           <SocialLink href={member.github} label={`${member.name} on GitHub`}>

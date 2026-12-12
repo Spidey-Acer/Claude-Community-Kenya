@@ -92,7 +92,7 @@ function SegmentedThemeToggle() {
           type="button"
           aria-pressed={choice === value}
           onClick={() => select(value)}
-          className={`min-h-11 rounded-ctl font-inter text-small font-semibold transition-colors ${
+          className={`min-h-11 rounded-ctl font-body text-small font-semibold transition-colors ${
             choice === value ? "bg-paper-card text-ink shadow-sm" : "text-ink-muted hover:text-ink"
           }`}
         >

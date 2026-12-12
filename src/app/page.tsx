@@ -1,7 +1,7 @@
 /**
  * Home, Summit Season direction (see world-class-references.md). Section order:
- * portrait hero (three drifting columns of real community photos, after the Meet Your Legend cover; the KE video
- * mark is retired, see components/karibu/PortraitHero.tsx) → county maps (Kisumu, Nairobi, Mombasa on 3D planes; the skiing Claude sinks into the fixtures) → fixtures → stats → people (organisers) → partners → footer (layout).
+ * cover hero (three drifting columns of real community photos behind the words, after the Meet Your Legend
+ * cover; see components/karibu/CoverHero.tsx) → county maps (Kisumu, Nairobi, Mombasa on 3D planes; the skiing Claude sinks into the fixtures) → fixtures → stats → people (organisers) → partners → footer (layout).
  * Round 7 (at Chrisben's request): removed the pinned city photo panels, the "Where we meet" text block, the manifesto and Welcome
  * block, the Build Day podium and the talks and learning section; "Pick your role" is commented out below, not deleted.
  * The people and partners sections share one surface (bg-paper-alt with grain).
@@ -10,7 +10,7 @@
  */
 import { CountyMaps } from "@/redesign/counties/CountyMaps";
 import { NextTicket } from "@/redesign/summit/NextTicket";
-import { PortraitHero } from "@/components/karibu/PortraitHero";
+import { CoverHero } from "@/components/karibu/CoverHero";
 import { loadPublicPhotos } from "@/lib/hidden-photos";
 import { Fixtures } from "@/redesign/summit/Fixtures";
 import { People } from "@/redesign/sections/People";
@@ -39,7 +39,7 @@ export default async function Home() {
   return (
     <>
       <SummitMotion />
-      <PortraitHero photos={photos.flag} />
+      <CoverHero photos={photos.hero} />
       <CountyMaps />
       <Fixtures events={events} next={next} seasonLabel="2026" />
       {stats.length > 0 && <StatsStrip stats={stats} />}

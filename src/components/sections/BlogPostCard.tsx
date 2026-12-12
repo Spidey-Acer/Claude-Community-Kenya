@@ -118,7 +118,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
             <span className="h-2.5 w-2.5 rounded-full bg-amber" />
             <span className="h-2.5 w-2.5 rounded-full bg-green-primary" />
           </div>
-          <span className="ml-2 font-mono text-xs text-text-dim">
+          <span className="ml-2 font-body text-xs text-text-dim">
             blog/{post.slug}
           </span>
         </div>
@@ -126,7 +126,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
         {/* Content */}
         <div className="p-6">
           {/* Title */}
-          <h3 className="mb-3 font-mono text-lg font-semibold text-green-primary group-hover:text-amber transition-colors duration-200">
+          <h3 className="mb-3 font-body text-lg font-semibold text-green-primary group-hover:text-amber transition-colors duration-200">
             {post.title}
           </h3>
 
@@ -156,7 +156,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
             {post.tags.map((tag) => (
               <span
                 key={tag}
-                className="border border-border-default bg-bg-elevated px-2 py-0.5 font-mono text-xs text-text-dim"
+                className="border border-border-default bg-bg-elevated px-2 py-0.5 font-body text-xs text-text-dim"
               >
                 {tag}
               </span>
@@ -164,7 +164,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
           </div>
 
           {/* Read more CTA */}
-          <div className="font-mono text-sm font-medium text-green-primary group-hover:text-amber transition-colors duration-200">
+          <div className="font-body text-sm font-medium text-green-primary group-hover:text-amber transition-colors duration-200">
             <span className="text-text-dim">&gt; </span>
             Read More &rarr;
           </div>

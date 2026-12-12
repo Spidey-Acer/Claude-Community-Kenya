@@ -68,7 +68,7 @@ function VerifyInner() {
       >
         {status === "check-inbox" && (
           <>
-            <p className="font-inter text-body text-ink">
+            <p className="font-body text-body text-ink">
               Open the verification email and follow the link inside. If it is not there, check your spam folder.
             </p>
             <Button href="/dashboard" variant="outline" className="w-full">
@@ -78,7 +78,7 @@ function VerifyInner() {
         )}
 
         {status === "verifying" && (
-          <p className="flex items-center gap-3 font-inter text-body text-ink-soft">
+          <p className="flex items-center gap-3 font-body text-body text-ink-soft">
             <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
             Confirming your email address...
           </p>
@@ -87,7 +87,7 @@ function VerifyInner() {
         {status === "success" && (
           <>
             <CheckCircle2 aria-hidden="true" className="size-8 text-clay" />
-            <p className="font-inter text-body text-ink">Your email address has been confirmed.</p>
+            <p className="font-body text-body text-ink">Your email address has been confirmed.</p>
             <Button href="/dashboard" className="w-full">
               Go to dashboard
             </Button>
@@ -97,7 +97,7 @@ function VerifyInner() {
         {status === "error" && (
           <>
             <FormAlert message={error} />
-            <p className="font-inter text-small text-ink-soft">
+            <p className="font-body text-small text-ink-soft">
               If your link expired, sign in and request a new verification email from your dashboard.
             </p>
             <Button href="/login" variant="outline" className="w-full">

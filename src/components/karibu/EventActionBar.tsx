@@ -23,7 +23,7 @@ export function EventActionBar({ dateLabel, registerUrl }: EventActionBarProps) 
       data-action-bar=""
       className="fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] z-30 flex items-center gap-3 border-t border-sand bg-paper px-5 py-3 lg:hidden"
     >
-      <p className="min-w-0 shrink-0 font-inter text-small font-semibold text-ink">{dateLabel}</p>
+      <p className="min-w-0 shrink-0 font-body text-small font-semibold text-ink">{dateLabel}</p>
       <Button href={registerUrl} external className="min-w-0 flex-1">
         Register for free
       </Button>

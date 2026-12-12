@@ -1,4 +1,5 @@
 import type { PhotoView } from "@/lib/data";
+import { HERO_PHOTO_NAMES } from "./generated/hero-photos";
 
 /**
  * The registry of every static site photo (the files in
@@ -72,6 +73,15 @@ export const FLAG_PHOTOS: readonly string[] = [
   "workshop-space",
 ].map(communityPhoto);
 
+/**
+ * The home cover's sliding columns (CoverHero): every photo from the Build
+ * Day and Impact Lab albums and the community Drive folder, cut to one 2:3
+ * size with the metadata stripped by scripts/karibu/hero-photos.ts, which
+ * also writes the generated name list. Anyone can ask for theirs to come
+ * off via /photos/remove; an admin hides it at /admin/photos/hidden.
+ */
+export const HERO_PHOTOS: readonly string[] = HERO_PHOTO_NAMES.map(communityPhoto);
+
 /** The photo beside each page's masthead title. */
 export const MASTHEAD_PHOTOS = {
   about: communityPhoto("founder-talk"),
@@ -85,7 +95,7 @@ export const FIRST_MEETUP_PHOTO = communityPhoto("first-meetup");
 
 /** Every static photo a public page can show, each once. */
 export const PUBLIC_STATIC_PHOTOS: readonly string[] = [
-  ...new Set([...FLAG_PHOTOS, ...Object.values(MASTHEAD_PHOTOS), FIRST_MEETUP_PHOTO]),
+  ...new Set([...FLAG_PHOTOS, ...HERO_PHOTOS, ...Object.values(MASTHEAD_PHOTOS), FIRST_MEETUP_PHOTO]),
 ];
 
 /**

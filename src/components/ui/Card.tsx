@@ -53,7 +53,7 @@ export function Card({
             </div>
           )}
           {title && (
-            <span className="ml-2 font-mono text-xs text-text-dim">
+            <span className="ml-2 font-body text-xs text-text-dim">
               {title}
             </span>
           )}

@@ -49,7 +49,7 @@ const ACTION_LABEL: Record<EventAction, string> = {
 };
 
 const CHIP_BASE =
-  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 font-inter text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
+  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 font-body text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2";
 const CHIP_ON = `${CHIP_BASE} border-ink bg-ink text-paper`;
 const CHIP_OFF = `${CHIP_BASE} border-sand-2 bg-paper-card text-ink hover:border-ink`;
 
@@ -104,7 +104,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
   return (
     <>
       <div className={`${WRAP} flex flex-col gap-3 pb-6 pt-8 lg:pt-14`}>
-        <p className="font-inter text-small font-medium text-clay">Events</p>
+        <p className="font-body text-small font-medium text-clay">Events</p>
         <h1 className={H1}>Find a room near you.</h1>
         <p className={`${LEAD} max-w-[620px]`}>
           Free, in-person gatherings in Nairobi, Mombasa and Kisumu. Bring a laptop and your curiosity.
@@ -184,7 +184,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
           </ol>
         ) : filtersHideUpcoming ? (
           <div className="flex flex-col items-start gap-2">
-            <p className="font-inter text-body text-ink-soft">Nothing coming up matches these filters.</p>
+            <p className="font-body text-body text-ink-soft">Nothing coming up matches these filters.</p>
             <Button variant="outline" onClick={() => choose({ city: "all", type: "all" })}>
               Show all events
             </Button>
@@ -204,7 +204,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
                 href={whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-6 font-inter text-body font-medium text-[var(--t-bg)] transition-opacity hover:opacity-90 sm:w-auto"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-6 font-body text-body font-medium text-[var(--t-bg)] transition-opacity hover:opacity-90 sm:w-auto"
               >
                 Get a heads-up<span className="sr-only"> (opens in a new tab)</span>
               </a>
@@ -221,7 +221,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
         <SectionHeading id="past-events" title="Past events" />
         {filtersHidePast && (
           <div className="flex flex-col items-start gap-2">
-            <p className="font-inter text-small text-ink-soft">No past events match these filters.</p>
+            <p className="font-body text-small text-ink-soft">No past events match these filters.</p>
             <Button variant="outline" onClick={() => choose({ city: "all", type: "all" })}>
               Show all events
             </Button>
@@ -229,7 +229,7 @@ export function KaribuEvents({ events }: { events: Event[] }) {
         )}
         {monthGroups.map((group) => (
           <div key={group.key} className="mb-6">
-            <h3 className="mb-3 border-b border-sand pb-2 font-inter text-small font-medium text-clay">{group.label}</h3>
+            <h3 className="mb-3 border-b border-sand pb-2 font-body text-small font-medium text-clay">{group.label}</h3>
             <ol className="flex flex-col gap-3">
               {group.events.map((event) => (
                 <li key={event.slug}>

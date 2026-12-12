@@ -21,7 +21,7 @@ import { EmptyState, Masthead, PostCard, WRAP } from "@/components/karibu/kit";
 const MIN_POSTS_FOR_CHIP = 2;
 
 const CHIP =
-  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 font-inter text-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
+  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 font-body text-small font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
 const CHIP_IDLE = `${CHIP} border-sand bg-paper-card text-ink hover:border-clay hover:text-clay`;
 const CHIP_ACTIVE = `${CHIP} border-clay bg-paper-alt text-clay`;
 

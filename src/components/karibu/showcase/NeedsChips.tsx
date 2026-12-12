@@ -30,7 +30,7 @@ export function NeedsChips({ needs, activeNeed }: NeedsChipsProps) {
               href={`/showcase?need=${need}`}
               aria-current={isActive ? "true" : undefined}
               className={cn(
-                "inline-flex min-h-11 items-center rounded-full border px-4 font-inter text-small font-medium transition-colors",
+                "inline-flex min-h-11 items-center rounded-full border px-4 font-body text-small font-medium transition-colors",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2",
                 isActive
                   ? "border-clay bg-clay/10 text-clay"

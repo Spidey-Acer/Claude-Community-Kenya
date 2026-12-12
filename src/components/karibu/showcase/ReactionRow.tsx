@@ -79,7 +79,7 @@ export function ReactionRow({ slug, initialCounts, initialMine, signedIn }: Reac
             aria-label={`${emoji} reaction, ${count} so far${signedIn ? "" : " — sign in to react"}`}
             title={signedIn ? undefined : "Sign in to react"}
             className={cn(
-              "inline-flex items-center gap-1.5 min-h-11 rounded-full border px-3 py-1.5 font-inter text-small",
+              "inline-flex items-center gap-1.5 min-h-11 rounded-full border px-3 py-1.5 font-body text-small",
               "transition-colors focus-visible:outline-none focus-visible:ring-2",
               "focus-visible:ring-clay focus-visible:ring-offset-2",
               isMine
@@ -94,7 +94,7 @@ export function ReactionRow({ slug, initialCounts, initialMine, signedIn }: Reac
         )
       })}
       {!signedIn && (
-        <span className="font-inter text-caption text-ink-muted">
+        <span className="font-body text-caption text-ink-muted">
           <Link href="/login" className="text-clay underline-offset-2 hover:underline">
             Sign in
           </Link>{" "}

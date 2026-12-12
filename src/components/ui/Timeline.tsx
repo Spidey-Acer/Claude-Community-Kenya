@@ -37,15 +37,15 @@ export function Timeline({ entries, className }: TimelineProps) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 {entry.hash && (
-                  <span className="font-mono text-xs text-amber">
+                  <span className="font-body text-xs text-amber">
                     {entry.hash}
                   </span>
                 )}
-                <span className="font-mono text-xs text-text-dim">
+                <span className="font-body text-xs text-text-dim">
                   {entry.date}
                 </span>
               </div>
-              <h4 className="mt-1 font-mono text-sm font-bold text-text-primary">
+              <h4 className="mt-1 font-body text-sm font-bold text-text-primary">
                 {entry.title}
               </h4>
               <p className="mt-1 text-sm text-text-secondary">

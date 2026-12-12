@@ -19,7 +19,7 @@ describe("type scale", () => {
       if (typeof value !== "string") continue;
       expect(value, name).not.toMatch(/text-\[\d/);
       expect(value, name).not.toMatch(/\buppercase\b|tracking-\[0\.[12]/);
-      expect(value, name).not.toMatch(/font-newsreader/);
+      expect(value, name).not.toMatch(/font-serif/);
     }
   });
 

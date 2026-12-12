@@ -17,7 +17,7 @@
 import Link from "next/link";
 import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/event-results";
 
-const HEADING = "font-newsreader text-[24px] font-medium text-ink";
+const HEADING = "font-serif text-[24px] font-medium text-ink";
 
 export function KaribuWinnersSection({ results }: { results: EventResults }) {
   const { podium, tracks, commendations, emailedOn } = results;
@@ -37,7 +37,7 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
       {commendations.length > 0 && (
         <ul className="mt-6 space-y-2">
           {commendations.map((c, i) => (
-            <li key={`${c.projectName}-${i}`} className="font-inter text-[15px] leading-[1.6] text-ink-soft">
+            <li key={`${c.projectName}-${i}`} className="font-body text-[15px] leading-[1.6] text-ink-soft">
               {/* One string, not three: an interpolation splits the text node,
                 * and the split shows up as a gap before the full stop. */}
               <span className="font-semibold text-ink">{`Judges' commendation: ${c.projectName}.`}</span>{" "}
@@ -47,7 +47,7 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
         </ul>
       )}
 
-      <p className="mt-5 font-inter text-[14px] leading-[1.6] text-ink-muted">
+      <p className="mt-5 font-body text-[14px] leading-[1.6] text-ink-muted">
         Every team&apos;s card is on their dashboard; results were emailed on {emailedOn}.
       </p>
     </section>
@@ -59,7 +59,7 @@ function WinnerRow({ label, cells }: { label: string; cells: EventWinnerCard[] }
   if (cells.length === 0) return null;
   return (
     <div>
-      <p className="mb-2.5 font-inter text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+      <p className="mb-2.5 font-body text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
         {label}
       </p>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -87,7 +87,7 @@ function WinnerCard({ cell }: { cell: EventWinnerCard }) {
     />
   ) : (
     <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-sand bg-paper-card p-5">
-      <span className="text-center font-newsreader text-[22px] text-ink">{cell.projectName}</span>
+      <span className="text-center font-serif text-[22px] text-ink">{cell.projectName}</span>
     </div>
   );
 
@@ -100,7 +100,7 @@ function WinnerCard({ cell }: { cell: EventWinnerCard }) {
       ) : (
         face
       )}
-      <figcaption className="mt-2 truncate font-inter text-[13.5px] text-ink-soft">
+      <figcaption className="mt-2 truncate font-body text-[13.5px] text-ink-soft">
         <span className="font-semibold text-ink">{cell.caption}</span> · {cell.projectName}
       </figcaption>
     </figure>

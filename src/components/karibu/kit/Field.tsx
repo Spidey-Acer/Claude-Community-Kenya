@@ -29,17 +29,17 @@ export function Field({ label, hint, error, children }: FieldProps) {
   if (error) controlProps["aria-invalid"] = true;
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block font-inter text-small font-semibold text-ink-soft">
+      <label htmlFor={id} className="mb-1.5 block font-body text-small font-semibold text-ink-soft">
         {label}
       </label>
       {children(controlProps)}
       {hint && (
-        <p id={hintId} className="mt-1 font-inter text-small text-ink-muted">
+        <p id={hintId} className="mt-1 font-body text-small text-ink-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="mt-1 font-inter text-small text-error">
+        <p id={errorId} className="mt-1 font-body text-small text-error">
           {error}
         </p>
       )}

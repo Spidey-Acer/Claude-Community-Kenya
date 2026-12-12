@@ -82,7 +82,7 @@ export function KaribuMobileMenu({ open, onClose, pathname, isAuthed }: Props) {
       aria-modal="true"
       aria-label="Site menu"
       tabIndex={-1}
-      className="fixed inset-0 z-[100] flex h-dvh font-inter min-h-0 flex-col bg-paper text-ink focus:outline-none"
+      className="fixed inset-0 z-[100] flex h-dvh font-body min-h-0 flex-col bg-paper text-ink focus:outline-none"
     >
       <div className="flex h-[64px] shrink-0 items-center justify-between gap-3 border-b border-sand px-5 pt-[env(safe-area-inset-top)] pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))]">
         <Link href="/" onClick={onClose} className="flex min-h-11 items-center gap-2.5" aria-label="Claude Community Kenya, home">
@@ -141,12 +141,12 @@ export function KaribuMobileMenu({ open, onClose, pathname, isAuthed }: Props) {
         <Link
           href={JOIN_NAV.href}
           onClick={onClose}
-          className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-band-bg font-inter text-body font-medium text-on-band"
+          className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-band-bg font-body text-body font-medium text-on-band"
         >
           {JOIN_NAV.label} the community
         </Link>
         <div className="mt-5">
-          <p className="mb-2 font-inter text-small text-ink-muted">Appearance</p>
+          <p className="mb-2 font-body text-small text-ink-muted">Appearance</p>
           <KaribuThemeToggle variant="segmented" />
         </div>
       </nav>

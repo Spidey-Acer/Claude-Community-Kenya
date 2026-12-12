@@ -176,7 +176,7 @@ export function EventCoverPlaceholder({
       {/* Top: eyebrow. Only this needs clearance for the stamp. */}
       <div
         className={cn(
-          "relative font-inter font-semibold uppercase tracking-[0.18em] text-clay",
+          "relative font-body font-semibold uppercase tracking-[0.18em] text-clay",
           size === "lg" ? "pr-16 text-caption" : "pr-10 text-[10px]",
         )}
       >
@@ -189,10 +189,10 @@ export function EventCoverPlaceholder({
       <div className="relative">
         {size === "lg" && dateParts ? (
           <>
-            <div className="font-newsreader text-[64px] leading-[0.88] tracking-[-0.02em] text-ink md:text-[84px]">
+            <div className="font-serif text-[64px] leading-[0.88] tracking-[-0.02em] text-ink md:text-[84px]">
               {dateParts.day}
             </div>
-            <div className="mt-1 font-inter text-[15px] font-medium text-ink-soft md:text-[17px]">
+            <div className="mt-1 font-body text-[15px] font-medium text-ink-soft md:text-[17px]">
               {dateParts.month}
             </div>
             {/* The large variant can carry its title again. It was dropped
@@ -202,14 +202,14 @@ export function EventCoverPlaceholder({
               * is a caption on the bill — and the cover stops reading as a
               * date widget that forgot which event it belongs to. */}
             <div className="mt-4 h-px w-10 bg-clay/40" />
-            <div className="mt-3 line-clamp-2 font-newsreader text-[20px] leading-[1.15] text-ink md:text-[23px]">
+            <div className="mt-3 line-clamp-2 font-serif text-[20px] leading-[1.15] text-ink md:text-[23px]">
               {coverTitle(event.title, event.city)}
             </div>
           </>
         ) : (
           // The square tile is taller than the 3:2 it replaces, so the title
           // gets another line rather than leaving a dead band under it.
-          <div className="line-clamp-4 font-newsreader text-[28px] leading-[1.06] tracking-[-0.01em] text-ink">
+          <div className="line-clamp-4 font-serif text-[28px] leading-[1.06] tracking-[-0.01em] text-ink">
             {coverTitle(event.title, event.city)}
           </div>
         )}

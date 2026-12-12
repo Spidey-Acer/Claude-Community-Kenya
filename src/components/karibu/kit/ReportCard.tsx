@@ -37,7 +37,7 @@ export function ReportCard({ kind, href, title, date, summary }: ReportCardProps
       <p className="cck-card-label mb-2">{KIND_LABEL[kind]}</p>
       <h3 className="cck-card-title mb-2 !text-[1.375rem]">{title}</h3>
       <p className={`${META} mb-3`}>{displayDate(date)}</p>
-      <p className="line-clamp-3 font-inter text-[14.5px] leading-[1.55] text-ink-soft">{summary}</p>
+      <p className="line-clamp-3 font-body text-[14.5px] leading-[1.55] text-ink-soft">{summary}</p>
     </div>
   );
   return external ? (

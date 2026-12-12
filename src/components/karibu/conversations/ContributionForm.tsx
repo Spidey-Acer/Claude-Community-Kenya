@@ -91,7 +91,7 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
         <h3 className="mb-2 font-display text-subtitle font-medium text-ink">
           Thank you &mdash; your contribution is in review
         </h3>
-        <p className="mx-auto max-w-md px-4 font-inter text-small text-ink-soft">
+        <p className="mx-auto max-w-md px-4 font-body text-small text-ink-soft">
           The strongest remote contributions get read aloud at the venue. If
           yours is picked, it&apos;ll show right here on this page.
         </p>
@@ -103,7 +103,7 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="rounded-card border border-sand bg-paper-card p-6">
         <div className="mb-4">
-          <label className="mb-1.5 block font-inter text-small font-semibold text-ink">
+          <label className="mb-1.5 block font-body text-small font-semibold text-ink">
             Which question are you answering? *
           </label>
           <div className="grid gap-2">
@@ -121,7 +121,7 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
                   required
                   className="mt-0.5 accent-[var(--clay)]"
                 />
-                <span className="font-inter text-small text-ink-soft">
+                <span className="font-body text-small text-ink-soft">
                   <span className="block font-semibold text-ink">{q.label}</span>
                   {q.description}
                 </span>
@@ -135,11 +135,11 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
           <div className="mb-1.5 flex items-baseline justify-between">
             <label
               htmlFor="contribution-body"
-              className="font-inter text-small font-semibold text-ink"
+              className="font-body text-small font-semibold text-ink"
             >
               Your problem statement *
             </label>
-            <span className="font-inter text-caption text-ink-muted">
+            <span className="font-body text-caption text-ink-muted">
               {body.length}/{MAX_CONTRIBUTION_LENGTH}
             </span>
           </div>
@@ -160,7 +160,7 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block font-inter text-small font-semibold text-ink">
+            <label className="mb-1.5 block font-body text-small font-semibold text-ink">
               Your name *
             </label>
             <input
@@ -193,7 +193,7 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-ctl border border-error/30 bg-error/10 p-4 font-inter text-small text-error">
+        <div className="flex items-start gap-2.5 rounded-ctl border border-error/30 bg-error/10 p-4 font-body text-small text-error">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           {error}
         </div>
@@ -212,5 +212,5 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
 }
 
 function FieldError({ msg }: { msg: string }) {
-  return <p className="mt-1 font-inter text-caption text-error">{msg}</p>;
+  return <p className="mt-1 font-body text-caption text-error">{msg}</p>;
 }

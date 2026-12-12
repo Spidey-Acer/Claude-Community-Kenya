@@ -16,9 +16,14 @@ import { SPLASH_PREPAINT_SCRIPT } from "@/redesign/intro/Splash";
 import { RevealInit } from "@/redesign/ui/RevealInit";
 import { serializeJsonLd } from "@/lib/json-ld"
 
-// The five fonts are stored in src/app/fonts (latin files from Google Fonts) and loaded with
+// The fonts are stored in src/app/fonts (latin files from Google Fonts) and loaded with
 // next/font/local. This avoids a build-time download from Google Fonts, which sometimes made
 // Vercel builds fail (vercel/next.js#99114).
+//
+// Public site type (12 December 2026): Claude's own pairing, a serif for headings over a
+// grotesk for body, in open faces. Anthropic Serif / Tiempos -> Source Serif 4; Anthropic
+// Sans / Styrene -> Archivo. The hero's giant words use Archivo's expanded width. All SIL OFL.
+// JetBrains Mono stays for the Terminal Noir staff surfaces, and the orange strip keeps its Fraunces italic.
 const jetbrainsMono = localFont({
   src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-jetbrains-mono",
@@ -26,27 +31,25 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
-const ibmPlexSans = localFont({
-  src: "./fonts/ibm-plex-sans-latin.woff2",
-  variable: "--font-ibm-plex-sans",
-  weight: "400 700",
-  display: "swap",
-});
-
-// ─── Public site type (UI redesign) ───
-// Inter 400/500 for body copy, Inter Tight 500 for every heading. Both SIL
-// Open Font Licence, self-hosted via next/font (no CDN). Inter Tight takes the
-// --font-display variable the Karibu components already read, so Fraunces and
-// Newsreader are no longer loaded.
-const interTight = localFont({
-  src: "./fonts/inter-tight-latin.woff2",
+// Headings and the serif utilities (variable: weight 300-800, optical size 8-60).
+const sourceSerif = localFont({
+  src: "./fonts/source-serif-4-latin.woff2",
   variable: "--font-display",
-  weight: "500",
+  weight: "300 800",
   style: "normal",
   display: "swap",
 });
 
-// Fraunces italic, weight 300: only for the sitewide orange strip above the navbar, as on their live site.
+// Body and UI copy (variable: weight 400-700).
+const archivo = localFont({
+  src: "./fonts/archivo-latin.woff2",
+  variable: "--font-body",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
+});
+
+// Fraunces italic, weight 300: only the sitewide orange strip above the navbar, as on the live site.
 const fraunces = localFont({
   src: "./fonts/fraunces-italic-latin.woff2",
   variable: "--font-band",
@@ -55,10 +58,11 @@ const fraunces = localFont({
   display: "swap",
 });
 
-const inter = localFont({
-  src: "./fonts/inter-latin.woff2",
-  variable: "--font-inter",
-  weight: "400 500",
+// Archivo Expanded 800, latin only: the home cover's giant words.
+const archivoExpanded = localFont({
+  src: "./fonts/archivo-expanded-latin.woff2",
+  variable: "--font-hero-face",
+  weight: "800",
   style: "normal",
   display: "swap",
 });
@@ -277,7 +281,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark persona-pro ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${interTight.variable} ${inter.variable} ${fraunces.variable}`}
+      className={`dark persona-pro ${jetbrainsMono.variable} ${sourceSerif.variable} ${archivo.variable} ${fraunces.variable} ${archivoExpanded.variable}`}
     >
       <head>
         <script

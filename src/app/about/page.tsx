@@ -33,7 +33,7 @@ export default async function AboutPage() {
           <div className="relative">
             {media.founderTalk && <Photo photo={media.founderTalk} className="aspect-[4/5] rounded-[var(--card-radius)] shadow-[var(--shadow-lift)]" priority sizes="(min-width: 1024px) 30vw, 100vw" />}
             <div className="float-card absolute -bottom-6 -left-6 rounded-2xl bg-paper-card px-5 py-4 shadow-[var(--shadow-lift)]" style={{ ["--r" as string]: "-2deg" }}>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-clay">First meetup</p>
+              <p className="font-body text-[10px] uppercase tracking-[0.2em] text-clay">First meetup</p>
               <p className="font-serif text-2xl text-ink">24 January 2026</p>
             </div>
           </div>
@@ -82,7 +82,7 @@ export default async function AboutPage() {
             {timeline.map((e) => (
               <li key={e.id} className="relative">
                 <span aria-hidden="true" className="bead-ring absolute -left-[47px] top-1 size-7 rounded-full p-[3px] sm:-left-[63px]"><span className="block size-full rounded-full bg-paper-alt" /></span>
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-clay">{formatDate(e.startsAt, { day: "numeric", month: "short", year: "numeric" })}</p>
+                <p className="font-body text-[11px] uppercase tracking-[0.2em] text-clay">{formatDate(e.startsAt, { day: "numeric", month: "short", year: "numeric" })}</p>
                 <h3 className="mt-1 text-2xl text-ink"><a href={`/events/${e.slug}`} className="hover:text-clay-dark">{e.title}</a></h3>
                 <p className="mt-1 max-w-2xl text-ink-soft">{e.summary}</p>
               </li>
@@ -97,7 +97,7 @@ export default async function AboutPage() {
             <Eyebrow>The Anthropic connection</Eyebrow>
             <h2 className="mt-4 text-5xl leading-tight text-ink">Independent, and in service of the community</h2>
             <p className="mt-5 text-lg leading-relaxed text-ink-soft">CCK is an independent, volunteer-run community led by Kenya&apos;s Claude Community Ambassador. Anthropic supports it through the Claude Community Ambassadors program. It is not a sales channel.</p>
-            <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-muted">Supported by</p>
+            <p className="mt-8 font-body text-[11px] uppercase tracking-[0.2em] text-ink-muted">Supported by</p>
             <ul className="mt-4 flex flex-wrap gap-3">
               {["Anthropic", ...partners].map((p) => <li key={p} className="rounded-full border border-sand-2 bg-paper-card px-4 py-2 text-sm font-semibold text-ink">{p}</li>)}
             </ul>

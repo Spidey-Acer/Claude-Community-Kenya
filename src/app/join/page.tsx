@@ -22,12 +22,12 @@ export default async function JoinPage() {
         <BeadRing size={760} className="pointer-events-none absolute -right-60 -top-52 -z-10 opacity-20 [&_circle]:fill-paper-card" />
         <Container className="grid gap-12 pb-20 pt-16 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
           <div>
-            <p data-hero style={{ ["--i" as string]: 0 }} className="font-mono text-xs uppercase tracking-[0.26em] text-on-band-soft">Join · free, always</p>
+            <p data-hero style={{ ["--i" as string]: 0 }} className="font-body text-xs uppercase tracking-[0.26em] text-on-band-soft">Join · free, always</p>
             <h1 data-hero style={{ ["--i" as string]: 1 }} className="mt-6 font-display text-[clamp(3.6rem,19vw,5rem)] leading-[0.85] text-paper-card sm:text-[9rem]">Welcome.</h1>
             <p data-hero style={{ ["--i" as string]: 2 }} className="mt-6 max-w-xl text-xl text-paper-card">No fees, no application. Three ways in, and you can do all of them in the next five minutes.</p>
             <ol data-hero style={{ ["--i" as string]: 3 }} className="mt-9 grid gap-3 sm:grid-cols-3">
               {[["01", "WhatsApp", site.links.whatsapp], ["02", "Discord", site.links.discord], ["03", "Next event", "/events"]].map(([n, l, h]) => (
-                <li key={n}><a href={h} {...(h.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="group flex h-full flex-col rounded-2xl bg-black/10 p-4 ring-1 ring-paper-card/25 transition hover:bg-paper-card hover:text-clay-dark"><span className="font-mono text-xs">{n}</span><span className="mt-6 text-lg font-semibold">{l} →</span></a></li>
+                <li key={n}><a href={h} {...(h.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="group flex h-full flex-col rounded-2xl bg-black/10 p-4 ring-1 ring-paper-card/25 transition hover:bg-paper-card hover:text-clay-dark"><span className="font-body text-xs">{n}</span><span className="mt-6 text-lg font-semibold">{l} →</span></a></li>
               ))}
             </ol>
           </div>
