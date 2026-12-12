@@ -4,6 +4,7 @@ import { AttachPageButton } from "@/components/admin/conversations/AttachPageBut
 import { formatDate } from "@/lib/utils"
 import Link from "next/link"
 import { MessageSquare, Calendar, ArrowRight } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -23,6 +24,7 @@ const TYPE_LABELS: Record<string, string> = {
  * type events are expected to attach a page, but the flow doesn't enforce it.
  */
 export default async function ConversationsAdminPage() {
+  await requireAdminSession()
   const events = await prisma.event.findMany({
     orderBy: { date: "desc" },
     select: {

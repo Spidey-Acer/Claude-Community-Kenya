@@ -9,10 +9,12 @@ import { AdminUserManager } from "@/components/admin/AdminUserManager"
 import { MigrationsPanel } from "@/components/admin/MigrationsPanel"
 import { SOCIAL_PLATFORM_DB_FIELD, SOCIAL_PLATFORM_KEYS, type SocialPlatformKey } from "@/lib/social-links-schema"
 import { Settings, ShieldAlert } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function SettingsPage() {
+  await requireAdminSession()
   const session = await auth()
   const sessionUser = session?.user as { role?: string } | undefined
 

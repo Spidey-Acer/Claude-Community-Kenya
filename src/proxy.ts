@@ -3,12 +3,12 @@ import { authConfig } from "./auth.config"
 import { NextResponse } from "next/server"
 import { randomUUID } from "crypto"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { gateDecision, type GateSession } from "@/lib/route-gate"
 
 const { auth } = NextAuth(authConfig)
 
 const VISITOR_COOKIE = "cck-visitor"
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365
-const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
 
 /**
  * Unified Next.js proxy (middleware).
@@ -54,24 +54,12 @@ export const proxy = auth(async (req) => {
     }
   }
 
-  // Admin gate — block at the network edge so the admin page's server code
-  // never executes for unauthenticated visitors.
-  const isOnAdmin = pathname.startsWith("/admin")
-  const isOnAdminLogin = pathname === "/admin/login"
-  if (isOnAdmin && !isOnAdminLogin) {
-    const role = (session?.user as { role?: string } | undefined)?.role
-    if (!session?.user || !role || !ADMIN_ROLES.has(role)) {
-      return NextResponse.redirect(new URL("/admin/login", nextUrl))
-    }
-  }
-
-  // Dashboard gate — any signed-in user is allowed.
-  if (pathname.startsWith("/dashboard")) {
-    if (!session?.user) {
-      const loginUrl = new URL("/login", nextUrl)
-      loginUrl.searchParams.set("callbackUrl", pathname)
-      return NextResponse.redirect(loginUrl)
-    }
+  // Admin and dashboard gates — block before the page's server code runs.
+  // The decision lives in src/lib/route-gate.ts so its redirect chains are
+  // tested against the Node layer's stricter session check.
+  const gate = gateDecision(pathname, session as GateSession, nextUrl)
+  if (gate.kind === "redirect") {
+    return NextResponse.redirect(gate.location)
   }
 
   // Visitor cookie — seed for anonymous Karibu attribution.

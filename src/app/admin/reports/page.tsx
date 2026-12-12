@@ -5,6 +5,7 @@ import { ReportActions } from "@/components/admin/ReportActions"
 import { formatDate } from "@/lib/utils"
 import { ShieldAlert } from "lucide-react"
 import Link from "next/link"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -34,6 +35,7 @@ const REASON_LABELS: Record<string, string> = {
  * doesn't exist yet, so no UPDATE report can be filed in Phase 1.
  */
 export default async function ReportsAdminPage() {
+  await requireAdminSession()
   const reports = await prisma.contentReport.findMany({
     where: { status: "OPEN" },
     orderBy: { createdAt: "desc" },

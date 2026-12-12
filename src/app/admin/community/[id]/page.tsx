@@ -8,6 +8,7 @@ import { CommentActions } from "@/components/admin/CommentActions"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ArrowLeft, Edit, ExternalLink, Tag } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -19,6 +20,7 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 export default async function CommunityDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminSession()
   const { id } = await params
   const submission = await prisma.communitySubmission.findUnique({
     where: { id },

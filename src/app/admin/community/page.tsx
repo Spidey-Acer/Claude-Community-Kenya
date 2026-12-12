@@ -7,6 +7,7 @@ import { NEED_LABELS, type NeedKey } from "@/lib/showcase/constants"
 import { MessageSquare, Calendar } from "lucide-react"
 import Link from "next/link"
 import type { CommunityResourceType } from "@/generated/prisma/client"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
@@ -27,6 +28,7 @@ export default async function CommunityAdminPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
+  await requireAdminSession()
   const { type: rawTypeFilter } = await searchParams
   // Validate against the known set before it reaches Prisma — an unrecognised
   // value would otherwise throw at query time and 500 the page.

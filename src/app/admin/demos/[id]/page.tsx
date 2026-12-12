@@ -6,10 +6,12 @@ import { ReviewForm } from "@/components/admin/ReviewForm"
 import Link from "next/link"
 import { formatDate } from "@/lib/utils"
 import { ArrowLeft, Mail, ExternalLink, Github } from "lucide-react"
+import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
 export default async function DemoDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminSession()
   const { id } = await params
   const demo = await prisma.demoRequest.findUnique({ where: { id } })
   if (!demo) notFound()
