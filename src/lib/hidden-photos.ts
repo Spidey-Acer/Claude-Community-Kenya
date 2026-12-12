@@ -10,19 +10,27 @@
  *
  * Album photos (meetup_photos) are not handled here: an admin deletes those
  * from /admin/photos/[id].
+ *
+ * One deliberate exception, for a laptop with no database: in a development
+ * build (`next dev`) with SHOW_PHOTOS_WITHOUT_DB=1 in .env.local, a failed
+ * read shows every static photo instead. The flag is ignored outside
+ * NODE_ENV=development, so no production or preview build can use it.
  */
 import { prisma } from "@/lib/prisma"
 import {
   FIRST_MEETUP_PHOTO,
   FLAG_PHOTOS,
+  HERO_PHOTOS,
   MASTHEAD_PHOTOS,
   PUBLIC_STATIC_PHOTOS,
 } from "@/components/karibu/photos"
 
 /** Every static photo the public site shows, with hidden ones left out. */
 export interface PublicPhotos {
-  /** Home hero ribbon. Empty when every flag photo is hidden. */
+  /** Home hero ribbon (PhotoFlag). Empty when every flag photo is hidden. */
   flag: string[]
+  /** Home cover's sliding columns (CoverHero). Empty when every one is hidden. */
+  hero: string[]
   /** Masthead photo per page; null renders the masthead without a photo. */
   masthead: { about: string | null; blog: string | null; faq: string | null; join: string | null }
   /** "How CCK started" on /about; null leaves the photo out. */
@@ -30,6 +38,11 @@ export interface PublicPhotos {
 }
 
 const KNOWN_PHOTOS: ReadonlySet<string> = new Set(PUBLIC_STATIC_PHOTOS)
+
+/** True only in `next dev` with SHOW_PHOTOS_WITHOUT_DB=1: show static photos when the table cannot be read. */
+export function showsPhotosWithoutDatabase(): boolean {
+  return process.env.NODE_ENV === "development" && process.env.SHOW_PHOTOS_WITHOUT_DB === "1"
+}
 
 /** True only for a path in the static photo registry. */
 export function isPublicStaticPhoto(src: string): boolean {
@@ -54,6 +67,7 @@ export function visiblePhoto(src: string, hidden: ReadonlySet<string>): string |
 export function resolvePublicPhotos(hidden: ReadonlySet<string>): PublicPhotos {
   return {
     flag: visiblePhotos(FLAG_PHOTOS, hidden),
+    hero: visiblePhotos(HERO_PHOTOS, hidden),
     masthead: {
       about: visiblePhoto(MASTHEAD_PHOTOS.about, hidden),
       blog: visiblePhoto(MASTHEAD_PHOTOS.blog, hidden),
@@ -66,12 +80,17 @@ export function resolvePublicPhotos(hidden: ReadonlySet<string>): PublicPhotos {
 
 /**
  * What every public page calls. Never throws: when the hidden list cannot be
- * read it logs the error and hides every static photo (fail closed).
+ * read it logs the error and hides every static photo (fail closed), unless
+ * this is `next dev` with SHOW_PHOTOS_WITHOUT_DB=1 (see the file comment).
  */
 export async function loadPublicPhotos(): Promise<PublicPhotos> {
   try {
     return resolvePublicPhotos(await getHiddenPhotoSrcs())
   } catch (error) {
+    if (showsPhotosWithoutDatabase()) {
+      console.warn("[HiddenPhotos] Could not read hidden_photos; showing every static photo (SHOW_PHOTOS_WITHOUT_DB=1, dev only)")
+      return resolvePublicPhotos(new Set())
+    }
     console.error("[HiddenPhotos] Could not read hidden_photos; hiding every static photo:", error)
     return resolvePublicPhotos(new Set(PUBLIC_STATIC_PHOTOS))
   }
