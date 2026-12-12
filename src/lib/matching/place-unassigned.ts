@@ -42,7 +42,7 @@ import {
   type WorkingTeam,
 } from "./rematch"
 import { scoreTeam, type ScoringContext } from "./scoring"
-import { resolveTrack } from "../impact-lab/tracks"
+import { resolveTrack } from "../impact-lab/judging/tracks"
 import type {
   MatchParticipant,
   MatchSettings,

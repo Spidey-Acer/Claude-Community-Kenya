@@ -35,7 +35,7 @@
 
 import { PrismaClient } from "../src/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
-import { listEvents } from "../src/lib/impact-lab/event-store"
+import { listEvents } from "../src/lib/impact-lab/events/event-store"
 
 const apply = process.argv.includes("--apply")
 const cohortFlagIndex = process.argv.indexOf("--cohort")

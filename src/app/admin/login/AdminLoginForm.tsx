@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react"
 import { signIn, signOut, useSession } from "next-auth/react"
-import { useRouter } from "next/navigation"
 import { Terminal, Lock, Mail, AlertTriangle, Loader2 } from "lucide-react"
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
@@ -17,7 +16,6 @@ const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
  *      without bouncing through the layout's access-denied screen.
  */
 export function AdminLoginForm() {
-  const router = useRouter()
   const { data: session, status } = useSession()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)

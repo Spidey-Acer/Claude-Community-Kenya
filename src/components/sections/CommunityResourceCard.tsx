@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { ArrowUp, ExternalLink, Github } from "lucide-react"
-import type { CommunitySubmissionView } from "@/lib/data"
+import type { CommunitySubmissionView } from "@/lib/community/queries"
 import { cn } from "@/lib/utils"
 import { useSkin } from "@/contexts/SkinContext"
 

@@ -8,7 +8,7 @@
  */
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { getEventBySlug } from "@/lib/data"
+import { getEventBySlug } from "@/lib/events/queries"
 import { isEventPast } from "@/lib/event-dates"
 import { SITE_CONFIG } from "@/lib/constants"
 import { buildInfoLine, formatCardDate } from "@/lib/attending/card-layout"

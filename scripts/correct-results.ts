@@ -27,9 +27,9 @@
 
 import { PrismaClient } from "../src/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
-import { getEventByCohort } from "../src/lib/impact-lab/event-store"
-import { resolveRubric } from "../src/lib/impact-lab/rubric-store"
-import { buildResultsInputFromRun, looksLikePerTrackWinners } from "../src/lib/impact-lab/results-input"
+import { getEventByCohort } from "../src/lib/impact-lab/events/event-store"
+import { resolveRubric } from "../src/lib/impact-lab/judging/rubric-store"
+import { buildResultsInputFromRun, looksLikePerTrackWinners } from "../src/lib/impact-lab/results/results-input"
 import {
   buildSnapshot,
   isResultsSnapshot,
@@ -37,7 +37,7 @@ import {
   type ResultsInput,
   type ResultsSnapshot,
   type ResultsTrackWinner,
-} from "../src/lib/impact-lab/results"
+} from "../src/lib/impact-lab/results/results"
 
 function flagValue(name: string): string | null {
   const i = process.argv.indexOf(name)

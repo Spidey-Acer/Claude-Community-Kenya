@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useSkin } from "@/contexts/SkinContext";
 import { cn } from "@/lib/utils";
-import { parseActions } from "@/lib/chat/action-parser";
+import { parseActions } from "@/lib/karibu/action-parser";
 import { ActionButton } from "./ActionButton";
 import { motion } from "framer-motion";
 import type { UIMessage } from "ai";

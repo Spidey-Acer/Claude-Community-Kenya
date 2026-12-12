@@ -4,14 +4,14 @@ import { ExternalLink } from "lucide-react";
 import {
   submissionLinks,
   type JudgeTeamRow,
-} from "@/lib/impact-lab/judge-team";
+} from "@/lib/impact-lab/judging/judge-team";
 import {
   isComplete,
   scoreTotal,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+} from "@/lib/impact-lab/judging/judging";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
 import { CriterionRadioGroup } from "./CriterionRadioGroup";
 import {
   BODY,

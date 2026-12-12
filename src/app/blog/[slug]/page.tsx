@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { getBlogPostBySlug, getBlogPosts } from "@/lib/data";
+import { getBlogPostBySlug, getBlogPosts } from "@/lib/blog/queries";
 import { BlogPostContent } from "./BlogPostContent";
 import { SITE_CONFIG } from "@/lib/constants";
 import { serializeJsonLd } from "@/lib/json-ld"

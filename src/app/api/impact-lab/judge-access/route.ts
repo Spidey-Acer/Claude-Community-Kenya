@@ -2,22 +2,24 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { singleLiveCohort } from "@/lib/impact-lab/event-store"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { singleLiveCohort } from "@/lib/impact-lab/events/event-store"
 import {
   extractJudgeSignIn,
   extractJudges,
   rosterIdentity,
   type Judge,
   type JudgeSignInMode,
-} from "@/lib/impact-lab/roster"
+} from "@/lib/impact-lab/teams/roster"
 import {
   JUDGE_COOKIE,
+  JUDGE_SESSION_MAX_AGE_SECONDS,
   codeMatches,
   encodeJudgeSession,
+  judgeAccessCode,
   judgeIdentity,
   type JudgeSession,
-} from "@/lib/impact-lab/judge-access"
+} from "@/lib/impact-lab/judging/judge-access"
 
 /**
  * Exchange the shared access code — plus either a typed name or a pick from
@@ -53,9 +55,8 @@ const COOKIE_OPTIONS = {
   sameSite: "lax",
   secure: process.env.NODE_ENV === "production",
   path: "/",
-  // Long enough to cover a night of demos and deliberation without a judge
-  // being logged out mid-scoring, short enough not to linger for weeks.
-  maxAge: 60 * 60 * 12,
+  // The same limit readJudgeSession enforces on the signed issued-at.
+  maxAge: JUDGE_SESSION_MAX_AGE_SECONDS,
 } as const
 
 function fail(error: string, status: number, code?: string): NextResponse {
@@ -89,6 +90,12 @@ export async function POST(request: NextRequest) {
       { success: false, error: "Too many attempts. Wait a moment and try again." },
       { status: 429, headers: rl.headers }
     )
+  }
+
+  // Fails closed: with no code configured nobody signs in, and nothing falls
+  // back to a code someone might know.
+  if (!judgeAccessCode()) {
+    return fail("Judge access is not configured.", 500)
   }
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))

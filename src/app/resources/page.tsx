@@ -4,7 +4,7 @@ import { GuideRow } from "@/components/karibu/GuideRow";
 import { GuideRows, LearnFaq, SuggestedPath, type LearnCard } from "@/components/karibu/KaribuLearn";
 import { ResourceLinks } from "@/components/karibu/ResourceLinks";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { getPublishedGuides } from "@/lib/data";
+import { getPublishedGuides } from "@/lib/guides/queries";
 
 export const revalidate = 600;
 

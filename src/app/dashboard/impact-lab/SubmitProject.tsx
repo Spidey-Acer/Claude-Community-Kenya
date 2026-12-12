@@ -13,7 +13,7 @@ import { AlertTriangle, Loader2, Send, CheckCircle } from "lucide-react";
 import { csrfHeaders } from "@/lib/csrf-client";
 import type { SubmissionInput, SubmissionView } from "@/lib/impact-lab/submission-schema";
 import type { SubmissionRequirementsView } from "@/lib/impact-lab/submission-requirements";
-import type { Track } from "@/lib/impact-lab/tracks";
+import type { Track } from "@/lib/impact-lab/judging/tracks";
 import {
   SUBMISSIONS_CLOSED_EVENT,
   SUBMISSIONS_WINDOW_EVENT,

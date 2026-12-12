@@ -6,6 +6,7 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { zodSanitizeEmail } from "@/lib/input-sanitization"
 import { sendPasswordResetEmail } from "@/lib/email"
+import { hashResetToken } from "@/lib/reset-token"
 
 const TOKEN_TTL_MINUTES = 60
 
@@ -67,7 +68,8 @@ export async function POST(request: NextRequest) {
   await prisma.user.update({
     where: { id: user.id },
     data: {
-      passwordResetToken: token,
+      // Only the hash is stored; the raw token exists in the email alone.
+      passwordResetToken: hashResetToken(token),
       passwordResetExpires: expires,
     },
   })

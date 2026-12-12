@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { prisma } from "@/lib/prisma"
+import { getEventOptions } from "@/lib/events/queries"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { PhotoUploadForm } from "./PhotoUploadForm"
 
@@ -8,10 +8,7 @@ import { PhotoUploadForm } from "./PhotoUploadForm"
  * Events list is fetched server-side and passed to the form.
  */
 export default async function NewPhotoPage() {
-  const events = await prisma.event.findMany({
-    orderBy: { date: "desc" },
-    select: { id: true, title: true },
-  })
+  const events = await getEventOptions()
 
   return (
     <div>

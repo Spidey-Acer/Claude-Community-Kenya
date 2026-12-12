@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ArrowLeft, ExternalLink, Github } from "lucide-react"
 import { getMyReactions, type ShowcasePostView } from "@/lib/showcase/queries"
-import type { CommunityCommentView } from "@/lib/data"
+import type { CommunityCommentView } from "@/lib/community/queries"
 import { getSessionUserId } from "@/lib/auth-helpers"
 import { MediaGallery } from "@/components/karibu/showcase/MediaGallery"
 import { BuiltWithPanel } from "@/components/karibu/showcase/BuiltWithPanel"

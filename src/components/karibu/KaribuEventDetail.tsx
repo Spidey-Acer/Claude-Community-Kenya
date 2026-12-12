@@ -14,7 +14,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ChevronLeft, Clock, MapPin, Tag, Twitter, Linkedin, Link as LinkIcon, type LucideIcon } from "lucide-react";
 import type { Event } from "@/lib/types";
-import type { DemoRequestView, PhotoView } from "@/lib/data";
+import type { DemoRequestView } from "@/lib/events/queries";
+import type { PhotoView } from "@/lib/gallery/queries";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { PhotoLightbox } from "@/components/gallery/PhotoLightbox";
 import { KaribuDemoRequestForm } from "@/components/karibu/KaribuDemoRequestForm";
@@ -44,8 +45,8 @@ import { EventQaBlock } from "@/components/karibu/conversations/EventQaBlock";
 import { KaribuWinnersSection } from "@/components/karibu/KaribuWinnersSection";
 import { KaribuProjectsSection } from "@/components/karibu/KaribuProjectsSection";
 import { EventBodyTabs } from "@/components/karibu/EventBodyTabs";
-import type { EventResults } from "@/lib/impact-lab/event-results";
-import type { EventProject } from "@/lib/impact-lab/event-projects";
+import type { EventResults } from "@/lib/impact-lab/results/event-results";
+import type { EventProject } from "@/lib/impact-lab/events/event-projects";
 import type { OpenQuestionSessionView } from "@/lib/conversations/queries";
 
 interface AgendaEntry {

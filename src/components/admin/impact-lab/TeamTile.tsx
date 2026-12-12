@@ -7,7 +7,7 @@
 
 import { useState } from "react"
 import { Plus } from "lucide-react"
-import { trackTone } from "@/lib/impact-lab/track-tone"
+import { trackTone } from "@/lib/impact-lab/judging/track-tone"
 import { AddPersonForm, type NewPersonDraft } from "./AddPersonForm"
 import { REMOVE_OPTION, tableLabel, type PersonView, type TeamView } from "./teamsView"
 
