@@ -34,11 +34,11 @@ export function AttachPageButton({ eventId }: { eventId: string }) {
 
   return (
     <div className="inline-flex items-center gap-2">
-      {error && <span className="text-[10px] font-mono text-[#ff3333]">{error}</span>}
+      {error && <span className="text-[10px] font-body text-red">{error}</span>}
       <button
         onClick={handleAttach}
         disabled={isPending}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[11px] font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-[11px] font-body font-semibold text-green-primary transition-all disabled:opacity-50"
       >
         {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
         Attach Page

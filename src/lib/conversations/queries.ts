@@ -436,3 +436,19 @@ export async function getOpenQuestionSession(
     questionCount: session._count.questions,
   }
 }
+
+// ─── Admin Queries ─────────────────────────────────────────────────────────
+
+export async function getAdminEventsWithConversations() {
+  return prisma.event.findMany({
+    orderBy: { date: "desc" },
+    select: {
+      id: true,
+      title: true,
+      date: true,
+      type: true,
+      conversationsPage: { select: { id: true, result: true } },
+      _count: { select: { questionSessions: true } },
+    },
+  })
+}

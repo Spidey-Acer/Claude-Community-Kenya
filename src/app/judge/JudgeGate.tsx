@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { FOCUS_RING, PRIMARY_BUTTON, TAP } from "./judge-ui";
 import { JudgeEventPicker } from "./JudgeEventPicker";
+import { UsSelect } from "@/components/uistacks/UsSelect";
 
 /** One live cohort's sign-in list, as GET /api/impact-lab/judge-roster returns it. */
 interface RosterCohort {
@@ -109,10 +110,10 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
 
   return (
     <div className="mx-auto max-w-sm px-4 py-12 sm:px-6">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-green-primary">
+      <p className="font-body text-xs uppercase tracking-[0.3em] text-green-primary">
         Impact Lab · AI Mashinani
       </p>
-      <h1 className="mt-2 font-mono text-2xl font-bold text-text-primary">
+      <h1 className="mt-2 font-body text-2xl font-bold text-text-primary">
         Judging
       </h1>
       <p className="mt-2 text-[15px] text-text-secondary">
@@ -126,14 +127,12 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
           <div>
             <label
               htmlFor="judge-pick"
-              className="font-mono text-xs uppercase tracking-wider text-text-dim"
+              className="font-body text-xs uppercase tracking-wider text-text-dim"
             >
               Who are you?
             </label>
-            {/* A native select on purpose: it is the one picker that behaves
-                the same on every phone in the room. Grouped by event only when
-                there is more than one, so a single-event night is a flat list. */}
-            <select
+            {/* Grouped by event only when there is more than one, so a single-event night is a flat list. */}
+            <UsSelect
               id="judge-pick"
               value={picked}
               onChange={(e) => setPicked(e.target.value)}
@@ -162,7 +161,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
                       ))}
                     </optgroup>
                   ))}
-            </select>
+            </UsSelect>
             <p className="mt-2 text-xs text-text-dim">
               Not on the list? Ask an organiser to add you.
             </p>
@@ -171,7 +170,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
           <div>
             <label
               htmlFor="judge-name"
-              className="font-mono text-xs uppercase tracking-wider text-text-dim"
+              className="font-body text-xs uppercase tracking-wider text-text-dim"
             >
               Your name
             </label>
@@ -194,7 +193,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
         <div>
           <label
             htmlFor="judge-code"
-            className="font-mono text-xs uppercase tracking-wider text-text-dim"
+            className="font-body text-xs uppercase tracking-wider text-text-dim"
           >
             Access code
           </label>

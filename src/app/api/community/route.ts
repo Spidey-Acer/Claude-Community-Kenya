@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getCommunitySubmissions } from "@/lib/data"
+import { getCommunitySubmissions } from "@/lib/community/queries"
 
 const VALID_TYPES = ["MCP", "PROMPT", "WORKFLOW", "TOOL"] as const
 const VALID_SORTS = ["recent", "popular"] as const

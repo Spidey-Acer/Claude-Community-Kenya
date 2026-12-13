@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { ExternalLink, Eye, EyeOff, Loader2, Mail } from "lucide-react"
 import { apiGet, apiSend } from "./api"
-import { isShowcased, showcaseGrantedBy, type ShowcaseEntry } from "@/lib/impact-lab/results"
+import { isShowcased, showcaseGrantedBy, type ShowcaseEntry } from "@/lib/impact-lab/results/results"
 
 /**
  * Cards tab: every team's share card for the cohort's final run, grouped by
@@ -222,7 +222,7 @@ export function CardsTab({ cohort }: { cohort: string }) {
 
   if (error) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {error}
       </div>
     )
@@ -231,7 +231,7 @@ export function CardsTab({ cohort }: { cohort: string }) {
   if (loading || !data || !status || !counts) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
@@ -284,15 +284,15 @@ function ShowcaseSwitch({
         title="Showcase on event page"
         className={
           checked
-            ? "inline-flex items-center gap-1 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-2 py-1 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:opacity-40"
-            : "inline-flex items-center gap-1 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-2 py-1 text-[11px] font-mono text-[#888] hover:bg-[#222] disabled:opacity-40"
+            ? "inline-flex items-center gap-1 rounded border border-green-primary/40 bg-green-primary/10 px-2 py-1 text-[11px] font-body text-green-primary hover:bg-green-primary/20 disabled:opacity-40"
+            : "inline-flex items-center gap-1 rounded border border-border-default bg-bg-elevated px-2 py-1 text-[11px] font-body text-text-dim hover:bg-bg-elevated disabled:opacity-40"
         }
       >
         {checked ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
         Showcase on event page
       </button>
       {checked && by && (
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">
           &middot; {by}
         </span>
       )}
@@ -337,10 +337,10 @@ function ShowcaseHeader({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-3">
+    <div className="space-y-2 rounded-lg border border-border-default bg-bg-secondary p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[11px] font-mono text-[#e0e0e0]">
-          Showcased: <span className="text-[#00ff41]">{showcasedCount}</span> of {total}
+        <span className="text-[11px] font-body text-text-primary">
+          Showcased: <span className="text-green-primary">{showcasedCount}</span> of {total}
         </span>
         <button
           type="button"
@@ -348,8 +348,8 @@ function ShowcaseHeader({
           onClick={() => run("all")}
           className={
             armed === "all"
-              ? "rounded border border-[#00ff41]/60 bg-[#00ff41]/20 px-2 py-1 text-[11px] font-mono text-[#00ff41] disabled:opacity-40"
-              : "rounded border border-[#1e1e1e] bg-[#1a1a1a] px-2 py-1 text-[11px] font-mono text-[#888] hover:bg-[#222] disabled:opacity-40"
+              ? "rounded border border-green-primary/60 bg-green-primary/20 px-2 py-1 text-[11px] font-body text-green-primary disabled:opacity-40"
+              : "rounded border border-border-default bg-bg-elevated px-2 py-1 text-[11px] font-body text-text-dim hover:bg-bg-elevated disabled:opacity-40"
           }
         >
           {armed === "all" ? "Click again to showcase all" : "Showcase all"}
@@ -360,16 +360,16 @@ function ShowcaseHeader({
           onClick={() => run("clear")}
           className={
             armed === "clear"
-              ? "rounded border border-[#ff3333]/60 bg-[#ff3333]/20 px-2 py-1 text-[11px] font-mono text-[#ff3333] disabled:opacity-40"
-              : "rounded border border-[#1e1e1e] bg-[#1a1a1a] px-2 py-1 text-[11px] font-mono text-[#888] hover:bg-[#222] disabled:opacity-40"
+              ? "rounded border border-red/60 bg-red/20 px-2 py-1 text-[11px] font-body text-red disabled:opacity-40"
+              : "rounded border border-border-default bg-bg-elevated px-2 py-1 text-[11px] font-body text-text-dim hover:bg-bg-elevated disabled:opacity-40"
           }
         >
           {armed === "clear" ? "Click again to clear all" : "Clear all"}
         </button>
-        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#333]" />}
+        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-text-faint" />}
       </div>
       {error && (
-        <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+        <p role="alert" className="text-[11px] font-body text-red">
           {error}
         </p>
       )}
@@ -417,13 +417,13 @@ export function CardsView({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Share cards</h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <h2 className="text-sm font-body font-semibold text-text-primary">Share cards</h2>
+        <p className="mt-1 text-[11px] font-body text-text-dim">
           {status.published ? (
             <>
               Results published {publishedOn}. Emails:{" "}
-              <span className="text-[#00ff41]">{counts.sent} sent</span>, {counts.queued} queued
-              {counts.failed > 0 ? <span className="text-[#ff3333]">, {counts.failed} failed</span> : null}.
+              <span className="text-green-primary">{counts.sent} sent</span>, {counts.queued} queued
+              {counts.failed > 0 ? <span className="text-red">, {counts.failed} failed</span> : null}.
             </>
           ) : (
             <>
@@ -438,7 +438,7 @@ export function CardsView({
       {previewError && (
         <div
           role="alert"
-          className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+          className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red"
         >
           {previewError}
         </div>
@@ -460,7 +460,7 @@ export function CardsView({
       )}
 
       {data.teams.length === 0 && (
-        <p className="p-8 text-center text-sm font-mono text-[#555]">
+        <p className="p-8 text-center text-sm font-body text-text-faint">
           No team in this run has a result yet.
         </p>
       )}
@@ -470,14 +470,14 @@ export function CardsView({
         if (teams.length === 0) return null
         return (
           <section key={group} className="space-y-3">
-            <h3 className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
-              {GROUP_LABEL[group]} <span className="text-[#333]">({teams.length})</span>
+            <h3 className="text-[10px] font-body uppercase tracking-wider text-text-faint">
+              {GROUP_LABEL[group]} <span className="text-text-faint">({teams.length})</span>
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {teams.map((team) => (
                 <article
                   key={team.teamId}
-                  className={`space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-3 ${team.honours.length > 1 ? "sm:col-span-2" : ""}`}
+                  className={`space-y-3 rounded-lg border border-border-default bg-bg-secondary p-3 ${team.honours.length > 1 ? "sm:col-span-2" : ""}`}
                 >
                   {/* One card per honour, side by side for a team with two. */}
                   <div className="flex gap-3">
@@ -490,17 +490,17 @@ export function CardsView({
                           height={1080}
                           loading="lazy"
                           alt={`${honour.placingLine}: ${team.projectName}`}
-                          className="block aspect-square w-full rounded border border-[#1e1e1e]"
+                          className="block aspect-square w-full rounded border border-border-default"
                         />
                         <div className="flex flex-wrap items-center gap-2">
                           {team.honours.length > 1 && (
-                            <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">{honour.placingLine}</span>
+                            <span className="text-[10px] font-body uppercase tracking-wider text-text-faint">{honour.placingLine}</span>
                           )}
                           <a
                             href={cardSrc(cohort, team.teamId, "portrait", index)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded border border-[#1e1e1e] px-2 py-1 text-[11px] font-mono text-[#888] hover:border-[#333] hover:text-[#e0e0e0]"
+                            className="inline-flex items-center gap-1 rounded border border-border-default px-2 py-1 text-[11px] font-body text-text-dim hover:border-border-hover hover:text-text-primary"
                           >
                             <ExternalLink className="h-3 w-3" /> Portrait
                           </a>
@@ -508,7 +508,7 @@ export function CardsView({
                             href={cardSrc(cohort, team.teamId, "story", index)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded border border-[#1e1e1e] px-2 py-1 text-[11px] font-mono text-[#888] hover:border-[#333] hover:text-[#e0e0e0]"
+                            className="inline-flex items-center gap-1 rounded border border-border-default px-2 py-1 text-[11px] font-body text-text-dim hover:border-border-hover hover:text-text-primary"
                           >
                             <ExternalLink className="h-3 w-3" /> Story
                           </a>
@@ -517,12 +517,12 @@ export function CardsView({
                     ))}
                   </div>
                   <div>
-                    <p className="text-sm font-mono font-semibold text-[#e0e0e0]">{team.projectName}</p>
-                    <p className="text-[11px] font-mono text-[#888]">
+                    <p className="text-sm font-body font-semibold text-text-primary">{team.projectName}</p>
+                    <p className="text-[11px] font-body text-text-dim">
                       {team.teamName} &middot; {team.honours.map((h) => h.placingLine).join(" + ")}
                       {team.overallRank !== null ? ` \u00b7 ${ordinal(team.overallRank)} overall` : ""}
                     </p>
-                    <p className="text-[11px] font-mono text-[#555]">
+                    <p className="text-[11px] font-body text-text-faint">
                       {team.members.length} member{team.members.length === 1 ? "" : "s"}
                       {team.members.length > 0 ? `: ${team.members.join(", ")}` : ""}
                     </p>
@@ -531,7 +531,7 @@ export function CardsView({
                     <button
                       type="button"
                       onClick={() => onPreviewEmail(team.teamId)}
-                      className="inline-flex items-center gap-1 rounded border border-[#00d4ff]/40 px-2 py-1 text-[11px] font-mono text-[#00d4ff] hover:bg-[#00d4ff]/10"
+                      className="inline-flex items-center gap-1 rounded border border-cyan/40 px-2 py-1 text-[11px] font-body text-cyan hover:bg-cyan/10"
                     >
                       <Mail className="h-3 w-3" /> Preview email
                     </button>

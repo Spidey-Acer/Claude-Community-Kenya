@@ -2,7 +2,6 @@ import { auth } from "@/auth"
 import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 import { hasBearerHeader, isServiceTokenRequest } from "@/lib/service-token"
-import type { NextRequest } from "next/server"
 
 export type UserRole = "SUPER_ADMIN" | "ADMIN" | "MODERATOR" | "MEMBER"
 
@@ -154,7 +153,7 @@ export function requirePermission(
   }
 }
 
-type ApiUser = { id: string; name: string; email: string; role: UserRole }
+export type ApiUser = { id: string; name: string; email: string; role: UserRole }
 
 /**
  * Identity reported for a valid service token. ADMIN is the closest existing
@@ -250,20 +249,6 @@ export async function checkApiPermission(
   }
 }
 
-export function withPermission(resource: AdminResource, action: Action) {
-  return function (
-    handler: (
-      request: NextRequest,
-      context: { user: { id: string; name: string; email: string; role: UserRole } }
-    ) => Promise<NextResponse>
-  ) {
-    return async (request: NextRequest) => {
-      const check = await checkApiPermission(resource, action)
-      if (!check.authorized) return check.response
-      return handler(request, { user: check.user })
-    }
-  }
-}
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   SUPER_ADMIN: "Super Admin",

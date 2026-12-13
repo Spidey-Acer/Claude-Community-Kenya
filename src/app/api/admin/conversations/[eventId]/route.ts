@@ -4,93 +4,73 @@
 // needs to open/close its session from this same admin surface.
 // See docs/superpowers/specs/2026-08-28-conversations-live-design.md.
 
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
+import { createHandler } from "@/lib/api-handler"
 import { revalidatePath } from "next/cache"
 import { pageConfigUpdateSchema } from "@/lib/conversations/schemas"
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ eventId: string }> }
-) {
-  const check = await checkApiPermission("conversations", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "conversations",
+  action: "view",
+  handler: async ({ params }) => {
+    const event = await prisma.event.findUnique({
+      where: { id: params.eventId },
+      include: {
+        conversationsPage: true,
+        questionSessions: { orderBy: { createdAt: "desc" } },
+      },
+    })
+    if (!event) return NextResponse.json({ success: false, error: "Event not found" }, { status: 404 })
 
-  const { eventId } = await params
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
-    include: {
-      conversationsPage: true,
-      questionSessions: { orderBy: { createdAt: "desc" } },
-    },
-  })
-  if (!event) return NextResponse.json({ success: false, error: "Event not found" }, { status: 404 })
+    const { conversationsPage, questionSessions, ...eventFields } = event
+    return NextResponse.json({
+      success: true,
+      data: { event: eventFields, page: conversationsPage, sessions: questionSessions },
+    })
+  },
+})
 
-  const { conversationsPage, questionSessions, ...eventFields } = event
-  return NextResponse.json({
-    success: true,
-    data: { event: eventFields, page: conversationsPage, sessions: questionSessions },
-  })
-}
+export const PUT = createHandler<typeof pageConfigUpdateSchema, { eventId: string }>({
+  resource: "conversations",
+  action: "edit",
+  schema: pageConfigUpdateSchema,
+  handler: async ({ request, user, params, body }) => {
+    const existing = await prisma.conversationsPage.findUnique({ where: { eventId: params.eventId } })
+    if (!existing) return NextResponse.json({ success: false, error: "No Conversations page attached to this event" }, { status: 404 })
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ eventId: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+    const updated = await prisma.conversationsPage.update({
+      where: { eventId: params.eventId },
+      data: {
+        ...(body.heroHeadline !== undefined && { heroHeadline: body.heroHeadline }),
+        ...(body.heroSubline !== undefined && { heroSubline: body.heroSubline }),
+        ...(body.framingStats !== undefined && { framingStats: body.framingStats }),
+        ...(body.tableQuestions !== undefined && { tableQuestions: body.tableQuestions }),
+        ...(body.seedProblems !== undefined && { seedProblems: body.seedProblems }),
+        ...(body.contributionsOpen !== undefined && { contributionsOpen: body.contributionsOpen }),
+        ...(body.reportSummary !== undefined && { reportSummary: body.reportSummary }),
+        ...(body.reportUrl !== undefined && { reportUrl: body.reportUrl }),
+      },
+    })
 
-  const check = await checkApiPermission("conversations", "edit")
-  if (!check.authorized) return check.response
+    const event = await prisma.event.findUnique({ where: { id: params.eventId }, select: { slug: true } })
+    if (event) {
+      revalidatePath("/conversations")
+      revalidatePath(`/conversations/${event.slug}`)
+    }
 
-  const { eventId } = await params
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "UPDATE",
+      entity: "ConversationsPage",
+      entityId: updated.id,
+      changes: { eventId: params.eventId, fields: Object.keys(body) },
+      ...getRequestMetadata(request),
+    })
 
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
-
-  const validation = pageConfigUpdateSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
-  }
-
-  const existing = await prisma.conversationsPage.findUnique({ where: { eventId } })
-  if (!existing) return NextResponse.json({ success: false, error: "No Conversations page attached to this event" }, { status: 404 })
-
-  const data = validation.data
-  const updated = await prisma.conversationsPage.update({
-    where: { eventId },
-    data: {
-      ...(data.heroHeadline !== undefined && { heroHeadline: data.heroHeadline }),
-      ...(data.heroSubline !== undefined && { heroSubline: data.heroSubline }),
-      ...(data.framingStats !== undefined && { framingStats: data.framingStats }),
-      ...(data.tableQuestions !== undefined && { tableQuestions: data.tableQuestions }),
-      ...(data.seedProblems !== undefined && { seedProblems: data.seedProblems }),
-      ...(data.contributionsOpen !== undefined && { contributionsOpen: data.contributionsOpen }),
-      ...(data.reportSummary !== undefined && { reportSummary: data.reportSummary }),
-      ...(data.reportUrl !== undefined && { reportUrl: data.reportUrl }),
-    },
-  })
-
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { slug: true } })
-  if (event) {
-    revalidatePath("/conversations")
-    revalidatePath(`/conversations/${event.slug}`)
-  }
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "UPDATE",
-    entity: "ConversationsPage",
-    entityId: updated.id,
-    changes: { eventId, fields: Object.keys(data) },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: updated })
-}
+    return NextResponse.json({ success: true, data: updated })
+  },
+})

@@ -3,12 +3,17 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
-import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
-import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
-import { clearOrphanedLeaders, type TeamWithLeader } from "@/lib/impact-lab/roster"
+import { guardClosedCohort } from "@/lib/impact-lab/events/cohort-guard"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
+import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/teams/member"
+import {
+  readLockedRun,
+  withRunLock,
+  withRunLockBusyHandling,
+  writeRunResult,
+} from "@/lib/impact-lab/run-lock"
+import { clearOrphanedLeaders, type TeamWithLeader } from "@/lib/impact-lab/teams/roster"
 
 /**
  * Team leader — claimed once, then handed over.
@@ -39,6 +44,8 @@ type ClaimOutcome =
   | { status: "leader_exists"; leaderId: string }
   /** Handover target is not on the caller's team. */
   | { status: "target_not_on_team" }
+  /** Caller named a successor but the team has no leader to hand over from. */
+  | { status: "no_leader_to_hand_over" }
   | { status: "no_team" }
 
 /**
@@ -54,7 +61,9 @@ async function nameOf(participantId: string, fallback: string): Promise<string> 
   return row?.fullName ?? fallback
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withRunLockBusyHandling(claimOrHandOver)
+
+async function claimOrHandOver(request: NextRequest): Promise<NextResponse> {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
@@ -133,8 +142,12 @@ export async function POST(request: NextRequest) {
       return { status: "leader_exists", leaderId: currentLeaderId }
     }
 
-    // Only the sitting leader may name a successor; anyone else reaching here
-    // has an unclaimed team, and their "handover" is really a self-claim.
+    // Only the sitting leader may name a successor. Anyone else reaching here
+    // has an unclaimed team — say so, rather than quietly making the caller
+    // leader when they asked for somebody else (alpha scenario B, 2026-12-12).
+    if (handoverTo && handoverTo !== memberEvent.participantId && !iAmLeader) {
+      return { status: "no_leader_to_hand_over" }
+    }
     const newLeaderId = iAmLeader && handoverTo ? handoverTo : memberEvent.participantId
     if (newLeaderId !== memberEvent.participantId && !mine.memberIds.includes(newLeaderId)) {
       return { status: "target_not_on_team" }
@@ -151,6 +164,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { success: false, error: "You are not on a team yet.", code: "NO_TEAM" },
       { status: 403 }
+    )
+  }
+
+  if (outcome.status === "no_leader_to_hand_over") {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Your team has no leader yet. Claim the role first, then hand it over.",
+        code: "NO_LEADER",
+      },
+      { status: 409 }
     )
   }
 

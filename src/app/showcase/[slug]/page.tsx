@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getShowcasePostBySlug } from "@/lib/showcase/queries"
-import { getCommunityCommentsBySlug } from "@/lib/data"
+import { getCommunityCommentsBySlug } from "@/lib/community/queries"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { ShowcaseDetail } from "@/components/karibu/showcase/ShowcaseDetail"
 

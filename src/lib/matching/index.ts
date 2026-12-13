@@ -34,7 +34,7 @@ import { partitionByConsent } from "./constraints"
 import { resolveTogetherGroups } from "./groups"
 import { normalizeParticipants } from "./normalization"
 import { partitionParticipants } from "./partition"
-import { resolveTrack } from "../impact-lab/tracks"
+import { resolveTrack } from "../impact-lab/judging/tracks"
 import type {
   MatchParticipant,
   MatchResult,

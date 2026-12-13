@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HandHelping, Loader2 } from "lucide-react";
 import { csrfHeaders } from "@/lib/csrf-client";
-import type { JoinRequestMineView, JoinRequestView } from "@/lib/impact-lab/member";
+import type { JoinableTeamView, JoinRequestMineView, JoinRequestView } from "@/lib/impact-lab/teams/member";
+import { usBody, usCard, usInput, usLabel, usTitle } from "@/components/uistacks/field-classes";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 import { useVisiblePoll } from "./useVisiblePoll";
 
@@ -17,14 +18,8 @@ const POLL_INTERVAL_MS = 30_000;
 const NOTE_MAX = 200;
 
 /**
- * "Ask to join a team" — the only affordance a person without a team has once
- * the organisers have finalized rosters.
- *
- * Until now the dashboard told them teams were locked and left them to find an
- * organiser in a loud room. This raises one request that every team in their
- * track with room sees; when a team accepts, the next poll finds them on a
- * team and hands off to the parent's refetch so the team card appears in place
- * of this one.
+ * Ask to join one named team. The person searches the published teams, filters
+ * to their track, and sends the request to that team only.
  */
 export function JoinRequestCard({
   cohort,
@@ -33,7 +28,7 @@ export function JoinRequestCard({
 }: {
   /** The event these fetches read — appended as `?cohort=` on every call. */
   cohort?: string;
-  /** The event's declared tracks, so the copy can name the caller's track. */
+  /** The event's declared tracks, so a card can name the team's track. */
   tracks?: MatchProfileTrack[];
   /** Called once a team has accepted — the parent refetches and swaps this out. */
   onPlaced: () => void;
@@ -42,13 +37,14 @@ export function JoinRequestCard({
   const [loading, setLoading] = useState(true);
   const [myRequest, setMyRequest] = useState<JoinRequestView | null>(null);
   const [myTrackKey, setMyTrackKey] = useState<string | null>(null);
-  const [teamsWithRoom, setTeamsWithRoom] = useState(0);
+  const [teams, setTeams] = useState<JoinableTeamView[]>([]);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"mine" | "all">("mine");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Held in a ref so a fresh inline callback from the parent on every render
-  // does not re-create `refresh` and re-fire the mount fetch in a loop.
   const onPlacedRef = useRef(onPlaced);
   useEffect(() => {
     onPlacedRef.current = onPlaced;
@@ -57,20 +53,18 @@ export function JoinRequestCard({
   const refresh = useCallback(async () => {
     try {
       const res = await fetch(`/api/impact-lab/team/join-request${cohortQuery}`);
-      if (!res.ok) return; // keep what's on screen; retry next tick
+      if (!res.ok) return;
       const json: JoinRequestGetResponse = await res.json();
       if (!json.success) return;
       if (json.onTeam) {
-        // A team accepted. The team card lives in the parent, so hand off.
         onPlacedRef.current();
         return;
       }
       setMyRequest(json.myRequest);
       setMyTrackKey(json.myTrackKey);
-      setTeamsWithRoom(json.teamsWithRoom);
+      setTeams(json.teams ?? []);
     } catch {
-      // A failed background refresh must never blank a screen someone is
-      // mid-read of — leave the last good state and try again on the next tick.
+      // A failed background refresh must never blank a screen someone is mid-read of.
     } finally {
       setLoading(false);
     }
@@ -82,14 +76,34 @@ export function JoinRequestCard({
 
   useVisiblePoll(() => void refresh(), POLL_INTERVAL_MS);
 
-  async function send() {
+  const trackLabel = (key: string | null) =>
+    (key && tracks.find((t) => t.key === key)?.label) || key;
+
+  const mineLabel = trackLabel(myTrackKey);
+  const needsTrack = tracks.length > 0 && !myTrackKey;
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return teams.filter((team) => {
+      if (filter === "mine" && myTrackKey && team.trackKey && team.trackKey !== myTrackKey) return false;
+      if (q && !team.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [teams, query, filter, myTrackKey]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    document.querySelector(`[data-team-id="${CSS.escape(selectedId)}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [selectedId]);
+
+  async function send(teamId: string) {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`/api/impact-lab/team/join-request${cohortQuery}`, {
         method: "POST",
         headers: await csrfHeaders(),
-        body: JSON.stringify({ note: note.trim() || undefined }),
+        body: JSON.stringify({ teamId, note: note.trim() || undefined }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -97,7 +111,6 @@ export function JoinRequestCard({
         return;
       }
       setMyRequest(json.request as JoinRequestView);
-      setTeamsWithRoom(typeof json.teamsReached === "number" ? json.teamsReached : 0);
     } catch {
       setError("That did not send. Check your connection.");
     } finally {
@@ -126,54 +139,33 @@ export function JoinRequestCard({
     }
   }
 
-  const trackLabel = tracks.find((t) => t.key === myTrackKey)?.label ?? myTrackKey;
-  // A missing track only blocks the ask when the event HAS tracks to pick
-  // from. An event running untracked never asked anybody to choose and its
-  // teams carry no track either, so the ask reaches all of them — telling
-  // that person to "pick your track above" would point at a control the
-  // dashboard never renders.
-  const needsTrack = tracks.length > 0 && !myTrackKey;
-  const canSend = !needsTrack && !busy;
+  const askedName = myRequest?.targetTeamId
+    ? teams.find((t) => t.id === myRequest.targetTeamId)?.name
+    : null;
 
   return (
-    <section
-      className="rounded-lg border border-green-primary/30 bg-bg-secondary p-4 sm:p-5"
-      aria-label="Ask to join a team"
-    >
+    <section className={usCard} aria-label="Ask to join a team">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-green-primary/30 bg-green-primary/10">
-          <HandHelping className="h-5 w-5 text-green-primary" aria-hidden="true" />
-        </div>
+        <HandHelping className="mt-0.5 size-5 shrink-0 text-fg-muted" strokeWidth={1.5} aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-mono text-base font-bold text-text-primary">
-            Ask to join a team
-          </h2>
+          <h2 className={usTitle}>Ask to join a team</h2>
 
           {loading ? (
-            <p className="mt-2 font-mono text-sm text-text-dim" role="status">
-              Checking…
-            </p>
+            <p className={`mt-2 ${usBody}`} role="status">Checking teams…</p>
           ) : myRequest ? (
             <div className="mt-2 space-y-3">
-              {teamsWithRoom === 0 ? (
-                <p className="break-words text-sm leading-relaxed text-amber" role="status">
-                  No team in your track has room right now. Please see an organizer at the desk.
-                </p>
-              ) : (
-              <p className="break-words text-sm leading-relaxed text-text-secondary">
-                Your request is with every team{" "}
-                {trackLabel && (
+              <p className={usBody}>
+                {askedName ? (
                   <>
-                    in <span className="text-text-primary">{trackLabel}</span>{" "}
+                    Your request is with <span className="font-medium text-fg">{askedName}</span>.
+                    You will see your team here when they accept.
                   </>
+                ) : (
+                  <>Your request is open. You will see your team here when someone accepts.</>
                 )}
-                that still has room ({teamsWithRoom}{" "}
-                {teamsWithRoom === 1 ? "team" : "teams"}). You will see your team here when
-                one accepts.
               </p>
-              )}
               {myRequest.note && (
-                <p className="break-words rounded border border-border-default bg-bg-card px-3 py-2 font-mono text-xs text-text-dim">
+                <p className="break-words rounded-[12px] bg-subtle px-3 py-2 text-[13px] leading-5 text-fg-muted">
                   {myRequest.note}
                 </p>
               )}
@@ -181,71 +173,132 @@ export function JoinRequestCard({
                 type="button"
                 onClick={() => void withdraw()}
                 disabled={busy}
-                className="inline-flex min-h-11 items-center text-sm text-text-dim underline underline-offset-4 transition-colors hover:text-red disabled:opacity-50"
+                className="text-sm leading-5 text-fg-muted underline underline-offset-4 transition-colors hover:text-danger-text disabled:opacity-50"
               >
                 {busy ? "Working…" : "Withdraw my request"}
               </button>
             </div>
           ) : (
-            <div className="mt-2 space-y-3">
-              {needsTrack ? (
-                <p
-                  className="break-words rounded border border-amber/30 bg-amber/10 px-3 py-2 text-sm text-amber"
-                  role="status"
-                >
-                  Pick your track above first so the right teams see you
-                </p>
-              ) : teamsWithRoom === 0 ? (
-                <p
-                  className="break-words rounded border border-amber/30 bg-amber/10 px-3 py-2 text-sm text-amber"
-                  role="status"
-                >
-                  No team in your track has room right now. Please see an organizer at the desk.
-                </p>
-              ) : (
-                <p className="break-words text-sm leading-relaxed text-text-secondary">
-                  Teams{" "}
-                  {trackLabel && (
-                    <>
-                      in <span className="text-text-primary">{trackLabel}</span>{" "}
-                    </>
-                  )}
-                  with fewer than five people will see your name and can take you on.
+            <div className="mt-3 space-y-3">
+              <p className={usBody}>
+                Search for the team name someone gave you, or pick a team in your track.
+              </p>
+
+              {needsTrack && (
+                <p className="rounded-[12px] bg-select-soft px-3 py-2 text-[13px] leading-5 text-select-text" role="status">
+                  Pick your track above first so you only see teams you can join.
                 </p>
               )}
 
               <div>
-                <label
-                  htmlFor="join-request-note"
-                  className="font-mono text-xs uppercase tracking-wider text-text-dim"
-                >
-                  Add a note (optional)
-                </label>
+                <label htmlFor="join-team-search" className={usLabel}>Search teams</label>
                 <input
-                  id="join-request-note"
-                  type="text"
-                  value={note}
-                  maxLength={NOTE_MAX}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="One line about what you can build"
-                  className="mt-2 w-full rounded-lg border border-border-default bg-bg-primary px-3 py-2.5 text-base text-text-primary placeholder:text-text-dim focus:border-green-primary focus:outline-none sm:text-sm"
+                  id="join-team-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search for a team by name"
+                  className={usInput}
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={() => void send()}
-                disabled={!canSend}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-4 font-mono text-xs font-semibold uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-              >
-                {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                {busy ? "Sending…" : "Send"}
-              </button>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter teams">
+                <button
+                  type="button"
+                  onClick={() => setFilter("mine")}
+                  className={filter === "mine" ? "us-btn us-btn-primary" : "us-btn us-btn-secondary"}
+                  aria-pressed={filter === "mine"}
+                >
+                  {mineLabel ? mineLabel : "Your track"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilter("all")}
+                  className={filter === "all" ? "us-btn us-btn-primary" : "us-btn us-btn-secondary"}
+                  aria-pressed={filter === "all"}
+                >
+                  All teams
+                </button>
+              </div>
+
+              {visible.length === 0 ? (
+                <p className="rounded-[12px] bg-subtle px-3 py-2 text-[13px] leading-5 text-fg-muted" role="status">
+                  {teams.length === 0
+                    ? "No team is open to join yet. Check back once teams are published."
+                    : "No team matches that search."}
+                </p>
+              ) : (
+                <ul className="flex max-h-[32rem] flex-col gap-2 overflow-y-auto p-1 pe-3">
+                  {visible.map((team) => {
+                    const chosen = selectedId === team.id;
+                    const label = trackLabel(team.trackKey);
+                    return (
+                      <li key={team.id} className="shrink-0" data-team-id={team.id}>
+                        <div
+                          className={
+                            chosen
+                              ? "rounded-[12px] bg-surface p-4 outline outline-1 outline-offset-0 outline-[var(--select)]"
+                              : "rounded-[12px] bg-subtle p-4"
+                          }
+                        >
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium leading-5 text-fg">{team.name}</p>
+                              <p className="mt-1 text-[13px] leading-5 text-fg-muted">
+                                {label ? `${label} · ` : ""}
+                                {team.memberCount} {team.memberCount === 1 ? "member" : "members"}
+                                {team.open
+                                  ? ` · ${team.spotsLeft} ${team.spotsLeft === 1 ? "spot" : "spots"} left`
+                                  : " · Full"}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!team.open || needsTrack || busy}
+                              onClick={() => setSelectedId(chosen ? null : team.id)}
+                              className={chosen ? "us-btn us-btn-primary shrink-0" : "us-btn us-btn-secondary shrink-0"}
+                            >
+                              {team.open ? (chosen ? "Selected" : "Select") : "Full"}
+                            </button>
+                          </div>
+                          {chosen && team.open && !needsTrack && (
+                            <div className="mt-4 space-y-3">
+                              <div>
+                                <label htmlFor="join-request-note" className={usLabel}>
+                                  Note for {team.name} (optional)
+                                </label>
+                                <input
+                                  id="join-request-note"
+                                  type="text"
+                                  value={note}
+                                  maxLength={NOTE_MAX}
+                                  onChange={(e) => setNote(e.target.value)}
+                                  placeholder="One line about what you can build"
+                                  className={usInput}
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => void send(team.id)}
+                                disabled={busy}
+                                className="us-btn us-btn-primary disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                                {busy ? "Sending…" : `Ask to join ${team.name}`}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           )}
 
           {error && (
-            <p role="alert" className="mt-3 break-words text-sm text-red">
+            <p role="alert" className="mt-3 break-words text-[13px] leading-5 text-danger-text">
               {error}
             </p>
           )}

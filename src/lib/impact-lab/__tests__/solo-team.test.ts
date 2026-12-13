@@ -52,7 +52,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
 
 import { prisma } from "@/lib/prisma"
-import { ensureSoloTeam } from "../solo-team"
+import { ensureSoloTeam } from "../teams/solo-team"
 
 interface WrittenResult {
   teams: Record<string, unknown>[]

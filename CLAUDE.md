@@ -8,19 +8,22 @@ Kenya's independent, volunteer-run Claude developer community. Live at **claudek
 | Framework | Next.js 16, App Router, TypeScript strict |
 | Styling | Tailwind CSS v4 (`@theme` blocks) + CSS variables |
 | Motion | Framer Motion |
-| Database | PostgreSQL via Prisma 7 (24 models) |
+| Database | PostgreSQL via Prisma 7 (40 models) |
 | Auth | NextAuth v5 (credentials) |
 | Storage | Supabase Storage (uploads, avatars) |
 | Rate Limiting | Upstash Redis |
 | Email | Resend |
 | Icons | Lucide React |
-| Fonts | Fraunces (display) + Inter (body) on the public site; Newsreader (serif) and JetBrains Mono / IBM Plex Sans also loaded — all via `next/font` |
+| Fonts | Claude's serif-over-grotesk pairing in open faces: Source Serif 4 (headings, `font-display` / `font-serif`) + Archivo (body, `font-body` / `font-sans`), Archivo Expanded for the home hero only; JetBrains Mono on the staff surfaces — all self-hosted via `next/font/local` |
 | Deploy | Vercel |
 
-## Design systems — two, and they are scoped
+## Design systems — one look, two token sets
 
-The public site and the staff surfaces do not share a look. Getting this
-backwards is the most common way to write code that looks wrong in review.
+Since 2026-12-12 every surface, from `/login` and `/admin/login` through the
+member dashboard to the admin panel, reads as one warm Claude design: Source
+Serif 4 headings, Archivo body, clay accent on warm dark or paper surfaces.
+What differs is which token set a file uses. Getting this wrong is the most
+common way to write code that looks wrong in review.
 
 ### Karibu (warm light) — the public site
 
@@ -40,20 +43,41 @@ must stay dark in *both* themes uses the non-inverting `--panel-dark` /
 footer and the feature cards do. Reaching for `bg-ink` to build a dark panel is
 the bug that made the footer 1.59:1.
 
-### Terminal Noir (dark) — admin and Impact Lab only
+### Member shell — `/dashboard/*`
 
-`/admin/*`, `/dashboard/*`, `/judge`, `/timer`. Not used on any public
-marketing page.
+`/dashboard`, `/dashboard/impact-lab`, `/dashboard/submit` all render inside
+`MemberShell` (`src/redesign/member/`) with Karibu text/accent tokens plus the
+`--dash-stage` / `--dash-canvas` / `--dash-surface` / `--dash-line` /
+`--dash-hover` quartet for chrome (light and dark variants in
+`redesign-css/ours.css`). Member flows stay in the shell: the showcase
+composer is reached at `/dashboard/submit` (same form and API as the public
+`/showcase/submit`, with `inShell` set so it keeps the member in the
+dashboard afterwards). Nothing under `/dashboard` uses the legacy chrome any
+more; `LEGACY_CHROME_PREFIXES` in `src/lib/chrome-path.ts` is empty.
 
-- **Backgrounds:** `--bg-primary` (#0a0a0a), `--bg-secondary`, `--bg-card`, `--bg-elevated`
-- **Green (primary):** `--green-primary` (#00ff41), `--green-dim`, `--green-muted`
-- **Accents:** `--amber` (#ffb000), `--red` (#ff3333), `--cyan` (#00d4ff)
-- **Text:** `--text-primary`, `--text-secondary`, `--text-dim`
+### Staff tokens (ex "Terminal Noir") — admin, judge, timer
+
+`/admin/*`, `/judge`, `/timer`. `/admin/login` is the exception: it reuses the
+member `AuthShell` so staff see the same front door as members.
+
+The token *names* are the old terminal ones, but `.persona-pro` on `<html>`
+remaps every value to the warm palette, so `green-primary` renders clay
+(#d97757), `bg-primary` is #141413, and so on. Use the utilities, never hex:
+
+- **Backgrounds:** `bg-bg-primary`, `bg-bg-secondary`, `bg-bg-card`, `bg-bg-elevated`
+- **Accent:** `green-primary` (clay), `amber`, `red`, `cyan`
+- **Lines:** `border-border-default`, `border-border-hover`
+- **Text:** `text-text-primary`, `text-text-secondary`, `text-text-dim`, `text-text-faint`
+- **Type:** `font-body` for UI text; `font-mono` only on `<code>`/`<pre>`
+  and pre-wrapped user content.
+
+Hardcoded hex classes (`text-[#00ff41]`, `bg-[#0d0d0d]`, …) were what made
+the admin look like a different product; they were swept to tokens and must
+not come back.
 
 `<html>` carries `persona-pro` globally (`layout.tsx`), which sets
-`h1/h2/h3` to `--font-display` (Fraunces). That rule outranks the
-`font-newsreader` utility, so Newsreader on a heading is a no-op — a known
-wart, see Known Issues.
+`h1/h2/h3` to `--font-display` (Source Serif 4). That rule outranks any
+`font-*` utility on a heading — a known wart, see Known Issues.
 
 ## Architecture
 
@@ -69,13 +93,14 @@ src/
 │   ├── resources/                # Learn door: getting-started, claude-code, api-guide,
 │   │                             #   production-guide, workflows, courses, guides/[slug] (DB)
 │   ├── blog/                     # Listing + [slug] detail (DB-backed)
-│   ├── showcase/                 # One surface for every submission type; [slug], submit
+│   ├── showcase/                 # One surface for every submission type; [slug], submit (public composer)
 │   ├── reports/                  # Reports index; /impact-lab/[cohort], /impact-lab/results/[slug],
 │   │                             #   /conversations/[slug] hang off it
 │   ├── about/  join/  get-involved/  faq/  code-of-conduct/
 │   ├── account/  login/  signup/ # Auth pages (unlisted from nav)
-│   ├── admin/  dashboard/        # Terminal Noir staff surfaces
-│   ├── judge/  timer/            # Build Day displays (Terminal Noir, no site chrome)
+│   ├── admin/                    # Staff panel (staff tokens); admin/login wears the member AuthShell
+│   ├── dashboard/                # Member shell: home, impact-lab, submit (in-shell composer)
+│   ├── judge/  timer/            # Build Day displays (staff tokens, no site chrome)
 │   ├── api/                      # Admin + public API routes
 │   ├── sitemap.ts  robots.ts  opengraph-image.tsx  not-found.tsx
 │
@@ -86,7 +111,26 @@ src/
 │   ├── community/  admin/  schema/  ui/
 │
 ├── data/                         # Static TypeScript data (events, blog, resources, faq)
-└── lib/                          # prisma, constants, redirects, data-access, csrf, rate-limit, rbac, email, ...
+└── lib/
+    ├── blog/queries.ts           # Blog post queries
+    ├── community/queries.ts      # Community submission queries
+    ├── conversations/queries.ts  # Conversations page queries
+    ├── events/queries.ts         # Event queries + newsletter + site config
+    ├── gallery/                   # R2 storage, photo queries, derivatives
+    ├── guides/queries.ts         # Guide queries
+    ├── impact-lab/               # Impact Lab subsystem (see below)
+    ├── matching/                  # Team matching engine
+    ├── projects/queries.ts       # Project/showcase queries
+    ├── seasons/queries.ts        # Season queries
+    ├── showcase/                  # Showcase queries + utilities
+    ├── team/queries.ts           # Team member queries
+    ├── api-handler.ts            # createHandler — route boilerplate wrapper
+    ├── rbac.ts                   # Role-based access control + checkApiPermission
+    ├── csrf.ts                   # CSRF protection
+    ├── rate-limit.ts             # Rate limiting (Upstash Redis)
+    ├── audit-log.ts              # Audit logging
+    ├── email.ts                  # Resend email
+    └── prisma.ts                 # Prisma client
 ```
 
 Cut paths are permanent redirects, defined in `src/lib/redirects.ts` and wired in
@@ -94,9 +138,26 @@ Cut paths are permanent redirects, defined in `src/lib/redirects.ts` and wired i
 
 Tests: `src/**/__tests__/**/*.test.ts` (vitest; `.tsx` tests are not collected).
 
-## Database (17 Prisma models)
+## Database (40 Prisma models)
 
-User, Event, BlogPost, Project, JoinApplication, SpeakerApplication, VolunteerApplication, DemoRequest, IdeaSubmission, ContactMessage, NewsletterSubscriber, CommunitySubmission, CommunityComment, CommunityUpvote, SiteSettings, TeamMember, AuditLog
+User, Event, EventGuest, HiddenPhoto, MeetupPhoto, BlogPost, Guide, Project, TeamMember, SiteSettings, ContactMessage, AuditLog, JoinApplication, SpeakerApplication, VolunteerApplication, DemoRequest, IdeaSubmission, CommunitySubmission, CommunityComment, CommunityUpvote, ShowcaseReaction, ContentReport, OnboardingSession, NewsletterSubscriber, NewsletterIssue, ImpactLabParticipant, ImpactLabMatchRun, ImpactLabSubmission, ImpactLabScore, ImpactLabTeamReview, ImpactLabRubric, ImpactLabPitchTimer, ImpactLabResultsEmail, ImpactLabEvent, Organisation, OrganisationMember, EventQuestionSession, EventQuestion, EventContribution, ConversationsPage
+
+## Impact Lab
+
+The Impact Lab is a hackathon/build-day platform (~26% of the codebase). It lives
+under `src/lib/impact-lab/` with sub-modules:
+
+- **events/** — Event tenancy: event-store, lifecycle, access control, branding, cohort guard
+- **teams/** — Participant schema, Luma import, roster, member profiles, team names, match settings
+- **judging/** — Rubric builder, scoring, standings, judge access, track routing
+- **results/** — Results publishing, snapshot building, corrections, notifications
+- **exports/** — PDF/CSV export formatting
+- **matching/** — Team matching engine (`src/lib/matching/`)
+
+Admin API routes: `src/app/api/admin/impact-lab/` (runs, judging, participants,
+results, reviews, rubric, rematch, notify, submissions).
+Participant API routes: `src/app/api/impact-lab/` (profile, submission, check-in,
+team management, showcase).
 
 ## Commands
 
@@ -116,6 +177,7 @@ npm run db:seed          # Seed database
 - Conventional commits: `type(scope): description`
 - All CSS via Tailwind utilities + CSS variables — no inline styles
 - Accessibility: ARIA labels, keyboard nav, semantic HTML, `prefers-reduced-motion`
+- Admin mutation routes use `createHandler()` from `@/lib/api-handler` (composes CSRF + permission + body parse + Zod validate). Routes with custom auth, rate limiting, or formData stay inline.
 - Verify with `npm run build && npx tsc --noEmit` before committing
 
 ## Content Rules
@@ -147,12 +209,11 @@ npm run db:seed          # Seed database
 ## Known Issues
 
 - Team avatars reference `/images/team/*.jpg` — files may not exist
-- **Dead font utility:** `.persona-pro h1,h2,h3` (specificity 0,1,1) beats the
-  `font-newsreader` utility (0,1,0), so ~66 heading usages of `font-newsreader`
-  render Fraunces. The ~28 non-heading usages *do* apply — do not blanket-delete
-  the class. Either drop `persona-pro` from Karibu routes or re-layer the rule.
-- **Five font families load globally** in `layout.tsx` while the public site
-  paints mainly Fraunces + Inter. Newsreader alone pulls 5 weights plus italics.
+- **Heading utility is a no-op:** `.persona-pro h1,h2,h3` (specificity 0,1,1)
+  beats the `font-serif` utility (0,1,0) on headings. Harmless now that both
+  resolve to Source Serif 4, but the rule still wins over any other `font-*`
+  utility on a heading. Either drop `persona-pro` from Karibu routes or
+  re-layer the rule before giving a heading a different face.
 - **Metadata gaps:** 11 public pages export no `metadata` and fall back to the
   root title; `/code-of-conduct` and `/resources/links` have no
   `alternates.canonical` so they self-report as the homepage.

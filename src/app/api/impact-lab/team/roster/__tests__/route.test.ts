@@ -51,15 +51,15 @@ vi.mock("@/lib/rate-limit", () => ({
   RateLimits: { FORM: {} },
 }))
 
-vi.mock("@/lib/impact-lab/cohort-guard", () => ({
+vi.mock("@/lib/impact-lab/events/cohort-guard", () => ({
   guardClosedCohort: vi.fn(async () => null),
 }))
 
-vi.mock("@/lib/impact-lab/event-lifecycle", () => ({
+vi.mock("@/lib/impact-lab/events/event-lifecycle", () => ({
   validCohort: vi.fn((c: string | null) => c ?? "test-cohort"),
 }))
 
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   resolveMemberEvent: vi.fn(async () => ({
     id: "event-1",
     cohort: "test-cohort",
@@ -72,8 +72,8 @@ vi.mock("@/lib/impact-lab/event-store", () => ({
 // next-auth's module resolution into a vitest node environment.
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
 
-vi.mock("@/lib/impact-lab/member", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/impact-lab/member")>()
+vi.mock("@/lib/impact-lab/teams/member", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/impact-lab/teams/member")>()
   return {
     ...actual,
     checkMemberAccess: vi.fn(async () => ({ authorized: true, email: "me@example.com" })),

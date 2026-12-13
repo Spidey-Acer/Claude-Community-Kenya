@@ -12,7 +12,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest, NextResponse } from "next/server"
-import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging"
+import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging/judging"
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -23,16 +23,16 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 
-vi.mock("@/lib/impact-lab/judge-access", () => ({
+vi.mock("@/lib/impact-lab/judging/judge-access", () => ({
   readJudgeSession: vi.fn(async () => null),
 }))
 
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   resolveAdminCohort: vi.fn(async () => "impact-lab-02"),
   getEventByCohort: vi.fn(async () => null),
 }))
 
-vi.mock("@/lib/impact-lab/rubric-store", () => ({
+vi.mock("@/lib/impact-lab/judging/rubric-store", () => ({
   resolveRubric: vi.fn(async () => IMPACT_LAB_RUBRIC),
 }))
 
@@ -58,7 +58,7 @@ vi.mock("@/lib/audit-log", () => ({
 import { prisma } from "@/lib/prisma"
 import { checkApiPermission } from "@/lib/rbac"
 import { logAudit } from "@/lib/audit-log"
-import { readJudgeSession } from "@/lib/impact-lab/judge-access"
+import { readJudgeSession } from "@/lib/impact-lab/judging/judge-access"
 import { DELETE, GET } from "../route"
 
 function deleteRequest(query: string): NextRequest {

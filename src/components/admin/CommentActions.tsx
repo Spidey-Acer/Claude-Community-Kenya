@@ -39,13 +39,13 @@ export function CommentActions({ commentId, submissionId, currentStatus }: Comme
   return (
     <div className="flex items-center gap-1.5">
       {error && (
-        <span className="text-[10px] font-mono text-[#ff3333]">{error}</span>
+        <span className="text-[10px] font-body text-red">{error}</span>
       )}
       {currentStatus !== "APPROVED" && (
         <button
           onClick={() => handleStatusChange("APPROVED")}
           disabled={isPending}
-          className="p-1 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[#00ff41] transition-all disabled:opacity-50"
+          className="p-1 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-green-primary transition-all disabled:opacity-50"
           title="Approve comment"
         >
           {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
@@ -55,7 +55,7 @@ export function CommentActions({ commentId, submissionId, currentStatus }: Comme
         <button
           onClick={() => handleStatusChange("REJECTED")}
           disabled={isPending}
-          className="p-1 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/30 rounded text-[#ff3333] transition-all disabled:opacity-50"
+          className="p-1 bg-red/10 hover:bg-red/20 border border-red/30 rounded text-red transition-all disabled:opacity-50"
           title="Reject comment"
         >
           {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}

@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { cardProposalFromSearchParams, loadAdminCards } from "@/lib/impact-lab/card-admin"
 
 /**
@@ -11,11 +11,11 @@ import { cardProposalFromSearchParams, loadAdminCards } from "@/lib/impact-lab/c
  */
 export const dynamic = "force-dynamic"
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
-
-  const params = request.nextUrl.searchParams
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request }) => {
+    const params = request.nextUrl.searchParams
   const cohort = await resolveAdminCohort(params.get("cohort"))
   const cards = await loadAdminCards(cohort, cardProposalFromSearchParams(params))
   if (!cards.ok) return NextResponse.json({ success: false, error: cards.error }, { status: cards.status })
@@ -37,4 +37,5 @@ export async function GET(request: NextRequest) {
       })),
     },
   })
-}
+  },
+})

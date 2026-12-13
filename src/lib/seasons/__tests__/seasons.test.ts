@@ -1,15 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("@/lib/data", () => ({ getEvents: vi.fn(), getBlogPosts: vi.fn(), getGalleryPhotos: vi.fn() }))
-vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: vi.fn() }))
-vi.mock("@/lib/impact-lab/public-recap-store", () => ({ listPublishedRecapCohorts: vi.fn() }))
+vi.mock("@/lib/events/queries", () => ({ getEvents: vi.fn() }))
+vi.mock("@/lib/blog/queries", () => ({ getBlogPosts: vi.fn() }))
+vi.mock("@/lib/gallery/queries", () => ({ getGalleryPhotos: vi.fn() }))
+vi.mock("@/lib/impact-lab/events/event-store", () => ({ linkedCohortForPublicEvent: vi.fn() }))
+vi.mock("@/lib/impact-lab/results/public-recap-store", () => ({ listPublishedRecapCohorts: vi.fn() }))
 vi.mock("@/lib/conversations/queries", () => ({ listPublishedConversationsReports: vi.fn() }))
 
 import { currentSeason, findSeason, inSeason, isSeasonLive, SEASONS } from "@/data/seasons"
 import { getSeasonData } from "../queries"
-import { getBlogPosts, getEvents, getGalleryPhotos } from "@/lib/data"
-import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
-import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
+import { getEvents } from "@/lib/events/queries"
+import { getBlogPosts } from "@/lib/blog/queries"
+import { getGalleryPhotos } from "@/lib/gallery/queries"
+import { linkedCohortForPublicEvent } from "@/lib/impact-lab/events/event-store"
+import { listPublishedRecapCohorts } from "@/lib/impact-lab/results/public-recap-store"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
 
 const s = { slug: "s", name: "S", start: "2026-10-16", end: "2026-12-05", cities: [], intro: "" }

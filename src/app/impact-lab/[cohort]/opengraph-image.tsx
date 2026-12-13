@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og"
-import { CARD_DARK } from "@/lib/impact-lab/result-card"
-import { findPublicRecap } from "@/lib/impact-lab/public-recap-store"
+import { CARD_DARK } from "@/lib/impact-lab/results/result-card"
+import { findPublicRecap } from "@/lib/impact-lab/results/public-recap-store"
 import { loadFonts } from "@/lib/impact-lab/og-fonts"
 
 /**

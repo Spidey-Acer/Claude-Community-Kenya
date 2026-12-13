@@ -28,7 +28,7 @@ export function PersonalizeFooterLink() {
       type="button"
       onClick={handle}
       disabled={busy}
-      className="font-mono text-xs text-text-dim hover:text-green-primary transition-colors underline-offset-4 hover:underline disabled:opacity-50"
+      className="font-body text-xs text-text-dim hover:text-green-primary transition-colors underline-offset-4 hover:underline disabled:opacity-50"
     >
       {busy ? "Resetting..." : "Personalize ↻"}
     </button>

@@ -23,7 +23,7 @@ export function KaribuSkipButton({ onSkip }: { onSkip: () => void }) {
     <button
       type="button"
       onClick={onSkip}
-      className="font-mono text-xs text-text-dim border border-border-default hover:border-text-secondary hover:text-text-secondary px-2.5 py-1.5 rounded transition-colors focus:outline-none focus:ring-2 focus:ring-green-primary"
+      className="font-body text-xs text-text-dim border border-border-default hover:border-text-secondary hover:text-text-secondary px-2.5 py-1.5 rounded transition-colors focus:outline-none focus:ring-2 focus:ring-green-primary"
       aria-label="Skip onboarding and continue to the site"
     >
       Skip and explore →

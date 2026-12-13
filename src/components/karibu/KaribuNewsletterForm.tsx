@@ -58,7 +58,7 @@ export function KaribuNewsletterForm() {
 
   return (
     <form onSubmit={handleSubmit} aria-label="Newsletter sign-up">
-      <label htmlFor="footer-newsletter-email" className="mb-2 block font-inter text-small text-ink">
+      <label htmlFor="footer-newsletter-email" className="mb-2 block font-body text-small text-ink">
         Community updates by email
       </label>
       <div className="flex gap-2">
@@ -79,7 +79,7 @@ export function KaribuNewsletterForm() {
           Subscribe
         </Button>
       </div>
-      <p id={ERROR_ID} role="alert" className="font-inter text-caption font-semibold text-error">
+      <p id={ERROR_ID} role="alert" className="font-body text-caption font-semibold text-error">
         {status === "error" && (
           <span className="mt-2 flex items-start gap-1.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -87,7 +87,7 @@ export function KaribuNewsletterForm() {
           </span>
         )}
       </p>
-      <p role="status" className="font-inter text-caption text-ink-soft">
+      <p role="status" className="font-body text-caption text-ink-soft">
         {status === "success" ? message : ""}
       </p>
     </form>

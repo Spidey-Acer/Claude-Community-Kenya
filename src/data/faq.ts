@@ -21,35 +21,35 @@ export const faqs: FAQ[] = [
     category: "general",
     question: "Who can join the community?",
     answer:
-      "Everyone! Whether you're a seasoned developer, a university student, a designer, a founder, or just curious about AI — you're welcome. No skill-level requirements.",
+      "Anyone. Developers, students, designers, founders and people who are curious about AI are all welcome. You do not need any experience.",
   },
   {
     id: "gen-3",
     category: "general",
     question: "Is it free to join?",
     answer:
-      "Yes, completely free. Joining our Discord, attending meetups, and accessing our resources costs nothing.",
+      "Yes. Discord, meetups and our resources are all free.",
   },
   {
     id: "gen-4",
     category: "general",
     question: "What cities do you operate in?",
     answer:
-      "We're active in Nairobi, Mombasa and Kisumu, with plans to expand to more Kenyan cities. Our Discord server is open to anyone worldwide.",
+      "Nairobi, Mombasa and Kisumu, with plans for more Kenyan cities. Our Discord server is open to anyone, anywhere.",
   },
   {
     id: "gen-5",
     category: "general",
     question: "How is this related to Anthropic?",
     answer:
-      "Claude Community Kenya is an independent, volunteer-run community, part of Anthropic's global Claude Community Ambassador program. Anthropic supports our events through that program, but we are not an official division or representative of Anthropic PBC — the community, its content, and its opinions are our own.",
+      "Claude Community Kenya is an independent, volunteer-run community and part of Anthropic's Claude Community Ambassador program. Anthropic supports our events through that program. We are not part of Anthropic PBC and do not speak for it. The community, its content and its opinions are our own.",
   },
   {
     id: "gen-6",
     category: "general",
     question: "How do I get started?",
     answer:
-      "Join our Discord server — that's our home base for daily discussions, help, and announcements. From there, RSVP for upcoming events and connect with other members. Visit our Join page for all the links.",
+      "Join our Discord server. That is where we talk every day, help each other and post announcements. From there you can RSVP for events. The Join page has all the links.",
   },
   // Events
   {
@@ -57,28 +57,28 @@ export const faqs: FAQ[] = [
     category: "events",
     question: "How often do you host events?",
     answer:
-      "At least one event per month, across our cities. Events include meetups, hands-on workshops, career talks at universities, and hackathons.",
+      "At least one event a month across our cities: meetups, workshops, career talks at universities and hackathons.",
   },
   {
     id: "evt-8",
     category: "events",
     question: "How do I register for events?",
     answer:
-      "We use Luma for event registration. Check our Events page for upcoming events — each listing has a registration link. Most events are free, but space may be limited.",
+      "We use Luma. Each event on the Events page has a registration link. Most events are free, but space can be limited.",
   },
   {
     id: "evt-9",
     category: "events",
     question: "Can I attend events remotely?",
     answer:
-      "Currently our events are in-person only. We share recaps, slides, and key takeaways on our blog and Discord after each event. Hybrid options are being explored.",
+      "Not yet. Events are in person only. We share recaps and slides on the blog and Discord after each event.",
   },
   {
     id: "evt-10",
     category: "events",
     question: "Can I host or speak at an event?",
     answer:
-      "Absolutely! We're always looking for speakers, workshop leaders, and co-organizers. Reach out on Discord or email us.",
+      "Yes. We are always looking for speakers, workshop leaders and co-organizers. Message us on Discord or email us.",
   },
   // Technical
   {
@@ -86,21 +86,21 @@ export const faqs: FAQ[] = [
     category: "technical",
     question: "What is Claude?",
     answer:
-      "Claude is an AI assistant built by Anthropic, designed to be helpful, harmless, and honest. It excels at coding, analysis, writing, math, and thoughtful conversation. Use it through claude.ai, the API, or Claude Code.",
+      "Claude is an AI assistant made by Anthropic. It helps with coding, analysis, writing and maths. You can use it through claude.ai, the API or Claude Code.",
   },
   {
     id: "tech-12",
     category: "technical",
     question: "What is Claude Code?",
     answer:
-      "A command-line tool from Anthropic that lets you build software with Claude directly in your terminal. It can read your entire codebase, understand your architecture, and help you build features, fix bugs, and refactor — all through natural language.",
+      "A command-line tool from Anthropic for building software with Claude in your terminal. It reads your codebase and helps you add features, fix bugs and refactor, from plain-language instructions.",
   },
   {
     id: "tech-13",
     category: "technical",
     question: "Does Claude Code cost money?",
     answer:
-      "Claude Code requires a Claude Pro ($20/month) or Team plan. The Pro plan includes generous usage limits suitable for most developers.",
+      "Claude Code needs a paid Claude plan, such as Pro ($20 a month) or Team.",
   },
 ];
 

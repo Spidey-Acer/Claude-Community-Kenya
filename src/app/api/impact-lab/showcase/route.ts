@@ -4,11 +4,11 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
-import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
+import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import { withRunLock } from "@/lib/impact-lab/run-lock"
-import { applyShowcasePatch, isResultsSnapshot } from "@/lib/impact-lab/results"
+import { applyShowcasePatch, isResultsSnapshot } from "@/lib/impact-lab/results/results"
 
 /**
  * A team's own consent to show its full submission — description, community

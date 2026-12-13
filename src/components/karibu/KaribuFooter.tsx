@@ -25,15 +25,14 @@ import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuNewsletterForm } from "@/components/karibu/KaribuNewsletterForm";
 import { FOOTER_EXPLORE, FOOTER_GET_INVOLVED, type FooterLink } from "@/components/karibu/footer-links";
 
-const ROW_LINK = "flex min-h-11 items-center font-inter text-small text-ink transition-colors hover:text-clay lg:min-h-9";
-const GROUP_HEADING = "font-inter text-caption font-semibold text-ink-muted";
+const ROW_LINK = "flex min-h-11 items-center font-body text-small text-ink transition-colors hover:text-clay lg:min-h-9";
+const GROUP_HEADING = "font-body text-caption font-semibold text-ink-muted";
 
 export function KaribuFooter() {
   const links = useSocialLinks();
   const socials = [
     { label: "WhatsApp", href: links.whatsapp },
     { label: "Discord", href: links.discord },
-    { label: "Twitter / X", href: links.twitter },
     { label: "LinkedIn", href: links.linkedin },
     { label: "Instagram", href: links.instagram },
     { label: "YouTube", href: links.youtube },
@@ -43,7 +42,7 @@ export function KaribuFooter() {
   return (
     <footer className="border-t border-sand bg-paper-alt">
       <div
-        className={`${WRAP} flex flex-col gap-5 pb-[calc(2rem+var(--spacing-tabs)+env(safe-area-inset-bottom))] pt-8 [body:has([data-action-bar])_&]:pb-[calc(2rem+var(--spacing-tabs)+76px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(340px,1.6fr)_2fr_1fr] lg:grid-rows-[auto_1fr_auto] lg:gap-x-12 lg:gap-y-8 lg:pb-10 lg:pt-14 lg:[body:has([data-action-bar])_&]:pb-10`}
+        className={`${WRAP} flex flex-col gap-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 [body:has([data-action-bar])_&]:pb-[calc(2rem+76px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(340px,1.6fr)_2fr_1fr] lg:grid-rows-[auto_1fr_auto] lg:gap-x-12 lg:gap-y-8 lg:pb-10 lg:pt-14 lg:[body:has([data-action-bar])_&]:pb-10`}
       >
         <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
           <div className="flex items-center gap-2.5">
@@ -56,7 +55,7 @@ export function KaribuFooter() {
             />
             <span className="font-display text-body font-medium text-ink">Claude Community Kenya</span>
           </div>
-          <p className="max-w-[460px] font-inter text-small text-ink-soft">
+          <p className="max-w-[460px] font-body text-small text-ink-soft">
             {SITE_SELF_DESCRIPTION}
           </p>
         </div>
@@ -84,7 +83,7 @@ export function KaribuFooter() {
           <KaribuNewsletterForm />
         </div>
 
-        <div className="flex flex-col gap-2 font-inter text-caption text-ink-muted lg:col-span-3 lg:row-start-3 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:border-t lg:border-sand lg:pt-6">
+        <div className="flex flex-col gap-2 font-body text-caption text-ink-muted lg:col-span-3 lg:row-start-3 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:border-t lg:border-sand lg:pt-6">
           <p className="lg:max-w-[780px]">
             Independently operated. Anthropic-supported via the Claude Community Ambassadors program (event
             funding + API credits). Views expressed here are community-held, not Anthropic&apos;s positions.

@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
 
 /**
  * Cloudflare R2 client and key layout for gallery media.
@@ -139,4 +139,34 @@ export async function deletePhotoObjects(storageKey: string, originalExt: string
     variantKey(storageKey, "thumb"),
   ]
   await Promise.all(keys.map(Key => client.send(new DeleteObjectCommand({ Bucket, Key }))))
+}
+
+// ─── General upload / delete ────────────────────────────────────────────────
+//
+// Used by the admin upload route and guide deletion. These sit alongside the
+// gallery-specific helpers above because they share the same R2 bucket and
+// client — there is no reason for a second storage module.
+
+export async function uploadObject(key: string, body: Buffer, contentType: string): Promise<void> {
+  await r2Client().send(
+    new PutObjectCommand({ Bucket: r2Bucket(), Key: key, Body: body, ContentType: contentType }),
+  )
+}
+
+export async function uploadImage(
+  body: Buffer,
+  fileName: string,
+  contentType: string,
+  folder = "events",
+): Promise<string> {
+  const key = `${folder}/${Date.now()}-${fileName}`
+  await uploadObject(key, body, contentType)
+  return publicUrl(key)
+}
+
+export async function deleteByUrl(url: string): Promise<void> {
+  const base = r2PublicBase()
+  if (!url.startsWith(base)) return
+  const key = url.slice(base.length + 1)
+  if (key) await deleteObject(key)
 }

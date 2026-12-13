@@ -10,8 +10,8 @@ import {
   orderMemberEvents,
   pickMemberEvent,
   validCohort,
-} from "../src/lib/impact-lab/event-lifecycle"
-import { hasEventAccess } from "../src/lib/impact-lab/event-access"
+} from "../src/lib/impact-lab/events/event-lifecycle"
+import { hasEventAccess } from "../src/lib/impact-lab/events/event-access"
 
 let passed = 0
 let failed = 0

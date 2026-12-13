@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useSkin } from "@/contexts/SkinContext";
 import { cn } from "@/lib/utils";
-import { parseActions } from "@/lib/chat/action-parser";
+import { parseActions } from "@/lib/karibu/action-parser";
 import { ActionButton } from "./ActionButton";
 import { motion } from "framer-motion";
 import type { UIMessage } from "ai";
@@ -70,11 +70,11 @@ export function ChatMessage({ message }: { message: UIMessage }) {
         className={cn(
           "max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed",
           isUser && isDev &&
-            "bg-green-muted/50 text-green-primary font-mono border border-green-primary/20",
+            "bg-green-muted/50 text-green-primary font-body border border-green-primary/20",
           isUser && !isDev &&
             "bg-[#d97757]/15 text-text-primary",
           !isUser && isDev &&
-            "bg-bg-card text-amber font-mono border border-border-default",
+            "bg-bg-card text-amber font-body border border-border-default",
           !isUser && !isDev &&
             "bg-bg-elevated/80 text-text-primary backdrop-blur-sm border border-border-default/50"
         )}

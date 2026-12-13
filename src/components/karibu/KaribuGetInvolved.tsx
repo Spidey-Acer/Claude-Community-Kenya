@@ -40,7 +40,7 @@ export function KaribuGetInvolved({ initialRole }: { initialRole: Role }) {
             <p className={LEAD}>Speak at an event, help run one, or pitch an idea. Pick one to start.</p>
           </div>
           <fieldset>
-            <legend className="mb-2 font-inter text-small font-semibold text-ink-soft">Ways to get involved</legend>
+            <legend className="mb-2 font-body text-small font-semibold text-ink-soft">Ways to get involved</legend>
             <div className="grid gap-3">
               {OPTIONS.map(({ role: optionRole, label, description }) => (
                 <label
@@ -56,8 +56,8 @@ export function KaribuGetInvolved({ initialRole }: { initialRole: Role }) {
                     className="size-5 shrink-0 accent-[var(--clay)]"
                   />
                   <span className="flex flex-col">
-                    <span className="font-inter text-body font-semibold text-ink">{label}</span>
-                    <span className="font-inter text-small text-ink-muted">{description}</span>
+                    <span className="font-body text-body font-semibold text-ink">{label}</span>
+                    <span className="font-body text-small text-ink-muted">{description}</span>
                   </span>
                 </label>
               ))}

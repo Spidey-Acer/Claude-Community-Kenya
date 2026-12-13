@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RateLimits } from "../rate-limit";
+import { RateLimits, tooManyRequests } from "../rate-limit";
 
 // The Upstash prefix is built from max + window, so two presets with the same
 // pair share one per-IP counter. Judges and the results page must not share
@@ -24,5 +24,20 @@ describe("judge sign-in cap", () => {
   it("is no looser than the shared form limit it replaced", () => {
     expect(RateLimits.JUDGE_ACCESS.windowInSeconds).toBe(RateLimits.FORM.windowInSeconds);
     expect(RateLimits.JUDGE_ACCESS.maxRequests).toBeLessThan(RateLimits.FORM.maxRequests);
+  });
+});
+
+describe("tooManyRequests", () => {
+  it("returns 429 with standard text and rate-limit headers", async () => {
+    const result = {
+      success: false as const, limit: 30, remaining: 0, reset: 1000000,
+      headers: { "X-RateLimit-Limit": "30", "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1000000", "Retry-After": "60" },
+    };
+    const res = tooManyRequests(result);
+    expect(res.status).toBe(429);
+    const data = await res.json();
+    expect(data.error).toBe("Too many requests. Please try again later.");
+    expect(res.headers.get("X-RateLimit-Limit")).toBe("30");
+    expect(res.headers.get("Retry-After")).toBe("60");
   });
 });

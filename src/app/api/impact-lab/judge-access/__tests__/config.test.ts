@@ -18,7 +18,7 @@ vi.mock("@/lib/rate-limit", () => ({
   RateLimits: { FORM: {}, READ: {}, JUDGE_ACCESS: {}, JUDGE_READ: {}, MEMBER_ACTION: {} },
 }))
 vi.mock("next/headers", () => ({ cookies: vi.fn() }))
-vi.mock("@/lib/impact-lab/event-store", () => ({ singleLiveCohort: vi.fn(async () => null) }))
+vi.mock("@/lib/impact-lab/events/event-store", () => ({ singleLiveCohort: vi.fn(async () => null) }))
 
 const OLD_EVENT_CODE = "2077"
 

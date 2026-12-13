@@ -116,7 +116,7 @@ export function EventTabs({ tabs, defaultId }: { tabs: EventTab[]; defaultId: st
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`relative mr-7 shrink-0 whitespace-nowrap pb-3 font-newsreader text-[19px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-clay focus-visible:outline-offset-4 ${
+              className={`relative mr-7 shrink-0 whitespace-nowrap pb-3 font-serif text-[19px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-clay focus-visible:outline-offset-4 ${
                 selected ? "text-ink" : "text-ink-muted hover:text-ink"
               }`}
             >

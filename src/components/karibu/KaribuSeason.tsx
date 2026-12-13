@@ -94,7 +94,7 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
       <div className={`${WRAP} flex flex-col gap-2 pb-6 pt-6`}>
         <h1 className={`${H1} break-words`}>{season.name}</h1>
         <p className={LEAD}>{seasonDateRange(season)}</p>
-        <p className="max-w-[65ch] font-inter text-body text-ink-soft">{season.intro}</p>
+        <p className="max-w-[65ch] font-body text-body text-ink-soft">{season.intro}</p>
       </div>
 
       {comingUp.length > 0 && (
@@ -124,7 +124,7 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
         ) : (
           <div className="flex items-center gap-3">
             <Clawd size="sm" />
-            <p className="font-inter text-body text-ink-soft">Nothing has happened yet this season.</p>
+            <p className="font-body text-body text-ink-soft">Nothing has happened yet this season.</p>
           </div>
         )}
       </section>
@@ -136,8 +136,8 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
             {outputs.map((output) => {
               const content = (
                 <>
-                  <span className="break-words font-inter text-subtitle font-semibold text-ink">{output.title}</span>
-                  <span className="font-inter text-small text-ink-soft">
+                  <span className="break-words font-body text-subtitle font-semibold text-ink">{output.title}</span>
+                  <span className="font-body text-small text-ink-soft">
                     {output.kind} · {formatDate(output.date)}
                   </span>
                 </>
@@ -182,9 +182,9 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
           <div className={LIST_CLASS}>
             {data.posts.map((post) => (
               <Link key={post.slug} href={`/blog/${post.slug}`} className={OUTPUT_ROW_CLASS}>
-                <span className="font-inter text-caption text-ink-muted">{formatDate(post.date)}</span>
-                <span className="break-words font-inter text-subtitle font-semibold text-ink">{post.title}</span>
-                <span className="line-clamp-1 font-inter text-small text-ink-soft">{post.excerpt}</span>
+                <span className="font-body text-caption text-ink-muted">{formatDate(post.date)}</span>
+                <span className="break-words font-body text-subtitle font-semibold text-ink">{post.title}</span>
+                <span className="line-clamp-1 font-body text-small text-ink-soft">{post.excerpt}</span>
               </Link>
             ))}
           </div>

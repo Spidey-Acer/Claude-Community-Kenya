@@ -1,6 +1,6 @@
 import { getSessionUserId } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
-import { getEvents } from "@/lib/data"
+import { getEvents } from "@/lib/events/queries"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { ShowcaseComposer, type ComposerEventOption } from "@/components/karibu/showcase/ShowcaseComposer"
 

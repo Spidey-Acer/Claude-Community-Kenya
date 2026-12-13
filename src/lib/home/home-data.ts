@@ -8,12 +8,12 @@
  */
 
 import { currentSeason, isSeasonLive, type Season } from "@/data/seasons"
-import { getLatestPastEvent, getNextEvent } from "@/lib/data"
+import { getLatestPastEvent, getNextEvent } from "@/lib/events/queries"
 import { getSeasonData, type SeasonRecap } from "@/lib/seasons/queries"
 import { listFeaturedSubmissions, type ShowcasePostView } from "@/lib/showcase/queries"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
 import type { PublishedConversationsReport } from "@/lib/conversations/queries"
-import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
+import { listPublishedRecapCohorts } from "@/lib/impact-lab/results/public-recap-store"
 import { faqs, type FAQ } from "@/data/faq"
 import type { Event } from "@/lib/types"
 

@@ -1,6 +1,6 @@
 "use client"
 
-import type { TeamMemberView } from "@/lib/data";
+import type { TeamMemberView } from "@/lib/team/queries";
 import { cn } from "@/lib/utils";
 import { Linkedin, Github, Twitter, Globe } from "lucide-react";
 import Image from "next/image";
@@ -157,7 +157,7 @@ export function TeamMemberCard({ member }: TeamMemberCardProps) {
           <span className="h-2.5 w-2.5 rounded-full bg-amber" />
           <span className="h-2.5 w-2.5 rounded-full bg-green-primary" />
         </div>
-        <span className="ml-2 font-mono text-xs text-text-dim">
+        <span className="ml-2 font-body text-xs text-text-dim">
           team/{member.name.toLowerCase().replace(/\s+/g, "-")}
         </span>
       </div>
@@ -182,17 +182,17 @@ export function TeamMemberCard({ member }: TeamMemberCardProps) {
               className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-green-primary/30 bg-green-primary/10"
               aria-hidden="true"
             >
-              <span className="font-mono text-lg font-bold text-green-primary">
+              <span className="font-body text-lg font-bold text-green-primary">
                 {getInitials(member.name)}
               </span>
             </div>
           )}
 
           <div>
-            <h3 className="font-mono text-base font-semibold text-green-primary">
+            <h3 className="font-body text-base font-semibold text-green-primary">
               {member.name}
             </h3>
-            <p className="font-mono text-xs text-amber">{member.role}</p>
+            <p className="font-body text-xs text-amber">{member.role}</p>
           </div>
         </div>
 

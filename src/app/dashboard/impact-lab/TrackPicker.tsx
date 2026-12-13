@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, Save } from "lucide-react";
 import { csrfHeaders } from "@/lib/csrf-client";
+import { usBody, usCard, usEyebrow, usTitle } from "@/components/uistacks/field-classes";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 import { TrackRadioGroup } from "./TrackRadioGroup";
 import { useOwnTrack } from "./useOwnTrack";
@@ -143,22 +144,20 @@ export function TrackPicker({
 
   return (
     <section
-      className="rounded-lg border border-border-default bg-bg-secondary p-5"
+      className={usCard}
       aria-label={teamMode ? "Change your team's track" : "Change your track"}
     >
-      <p className="font-mono text-[11px] uppercase tracking-wider text-text-dim mb-2">
-        {"// ./change-track"}
-      </p>
-      <h3 className="font-mono text-base font-bold text-text-primary">
+      <p className={usEyebrow}>Change track</p>
+      <h3 className={usTitle}>
         {teamMode ? "Your team's track" : "Your track"}
       </h3>
-      <p className="mt-1 mb-3 text-sm text-text-secondary">
+      <p className={`mt-1 mb-3 ${usBody}`}>
         {teamMode ? "Your team is in" : "Your track"}:{" "}
-        <span className="font-mono text-text-primary">
+        <span className="font-medium text-fg">
           {!teamMode && loading ? "…" : currentLabel}
         </span>
       </p>
-      {teamMode && <p className="mb-3 text-sm text-text-secondary">{teamHelper}</p>}
+      {teamMode && <p className={`mb-3 ${usBody}`}>{teamHelper}</p>}
       <div className="space-y-3">
         <TrackRadioGroup
           name="dashboard-track-picker"
@@ -175,7 +174,7 @@ export function TrackPicker({
           type="button"
           onClick={handleSave}
           disabled={busy || !canSave}
-          className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-3 py-2 text-xs font-mono font-semibold text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50 sm:w-auto"
+          className="us-btn us-btn-primary disabled:opacity-50"
         >
           {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
           {saving ? "Saving…" : teamMode ? "Move my team" : "Save"}
@@ -183,7 +182,7 @@ export function TrackPicker({
       </div>
       {successMessage && (
         <p
-          className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-green-primary"
+          className="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-success-text"
           role="status"
         >
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -191,7 +190,7 @@ export function TrackPicker({
         </p>
       )}
       {error && (
-        <p className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-red">
+        <p className="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-danger-text">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           {error}
         </p>

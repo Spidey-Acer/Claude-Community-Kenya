@@ -15,8 +15,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { extractJudges } from "@/lib/impact-lab/roster"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { extractJudges } from "@/lib/impact-lab/teams/roster"
 
 export async function GET(request: NextRequest) {
   const rl = await rateLimit(request, RateLimits.READ)

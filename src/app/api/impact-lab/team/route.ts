@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
-import { ensureSoloTeam } from "@/lib/impact-lab/solo-team"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
+import { ensureSoloTeam } from "@/lib/impact-lab/teams/solo-team"
+import { toMatchParticipant } from "@/lib/impact-lab/mappers"
 import {
   checkMemberAccess,
   extractFrozenTeams,
   type TeamMemberView,
   type TeamRevealView,
-} from "@/lib/impact-lab/member"
-import { extractJudges, extractOnStage, extractRosterLocked } from "@/lib/impact-lab/roster"
+} from "@/lib/impact-lab/teams/member"
+import { extractJudges, extractOnStage, extractRosterLocked } from "@/lib/impact-lab/teams/roster"
 import {
   explainTeam,
   normalizeParticipants,
@@ -133,16 +134,27 @@ export async function GET(request: NextRequest) {
   // Prefer the explanation frozen with the run (usually Claude's, reviewed by
   // the organiser) — recompute deterministically only for legacy runs saved
   // without one.
+  const live = await prisma.impactLabParticipant.findMany({
+    where: { cohort: memberEvent.cohort, id: { in: team.memberIds } },
+  })
+  const liveById = new Map(live.map((p) => [p.id, p]))
+
+  // People added to a team after the run was saved (roster self-service, the
+  // admin desk) are not in the snapshot. Fall back to their live row so the
+  // "why this team" explanation counts the whole roster, not the matched
+  // subset (alpha scenario B, 2026-12-12).
+  const lateJoiners = team.memberIds
+    .filter((id) => !normalizedById.has(id))
+    .map((id) => liveById.get(id))
+    .filter((p): p is NonNullable<typeof p> => p !== undefined)
+    .map(toMatchParticipant)
+  for (const p of normalizeParticipants(lateJoiners)) normalizedById.set(p.id, p)
+
   const members = team.memberIds
     .map((id) => normalizedById.get(id))
     .filter((p): p is NormalizedParticipant => p !== undefined)
   const explanation =
     storedExplanationFor(run.explanations, team.id) ?? explainTeam(team, members)
-
-  const live = await prisma.impactLabParticipant.findMany({
-    where: { cohort: memberEvent.cohort, id: { in: team.memberIds } },
-  })
-  const liveById = new Map(live.map((p) => [p.id, p]))
 
   const memberViews: TeamMemberView[] = team.memberIds.map((id) => {
     const liveP = liveById.get(id)

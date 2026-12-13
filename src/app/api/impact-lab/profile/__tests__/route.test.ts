@@ -28,11 +28,11 @@ vi.mock("@/lib/rate-limit", () => ({
   RateLimits: { FORM: "FORM" },
 }))
 
-vi.mock("@/lib/impact-lab/cohort-guard", () => ({
+vi.mock("@/lib/impact-lab/events/cohort-guard", () => ({
   guardClosedCohort: vi.fn(async () => null),
 }))
 
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   resolveMemberEvent: vi.fn(async () => ({
     participantId: "participant-1",
     cohort: "test-cohort",
@@ -46,8 +46,8 @@ vi.mock("@/lib/impact-lab/event-store", () => ({
 // memberProfileSchema/toMemberProfile are reconstructed from the same pure
 // participant-schema pieces the real module uses, so schema behaviour (e.g.
 // fullName's min-length rule exercised below) is still genuinely real.
-vi.mock("@/lib/impact-lab/member", async () => {
-  const { participantDraftSchema } = await import("@/lib/impact-lab/participant-schema")
+vi.mock("@/lib/impact-lab/teams/member", async () => {
+  const { participantDraftSchema } = await import("@/lib/impact-lab/teams/participant-schema")
   const memberProfileSchema = participantDraftSchema.pick({
     fullName: true,
     experienceLevel: true,

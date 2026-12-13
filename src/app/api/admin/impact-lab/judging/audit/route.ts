@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { checkApiPermission } from "@/lib/rbac"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { scoreTotal, totalOutOf } from "@/lib/impact-lab/judging"
-import { extractJudges, judgeNameForIdentity } from "@/lib/impact-lab/roster"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { scoreTotal, totalOutOf } from "@/lib/impact-lab/judging/judging"
+import { extractJudges, judgeNameForIdentity } from "@/lib/impact-lab/teams/roster"
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
 
 /**
  * Per-judge audit. Staff only — deliberately not reachable by a code-gated
@@ -45,11 +45,11 @@ function asScoreSheet(value: unknown): Record<string, number> {
   return out
 }
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
+    const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
   // Every total below is in this rubric's units, so the rubric travels with the
   // response — a mean of 48.3 is a different verdict out of 50 than out of 100.
   // The criteria list travels too: the per-judge table below has one column
@@ -145,4 +145,5 @@ export async function GET(request: NextRequest) {
     success: true,
     data: { judges, finalRunId: run.id, ...rubricMeta },
   })
-}
+  },
+})

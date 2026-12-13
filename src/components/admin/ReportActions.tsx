@@ -43,11 +43,11 @@ export function ReportActions({ id }: ReportActionsProps) {
 
   return (
     <div className="flex items-center gap-2">
-      {error && <span className="text-[10px] font-mono text-[#ff3333]">{error}</span>}
+      {error && <span className="text-[10px] font-body text-red">{error}</span>}
       <button
         onClick={() => resolve("ACTIONED")}
         disabled={isPending}
-        className="flex items-center gap-1 px-2 py-1 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[11px] font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+        className="flex items-center gap-1 px-2 py-1 bg-green-primary/10 hover:bg-green-primary/20 border border-green-primary/30 rounded text-[11px] font-body font-semibold text-green-primary transition-all disabled:opacity-50"
       >
         {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
         Actioned
@@ -55,7 +55,7 @@ export function ReportActions({ id }: ReportActionsProps) {
       <button
         onClick={() => resolve("DISMISSED")}
         disabled={isPending}
-        className="flex items-center gap-1 px-2 py-1 bg-[#666]/10 hover:bg-[#666]/20 border border-[#444]/30 rounded text-[11px] font-mono font-semibold text-[#888] transition-all disabled:opacity-50"
+        className="flex items-center gap-1 px-2 py-1 bg-text-dim/10 hover:bg-text-dim/20 border border-border-hover/30 rounded text-[11px] font-body font-semibold text-text-dim transition-all disabled:opacity-50"
       >
         {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
         Dismissed

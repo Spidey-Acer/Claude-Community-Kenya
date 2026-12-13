@@ -13,8 +13,8 @@ import {
   buildSnapshot,
   toPublicRanking,
   type ResultsInput,
-} from "../src/lib/impact-lab/results"
-import type { TeamStanding } from "../src/lib/impact-lab/judging"
+} from "../src/lib/impact-lab/results/results"
+import type { TeamStanding } from "../src/lib/impact-lab/judging/judging"
 
 let failures = 0
 

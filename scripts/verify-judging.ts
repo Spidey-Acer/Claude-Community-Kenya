@@ -26,7 +26,7 @@ import {
   IMPACT_LAB_RUBRIC,
   AFRETEC_RUBRIC,
   type ScoreSheet,
-} from "../src/lib/impact-lab/judging"
+} from "../src/lib/impact-lab/judging/judging"
 
 let failures = 0
 

@@ -38,7 +38,7 @@ const { MockExportError } = vi.hoisted(() => {
   return { MockExportError }
 })
 
-vi.mock("@/lib/impact-lab/export-pipeline", () => ({
+vi.mock("@/lib/impact-lab/exports/export-pipeline", () => ({
   buildExportArtefact: (...args: unknown[]) => buildExportArtefactMock(...args),
   ExportError: MockExportError,
 }))

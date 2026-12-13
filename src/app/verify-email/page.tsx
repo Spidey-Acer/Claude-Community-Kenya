@@ -3,16 +3,16 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { AuthShell } from "@/components/karibu/AuthShell";
+import { AuthShell } from "@/redesign/auth/AuthShell";
 import { FormAlert } from "@/components/karibu/auth-form";
 import { Button } from "@/components/karibu/kit";
 
-type Status = "verifying" | "success" | "error";
+type Status = "check-inbox" | "verifying" | "success" | "error";
 
 function VerifyInner() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  const [status, setStatus] = useState<Status>("verifying");
+  const [status, setStatus] = useState<Status>(token ? "verifying" : "check-inbox");
   const [error, setError] = useState<string>("");
   const ranRef = useRef(false);
 
@@ -20,12 +20,9 @@ function VerifyInner() {
     if (ranRef.current) return;
     ranRef.current = true;
 
-    if (!token) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot guarded by ranRef
-      setStatus("error");
-      setError("Missing verification token.");
-      return;
-    }
+    // No token means the member has just signed up. Show a generic check-your-inbox message
+    // instead of treating it as a failed verification.
+    if (!token) return;
 
     (async () => {
       try {
@@ -51,24 +48,37 @@ function VerifyInner() {
   }, [token]);
 
   const heading =
+    status === "check-inbox" ? "Check your inbox" :
     status === "verifying" ? "Verifying your email" : status === "success" ? "Email verified" : "Verification failed";
   const lead =
+    status === "check-inbox" ? "We sent you a link to confirm your email address." :
     status === "verifying"
       ? "Hold on while we confirm your address."
       : status === "success"
-        ? "Thanks for confirming. You're all set."
+        ? "Thank you. Your email is confirmed."
         : "Something went wrong with the link.";
 
   return (
-    <AuthShell heading={heading} lead={lead}>
+    <AuthShell title={heading} lead={lead}>
       {/* On error the FormAlert is the one live region; nesting role=alert in role=status would announce twice. */}
       <div
         role={status === "error" ? undefined : "status"}
         aria-live={status === "error" ? undefined : "polite"}
         className="space-y-4"
       >
+        {status === "check-inbox" && (
+          <>
+            <p className="font-body text-body text-ink">
+              Open the verification email and follow the link inside. If it is not there, check your spam folder.
+            </p>
+            <Button href="/dashboard" variant="outline" className="w-full">
+              Go to dashboard
+            </Button>
+          </>
+        )}
+
         {status === "verifying" && (
-          <p className="flex items-center gap-3 font-inter text-body text-ink-soft">
+          <p className="flex items-center gap-3 font-body text-body text-ink-soft">
             <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
             Confirming your email address...
           </p>
@@ -77,7 +87,7 @@ function VerifyInner() {
         {status === "success" && (
           <>
             <CheckCircle2 aria-hidden="true" className="size-8 text-clay" />
-            <p className="font-inter text-body text-ink">Your email address has been confirmed.</p>
+            <p className="font-body text-body text-ink">Your email address has been confirmed.</p>
             <Button href="/dashboard" className="w-full">
               Go to dashboard
             </Button>
@@ -87,7 +97,7 @@ function VerifyInner() {
         {status === "error" && (
           <>
             <FormAlert message={error} />
-            <p className="font-inter text-small text-ink-soft">
+            <p className="font-body text-small text-ink-soft">
               If your link expired, sign in and request a new verification email from your dashboard.
             </p>
             <Button href="/login" variant="outline" className="w-full">

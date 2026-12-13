@@ -5,9 +5,9 @@
 
 import { describe, expect, it } from "vitest"
 import { impactLabResultsEmail } from "../email"
-import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging"
-import { REVIEW_PROVENANCE } from "@/lib/impact-lab/reviews"
-import { teamPlaceLabel, type Placement } from "@/lib/impact-lab/result-card"
+import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging/judging"
+import { REVIEW_PROVENANCE } from "@/lib/impact-lab/judging/reviews"
+import { teamPlaceLabel, type Placement } from "@/lib/impact-lab/results/result-card"
 
 const OVERALL = [
   { rank: 1, teamId: "k1", projectName: "Shamba Bot" },

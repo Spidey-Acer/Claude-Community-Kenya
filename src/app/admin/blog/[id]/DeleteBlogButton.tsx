@@ -46,11 +46,11 @@ export function DeleteBlogButton({ id, title }: DeleteBlogButtonProps) {
 
   return (
     <div className="flex items-center gap-2">
-      {error && <span className="text-[10px] font-mono text-[#ff3333]">{error}</span>}
+      {error && <span className="text-[10px] font-body text-red">{error}</span>}
       {confirming && (
         <button
           onClick={() => setConfirming(false)}
-          className="text-[11px] font-mono text-[#555] hover:text-[#888] transition-colors"
+          className="text-[11px] font-body text-text-faint hover:text-text-dim transition-colors"
           disabled={isPending}
         >
           Cancel
@@ -59,10 +59,10 @@ export function DeleteBlogButton({ id, title }: DeleteBlogButtonProps) {
       <button
         onClick={handleDelete}
         disabled={isPending}
-        className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-mono rounded transition-colors ${
+        className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-body rounded transition-colors ${
           confirming
-            ? "bg-[#ff3333]/20 border border-[#ff3333]/50 text-[#ff3333] hover:bg-[#ff3333]/30"
-            : "bg-[#ff3333]/10 border border-[#ff3333]/30 text-[#ff3333] hover:bg-[#ff3333]/20"
+            ? "bg-red/20 border border-red/50 text-red hover:bg-red/30"
+            : "bg-red/10 border border-red/30 text-red hover:bg-red/20"
         } disabled:opacity-50`}
         title={`Delete "${title}"`}
       >

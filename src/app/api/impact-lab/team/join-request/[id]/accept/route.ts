@@ -2,17 +2,17 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
-import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
+import { guardClosedCohort } from "@/lib/impact-lab/events/cohort-guard"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
+import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 import {
   extractJoinRequests,
   extractUnassignedIds,
   placeParticipant,
   readMaxTeamSize,
   type JoinRequest,
-} from "@/lib/impact-lab/roster"
+} from "@/lib/impact-lab/teams/roster"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 
 /**
@@ -75,6 +75,12 @@ async function acceptRequest(
     if (requests[index].status !== "open") return { status: "already_placed" }
 
     const asker = requests[index]
+
+    // A request aimed at one named team is not a broadcast. Another team
+    // accepting it would seat them somewhere they did not ask to go.
+    if (asker.targetTeamId && asker.targetTeamId !== myTeam.id) {
+      return { status: "not_found" }
+    }
 
     // The asker may have been seated some other way since they asked
     // (organiser placement, a roster add). Accepting would silently pull them

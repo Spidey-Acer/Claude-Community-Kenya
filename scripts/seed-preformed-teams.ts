@@ -24,14 +24,14 @@ import { dirname, resolve } from "node:path"
 import { PrismaClient } from "../src/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
 import { DEFAULT_SETTINGS } from "../src/lib/matching"
-import { parseTracks } from "../src/lib/impact-lab/tracks"
+import { parseTracks } from "../src/lib/impact-lab/judging/tracks"
 import {
   buildParticipantRows,
   buildPreformedRun,
   parsePreformedInput,
   type PreformedInput,
   type PreformedRun,
-} from "../src/lib/impact-lab/preformed-teams"
+} from "../src/lib/impact-lab/teams/preformed-teams"
 
 const APPLY = process.argv.includes("--apply")
 const REPORT_FILE = resolve("scripts/output/preformed-teams-seed-report.txt")

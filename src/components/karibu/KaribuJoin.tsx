@@ -78,8 +78,8 @@ export function KaribuJoin({
           {STEPS.map((s) => (
             <li key={s.n} className="rounded-card border border-sand bg-paper-card p-6">
               <div className="mb-3 font-display text-title text-clay">{s.n}</div>
-              <h3 className="mb-1.5 font-inter text-body font-semibold text-ink">{s.title}</h3>
-              <p className="font-inter text-small text-ink-soft">{s.body}</p>
+              <h3 className="mb-1.5 font-body text-body font-semibold text-ink">{s.title}</h3>
+              <p className="font-body text-small text-ink-soft">{s.body}</p>
             </li>
           ))}
         </ol>
@@ -92,15 +92,15 @@ export function KaribuJoin({
               <div className="flex items-center justify-between p-6">
                 <div>
                   <div className="font-display text-subtitle font-medium text-ink">{c.name}</div>
-                  <div className="font-inter text-caption text-ink-muted">{c.note}</div>
+                  <div className="font-body text-caption text-ink-muted">{c.note}</div>
                 </div>
-                <span className="font-inter text-small font-semibold text-clay">{c.cta}</span>
+                <span className="font-body text-small font-semibold text-clay">{c.cta}</span>
               <NewTabNote />
               </div>
             </a>
           ))}
         </div>
-        <p className="mt-4 font-inter text-small text-ink-muted">
+        <p className="mt-4 font-body text-small text-ink-muted">
           Not in these cities?{" "}
           <Link href="/get-involved?role=volunteer" className="font-semibold text-clay hover:text-clay-dark">
             Request a chapter

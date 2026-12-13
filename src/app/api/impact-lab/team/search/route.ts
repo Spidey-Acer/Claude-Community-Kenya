@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
-import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { resolveMemberEvent } from "@/lib/impact-lab/events/event-store"
+import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/teams/member"
 
 // One letter would return most of the cohort and turn a teammate lookup into
 // a roster dump. Account search opens up a much larger pool (every site

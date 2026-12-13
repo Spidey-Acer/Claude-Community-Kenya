@@ -1,70 +1,36 @@
 import type { Metadata } from "next";
-import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { faqs } from "@/data/faq";
-import { KaribuFaq } from "@/components/karibu/KaribuFaq";
-import { loadPublicPhotos } from "@/lib/hidden-photos";
-import { serializeJsonLd } from "@/lib/json-ld"
+import { CtaBand, FaqList, PageHero } from "@/redesign/sections/Shared";
+import { Container } from "@/redesign/ui/Primitives";
+import { getFaqs } from "@/redesign/lib/repository";
+import { site } from "@/redesign/data/site";
 
-export const metadata: Metadata = {
-  title: "FAQ",
-  description:
-    "Answers to common questions about Claude Code, our events in Nairobi, Mombasa and Kisumu, joining the community, and getting started with Claude AI.",
-  alternates: {
-    canonical: "https://www.claudekenya.org/faq",
-  },
-  openGraph: {
-    title: "FAQ | Claude Community Kenya",
-    description:
-      "Answers to common questions about Claude Code, our events in Nairobi, Mombasa and Kisumu, joining the community, and getting started with Claude AI.",
-    url: "https://www.claudekenya.org/faq",
-    siteName: "Claude Community Kenya",
-    type: "website",
-  },
-};
-
-const categories = [
-  {
-    key: "general" as const,
-    label: "General",
-    command: "cat faq/general.txt",
-  },
-  {
-    key: "events" as const,
-    label: "Events",
-    command: "cat faq/events.txt",
-  },
-  {
-    key: "technical" as const,
-    label: "Technical",
-    command: "cat faq/technical.txt",
-  },
-];
-
-const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqs.map((faq) => ({
-    "@type": "Question",
-    name: faq.question,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: faq.answer,
-    },
-  })),
-};
-
-export const revalidate = 3600;
+export const metadata: Metadata = { title: "FAQ", description: "Answers to common questions about Claude Community Kenya, events and Claude." };
 
 export default async function FaqPage() {
-  const staticPhotos = await loadPublicPhotos();
+  const faqs = await getFaqs();
+  const groups = (["General", "Events", "Technical"] as const).map((c) => ({ c, items: faqs.filter((f) => f.category === c) }));
   return (
     <>
-      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "FAQ" }]} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
-      />
-      <KaribuFaq faqs={faqs} categories={categories} mastheadPhoto={staticPhotos.masthead.faq} />
+      <PageHero eyebrow="FAQ" title={<>Questions? <em className="font-display text-clay">Ask away.</em></>} lead="The questions people ask us most. If yours is not here, ask in the WhatsApp group and someone will answer." />
+      <section className="pb-24">
+        <Container className="grid gap-12 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <nav aria-label="FAQ sections" className="lg:sticky lg:top-24 lg:self-start">
+            <ul className="flex gap-2 lg:flex-col">
+              {groups.map((g) => <li key={g.c}><a href={`#${g.c.toLowerCase()}`} className="flex items-center justify-between gap-3 rounded-full border border-sand-2 bg-paper-card px-4 py-2 text-sm font-semibold text-ink hover:border-clay hover:text-clay-dark lg:rounded-xl">{g.c}<span className="text-xs text-ink-muted">{g.items.length}</span></a></li>)}
+            </ul>
+          </nav>
+          <div className="space-y-14">
+            {groups.map((g) => (
+              <section key={g.c} id={g.c.toLowerCase()} className="scroll-mt-24">
+                <h2 className="mb-5 text-4xl text-ink">{g.c}</h2>
+                <FaqList items={g.items} />
+              </section>
+            ))}
+            <p className="cck-card tone-oat text-ink-soft">Still stuck? Email <a className="font-semibold text-clay underline underline-offset-4" href={`mailto:${site.email}`}>{site.email}</a> or ask in the WhatsApp group.</p>
+          </div>
+        </Container>
+      </section>
+      <CtaBand />
     </>
   );
 }

@@ -19,7 +19,7 @@ const ISSUED = new Date("2026-12-10T18:00:00Z")
 const SESSION = { identity: "name:favor-ruhiu", displayName: "Favor Ruhiu" }
 
 async function load() {
-  return import("../judge-access")
+  return import("../judging/judge-access")
 }
 
 /** A cookie value signed with the real key but carrying any payload. */

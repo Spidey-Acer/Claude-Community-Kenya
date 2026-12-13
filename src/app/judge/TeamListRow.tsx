@@ -1,7 +1,7 @@
 "use client";
 
-import type { JudgeTeamRow } from "@/lib/impact-lab/judge-team";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import type { JudgeTeamRow } from "@/lib/impact-lab/judging/judge-team";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
 import { FOCUS_RING, ON_STAGE_PILL } from "./judge-ui";
 
 /**
@@ -57,25 +57,25 @@ export function TeamListRow({
             <span className={ON_STAGE_PILL}>ON STAGE</span>
           )}
           {team.table !== null && (
-            <span className="font-mono text-base font-bold text-text-primary">
+            <span className="font-body text-base font-bold text-text-primary">
               Table {team.table}
             </span>
           )}
-          <span className={`truncate rounded-full border px-2 py-0.5 font-mono text-xs uppercase tracking-wider lg:whitespace-normal ${tone.pill}`}>
+          <span className={`truncate rounded-full border px-2 py-0.5 font-body text-xs uppercase tracking-wider lg:whitespace-normal ${tone.pill}`}>
             {team.trackLabel}
           </span>
         </span>
         <span className="mt-1 block truncate text-[15px] text-text-primary lg:whitespace-normal">
           {team.submission?.projectName ?? team.teamName}
         </span>
-        <span className="mt-0.5 block truncate font-mono text-xs text-text-dim lg:whitespace-normal">
+        <span className="mt-0.5 block truncate font-body text-xs text-text-dim lg:whitespace-normal">
           {team.submission ? `${team.teamName} · ` : "No submission · "}
           {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
         </span>
       </span>
 
       <span
-        className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-xs uppercase tracking-wider ${
+        className={`shrink-0 rounded-full border px-2.5 py-1 font-body text-xs uppercase tracking-wider ${
           scoredTotal === null
             ? "border-border-default text-text-dim"
             : "border-green-primary/40 bg-green-primary/10 text-green-primary"

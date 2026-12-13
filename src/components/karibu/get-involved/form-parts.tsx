@@ -86,7 +86,7 @@ export function Disclosure({
       onToggle={(event) => onOpenChange(event.currentTarget.open)}
       className="group rounded-card border border-sand bg-paper-card px-4"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-inter text-body font-semibold text-ink [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-body text-body font-semibold text-ink [&::-webkit-details-marker]:hidden">
         {summary}
         <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-muted transition-transform group-open:rotate-90 motion-reduce:transition-none" />
       </summary>
@@ -115,15 +115,15 @@ export function ChoiceGroup({
   const describedBy = [hint ? `${baseId}-hint` : null, error ? `${baseId}-error` : null].filter(Boolean).join(" ");
   return (
     <fieldset aria-describedby={describedBy || undefined} className="min-w-0">
-      <legend className="mb-1.5 font-inter text-small font-semibold text-ink-soft">{legend}</legend>
+      <legend className="mb-1.5 font-body text-small font-semibold text-ink-soft">{legend}</legend>
       {hint && (
-        <p id={`${baseId}-hint`} className="mb-2 font-inter text-small text-ink-muted">
+        <p id={`${baseId}-hint`} className="mb-2 font-body text-small text-ink-muted">
           {hint}
         </p>
       )}
       <div className="grid gap-2 sm:grid-cols-2">{children}</div>
       {error && (
-        <p id={`${baseId}-error`} role="alert" className="mt-1 font-inter text-small text-error">
+        <p id={`${baseId}-error`} role="alert" className="mt-1 font-body text-small text-error">
           {error}
         </p>
       )}
@@ -144,7 +144,7 @@ export function CheckOption({
   onChange: () => void;
 }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-ctl border border-sand-2 bg-paper px-3 py-2 font-inter text-body text-ink transition-colors has-[:checked]:border-clay has-[:checked]:bg-clay/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay motion-reduce:transition-none">
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-ctl border border-sand-2 bg-paper px-3 py-2 font-body text-body text-ink transition-colors has-[:checked]:border-clay has-[:checked]:bg-clay/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay motion-reduce:transition-none">
       <input
         type="checkbox"
         checked={checked}
@@ -180,7 +180,7 @@ export function SuccessCard({
         <h2 ref={headingRef} tabIndex={-1} className="mb-2 font-display text-title font-medium text-ink outline-none">
           {title}
         </h2>
-        <p className="mx-auto mb-6 max-w-md font-inter text-body text-ink-soft">{message}</p>
+        <p className="mx-auto mb-6 max-w-md font-body text-body text-ink-soft">{message}</p>
         <div className="mx-auto flex max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">{actions}</div>
       </div>
     </section>

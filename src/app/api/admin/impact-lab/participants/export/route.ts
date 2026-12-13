@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 
 const HEADERS = [
   "fullName",
@@ -24,11 +24,11 @@ const HEADERS = [
 ]
 
 /** Export all participants in a cohort as CSV. Multi-value fields joined with ";". */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const { searchParams } = new URL(request.url)
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
+    const { searchParams } = new URL(request.url)
   const cohort = await resolveAdminCohort(searchParams.get("cohort"))
 
   const participants = await prisma.impactLabParticipant.findMany({
@@ -60,4 +60,5 @@ export async function GET(request: NextRequest) {
       "Content-Disposition": `attachment; filename="impact-lab-participants-${cohort}.csv"`,
     },
   })
-}
+  },
+})

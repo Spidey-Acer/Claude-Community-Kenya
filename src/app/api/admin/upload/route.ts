@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkApiPermission } from "@/lib/rbac"
-import { uploadImage } from "@/lib/supabase"
+import { uploadImage } from "@/lib/gallery/r2"
 import { withCsrfProtection } from "@/lib/csrf"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { validateUpload, hasPdfMagicBytes, UPLOAD_PDF_TYPE } from "@/lib/upload-validation"

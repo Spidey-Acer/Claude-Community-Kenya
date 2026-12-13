@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { extractFrozenTeams } from "@/lib/impact-lab/member"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { extractFrozenTeams } from "@/lib/impact-lab/teams/member"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 import {
   resolveTeamTrack,
   standings,
@@ -12,8 +12,8 @@ import {
   trackWinners,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+} from "@/lib/impact-lab/judging/judging"
+import { resolveRubric } from "@/lib/impact-lab/judging/rubric-store"
 
 /**
  * Column headers for one rubric.
@@ -52,11 +52,11 @@ function headersFor(rubric: JudgingRubric): string[] {
  * formula-injection guard, since a team or project name is free text a
  * participant chose.
  */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
+    const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
   const rubric = await resolveRubric(cohort)
   // The event's tracks: without them every matcher-built team exports as
   // "Unassigned" and the track-winner column names a single winner.
@@ -140,4 +140,5 @@ export async function GET(request: NextRequest) {
     .map((r) => r.cells)
 
   return new NextResponse(toCsv(headers, rows), { headers: csvHeaders })
-}
+  },
+})

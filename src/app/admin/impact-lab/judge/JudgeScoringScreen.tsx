@@ -7,7 +7,7 @@ import {
   isComplete,
   type JudgingRubric,
   type ScoreSheet,
-} from "@/lib/impact-lab/judging"
+} from "@/lib/impact-lab/judging/judging"
 import { TeamScoreCard, type Draft, type JudgeTeam } from "./TeamScoreCard"
 
 interface JudgingData {
@@ -123,14 +123,14 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (loadError || !data) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[12px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-3 text-[12px] font-body text-red">
         {loadError ?? "No data"}
       </div>
     )
@@ -138,7 +138,7 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
 
   if (!data.finalRunId || data.teams.length === 0) {
     return (
-      <div className="rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-4 text-[12px] font-mono text-[#ffb000]">
+      <div className="rounded border border-amber/30 bg-amber/10 p-4 text-[12px] font-body text-amber">
         No final run is published for this cohort yet — there is nothing to judge until an
         organiser marks a run final.
       </div>
@@ -159,9 +159,9 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
 
   return (
     <div className="space-y-3">
-      <div className="sticky top-0 z-10 -mx-4 sm:-mx-0 border-b border-[#1e1e1e] bg-[#0a0a0a]/95 px-4 sm:px-0 py-2 backdrop-blur">
-        <p className="text-[11px] font-mono text-[#888]">
-          <span className="font-semibold text-[#00ff41]">{progress.done}</span> / {progress.total}{" "}
+      <div className="sticky top-0 z-10 -mx-4 sm:-mx-0 border-b border-border-default bg-bg-primary/95 px-4 sm:px-0 py-2 backdrop-blur">
+        <p className="text-[11px] font-body text-text-dim">
+          <span className="font-semibold text-green-primary">{progress.done}</span> / {progress.total}{" "}
           teams scored
         </p>
       </div>
@@ -176,7 +176,7 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
         return (
           <div
             key={team.teamId}
-            className="overflow-hidden rounded-lg border border-[#1e1e1e] bg-[#0d0d0d]"
+            className="overflow-hidden rounded-lg border border-border-default bg-bg-secondary"
           >
             <button
               type="button"
@@ -185,21 +185,21 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
               className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
             >
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-mono font-semibold text-[#e0e0e0]">
+                <p className="truncate text-[13px] font-body font-semibold text-text-primary">
                   {team.teamName}
                 </p>
-                <p className="truncate text-[11px] font-mono text-[#666]">
+                <p className="truncate text-[11px] font-body text-text-dim">
                   {team.submission?.projectName ?? "no submission"}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-body ${
                     complete
-                      ? "bg-[#00ff41]/10 text-[#00ff41]"
+                      ? "bg-green-primary/10 text-green-primary"
                       : Object.keys(draft.scores).length > 0
-                        ? "bg-[#ffb000]/10 text-[#ffb000]"
-                        : "bg-[#1e1e1e] text-[#666]"
+                        ? "bg-amber/10 text-amber"
+                        : "bg-bg-elevated text-text-dim"
                   }`}
                 >
                   {complete
@@ -211,13 +211,13 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
                       : "not started"}
                 </span>
                 <ChevronDown
-                  className={`h-4 w-4 text-[#555] transition-transform ${isOpen ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 text-text-faint transition-transform ${isOpen ? "rotate-180" : ""}`}
                 />
               </div>
             </button>
 
             {isOpen && (
-              <div className="border-t border-[#1e1e1e]">
+              <div className="border-t border-border-default">
                 <TeamScoreCard
                   team={team}
                   rubric={rubric}

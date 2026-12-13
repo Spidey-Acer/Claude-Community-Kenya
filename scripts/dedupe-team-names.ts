@@ -24,7 +24,7 @@
 
 import { PrismaClient } from "../src/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
-import { dedupeTeamNames, findDuplicateTeamNames } from "../src/lib/impact-lab/team-names"
+import { dedupeTeamNames, findDuplicateTeamNames } from "../src/lib/impact-lab/teams/team-names"
 
 /**
  * The run's teams, or null when the JSON is not the expected shape. Same

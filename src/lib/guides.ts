@@ -32,42 +32,52 @@ export const GUIDE_AUDIENCE_LABELS: Record<GuideAudience, string> = {
 const MAX_GUIDE_FILE_BYTES = 4 * 1024 * 1024
 
 /**
- * Host allowlist for fileUrl/coverUrl: only an https URL on a *.supabase.co
- * host is accepted. These values reach an <a href>, an <iframe src>, and
- * next/image — a `javascript:` or `data:` URL there is stored XSS, and any
- * other https host is still an open redirect / SSRF-flavoured hole plus a
- * next/image 500 for an unconfigured remote host. Reject, don't sanitize:
- * there is no legitimate reason a guide's file lives anywhere but the
- * bucket our own upload route writes to.
+ * Host allowlist for fileUrl/coverUrl. These values reach an <a href>, an
+ * <iframe src>, and next/image — a `javascript:` or `data:` URL there is
+ * stored XSS, and any other https host is still an open redirect /
+ * SSRF-flavoured hole plus a next/image 500 for an unconfigured remote host.
+ * Reject, don't sanitize: there is no legitimate reason a guide's file lives
+ * anywhere but the bucket our own upload route writes to.
+ *
+ * Accepts both the R2 public base (new uploads) and legacy *.supabase.co
+ * URLs (existing guides that predate the R2 migration).
  */
-export function isSupabaseHttpsUrl(value: string): boolean {
+export function isAllowedStorageUrl(value: string): boolean {
   let url: URL
   try {
     url = new URL(value)
   } catch {
     return false
   }
-  return url.protocol === "https:" && url.hostname.endsWith(".supabase.co")
+  if (url.protocol !== "https:") return false
+  const r2Base = process.env.R2_PUBLIC_BASE_URL?.replace(/\/+$/, "")
+  if (r2Base) {
+    try {
+      const r2Host = new URL(r2Base).hostname
+      if (url.hostname === r2Host) return true
+    } catch {}
+  }
+  return url.hostname.endsWith(".supabase.co")
 }
 
-function supabaseUrlSchema(fieldName: string) {
+/** @deprecated Use {@link isAllowedStorageUrl} — kept for existing tests. */
+export const isSupabaseHttpsUrl = isAllowedStorageUrl
+
+function storageUrlSchema(fieldName: string) {
   return z
     .string()
     .max(500)
-    .refine(isSupabaseHttpsUrl, { message: `${fieldName} must be an https Supabase Storage URL` })
+    .refine(isAllowedStorageUrl, { message: `${fieldName} must be an https URL on the configured storage host` })
 }
 
-// Empty-string-from-a-form -> undefined, otherwise validated against the
-// Supabase host allowlist above. A factory (not one shared instance) so
-// each field's error message names the right field.
-function optionalSupabaseUrl(fieldName: string) {
+function optionalStorageUrl(fieldName: string) {
   return z
     .string()
     .max(500)
     .optional()
     .transform((v) => (v && v.trim() ? v.trim() : undefined))
-    .refine((v) => v === undefined || isSupabaseHttpsUrl(v), {
-      message: `${fieldName} must be an https Supabase Storage URL`,
+    .refine((v) => v === undefined || isAllowedStorageUrl(v), {
+      message: `${fieldName} must be an https URL on the configured storage host`,
     })
 }
 
@@ -82,10 +92,10 @@ export const createGuideSchema = z.object({
   title: z.string().min(3).max(200).transform(zodSanitizeString),
   summary: z.string().min(10).max(1000).transform(zodSanitizeMultilineText()),
   audience: guideAudienceSchema,
-  fileUrl: supabaseUrlSchema("fileUrl"),
+  fileUrl: storageUrlSchema("fileUrl"),
   fileSize: z.number().int().min(1).max(MAX_GUIDE_FILE_BYTES),
   pageCount: z.number().int().min(1).optional(),
-  coverUrl: optionalSupabaseUrl("coverUrl"),
+  coverUrl: optionalStorageUrl("coverUrl"),
   eventSlug: optionalSanitizedSlug(),
   sortOrder: z.number().int().optional().default(0),
   published: z.boolean().optional().default(false),

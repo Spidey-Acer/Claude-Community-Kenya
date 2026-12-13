@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { CARD, META } from "./tokens";
+import { toneClass, toneFor } from "@/lib/tones";
 import { NewTabNote } from "./NewTabNote";
 import { formatDate } from "@/lib/utils";
 
@@ -33,19 +34,19 @@ export function ReportCard({ kind, href, title, date, summary }: ReportCardProps
   const external = /^https?:\/\//.test(href) || /\.pdf(\?|#|$)/i.test(href);
   const body = (
     <div className="flex flex-1 flex-col p-6">
-      <p className="mb-2 font-inter text-xs font-semibold uppercase tracking-[0.1em] text-clay">{KIND_LABEL[kind]}</p>
-      <h3 className="mb-2 font-newsreader text-[22px] leading-tight text-ink">{title}</h3>
+      <p className="cck-card-label mb-2">{KIND_LABEL[kind]}</p>
+      <h3 className="cck-card-title mb-2 !text-[1.375rem]">{title}</h3>
       <p className={`${META} mb-3`}>{displayDate(date)}</p>
-      <p className="line-clamp-3 font-inter text-[14.5px] leading-[1.55] text-ink-soft">{summary}</p>
+      <p className="line-clamp-3 font-body text-[14.5px] leading-[1.55] text-ink-soft">{summary}</p>
     </div>
   );
   return external ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={CARD}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`${CARD} ${toneClass(toneFor(title))}`}>
       {body}
       <NewTabNote />
     </a>
   ) : (
-    <Link href={href} className={CARD}>
+    <Link href={href} className={`${CARD} ${toneClass(toneFor(title))}`}>
       {body}
     </Link>
   );

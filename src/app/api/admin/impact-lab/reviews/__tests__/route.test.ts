@@ -17,7 +17,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest } from "next/server"
-import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging"
+import { IMPACT_LAB_RUBRIC } from "@/lib/impact-lab/judging/judging"
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -34,11 +34,11 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   resolveAdminCohort: vi.fn(async () => "impact-lab-03"),
 }))
 
-vi.mock("@/lib/impact-lab/rubric-store", () => ({
+vi.mock("@/lib/impact-lab/judging/rubric-store", () => ({
   resolveRubric: vi.fn(async () => IMPACT_LAB_RUBRIC),
 }))
 
@@ -53,6 +53,8 @@ vi.mock("@/lib/csrf", () => ({ withCsrfProtection: vi.fn(() => null) }))
 
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: {} })),
+  perMember: vi.fn((config: unknown) => config),
+  tooManyRequests: vi.fn(() => new Response("Too many requests", { status: 429 })),
 }))
 
 // The route imports extractFrozenTeams from @/lib/impact-lab/member, whose

@@ -17,12 +17,12 @@
 
 import type { NextRequest } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { getEventByCohort } from "./event-store"
-import { extractFrozenTeams } from "./member"
-import { cardHonours, isChampion, placementFor, toPublicResultCard, type Honour, type PublicResultCard } from "./result-card"
-import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "./results"
-import { buildResultsInputFromRun } from "./results-input"
-import { resolveRubric } from "./rubric-store"
+import { getEventByCohort } from "./events/event-store"
+import { extractFrozenTeams } from "./teams/member"
+import { cardHonours, isChampion, placementFor, toPublicResultCard, type Honour, type PublicResultCard } from "./results/result-card"
+import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "./results/results"
+import { buildResultsInputFromRun } from "./results/results-input"
+import { resolveRubric } from "./judging/rubric-store"
 
 const FALLBACK_EVENT_NAME = "Impact Lab"
 

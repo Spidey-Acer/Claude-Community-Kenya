@@ -14,7 +14,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ChevronLeft, Clock, MapPin, Tag, Twitter, Linkedin, Link as LinkIcon, type LucideIcon } from "lucide-react";
 import type { Event } from "@/lib/types";
-import type { DemoRequestView, PhotoView } from "@/lib/data";
+import type { DemoRequestView } from "@/lib/events/queries";
+import type { PhotoView } from "@/lib/gallery/queries";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { PhotoLightbox } from "@/components/gallery/PhotoLightbox";
 import { KaribuDemoRequestForm } from "@/components/karibu/KaribuDemoRequestForm";
@@ -44,8 +45,8 @@ import { EventQaBlock } from "@/components/karibu/conversations/EventQaBlock";
 import { KaribuWinnersSection } from "@/components/karibu/KaribuWinnersSection";
 import { KaribuProjectsSection } from "@/components/karibu/KaribuProjectsSection";
 import { EventBodyTabs } from "@/components/karibu/EventBodyTabs";
-import type { EventResults } from "@/lib/impact-lab/event-results";
-import type { EventProject } from "@/lib/impact-lab/event-projects";
+import type { EventResults } from "@/lib/impact-lab/results/event-results";
+import type { EventProject } from "@/lib/impact-lab/events/event-projects";
 import type { OpenQuestionSessionView } from "@/lib/conversations/queries";
 
 interface AgendaEntry {
@@ -115,7 +116,7 @@ export function KaribuEventDetail({
       <SectionHeading title={`About this ${TYPE_LABEL[event.type].toLowerCase()}`} />
       <div className="mb-7 max-w-[65ch] space-y-4">
         {descriptionParagraphs.map((p, i) => (
-          <p key={i} className="font-inter text-body text-ink-soft">
+          <p key={i} className="font-body text-body text-ink-soft">
             {p}
           </p>
         ))}
@@ -127,7 +128,7 @@ export function KaribuEventDetail({
           <SectionHeading title="The day, roughly" />
           <div className="mb-7 flex flex-col gap-2.5">
             {agendaEntries.map((a) => (
-              <div key={a.hash} className="flex gap-3 font-inter text-body text-ink-soft">
+              <div key={a.hash} className="flex gap-3 font-body text-body text-ink-soft">
                 {a.date && <span className="font-bold text-clay">{a.date}</span>}
                 <span>{a.title}</span>
               </div>
@@ -142,7 +143,7 @@ export function KaribuEventDetail({
           <SectionHeading title="Highlights" />
           <ul className="mb-7 space-y-2">
             {event.highlights.map((h, i) => (
-              <li key={i} className="flex gap-2.5 font-inter text-body text-ink-soft">
+              <li key={i} className="flex gap-2.5 font-body text-body text-ink-soft">
                 <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-clay" />
                 {h}
               </li>
@@ -152,7 +153,7 @@ export function KaribuEventDetail({
       ) : (
         <>
           <SectionHeading title="Who it's for" />
-          <p className="mb-7 max-w-[65ch] font-inter text-body text-ink-soft">
+          <p className="mb-7 max-w-[65ch] font-body text-body text-ink-soft">
             Anyone curious: students, founders and developers. If you can
             open a laptop, you can take part. Bring a charger.
           </p>
@@ -171,14 +172,14 @@ export function KaribuEventDetail({
               <div key={demo.id} className="rounded-card border border-sand bg-paper-card p-5">
                 <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-display text-subtitle text-ink">{demo.projectTitle}</span>
-                  <span className="font-inter text-caption text-ink-muted">
+                  <span className="font-body text-caption text-ink-muted">
                     {demo.estimatedTime} min
                   </span>
                 </div>
-                <p className="mb-2 font-inter text-small text-ink-soft">
+                <p className="mb-2 font-body text-small text-ink-soft">
                   {demo.description}
                 </p>
-                <div className="flex flex-wrap items-center gap-3 font-inter text-caption text-ink-muted">
+                <div className="flex flex-wrap items-center gap-3 font-body text-caption text-ink-muted">
                   <span>by {demo.name}</span>
                   {demo.demoUrl && (
                     <a
@@ -204,7 +205,7 @@ export function KaribuEventDetail({
       {!isPast && event.type !== "hackathon" && event.type !== "conversations" && (
         <div className="mt-9">
           <SectionHeading title="Request a demo slot" />
-          <p className="mb-5 max-w-[65ch] font-inter text-body text-ink-soft">
+          <p className="mb-5 max-w-[65ch] font-body text-body text-ink-soft">
             Have something to show? Request a slot to demo your project to the
             room.
           </p>
@@ -232,12 +233,12 @@ export function KaribuEventDetail({
           <p className="font-display text-subtitle font-medium text-ink">
             Registered for this event?
           </p>
-          <p className="mt-1 font-inter text-small text-ink-soft">
+          <p className="mt-1 font-body text-small text-ink-soft">
             Make an &ldquo;I&rsquo;m attending&rdquo; card from your photo to share.
           </p>
           <a
             href={`/events/${event.slug}/attending`}
-            className="mt-3 inline-flex min-h-ctl items-center justify-center rounded-card bg-band-bg px-5 font-inter text-body font-semibold text-on-band transition-colors hover:bg-band-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+            className="mt-3 inline-flex min-h-ctl items-center justify-center rounded-card bg-band-bg px-5 font-body text-body font-semibold text-on-band transition-colors hover:bg-band-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
           >
             Make my card
           </a>
@@ -246,7 +247,7 @@ export function KaribuEventDetail({
 
       {/* Share */}
       <div className="mt-9 flex items-center gap-3 border-t border-sand pt-6">
-        <span className="font-inter text-caption font-semibold text-ink-muted">
+        <span className="font-body text-caption font-semibold text-ink-muted">
           Share
         </span>
         <ShareLink href={twitterShareUrl} label="Share on X">
@@ -450,7 +451,7 @@ function PhotoStrip({ photos }: { photos: PhotoView[] }) {
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
                   />
                   {lastWithMore && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-scrim/60 font-inter text-body font-semibold text-scrim-text backdrop-blur-sm">
+                    <div className="absolute inset-0 flex items-center justify-center bg-scrim/60 font-body text-body font-semibold text-scrim-text backdrop-blur-sm">
                       +{photos.length - preview.length} more
                     </div>
                   )}
@@ -494,8 +495,8 @@ function FactRow({
     <div className="flex gap-3">
       <Icon aria-hidden="true" className="mt-1 size-5 shrink-0 text-clay" />
       <div className="min-w-0">
-        <dt className="font-inter text-caption font-semibold text-ink-muted">{label}</dt>
-        <dd className="break-words font-inter text-body text-ink">{children}</dd>
+        <dt className="font-body text-caption font-semibold text-ink-muted">{label}</dt>
+        <dd className="break-words font-body text-body text-ink">{children}</dd>
       </div>
     </div>
   );

@@ -58,7 +58,7 @@ export function Button({
 
   // ─── Dev / Terminal Noir variant ────────────────────────────────────
   const devBase =
-    "inline-flex items-center gap-2 border px-5 py-2.5 font-mono text-sm font-medium transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary disabled:cursor-not-allowed disabled:opacity-50";
+    "inline-flex items-center gap-2 border px-5 py-2.5 font-body text-sm font-medium transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary disabled:cursor-not-allowed disabled:opacity-50";
 
   const devVariants = {
     primary:

@@ -39,16 +39,16 @@ export function HiddenPhotoToggle({ src, hidden }: { src: string; hidden: boolea
         type="button"
         onClick={toggle}
         disabled={pending}
-        className={`flex w-full items-center justify-center gap-1.5 rounded border px-2 py-1.5 text-[11px] font-mono transition-colors disabled:opacity-50 ${
+        className={`flex w-full items-center justify-center gap-1.5 rounded border px-2 py-1.5 text-[11px] font-body transition-colors disabled:opacity-50 ${
           hidden
-            ? "border-[#00ff41]/30 bg-[#00ff41]/10 text-[#00ff41] hover:bg-[#00ff41]/20"
-            : "border-[#ff3333]/30 bg-[#ff3333]/10 text-[#ff3333] hover:bg-[#ff3333]/20"
+            ? "border-green-primary/30 bg-green-primary/10 text-green-primary hover:bg-green-primary/20"
+            : "border-red/30 bg-red/10 text-red hover:bg-red/20"
         }`}
       >
         <Icon className={`h-3.5 w-3.5 ${pending ? "animate-spin" : ""}`} aria-hidden="true" />
         {hidden ? "Show again" : "Hide"}
       </button>
-      {error && <p className="mt-1 text-[10px] font-mono text-[#ff3333]" role="alert">{error}</p>}
+      {error && <p className="mt-1 text-[10px] font-body text-red" role="alert">{error}</p>}
     </div>
   )
 }

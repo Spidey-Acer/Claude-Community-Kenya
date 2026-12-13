@@ -16,7 +16,7 @@ vi.mock("@/lib/prisma", () => ({
 }))
 
 import { prisma } from "@/lib/prisma"
-import { linkedCohortForPublicEvent, singleLiveCohort } from "../event-store"
+import { linkedCohortForPublicEvent, singleLiveCohort } from "../events/event-store"
 
 describe("linkedCohortForPublicEvent", () => {
   const MASHINANI_ID = "evt_mashinani"

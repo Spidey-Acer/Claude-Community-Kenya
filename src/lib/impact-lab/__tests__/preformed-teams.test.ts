@@ -7,7 +7,7 @@ import {
   buildPreformedRun,
   normaliseEmail,
   parsePreformedInput,
-} from "../preformed-teams"
+} from "../teams/preformed-teams"
 
 function member(name: string, email: string, isLeader = false) {
   return { fullName: name, email, phone: "0700000000", role: "backendDeveloper", isLeader }

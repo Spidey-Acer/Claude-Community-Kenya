@@ -19,7 +19,7 @@ export function StatWall({ stats }: { stats: ConversationsFramingStat[] }) {
             <div key={i} className="rounded-card border border-sand bg-paper-card p-5">
               <p className="mb-3 font-display text-subtitle font-medium text-ink">{stat.line}</p>
               {stat.source && (
-                <p className="font-inter text-caption text-ink-muted">
+                <p className="font-body text-caption text-ink-muted">
                   {stat.source}
                 </p>
               )}

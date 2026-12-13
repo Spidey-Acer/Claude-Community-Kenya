@@ -1,6 +1,5 @@
 "use client";
 
-import { trackTone } from "@/lib/impact-lab/track-tone";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 
 /**
@@ -34,11 +33,11 @@ export function TrackRadioGroup({
         return (
           <label
             key={track.key}
-            className={`flex min-h-11 cursor-pointer flex-col justify-center rounded border px-3 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-green-primary/60 ${
+            className={`flex min-h-11 cursor-pointer flex-row items-center gap-2.5 rounded-[14px] bg-surface px-3 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-[var(--select)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--bg)] ${
               selected
-                ? `border-l-4 ${trackTone(track.key).pill}`
-                : "border-border-default bg-bg-card hover:border-green-primary/40"
-            } ${disabled ? "opacity-50" : ""}`}
+                ? "shadow-[0_0_0_1px_var(--select)]"
+                : "shadow-[var(--shadow-control)] hover:bg-subtle"
+            } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
           >
             <input
               type="radio"
@@ -48,21 +47,29 @@ export function TrackRadioGroup({
               onChange={() => onChange(track.key)}
               className="sr-only"
             />
-            <span className="font-mono text-sm font-bold text-text-primary">{track.label}</span>
-            {/* The English gloss is the more useful second line for a reader
-                who doesn't speak Kiswahili, so it wins over the description
-                when both exist. Tracks with no gloss keep the description. */}
-            {track.englishName ? (
-              <span className="mt-0.5 text-xs leading-snug text-text-secondary">
-                {track.englishName}
-              </span>
-            ) : (
-              track.description && (
-                <span className="mt-0.5 text-[11px] leading-snug text-text-dim">
-                  {track.description}
+            <span
+              aria-hidden
+              className={`grid size-4 shrink-0 place-items-center rounded-full ${selected ? "bg-[var(--select)]" : "bg-surface shadow-[var(--shadow-control)]"}`}
+            >
+              {selected && <span className="size-1.5 rounded-full bg-white" />}
+            </span>
+            <span className="min-w-0">
+              <span className={`block text-sm leading-5 text-fg ${selected ? "font-medium" : ""}`}>{track.label}</span>
+              {/* The English gloss is the more useful second line for a reader
+                  who doesn't speak Kiswahili, so it wins over the description
+                  when both exist. Tracks with no gloss keep the description. */}
+              {track.englishName ? (
+                <span className="mt-0.5 block text-[13px] leading-[18px] text-fg-muted">
+                  {track.englishName}
                 </span>
-              )
-            )}
+              ) : (
+                track.description && (
+                  <span className="mt-0.5 block text-[13px] leading-[18px] text-fg-muted">
+                    {track.description}
+                  </span>
+                )
+              )}
+            </span>
           </label>
         );
       })}

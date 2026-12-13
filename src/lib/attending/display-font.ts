@@ -3,4 +3,4 @@
  * heading and the hidden font probe that feeds the canvas card both import
  * this one constant, so the card is drawn in the face the heading really has.
  */
-export const DISPLAY_FONT_CLASS = "font-newsreader"
+export const DISPLAY_FONT_CLASS = "font-serif"

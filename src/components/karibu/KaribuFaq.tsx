@@ -97,7 +97,7 @@ export function KaribuFaq({
             )}
           </div>
           {filtered !== null && (
-            <p role="status" className="mt-3 text-center font-inter text-small text-ink-muted">
+            <p role="status" className="mt-3 text-center font-body text-small text-ink-muted">
               {filtered.length} result{filtered.length !== 1 ? "s" : ""} for &ldquo;{query}&rdquo;
             </p>
           )}
@@ -148,7 +148,7 @@ export function KaribuFaq({
             <h2 className="mb-3 font-display text-title font-medium text-on-panel-dark sm:text-title-sm">
               Still have questions?
             </h2>
-            <p className="mx-auto mb-8 max-w-lg font-inter text-body text-on-panel-dark-muted">
+            <p className="mx-auto mb-8 max-w-lg font-body text-body text-on-panel-dark-muted">
               Can&apos;t find what you&apos;re looking for? Reach out to us directly.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">

@@ -81,8 +81,8 @@ function FaqRow({
         <span
           className={
             variant === "card"
-              ? "font-newsreader text-[19px] leading-snug text-ink"
-              : "font-inter text-[17px] font-medium text-ink"
+              ? "font-serif text-[19px] leading-snug text-ink"
+              : "font-body text-[17px] font-medium text-ink"
           }
         >
           {item.question}
@@ -105,7 +105,7 @@ function FaqRow({
             className="overflow-hidden"
           >
             <p
-              className={`font-inter text-[15px] leading-[1.6] text-ink-soft ${
+              className={`font-body text-[15px] leading-[1.6] text-ink-soft ${
                 variant === "card" ? "px-6 pb-6" : "max-w-[560px] pb-6"
               }`}
             >

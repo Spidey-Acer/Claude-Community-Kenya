@@ -7,7 +7,7 @@
 import type { Supporter } from "@/components/karibu/SupporterWall";
 
 export const SUPPORTERS: Supporter[] = [
-  { name: "Anthropic", logo: "/images/anthropic-wordmark.webp", href: "https://anthropic.com", invertInDark: true },
+  { name: "Anthropic", logo: "/images/anthropic-wordmark-trim.webp", href: "https://anthropic.com", invertInDark: true },
   { name: "Hackhouse Africa" },
   { name: "Blockchain Centre" },
   { name: "Zone01 Kisumu" },

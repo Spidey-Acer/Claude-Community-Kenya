@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { SITE_CONFIG } from "@/lib/constants"
-import { findResultCardBySlug } from "@/lib/impact-lab/result-card-store"
-import { cardHeadline, resultCardPath } from "@/lib/impact-lab/result-card"
+import { findResultCardBySlug } from "@/lib/impact-lab/results/result-card-store"
+import { cardHeadline, resultCardPath } from "@/lib/impact-lab/results/result-card"
 import { ResultCardView } from "./ResultCardView"
 
 /**

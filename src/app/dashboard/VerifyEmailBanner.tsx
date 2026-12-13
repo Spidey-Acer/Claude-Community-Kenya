@@ -2,8 +2,12 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Mail, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import { cn } from "@/redesign/lib/format";
+import { DashIcon } from "@/redesign/member/DashIcons";
+import { btn } from "@/redesign/member/primitives";
 
-export function VerifyEmailBanner() {
+/** variant "redesign" is the quiet nudge on the member home; the default keeps the original banner (Impact Lab page). */
+export function VerifyEmailBanner({ variant = "legacy" }: { variant?: "legacy" | "redesign" }) {
   const [csrfToken, setCsrfToken] = useState("");
   const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
   const [msg, setMsg] = useState("");
@@ -37,6 +41,24 @@ export function VerifyEmailBanner() {
         setMsg("Network error.");
       }
     });
+  }
+
+  if (variant === "redesign") {
+    return (
+      <section id="verify" aria-labelledby="verify-h" className="cck-card tone-blush cck-card-flush gap-0 scroll-mt-20">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <DashIcon name="mail" className="size-4 shrink-0 text-ink-soft" />
+          <div className="min-w-0 flex-1">
+            <h2 id="verify-h" className="text-[13.5px] font-medium text-ink">Verify your email</h2>
+            <p className="text-[12.5px] text-ink-muted">We sent a verification link to your inbox. If you do not see it, check your spam folder or send it again.</p>
+            {status !== "idle" && <p role="status" className="mt-1 text-[12.5px] font-medium text-ink">{msg}</p>}
+          </div>
+          <button type="button" onClick={handleResend} disabled={isPending || !csrfToken || status === "sent"} className={cn(btn.base, btn.quiet, "disabled:opacity-50")}>
+            {isPending ? "Sending" : status === "sent" ? "Sent" : "Send it again"}
+          </button>
+        </div>
+      </section>
+    );
   }
 
   return (

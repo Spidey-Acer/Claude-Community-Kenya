@@ -1,8 +1,10 @@
 import { MetadataRoute } from "next";
-import { getEvents, getBlogPosts, getPublishedGuides } from "@/lib/data";
+import { getEvents } from "@/lib/events/queries";
+import { getBlogPosts } from "@/lib/blog/queries";
+import { getPublishedGuides } from "@/lib/guides/queries";
 import { getShowcasePosts } from "@/lib/showcase/queries";
 import { listConversationsPageSlugs } from "@/lib/conversations/queries";
-import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store";
+import { listPublishedRecapCohorts } from "@/lib/impact-lab/results/public-recap-store";
 
 const BASE_URL = "https://www.claudekenya.org";
 

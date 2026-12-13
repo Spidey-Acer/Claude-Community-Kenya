@@ -5,12 +5,11 @@
  * protected, audited. The request never carries SQL; it names migrations
  * that already exist under `prisma/migrations`.
  */
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
 import { randomUUID } from "node:crypto"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import {
   loadLocalMigrations,
@@ -59,10 +58,10 @@ async function readApplied(): Promise<AppliedMigration[] | null> {
   }
 }
 
-export async function GET() {
-  const check = await checkApiPermission("settings", "edit")
-  if (!check.authorized) return check.response
-
+export const GET = createHandler({
+  resource: "settings",
+  action: "edit",
+  handler: async () => {
   const [applied, local] = await Promise.all([readApplied(), loadLocalMigrations(process.cwd())])
   if (applied === null) {
     return NextResponse.json({
@@ -78,25 +77,19 @@ export async function GET() {
       ...migrationStatus(applied, local),
     },
   })
-}
+  },
+})
 
 const applySchema = z.object({
   names: z.array(z.string().regex(/^[0-9]{14}_[a-z0-9_]+$/)).min(1).max(10),
   confirm: z.literal("apply"),
 })
 
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("settings", "edit")
-  if (!check.authorized) return check.response
-
-  const parsed = applySchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json({ success: false, error: "names[] and confirm:'apply' required" }, { status: 400 })
-  }
-
+export const POST = createHandler({
+  resource: "settings",
+  action: "edit",
+  schema: applySchema,
+  handler: async ({ request, user, body }) => {
   const [applied, local] = await Promise.all([readApplied(), loadLocalMigrations(process.cwd())])
   if (applied === null) {
     return NextResponse.json(
@@ -105,7 +98,7 @@ export async function POST(request: NextRequest) {
     )
   }
   const status = migrationStatus(applied, local)
-  const notPending = parsed.data.names.filter((n) => !status.pending.includes(n))
+  const notPending = body.names.filter((n) => !status.pending.includes(n))
   if (notPending.length > 0) {
     return NextResponse.json(
       { success: false, error: `Not pending: ${notPending.join(", ")}` },
@@ -115,7 +108,7 @@ export async function POST(request: NextRequest) {
 
   const meta = getRequestMetadata(request)
   const done: string[] = []
-  for (const name of parsed.data.names) {
+  for (const name of body.names) {
     const migration = local.find((m) => m.name === name)
     if (!migration) continue
     const statements = splitStatements(migration.sql)
@@ -136,9 +129,9 @@ export async function POST(request: NextRequest) {
         await prisma.$executeRaw`
           UPDATE "_prisma_migrations" SET logs = ${`statement ${i + 1}/${statements.length}: ${message}`} WHERE id = ${id}`
         await logAudit({
-          userId: check.user.id,
-          userName: check.user.name,
-          userEmail: check.user.email,
+          userId: user.id,
+          userName: user.name,
+          userEmail: user.email,
           action: "UPDATE",
           entity: "database-migration",
           entityId: name,
@@ -157,9 +150,9 @@ export async function POST(request: NextRequest) {
   }
 
   await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
+    userId: user.id,
+    userName: user.name,
+    userEmail: user.email,
     action: "UPDATE",
     entity: "database-migration",
     entityId: done.join(","),
@@ -167,4 +160,5 @@ export async function POST(request: NextRequest) {
     ...meta,
   })
   return NextResponse.json({ success: true, data: { applied: done } })
-}
+  },
+})

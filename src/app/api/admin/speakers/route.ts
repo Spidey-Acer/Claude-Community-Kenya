@@ -1,33 +1,34 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { ApplicationStatus } from "@/generated/prisma/client"
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("speakers", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "speakers",
+  action: "view",
+  handler: async ({ request }) => {
+    const { searchParams } = new URL(request.url)
+    const status = searchParams.get("status") as ApplicationStatus | null
+    const page = parseInt(searchParams.get("page") ?? "1")
+    const limit = parseInt(searchParams.get("limit") ?? "20")
+    const skip = (page - 1) * limit
 
-  const { searchParams } = new URL(request.url)
-  const status = searchParams.get("status") as ApplicationStatus | null
-  const page = parseInt(searchParams.get("page") ?? "1")
-  const limit = parseInt(searchParams.get("limit") ?? "20")
-  const skip = (page - 1) * limit
+    const where = status ? { status } : {}
 
-  const where = status ? { status } : {}
+    const [items, total] = await Promise.all([
+      prisma.speakerApplication.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      prisma.speakerApplication.count({ where }),
+    ])
 
-  const [items, total] = await Promise.all([
-    prisma.speakerApplication.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip,
-      take: limit,
-    }),
-    prisma.speakerApplication.count({ where }),
-  ])
-
-  return NextResponse.json({
-    success: true,
-    data: items,
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
-  })
-}
+    return NextResponse.json({
+      success: true,
+      data: items,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    })
+  },
+})

@@ -11,7 +11,7 @@ import {
   type CardStyle,
   type Honour,
   type PublicResultCard,
-} from "./result-card"
+} from "./results/result-card"
 
 /**
  * The Build Day share card — one Satori tree, four surfaces, four sizes.

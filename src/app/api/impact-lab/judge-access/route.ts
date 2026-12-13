@@ -2,15 +2,15 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { singleLiveCohort } from "@/lib/impact-lab/event-store"
+import { validCohort } from "@/lib/impact-lab/events/event-lifecycle"
+import { singleLiveCohort } from "@/lib/impact-lab/events/event-store"
 import {
   extractJudgeSignIn,
   extractJudges,
   rosterIdentity,
   type Judge,
   type JudgeSignInMode,
-} from "@/lib/impact-lab/roster"
+} from "@/lib/impact-lab/teams/roster"
 import {
   JUDGE_COOKIE,
   JUDGE_SESSION_MAX_AGE_SECONDS,
@@ -19,7 +19,7 @@ import {
   judgeAccessCode,
   judgeIdentity,
   type JudgeSession,
-} from "@/lib/impact-lab/judge-access"
+} from "@/lib/impact-lab/judging/judge-access"
 
 /**
  * Exchange the shared access code — plus either a typed name or a pick from

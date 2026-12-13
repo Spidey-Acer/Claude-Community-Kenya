@@ -18,8 +18,8 @@
  */
 
 import { cardFileName, renderCard, type CardSize } from "./card-render"
-import { findResultCardBySlug } from "./result-card-store"
-import { cardHonours, parseHonourIndex, type PublicResultCard } from "./result-card"
+import { findResultCardBySlug } from "./results/result-card-store"
+import { cardHonours, parseHonourIndex, type PublicResultCard } from "./results/result-card"
 
 /**
  * What the OG route draws when the slug resolves to nothing or the lookup

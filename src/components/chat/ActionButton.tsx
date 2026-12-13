@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSkin } from "@/contexts/SkinContext";
 import { cn } from "@/lib/utils";
-import type { ParsedAction } from "@/lib/chat/action-parser";
+import type { ParsedAction } from "@/lib/karibu/action-parser";
 
 export function ActionButton({ action }: { action: ParsedAction }) {
   const { skin } = useSkin();
@@ -13,7 +13,7 @@ export function ActionButton({ action }: { action: ParsedAction }) {
   const className = cn(
     "inline-flex items-center gap-1.5 transition-colors duration-200 text-xs font-medium",
     isDev
-      ? "font-mono border border-green-primary/40 text-green-primary hover:bg-green-primary/10 px-2.5 py-1"
+      ? "font-body border border-green-primary/40 text-green-primary hover:bg-green-primary/10 px-2.5 py-1"
       : "rounded-full bg-[#d97757]/15 text-[#d97757] hover:bg-[#d97757]/25 px-3 py-1.5"
   );
 

@@ -21,7 +21,7 @@ const NOT_FOUND_COPY = "We could not find that email. Use the email your Luma ti
 const BUSY_COPY = "Too many tries. Please wait a while and try again."
 const DOWN_COPY = "This is not available right now. Please try again later."
 const INPUT =
-  "w-full rounded-lg border border-sand-2 bg-paper-card px-3 py-2.5 font-inter text-sm text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
+  "w-full rounded-lg border border-sand-2 bg-paper-card px-3 py-2.5 font-body text-sm text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
 
 /** Maps a lookup response to the message to show, or null when the guest was found. */
 async function interpret(response: Response): Promise<string | null> {
@@ -59,7 +59,7 @@ export function LookupForm({ slug, onFound }: LookupFormProps) {
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <label className="block font-inter text-[14px] font-semibold text-ink" htmlFor="attending-email">
+      <label className="block font-body text-[14px] font-semibold text-ink" htmlFor="attending-email">
         The email your Luma ticket was sent to
       </label>
       <input
@@ -75,13 +75,13 @@ export function LookupForm({ slug, onFound }: LookupFormProps) {
       <button
         type="submit"
         disabled={busy || email.trim() === ""}
-        className="inline-flex items-center gap-2 rounded-full bg-clay px-6 py-3 font-inter text-sm font-semibold text-paper-card transition-colors hover:bg-clay-dark disabled:opacity-50"
+        className="inline-flex items-center gap-2 rounded-full bg-clay px-6 py-3 font-body text-sm font-semibold text-paper-card transition-colors hover:bg-clay-dark disabled:opacity-50"
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         Find me
       </button>
       {message && (
-        <p role="status" className="font-inter text-[14px] text-ink-soft">
+        <p role="status" className="font-body text-[14px] text-ink-soft">
           {message}
         </p>
       )}

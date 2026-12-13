@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { toSlug } from "@/lib/utils"
 import { EventType, EventStatus, Audience, Intent } from "@/generated/prisma/client"
@@ -33,64 +32,54 @@ const eventSchema = z.object({
   intents: z.array(z.nativeEnum(Intent)).optional(),
 })
 
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("events", "view")
-  if (!check.authorized) return check.response
+export const GET = createHandler({
+  resource: "events",
+  action: "view",
+  handler: async ({ request }) => {
+    const { searchParams } = new URL(request.url)
+    const page = parseInt(searchParams.get("page") ?? "1")
+    const limit = parseInt(searchParams.get("limit") ?? "20")
+    const skip = (page - 1) * limit
 
-  const { searchParams } = new URL(request.url)
-  const page = parseInt(searchParams.get("page") ?? "1")
-  const limit = parseInt(searchParams.get("limit") ?? "20")
-  const skip = (page - 1) * limit
+    const [items, total] = await Promise.all([
+      prisma.event.findMany({ orderBy: { date: "desc" }, skip, take: limit }),
+      prisma.event.count(),
+    ])
 
-  const [items, total] = await Promise.all([
-    prisma.event.findMany({ orderBy: { date: "desc" }, skip, take: limit }),
-    prisma.event.count(),
-  ])
+    return NextResponse.json({
+      success: true,
+      data: items,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    })
+  },
+})
 
-  return NextResponse.json({
-    success: true,
-    data: items,
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
-  })
-}
+export const POST = createHandler({
+  resource: "events",
+  action: "create",
+  schema: eventSchema,
+  handler: async ({ request, user, body }) => {
+    const slug = toSlug(body.title) + "-" + Date.now().toString(36)
 
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+    const event = await prisma.event.create({
+      data: {
+        ...body,
+        slug,
+        date: new Date(body.date),
+      },
+    })
 
-  const check = await checkApiPermission("events", "create")
-  if (!check.authorized) return check.response
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "CREATE",
+      entity: "Event",
+      entityId: event.id,
+      changes: { title: body.title },
+      ...getRequestMetadata(request),
+    })
 
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
-
-  const validation = eventSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
-  }
-
-  const data = validation.data
-  const slug = toSlug(data.title) + "-" + Date.now().toString(36)
-
-  const event = await prisma.event.create({
-    data: {
-      ...data,
-      slug,
-      date: new Date(data.date),
-    },
-  })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "CREATE",
-    entity: "Event",
-    entityId: event.id,
-    changes: { title: data.title },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: event }, { status: 201 })
-}
+    return NextResponse.json({ success: true, data: event }, { status: 201 })
+  },
+})

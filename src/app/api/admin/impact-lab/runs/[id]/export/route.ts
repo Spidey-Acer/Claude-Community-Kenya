@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { toCsv } from "@/lib/impact-lab/csv"
+import { toCsv } from "@/lib/impact-lab/exports/csv"
 import type { ImpactLabParticipant } from "@/generated/prisma/client"
 import type { MatchParticipant, MatchResult } from "@/lib/matching"
 
@@ -66,15 +66,11 @@ function buildFinalListCsv(result: MatchResult, live: ImpactLabParticipant[]): s
  * consent wins, falling back to the run's snapshot for the name (default view
  * only) when a participant has since been deleted.
  */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const { id } = await params
-  const run = await prisma.impactLabMatchRun.findUnique({ where: { id } })
+export const GET = createHandler<undefined, { id: string }>({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request, params }) => {
+    const run = await prisma.impactLabMatchRun.findUnique({ where: { id: params.id } })
   if (!run) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
   const result = run.result as unknown as MatchResult
@@ -114,4 +110,5 @@ export async function GET(
       "Content-Disposition": `attachment; filename="impact-lab-teams-${run.id}.csv"`,
     },
   })
-}
+  },
+})

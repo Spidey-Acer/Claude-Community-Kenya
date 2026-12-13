@@ -7,13 +7,14 @@
  */
 
 import { Reveal } from "@/components/karibu/motion/Reveal";
-import { LEAD, NewTabNote, SUBHEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
+import { LEAD, NewTabNote, SectionHeading, WRAP } from "@/components/karibu/kit";
+import { toneClass, toneFor } from "@/lib/tones";
 import { getResourceCategories, getResourcesByCategory } from "@/data/resources";
 import type { Resource } from "@/data/resources";
 
 const VISIBLE_LINKS = 3;
 const LINK_ROW =
-  "flex min-h-11 items-center break-words py-2 font-inter text-body text-ink transition-colors hover:text-clay active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
+  "flex min-h-11 items-center break-words py-2 font-body text-body text-ink transition-colors hover:text-clay active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
 
 /** Renders one resource as a single tappable link row. */
 function LinkRow({ resource }: { resource: Resource }) {
@@ -33,8 +34,9 @@ function LinkGroup({ category }: { category: string }) {
   const shown = resources.slice(0, VISIBLE_LINKS);
   const rest = resources.slice(VISIBLE_LINKS);
   return (
-    <div className="min-w-0">
-      <h3 className={`${SUBHEAD} mb-1`}>{category}</h3>
+    <div className={`cck-card cck-card-dense h-full !gap-1 ${toneClass(toneFor(category))}`}>
+      <p className="cck-card-label">{resources.length} {resources.length === 1 ? "link" : "links"}</p>
+      <h3 className="cck-card-title mb-1 !text-subtitle">{category}</h3>
       <ul className="divide-y divide-sand border-y border-sand">
         {shown.map((resource) => (
           <LinkRow key={resource.id} resource={resource} />
@@ -42,7 +44,7 @@ function LinkGroup({ category }: { category: string }) {
       </ul>
       {rest.length > 0 && (
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center font-inter text-body font-semibold text-clay hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center font-body text-body font-semibold text-clay hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay [&::-webkit-details-marker]:hidden">
             Show all<span className="sr-only">{` ${category} links`}</span>
           </summary>
           <ul className="divide-y divide-sand border-b border-sand">
@@ -64,9 +66,9 @@ export function ResourceLinks() {
       <p className={`${LEAD} mb-6 max-w-[640px]`}>
         Tools, docs and communities worth bookmarking, picked for Kenyan developers.
       </p>
-      <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         {categories.map((category, index) => (
-          <Reveal key={category} index={index % 6} className="min-w-0">
+          <Reveal key={category} index={index % 6} className="min-w-0 [&>*]:h-full">
             <LinkGroup category={category} />
           </Reveal>
         ))}

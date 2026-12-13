@@ -14,7 +14,7 @@
  *      "no one wants this track" from "this track doesn't exist".
  */
 
-import { resolveTrack } from "../impact-lab/tracks"
+import { resolveTrack } from "../impact-lab/judging/tracks"
 import type { MatchParticipant, MatchSettings } from "./types"
 
 export interface TrackPartition {

@@ -10,8 +10,8 @@
  */
 
 import { prisma } from "@/lib/prisma"
-import { getLatestPastEvent, getNextEvent } from "@/lib/data"
-import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
+import { getLatestPastEvent, getNextEvent } from "@/lib/events/queries"
+import { linkedCohortForPublicEvent } from "@/lib/impact-lab/events/event-store"
 import { isWithinRecentWindow } from "@/components/karibu/band-copy"
 import type { Event } from "@/lib/types"
 

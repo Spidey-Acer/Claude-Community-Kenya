@@ -32,13 +32,13 @@ vi.mock("@/lib/rate-limit", () => ({
 // judge-access.ts reads it at module load; nothing here exercises the cookie jar.
 vi.mock("next/headers", () => ({ cookies: vi.fn() }))
 
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   singleLiveCohort: vi.fn(async () => null),
 }))
 
 import { prisma } from "@/lib/prisma"
-import { JUDGE_COOKIE } from "@/lib/impact-lab/judge-access"
-import { singleLiveCohort } from "@/lib/impact-lab/event-store"
+import { JUDGE_COOKIE } from "@/lib/impact-lab/judging/judge-access"
+import { singleLiveCohort } from "@/lib/impact-lab/events/event-store"
 import { POST } from "../route"
 
 const COHORT = "impact-lab-02"

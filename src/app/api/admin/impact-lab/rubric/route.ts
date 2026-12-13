@@ -1,12 +1,10 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
-import { checkApiPermission } from "@/lib/rbac"
-import { rateLimit } from "@/lib/rate-limit"
+import { createHandler } from "@/lib/api-handler"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
-import { rubricForCohort } from "@/lib/impact-lab/judging-rubrics"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
+import { rubricForCohort } from "@/lib/impact-lab/judging/judging-rubrics"
 import {
   checkRubricDeletable,
   checkRubricEditable,
@@ -17,7 +15,7 @@ import {
   rubricWarnings,
   toRubricInput,
   weightSum,
-} from "@/lib/impact-lab/rubric-store"
+} from "@/lib/impact-lab/judging/rubric-store"
 
 /**
  * The rubric an organiser authors for a cohort.
@@ -63,11 +61,11 @@ function tableMissingResponse(error: unknown): NextResponse | null {
 }
 
 /** GET — the live rubric for a cohort, its source, and its frozen state. */
-export async function GET(request: NextRequest) {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async ({ request }) => {
+    const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
 
   const [stored, state] = await Promise.all([loadRubric(cohort), rubricFreezeState(cohort)])
   const rubric = stored ?? rubricForCohort(cohort)
@@ -101,181 +99,158 @@ export async function GET(request: NextRequest) {
       ...state,
     },
   })
-}
+  },
+})
 
 /** PUT — validate, freeze-check, upsert. The only write path for a rubric. */
-export async function PUT(request: NextRequest) {
-  try {
-    return await handlePut(request)
-  } catch (error) {
-    const missing = tableMissingResponse(error)
-    if (missing) return missing
-    throw error
-  }
-}
+export const PUT = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  rateLimit: { name: "impact-lab-rubric", maxRequests: 40, windowInSeconds: 300 },
+  handler: async ({ request, user }) => {
+    try {
+      const body = await request.json().catch(() => null)
+      const parsed = rubricInputSchema.safeParse(
+        body && typeof body === "object" ? (body as { rubric?: unknown }).rubric : null
+      )
+      if (!parsed.success) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "This rubric is not valid yet.",
+            // Field paths so the form can put each message beside the input that
+            // caused it, rather than one banner listing everything.
+            issues: parsed.error.issues.map((i) => ({
+              path: i.path.map(String),
+              message: i.message,
+            })),
+          },
+          { status: 400 }
+        )
+      }
 
-async function handlePut(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+      const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+      const rubric = parsed.data
 
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
+      const verdict = await checkRubricEditable(cohort, rubric)
+      if (!verdict.ok) {
+        return NextResponse.json(
+          { success: false, error: verdict.error, code: "RUBRIC_FROZEN", ...verdict.state },
+          { status: 409 }
+        )
+      }
 
-  const rl = await rateLimit(request, {
-    name: "impact-lab-rubric",
-    maxRequests: 40,
-    windowInSeconds: 300,
-    identifier: () => `impact-lab-rubric:${check.user.id}`,
-  })
-  if (!rl.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many requests. Wait a moment." },
-      { status: 429, headers: rl.headers }
-    )
-  }
+      const source =
+        typeof body === "object" && body !== null && (body as { source?: unknown }).source === "extracted"
+          ? "extracted"
+          : "manual"
 
-  const body = await request.json().catch(() => null)
-  const parsed = rubricInputSchema.safeParse(
-    body && typeof body === "object" ? (body as { rubric?: unknown }).rubric : null
-  )
-  if (!parsed.success) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: "This rubric is not valid yet.",
-        // Field paths so the form can put each message beside the input that
-        // caused it, rather than one banner listing everything.
-        issues: parsed.error.issues.map((i) => ({
-          path: i.path.map(String),
-          message: i.message,
-        })),
-      },
-      { status: 400 }
-    )
-  }
+      await prisma.impactLabRubric.upsert({
+        where: { cohort },
+        create: {
+          cohort,
+          label: rubric.label,
+          scoring: rubric.scoring,
+          criteria: rubric.criteria,
+          scoreLabels: rubric.scoreLabels ?? undefined,
+          source,
+          createdByEmail: user.email,
+          updatedByEmail: user.email,
+        },
+        update: {
+          label: rubric.label,
+          scoring: rubric.scoring,
+          criteria: rubric.criteria,
+          // `Prisma.DbNull` clears the column; plain `undefined` would leave the old
+          // anchors behind on a rubric the organiser just decided should have none,
+          // and a bare `null` is rejected for a nullable Json column.
+          scoreLabels: rubric.scoreLabels ?? Prisma.DbNull,
+          source,
+          updatedByEmail: user.email,
+        },
+      })
 
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
-  const rubric = parsed.data
+      await logAudit({
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+        action: "UPDATE",
+        entity: "ImpactLabRubric",
+        entityId: cohort,
+        changes: {
+          cohort,
+          action: "save",
+          label: rubric.label,
+          scoring: rubric.scoring,
+          criteria: rubric.criteria.map((c) => `${c.key}:${c.min}-${c.max}@${c.weight}`),
+          source,
+        },
+        ...getRequestMetadata(request),
+      })
 
-  const verdict = await checkRubricEditable(cohort, rubric)
-  if (!verdict.ok) {
-    return NextResponse.json(
-      { success: false, error: verdict.error, code: "RUBRIC_FROZEN", ...verdict.state },
-      { status: 409 }
-    )
-  }
-
-  const source =
-    typeof body === "object" && body !== null && (body as { source?: unknown }).source === "extracted"
-      ? "extracted"
-      : "manual"
-
-  await prisma.impactLabRubric.upsert({
-    where: { cohort },
-    create: {
-      cohort,
-      label: rubric.label,
-      scoring: rubric.scoring,
-      criteria: rubric.criteria,
-      scoreLabels: rubric.scoreLabels ?? undefined,
-      source,
-      createdByEmail: check.user.email,
-      updatedByEmail: check.user.email,
-    },
-    update: {
-      label: rubric.label,
-      scoring: rubric.scoring,
-      criteria: rubric.criteria,
-      // `Prisma.DbNull` clears the column; plain `undefined` would leave the old
-      // anchors behind on a rubric the organiser just decided should have none,
-      // and a bare `null` is rejected for a nullable Json column.
-      scoreLabels: rubric.scoreLabels ?? Prisma.DbNull,
-      source,
-      updatedByEmail: check.user.email,
-    },
-  })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "UPDATE",
-    entity: "ImpactLabRubric",
-    entityId: cohort,
-    changes: {
-      cohort,
-      action: "save",
-      label: rubric.label,
-      scoring: rubric.scoring,
-      criteria: rubric.criteria.map((c) => `${c.key}:${c.min}-${c.max}@${c.weight}`),
-      source,
-    },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({
-    success: true,
-    data: {
-      saved: true,
-      totalOutOf: derivedTotalOutOf(rubric),
-      weightSum: weightSum(rubric),
-      warnings: rubricWarnings(rubric),
-      ...verdict.state,
-    },
-  })
-}
+      return NextResponse.json({
+        success: true,
+        data: {
+          saved: true,
+          totalOutOf: derivedTotalOutOf(rubric),
+          weightSum: weightSum(rubric),
+          warnings: rubricWarnings(rubric),
+          ...verdict.state,
+        },
+      })
+    } catch (error) {
+      const missing = tableMissingResponse(error)
+      if (missing) return missing
+      throw error
+    }
+  },
+})
 
 /** DELETE — revert the cohort to its built-in rubric. Freeze-gated like PUT. */
-export async function DELETE(request: NextRequest) {
-  try {
-    return await handleDelete(request)
-  } catch (error) {
-    const missing = tableMissingResponse(error)
-    if (missing) return missing
-    throw error
-  }
-}
+export const DELETE = createHandler({
+  resource: "impact-lab",
+  action: "edit",
+  handler: async ({ request, user }) => {
+    try {
+      const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
 
-async function handleDelete(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+      const existing = await prisma.impactLabRubric.findUnique({
+        where: { cohort },
+        select: { id: true },
+      })
+      if (!existing) {
+        return NextResponse.json(
+          { success: false, error: "This cohort already uses its built-in rubric." },
+          { status: 404 }
+        )
+      }
 
-  const check = await checkApiPermission("impact-lab", "edit")
-  if (!check.authorized) return check.response
+      const verdict = await checkRubricDeletable(cohort)
+      if (!verdict.ok) {
+        return NextResponse.json(
+          { success: false, error: verdict.error, code: "RUBRIC_FROZEN", ...verdict.state },
+          { status: 409 }
+        )
+      }
 
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+      await prisma.impactLabRubric.delete({ where: { cohort } })
 
-  const existing = await prisma.impactLabRubric.findUnique({
-    where: { cohort },
-    select: { id: true },
-  })
-  if (!existing) {
-    return NextResponse.json(
-      { success: false, error: "This cohort already uses its built-in rubric." },
-      { status: 404 }
-    )
-  }
+      await logAudit({
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+        action: "DELETE",
+        entity: "ImpactLabRubric",
+        entityId: cohort,
+        changes: { cohort, action: "revert-to-built-in" },
+        ...getRequestMetadata(request),
+      })
 
-  const verdict = await checkRubricDeletable(cohort)
-  if (!verdict.ok) {
-    return NextResponse.json(
-      { success: false, error: verdict.error, code: "RUBRIC_FROZEN", ...verdict.state },
-      { status: 409 }
-    )
-  }
-
-  await prisma.impactLabRubric.delete({ where: { cohort } })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "DELETE",
-    entity: "ImpactLabRubric",
-    entityId: cohort,
-    changes: { cohort, action: "revert-to-built-in" },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: { reverted: true } })
-}
+      return NextResponse.json({ success: true, data: { reverted: true } })
+    } catch (error) {
+      const missing = tableMissingResponse(error)
+      if (missing) return missing
+      throw error
+    }
+  },
+})

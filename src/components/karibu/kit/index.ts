@@ -21,3 +21,5 @@ export { EventTicket } from "./EventTicket";
 export * from "./tokens";
 export * from "./event-format";
 export * from "./event-title";
+export { Card, Chip } from "./Card";
+export { EventCard, cityCode } from "./EventCard";

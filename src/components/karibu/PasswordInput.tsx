@@ -25,7 +25,7 @@ export function PasswordInput(props: PasswordInputProps) {
         type="button"
         onClick={() => setShown((current) => !current)}
         aria-label={`${action} password`}
-        className="absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-ctl px-3 font-inter text-small font-semibold text-clay transition-colors hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+        className="absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-ctl px-3 font-body text-small font-semibold text-clay transition-colors hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
       >
         {action}
       </button>

@@ -86,8 +86,8 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
   return (
     <div className="mt-9">
       <h2 className={`${H2} mb-2`}>{session.title}</h2>
-      <p className="mb-2 font-inter text-body text-ink-soft">{session.prompt}</p>
-      <p className="mb-5 font-inter text-small font-semibold text-clay">
+      <p className="mb-2 font-body text-body text-ink-soft">{session.prompt}</p>
+      <p className="mb-5 font-body text-small font-semibold text-clay">
         {count} {count === 1 ? "question" : "questions"} already in
       </p>
 
@@ -99,7 +99,7 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
           <h3 className="mb-2 font-display text-subtitle font-medium text-ink">
             Thank you &mdash; your question is in review
           </h3>
-          <p className="mx-auto max-w-md px-4 font-inter text-small text-ink-soft">
+          <p className="mx-auto max-w-md px-4 font-body text-small text-ink-soft">
             Approved questions go into the live session pool and may be read
             from the stage during the session. We don&apos;t publish a public
             list &mdash; they&apos;re for the room, not a wall.
@@ -112,11 +112,11 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
               <div className="mb-1.5 flex items-baseline justify-between">
                 <label
                   htmlFor="qa-body"
-                  className="font-inter text-small font-semibold text-ink"
+                  className="font-body text-small font-semibold text-ink"
                 >
                   Your question *
                 </label>
-                <span className="font-inter text-caption text-ink-muted">
+                <span className="font-body text-caption text-ink-muted">
                   {body.length}/{MAX_QUESTION_LENGTH}
                 </span>
               </div>
@@ -136,7 +136,7 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block font-inter text-small font-semibold text-ink">
+                <label className="mb-1.5 block font-body text-small font-semibold text-ink">
                   Your name *
                 </label>
                 <input
@@ -168,7 +168,7 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
           </div>
 
           {error && (
-            <div className="flex items-start gap-2.5 rounded-ctl border border-error/30 bg-error/10 p-4 font-inter text-small text-error">
+            <div className="flex items-start gap-2.5 rounded-ctl border border-error/30 bg-error/10 p-4 font-body text-small text-error">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               {error}
             </div>
@@ -189,5 +189,5 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
 }
 
 function FieldError({ msg }: { msg: string }) {
-  return <p className="mt-1 font-inter text-caption text-error">{msg}</p>;
+  return <p className="mt-1 font-body text-caption text-error">{msg}</p>;
 }

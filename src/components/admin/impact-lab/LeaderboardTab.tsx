@@ -8,7 +8,7 @@ import {
   type JudgingCriterion,
   type JudgingRubric,
   type TeamStanding,
-} from "@/lib/impact-lab/judging"
+} from "@/lib/impact-lab/judging/judging"
 
 interface LeaderboardTeam {
   teamId: string
@@ -63,14 +63,14 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-faint" />
       </div>
     )
   }
 
   if (error || !data) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-red/30 bg-red/10 p-2 text-[11px] font-body text-red">
         {error ?? "No data"}
       </div>
     )
@@ -78,7 +78,7 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
 
   if (!data.finalRunId) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
+      <p className="p-8 text-center text-sm font-body text-text-faint">
         No final run published yet — mark a run final to start judging.
       </p>
     )
@@ -90,7 +90,7 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
   const rubric = data.rubric
   if (!rubric) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#ff3333]" role="alert">
+      <p className="p-8 text-center text-sm font-body text-red" role="alert">
         The judging rubric for this cohort did not load — the leaderboard is
         hidden rather than shown against the wrong criteria. Reload before
         announcing anything.
@@ -111,13 +111,13 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-mono text-[#555]">
-          <span className="font-semibold text-[#00ff41]">{data.standings.length}</span> /{" "}
+        <p className="text-xs font-body text-text-faint">
+          <span className="font-semibold text-green-primary">{data.standings.length}</span> /{" "}
           {data.teams.length} teams have at least one score
         </p>
         <a
           href={`/api/admin/impact-lab/judging/export?cohort=${cohort}`}
-          className="flex items-center gap-1.5 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-3 py-1.5 text-[11px] font-mono text-[#888] hover:bg-[#222]"
+          className="flex items-center gap-1.5 rounded border border-border-default bg-bg-elevated px-3 py-1.5 text-[11px] font-body text-text-dim hover:bg-bg-elevated"
         >
           <Download className="h-3 w-3" /> Download results CSV
         </a>
@@ -128,14 +128,14 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
           Kilimo", so both need their own surface rather than making someone
           eyeball it off the full list at 5am. */}
       {champion && (
-        <div className="flex items-center gap-3 rounded-lg border border-[#ffb000]/40 bg-[#ffb000]/10 p-4">
-          <Trophy className="h-6 w-6 shrink-0 text-[#ffb000]" />
+        <div className="flex items-center gap-3 rounded-lg border border-amber/40 bg-amber/10 p-4">
+          <Trophy className="h-6 w-6 shrink-0 text-amber" />
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
+            <p className="text-[10px] font-body uppercase tracking-wider text-amber">
               Overall champion
             </p>
-            <p className="text-base font-mono font-bold text-[#e0e0e0]">{champion.teamName}</p>
-            <p className="text-[11px] font-mono text-[#888]">
+            <p className="text-base font-body font-bold text-text-primary">{champion.teamName}</p>
+            <p className="text-[11px] font-body text-text-dim">
               {champion.track} · {champion.average}/{rubric.totalOutOf} · {champion.judgeCount} judge
               {champion.judgeCount === 1 ? "" : "s"}
             </p>
@@ -145,7 +145,7 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
 
       {winners.length > 0 && (
         <div>
-          <p className="mb-2 text-[10px] font-mono uppercase tracking-wider text-[#555]">
+          <p className="mb-2 text-[10px] font-body uppercase tracking-wider text-text-faint">
             Track winners
           </p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -154,17 +154,17 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
                 key={w.track}
                 className={`rounded-lg border p-3 ${
                   w.teamId === champion?.teamId
-                    ? "border-[#ffb000]/40 bg-[#ffb000]/5"
-                    : "border-[#1e1e1e] bg-[#0d0d0d]"
+                    ? "border-amber/40 bg-amber/5"
+                    : "border-border-default bg-bg-secondary"
                 }`}
               >
-                <p className="truncate text-[9px] font-mono uppercase tracking-wider text-[#555]">
+                <p className="truncate text-[9px] font-body uppercase tracking-wider text-text-faint">
                   {w.track}
                 </p>
-                <p className="mt-0.5 truncate text-[12px] font-mono font-semibold text-[#e0e0e0]">
+                <p className="mt-0.5 truncate text-[12px] font-body font-semibold text-text-primary">
                   {w.teamName}
                 </p>
-                <p className="text-[11px] font-mono text-[#00ff41]">{w.average}/{rubric.totalOutOf}</p>
+                <p className="text-[11px] font-body text-green-primary">{w.average}/{rubric.totalOutOf}</p>
               </div>
             ))}
           </div>
@@ -174,7 +174,7 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
       {unscored.length > 0 && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff3333]"
+          className="flex items-start gap-2 rounded border border-red/30 bg-red/10 p-3 text-[11px] font-body text-red"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
@@ -190,13 +190,13 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-[#1e1e1e] bg-[#0d0d0d]">
+      <div className="overflow-x-auto rounded-lg border border-border-default bg-bg-secondary">
         {data.standings.length === 0 ? (
-          <p className="p-8 text-center text-sm font-mono text-[#555]">No scores recorded yet.</p>
+          <p className="p-8 text-center text-sm font-body text-text-faint">No scores recorded yet.</p>
         ) : (
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#1e1e1e]">
+              <tr className="border-b border-border-default">
                 {[
                   "Rank",
                   "Team",
@@ -208,7 +208,7 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
                   (h) => (
                     <th
                       key={h}
-                      className="whitespace-nowrap px-4 py-3 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
+                      className="whitespace-nowrap px-4 py-3 text-left text-[10px] font-body font-semibold uppercase tracking-wider text-text-faint"
                     >
                       {h}
                     </th>
@@ -216,22 +216,22 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#141414]">
+            <tbody className="divide-y divide-border-default">
               {data.standings.map((s, i) => {
                 const team = nameByTeam.get(s.teamId)
                 return (
-                  <tr key={s.teamId} className="hover:bg-[#111]">
-                    <td className="px-4 py-3 text-[11px] font-mono text-[#555]">{i + 1}</td>
-                    <td className="px-4 py-3 text-[11px] font-mono text-[#e0e0e0]">
+                  <tr key={s.teamId} className="hover:bg-bg-card">
+                    <td className="px-4 py-3 text-[11px] font-body text-text-faint">{i + 1}</td>
+                    <td className="px-4 py-3 text-[11px] font-body text-text-primary">
                       {team?.teamName ?? s.teamId}
                     </td>
-                    <td className="px-4 py-3 text-[11px] font-mono text-[#888]">
+                    <td className="px-4 py-3 text-[11px] font-body text-text-dim">
                       {team?.submission?.projectName ?? "—"}
                     </td>
-                    <td className="px-4 py-3 text-[11px] font-mono text-[#888]">
+                    <td className="px-4 py-3 text-[11px] font-body text-text-dim">
                       {s.judgeCount}
                     </td>
-                    <td className="px-4 py-3 text-[11px] font-mono font-semibold text-[#00ff41]">
+                    <td className="px-4 py-3 text-[11px] font-body font-semibold text-green-primary">
                       {s.average}
                     </td>
                     {/* Mean, then how many judges reached that criterion.
@@ -243,13 +243,13 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
                     {rubric.criteria.map((c: JudgingCriterion) => {
                       const judges = s.criterionJudgeCounts?.[c.key] ?? 0
                       return (
-                        <td key={c.key} className="whitespace-nowrap px-4 py-3 text-[11px] font-mono text-[#888]">
+                        <td key={c.key} className="whitespace-nowrap px-4 py-3 text-[11px] font-body text-text-dim">
                           {judges === 0 ? (
-                            <span className="text-[#555]">—</span>
+                            <span className="text-text-faint">—</span>
                           ) : (
                             <>
                               {s.criterionAverages[c.key] ?? 0}
-                              <span className="ml-1 text-[#555]">({judges})</span>
+                              <span className="ml-1 text-text-faint">({judges})</span>
                             </>
                           )}
                         </td>

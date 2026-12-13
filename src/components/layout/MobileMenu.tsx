@@ -99,7 +99,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
           {/* Header */}
           {!isPro && (
             <div className="border-b border-border-default px-6 py-3">
-              <span className="font-mono text-xs text-text-dim">
+              <span className="font-body text-xs text-text-dim">
                 $ ls ./navigation
               </span>
             </div>
@@ -128,7 +128,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                     <div
                       className={cn(
                         "px-1 pt-3 pb-1 text-[11px] font-medium uppercase tracking-[0.16em]",
-                        isPro ? "text-[#9a9890]" : "font-mono text-text-dim",
+                        isPro ? "text-[#9a9890]" : "font-body text-text-dim",
                       )}
                     >
                       {!isPro && <span className="text-green-dim" aria-hidden="true">{"// "}</span>}
@@ -146,7 +146,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                               onClick={onClose}
                               className={cn(
                                 "block py-2.5 pl-3 text-base transition-colors",
-                                isPro ? "font-medium" : "font-mono",
+                                isPro ? "font-medium" : "font-body",
                                 childActive
                                   ? isPro
                                     ? "text-[#d97757]"
@@ -181,7 +181,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                     onClick={onClose}
                     className={cn(
                       "block py-3 text-lg transition-colors",
-                      isPro ? "font-medium" : "font-mono",
+                      isPro ? "font-medium" : "font-body",
                       isActive
                         ? isPro
                           ? "text-[#d97757]"
@@ -211,7 +211,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                     "inline-block px-6 py-3 text-lg transition-all",
                     isPro
                       ? "rounded-full bg-[#d97757] font-medium text-[#faf9f5] hover:bg-[#c06848]"
-                      : "border border-green-primary font-mono text-green-primary hover:bg-green-primary hover:text-bg-primary"
+                      : "border border-green-primary font-body text-green-primary hover:bg-green-primary hover:text-bg-primary"
                   )}
                 >
                   {!isPro && <span aria-hidden="true">&gt; </span>}
@@ -226,7 +226,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                       "inline-block px-6 py-3 text-lg transition-all",
                       isPro
                         ? "rounded-full bg-[#d97757] font-medium text-[#faf9f5] hover:bg-[#c06848]"
-                        : "border border-green-primary font-mono text-green-primary hover:bg-green-primary hover:text-bg-primary"
+                        : "border border-green-primary font-body text-green-primary hover:bg-green-primary hover:text-bg-primary"
                     )}
                   >
                     {!isPro && <span aria-hidden="true">&gt; </span>}
@@ -239,7 +239,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                       "inline-block px-6 py-3 text-base transition-colors",
                       isPro
                         ? "font-medium text-[#b0aea5] hover:text-[#faf9f5]"
-                        : "font-mono text-text-secondary hover:text-green-primary"
+                        : "font-body text-text-secondary hover:text-green-primary"
                     )}
                   >
                     {isPro ? "Sign in" : "SIGN_IN"}
@@ -251,7 +251,7 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
 
           {/* Bottom decoration */}
           <div className="mt-auto border-t border-border-default px-6 py-4">
-            <span className={cn("text-xs text-text-dim", !isPro && "font-mono")}>
+            <span className={cn("text-xs text-text-dim", !isPro && "font-body")}>
               {isPro ? "Claude Community Kenya" : "claude-community-kenya v1.0.0"}
             </span>
           </div>

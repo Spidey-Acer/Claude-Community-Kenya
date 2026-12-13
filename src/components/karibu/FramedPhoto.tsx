@@ -35,7 +35,7 @@ export function FramedPhoto({
       <div className={`relative overflow-hidden rounded-2xl border border-clay bg-paper-alt ${aspect}`}>
         <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className="object-cover" />
         {caption && (
-          <span className="absolute left-3.5 top-3.5 rounded-full bg-scrim/70 px-2.5 py-1 font-inter text-caption font-semibold text-scrim-text-soft">
+          <span className="absolute left-3.5 top-3.5 rounded-full bg-scrim/70 px-2.5 py-1 font-body text-caption font-semibold text-scrim-text-soft">
             {caption}
           </span>
         )}

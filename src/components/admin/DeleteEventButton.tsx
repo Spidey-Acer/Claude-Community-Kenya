@@ -39,11 +39,11 @@ export function DeleteEventButton({ id, title }: DeleteEventButtonProps) {
   if (showConfirm) {
     return (
       <div className="space-y-2">
-        <p className="text-[11px] font-mono text-[#ff3333]">
+        <p className="text-[11px] font-body text-red">
           Delete &ldquo;{title}&rdquo;? This cannot be undone.
         </p>
         {error && (
-          <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+          <div className="p-2 bg-red/10 border border-red/30 rounded text-[11px] font-body text-red">
             {error}
           </div>
         )}
@@ -51,7 +51,7 @@ export function DeleteEventButton({ id, title }: DeleteEventButtonProps) {
           <button
             onClick={handleDelete}
             disabled={isPending}
-            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/30 rounded text-[11px] font-mono font-semibold text-[#ff3333] transition-all disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-red/10 hover:bg-red/20 border border-red/30 rounded text-[11px] font-body font-semibold text-red transition-all disabled:opacity-50"
           >
             {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
             Confirm Delete
@@ -59,7 +59,7 @@ export function DeleteEventButton({ id, title }: DeleteEventButtonProps) {
           <button
             onClick={() => setShowConfirm(false)}
             disabled={isPending}
-            className="flex-1 px-3 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#888] transition-all disabled:opacity-50"
+            className="flex-1 px-3 py-2 bg-bg-elevated hover:bg-bg-elevated border border-border-default rounded text-[11px] font-body text-text-dim transition-all disabled:opacity-50"
           >
             Cancel
           </button>
@@ -71,7 +71,7 @@ export function DeleteEventButton({ id, title }: DeleteEventButtonProps) {
   return (
     <button
       onClick={() => setShowConfirm(true)}
-      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/30 rounded text-[11px] font-mono font-semibold text-[#ff3333] transition-all"
+      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-red/10 hover:bg-red/20 border border-red/30 rounded text-[11px] font-body font-semibold text-red transition-all"
     >
       <Trash2 className="w-3 h-3" />
       Delete Event

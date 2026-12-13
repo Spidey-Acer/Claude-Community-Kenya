@@ -1,11 +1,9 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from "next/server"
 import { z } from "zod"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { withCsrfProtection } from "@/lib/csrf"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { rateLimit } from "@/lib/rate-limit"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { resolveAdminCohort } from "@/lib/impact-lab/events/event-store"
 import { impactLabAccountEmail, sendEmailBatch, type BatchEmailItem } from "@/lib/email"
 
 // A full-cohort blast is ~125 emails = 2 Resend batch calls; give the function
@@ -48,77 +46,51 @@ function firstNameOf(fullName: string): string {
  * Emails carry at most the team name — teammates, contacts, and the writeup
  * stay behind the verified dashboard.
  */
-export async function POST(request: NextRequest) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const POST = createHandler({
+  resource: "impact-lab",
+  action: "create",
+  schema: notifySchema,
+  rateLimit: { name: "impact-lab-notify", maxRequests: 4, windowInSeconds: 600 },
+  handler: async ({ request, user, body }) => {
+    const cohort = await resolveAdminCohort(body.cohort)
 
-  const check = await checkApiPermission("impact-lab", "create")
-  if (!check.authorized) return check.response
-
-  // Cohort-sized email blasts must not be spammable by a double-click storm.
-  const limit = await rateLimit(request, {
-    name: "impact-lab-notify",
-    maxRequests: 4,
-    windowInSeconds: 600,
-    identifier: () => `impact-lab-notify:${check.user.id}`,
-  })
-  if (!limit.success) {
-    return NextResponse.json(
-      { success: false, error: "Too many notification blasts. Wait a few minutes." },
-      { status: 429, headers: limit.headers }
+    const participants = await prisma.impactLabParticipant.findMany({
+      where: { cohort },
+      select: { email: true, fullName: true },
+    })
+    const items: BatchEmailItem[] = participants.map((p) =>
+      impactLabAccountEmail({ to: p.email, firstName: firstNameOf(p.fullName) })
     )
-  }
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 })
-  }
+    const selected = selectGroup(items, body.group)
+    const { sent, failed } = await sendEmailBatch(selected)
 
-  const parsed = notifySchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ success: false, error: "Validation failed" }, { status: 400 })
-  }
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "CREATE",
+      entity: "ImpactLabParticipant",
+      entityId: `notify:${body.type}:${cohort}`,
+      changes: {
+        type: body.type,
+        group: body.group,
+        recipients: selected.length,
+        sent,
+        failed,
+      },
+      ...getRequestMetadata(request),
+    })
 
-  const cohort = await resolveAdminCohort(parsed.data.cohort)
-
-  const participants = await prisma.impactLabParticipant.findMany({
-    where: { cohort },
-    select: { email: true, fullName: true },
-  })
-  const items: BatchEmailItem[] = participants.map((p) =>
-    impactLabAccountEmail({ to: p.email, firstName: firstNameOf(p.fullName) })
-  )
-
-  const selected = selectGroup(items, parsed.data.group)
-  const { sent, failed } = await sendEmailBatch(selected)
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "CREATE",
-    entity: "ImpactLabParticipant",
-    entityId: `notify:${parsed.data.type}:${cohort}`,
-    changes: {
-      type: parsed.data.type,
-      group: parsed.data.group,
-      recipients: selected.length,
-      sent,
-      failed,
-    },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({
-    success: true,
-    data: {
-      sent,
-      failed,
-      recipients: selected.length,
-      group: parsed.data.group,
-      cohortSize: items.length,
-    },
-  })
-}
+    return NextResponse.json({
+      success: true,
+      data: {
+        sent,
+        failed,
+        recipients: selected.length,
+        group: body.group,
+        cohortSize: items.length,
+      },
+    })
+  },
+})

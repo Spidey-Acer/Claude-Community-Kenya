@@ -215,13 +215,6 @@ export const resources: Resource[] = [
     description: "Browse all Claude Community events worldwide.",
   },
   {
-    id: "cck-twitter",
-    title: "CCK on Twitter/X",
-    url: "https://twitter.com/ClaudeCommunityKE",
-    category: "Community & Social",
-    description: "Follow us for updates, tips, and news.",
-  },
-  {
     id: "cck-linkedin",
     title: "CCK on LinkedIn",
     url: "https://linkedin.com/company/claude-community-kenya",

@@ -1,7 +1,7 @@
 /**
  * Primary navigation for the public site (spec S1): the five doors plus the
- * Join button, the phone tabs and the phone menu sheet. The lists below feed
- * the desktop bar, the tabs and the sheet, so they cannot drift. Every `href` must be
+ * Join button and the phone menu. The lists below feed
+ * the desktop bar and the phone menu, so they cannot drift. Every `href` must be
  * a route that exists under `src/app`; `__tests__/nav-links.test.ts` checks it.
  */
 
@@ -24,15 +24,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
 /** The one button: join the community. */
 export const JOIN_NAV: NavItem = { label: "Join", href: "/join" };
 
-/** Phone bottom tabs: Home, Events, Learn, Showcase. The fifth tab is Menu, a button, not a NavItem. */
-export const TAB_NAV: readonly NavItem[] = [
-  { label: "Home", href: "/" },
-  PRIMARY_NAV[0],
-  PRIMARY_NAV[1],
-  PRIMARY_NAV[2],
-];
-
-/** Phone menu sheet rows: the doors that are not tabs. */
+/** Phone menu rows: the doors that are not in the primary bar. */
 export const SHEET_NAV: readonly NavItem[] = [
   { label: "Reports", href: "/reports", alsoActiveOn: ["/impact-lab", "/conversations"] },
   { label: "About", href: "/about" },

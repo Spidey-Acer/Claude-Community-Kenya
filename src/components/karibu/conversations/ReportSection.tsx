@@ -22,7 +22,7 @@ export function ReportSection({ reportSummary, reportUrl }: ReportSectionProps) 
       <SectionHeading id="conversations-report-heading" title="The report" />
       <div className="space-y-4 rounded-card border border-sand bg-paper-card p-5">
         {paragraphs.map((p, i) => (
-          <p key={i} className="font-inter text-body text-ink">
+          <p key={i} className="font-body text-body text-ink">
             {p}
           </p>
         ))}

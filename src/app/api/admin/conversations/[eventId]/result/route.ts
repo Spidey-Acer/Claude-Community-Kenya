@@ -3,12 +3,11 @@
 // (not "approve") so MODERATOR, which only has "approve", cannot publish.
 // See docs/superpowers/specs/2026-08-28-conversations-live-design.md.
 
-import { NextRequest, NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { NextResponse } from "next/server"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
 import { Prisma } from "@/generated/prisma/client"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { withCsrfProtection } from "@/lib/csrf"
 import { revalidatePath } from "next/cache"
 import { resultInputSchema, type ConversationsResult } from "@/lib/conversations/schemas"
 
@@ -19,86 +18,63 @@ async function revalidateConversationsPage(eventId: string) {
   revalidatePath(`/conversations/${event.slug}`)
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ eventId: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
+export const PUT = createHandler({
+  resource: "conversations",
+  action: "edit",
+  schema: resultInputSchema,
+  handler: async ({ request, user, params, body }) => {
+    const existing = await prisma.conversationsPage.findUnique({ where: { eventId: params.eventId } })
+    if (!existing) return NextResponse.json({ success: false, error: "No Conversations page attached to this event" }, { status: 404 })
 
-  const check = await checkApiPermission("conversations", "edit")
-  if (!check.authorized) return check.response
+    const result: ConversationsResult = { ...body, publishedAt: new Date().toISOString() }
 
-  const { eventId } = await params
+    const updated = await prisma.conversationsPage.update({
+      where: { eventId: params.eventId },
+      data: { result: result as unknown as Prisma.InputJsonValue },
+    })
 
-  let body: unknown
-  try { body = await request.json() }
-  catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
+    await revalidateConversationsPage(params.eventId)
 
-  const validation = resultInputSchema.safeParse(body)
-  if (!validation.success) {
-    return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
-  }
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "PUBLISH",
+      entity: "ConversationsPage",
+      entityId: updated.id,
+      changes: { eventId: params.eventId, winner: result.winner.title },
+      ...getRequestMetadata(request),
+    })
 
-  const existing = await prisma.conversationsPage.findUnique({ where: { eventId } })
-  if (!existing) return NextResponse.json({ success: false, error: "No Conversations page attached to this event" }, { status: 404 })
+    return NextResponse.json({ success: true, data: updated })
+  },
+})
 
-  const result: ConversationsResult = { ...validation.data, publishedAt: new Date().toISOString() }
+export const DELETE = createHandler({
+  resource: "conversations",
+  action: "edit",
+  handler: async ({ request, user, params }) => {
+    const existing = await prisma.conversationsPage.findUnique({ where: { eventId: params.eventId } })
+    if (!existing) return NextResponse.json({ success: false, error: "No Conversations page attached to this event" }, { status: 404 })
 
-  const updated = await prisma.conversationsPage.update({
-    where: { eventId },
-    data: { result: result as unknown as Prisma.InputJsonValue },
-  })
+    const updated = await prisma.conversationsPage.update({
+      where: { eventId: params.eventId },
+      data: { result: Prisma.DbNull },
+    })
 
-  await revalidateConversationsPage(eventId)
+    await revalidateConversationsPage(params.eventId)
 
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "PUBLISH",
-    entity: "ConversationsPage",
-    entityId: updated.id,
-    changes: { eventId, winner: result.winner.title },
-    ...getRequestMetadata(request),
-  })
+    await logAudit({
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      action: "UPDATE",
+      entity: "ConversationsPage",
+      entityId: updated.id,
+      changes: { eventId: params.eventId, result: "cleared" },
+      ...getRequestMetadata(request),
+    })
 
-  return NextResponse.json({ success: true, data: updated })
-}
-
-/** Clear-result — the click-test reset. Sets `result` back to NULL. */
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ eventId: string }> }
-) {
-  const csrfError = withCsrfProtection(request)
-  if (csrfError) return csrfError
-
-  const check = await checkApiPermission("conversations", "edit")
-  if (!check.authorized) return check.response
-
-  const { eventId } = await params
-
-  const existing = await prisma.conversationsPage.findUnique({ where: { eventId } })
-  if (!existing) return NextResponse.json({ success: false, error: "No Conversations page attached to this event" }, { status: 404 })
-
-  const updated = await prisma.conversationsPage.update({
-    where: { eventId },
-    data: { result: Prisma.DbNull },
-  })
-
-  await revalidateConversationsPage(eventId)
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "UPDATE",
-    entity: "ConversationsPage",
-    entityId: updated.id,
-    changes: { eventId, result: "cleared" },
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: updated })
-}
+    return NextResponse.json({ success: true, data: updated })
+  },
+})

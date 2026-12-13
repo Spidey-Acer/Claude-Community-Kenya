@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, Lightbulb, Mail, PartyPopper, UserCheck, Users } from "lucide-react";
-import type { TeamRevealView } from "@/lib/impact-lab/member";
-import type { OnStage } from "@/lib/impact-lab/roster";
+import type { TeamRevealView } from "@/lib/impact-lab/teams/member";
+import type { OnStage } from "@/lib/impact-lab/teams/roster";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { useRouter } from "next/navigation";
 import { SubmitProject } from "./SubmitProject";
@@ -13,7 +13,7 @@ import { JoinRequestsInbox } from "./JoinRequestsInbox";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 import { useOwnTrack } from "./useOwnTrack";
 import { teamMembershipChanged } from "./team-membership-changed";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import { trackTone } from "@/lib/impact-lab/judging/track-tone";
 
 interface TeamResponse {
   success?: boolean;
@@ -66,7 +66,7 @@ export function TeamReveal({
   const cohortQuery = cohort ? `?cohort=${encodeURIComponent(cohort)}` : "";
   const { trackKey: ownTrackKey, loading: ownTrackLoading } = useOwnTrack(cohort, tracks);
   const teamTrackLabel = tracks.find((t) => t.key === team.trackKey)?.label ?? null;
-  const ownTrackLabel = tracks.find((t) => t.key === ownTrackKey)?.label ?? "not chosen";
+  const ownTrackLabel = tracks.find((t) => t.key === ownTrackKey)?.label ?? null;
   // Held back until the profile fetch settles: `ownTrackKey` is "" until then,
   // which would flash the mismatch warning at everyone on every load.
   const trackMismatch =
@@ -193,7 +193,7 @@ export function TeamReveal({
     >
       <motion.section
         variants={item}
-        className="relative overflow-hidden rounded-lg border border-green-primary/30 bg-bg-secondary p-4 sm:p-6"
+        className="relative overflow-hidden rounded-lg border border-clay/30 bg-[var(--dash-surface)] p-4 sm:p-6"
         aria-label="Your team"
       >
         {/* The desk has put this team up. Full width and above everything else
@@ -201,7 +201,7 @@ export function TeamReveal({
         {onStage?.teamId === team.id && (
           <p
             role="status"
-            className="relative -mx-4 -mt-4 mb-4 bg-green-primary px-4 py-3 text-center font-mono text-sm font-bold uppercase tracking-wider text-bg-primary sm:-mx-6 sm:-mt-6 sm:mb-6 sm:px-6"
+            className="relative -mx-4 -mt-4 mb-4 bg-clay px-4 py-3 text-center text-sm font-bold uppercase tracking-wider text-bg-primary sm:-mx-6 sm:-mt-6 sm:mb-6 sm:px-6"
           >
             You&apos;re on stage now. Five minutes, live demo.
           </p>
@@ -209,7 +209,7 @@ export function TeamReveal({
         {!prefersReducedMotion && (
           <motion.div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-green-primary/10 via-transparent to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-clay/10 via-transparent to-transparent"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.8 }}
@@ -219,36 +219,38 @@ export function TeamReveal({
             one line, and the check-in control drops to a full row under the
             name so the two never fight over 350px of width. */}
         <div className="relative flex flex-wrap items-start gap-4">
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded border border-green-primary/30 bg-green-primary/10 sm:flex">
-            <PartyPopper className="h-6 w-6 text-green-primary" />
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded border border-clay/30 bg-clay/10 sm:flex">
+            <PartyPopper className="h-6 w-6 text-clay" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="mb-1 whitespace-nowrap font-mono text-[11px] uppercase tracking-wider text-green-primary">
-              {"// ./your-team"}
+            <p className="mb-1 whitespace-nowrap text-[11px] uppercase tracking-wider text-clay">
+              Your team
             </p>
-            <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5 font-mono text-xl break-words font-bold text-text-primary sm:text-3xl">
+            <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5 text-xl break-words font-bold text-ink sm:text-3xl">
               {team.teamName}
               {typeof team.table === "number" && (
-                <span className="rounded border border-amber/40 bg-amber/10 px-2.5 py-0.5 font-mono text-base uppercase tracking-wider text-amber">
+                <span className="rounded border border-clay/40 bg-clay/10 px-2.5 py-0.5 text-base uppercase tracking-wider text-clay">
                   Table {team.table}
                 </span>
               )}
               {teamTrackLabel && (
-                <span className={`rounded border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider ${trackTone(team.trackKey).pill}`}>
+                <span className={`rounded border px-2 py-0.5 text-[11px] uppercase tracking-wider ${trackTone(team.trackKey).pill}`}>
                   {teamTrackLabel}
                 </span>
               )}
             </h2>
-            <p className="mt-1 text-sm text-text-secondary">
+            <p className="mt-1 text-sm text-ink-soft">
               {team.members.length} members
               {cohortActive
                 ? " · see you at the hackathon."
                 : " · this is your record from the event."}
             </p>
             {cohortActive && trackMismatch && (
-              <p className="mt-2 font-mono text-[11px] text-amber">
-                You chose {ownTrackLabel}; your team is in {teamTrackLabel}. If
-                the whole team agreed to switch, change your team&apos;s track
+              <p className="mt-2 text-[11px] text-clay">
+                {ownTrackLabel
+                  ? `You chose ${ownTrackLabel}; your team is in ${teamTrackLabel}.`
+                  : `You have not picked a track yet; your team is in ${teamTrackLabel}.`}{" "}
+                If the whole team agreed to switch, change your team&apos;s track
                 above.
               </p>
             )}
@@ -256,13 +258,13 @@ export function TeamReveal({
           <div className="w-full empty:hidden sm:w-auto sm:shrink-0">
             {!cohortActive ? (
               checkedIn ? (
-                <span className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-card px-3 py-1.5 font-mono text-xs font-semibold text-text-dim">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] px-3 py-1.5 text-xs font-semibold text-ink-muted">
                   <UserCheck className="h-3.5 w-3.5" />
                   Attended
                 </span>
               ) : null
             ) : checkedIn ? (
-              <span className="inline-flex items-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-3 py-1.5 font-mono text-xs font-semibold text-green-primary">
+              <span className="inline-flex items-center gap-1.5 rounded border border-clay/40 bg-clay/10 px-3 py-1.5 text-xs font-semibold text-clay">
                 <UserCheck className="h-3.5 w-3.5" />
                 You&apos;re checked in
               </span>
@@ -271,7 +273,7 @@ export function TeamReveal({
                 type="button"
                 onClick={handleCheckIn}
                 disabled={checkingIn}
-                className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-1.5 font-mono text-xs font-semibold text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50 sm:w-auto"
+                className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded border border-clay/40 bg-clay/10 px-4 py-1.5 text-xs font-semibold text-clay transition-colors hover:bg-clay/20 disabled:opacity-50 sm:w-auto"
               >
                 <UserCheck className="h-3.5 w-3.5" />
                 {checkingIn ? "Checking in…" : "I'm here, check in"}
@@ -280,15 +282,15 @@ export function TeamReveal({
           </div>
         </div>
         {checkInError && (
-          <p role="alert" className="relative mt-3 font-mono text-xs text-red">
+          <p role="alert" className="relative mt-3 text-xs text-error">
             {checkInError}
           </p>
         )}
       </motion.section>
 
       <motion.section variants={item} aria-label="Teammates">
-        <h3 className="mb-3 font-mono text-xs uppercase tracking-wider text-text-dim">
-          {"// ./teammates"}
+        <h3 className="mb-3 text-xs uppercase tracking-wider text-ink-muted">
+          Teammates
         </h3>
         <ul className="space-y-3">
           {team.members.map((member) => {
@@ -301,36 +303,36 @@ export function TeamReveal({
             return (
             <li
               key={member.id}
-              className="flex flex-col gap-2 rounded border border-border-default bg-bg-secondary px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
+              className="flex flex-col gap-2 rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
             >
               <span
                 aria-hidden="true"
                 className={`h-2 w-2 shrink-0 rounded-full ${
-                  memberCheckedIn ? "bg-green-primary" : "bg-text-dim/40"
+                  memberCheckedIn ? "bg-clay" : "bg-text-dim/40"
                 }`}
               />
-              <span className="font-mono text-sm text-text-primary">
+              <span className="text-sm text-ink">
                 {member.fullName}
               </span>
               {member.isSelf && (
-                <span className="rounded border border-green-primary/30 bg-green-primary/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-green-primary">
+                <span className="rounded border border-clay/30 bg-clay/10 px-2 py-0.5 text-[11px] uppercase tracking-wider text-clay">
                   you
                 </span>
               )}
               <span
-                className={`font-mono text-[11px] uppercase tracking-wider ${
-                  memberCheckedIn ? "text-green-primary" : "text-text-dim"
+                className={`text-[11px] uppercase tracking-wider ${
+                  memberCheckedIn ? "text-clay" : "text-ink-muted"
                 }`}
               >
                 {memberCheckedIn ? "here" : "not yet here"}
               </span>
               {member.primaryRole && (
-                <span className="rounded border border-border-default bg-bg-card px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-text-dim">
+                <span className="rounded border border-[var(--dash-line)] bg-[var(--dash-surface)] px-2 py-0.5 text-[11px] uppercase tracking-wider text-ink-muted">
                   {member.primaryRole}
                 </span>
               )}
               {member.suggestedInternalRole && (
-                <span className="rounded border border-cyan/30 bg-cyan/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-cyan">
+                <span className="rounded border border-[var(--dash-line)] bg-[var(--dash-hover)] px-2 py-0.5 text-[11px] uppercase tracking-wider text-ink-soft">
                   {member.suggestedInternalRole}
                 </span>
               )}
@@ -338,7 +340,7 @@ export function TeamReveal({
                 {member.email ? (
                   <EmailAction email={member.email} />
                 ) : !member.isSelf ? (
-                  <span className="font-mono text-[11px] text-text-dim">
+                  <span className="text-[11px] text-ink-muted">
                     contact private
                   </span>
                 ) : null}
@@ -347,17 +349,17 @@ export function TeamReveal({
             );
           })}
         </ul>
-        <p className="mt-2 font-mono text-[10px] text-text-dim">
+        <p className="mt-2 text-[10px] text-ink-muted">
           Emails appear only for teammates who chose to share their contact.
         </p>
       </motion.section>
 
       {team.summary && (
         <motion.section variants={item} aria-label="Why this team">
-          <h3 className="mb-3 font-mono text-xs uppercase tracking-wider text-text-dim">
-            {"// ./why-this-team"}
+          <h3 className="mb-3 text-xs uppercase tracking-wider text-ink-muted">
+            Why this team
           </h3>
-          <blockquote className="rounded-lg border border-green-primary/20 bg-green-primary/5 p-5 text-sm leading-relaxed text-text-secondary">
+          <blockquote className="rounded-lg border border-clay/20 bg-clay/5 p-5 text-sm leading-relaxed text-ink-soft">
             {team.summary}
           </blockquote>
         </motion.section>
@@ -365,16 +367,16 @@ export function TeamReveal({
 
       {team.strengths.length > 0 && (
         <motion.section variants={item} aria-label="Team strengths">
-          <h3 className="mb-3 font-mono text-xs uppercase tracking-wider text-text-dim">
-            {"// ./strengths"}
+          <h3 className="mb-3 text-xs uppercase tracking-wider text-ink-muted">
+            Strengths
           </h3>
-          <ul className="space-y-2 rounded-lg border border-border-default bg-bg-secondary p-5">
+          <ul className="space-y-2 rounded-lg border border-[var(--dash-line)] bg-[var(--dash-surface)] p-5">
             {team.strengths.map((strength) => (
               <li
                 key={strength}
-                className="flex items-start gap-2 text-sm text-text-secondary"
+                className="flex items-start gap-2 text-sm text-ink-soft"
               >
-                <span aria-hidden="true" className="font-mono text-green-primary">
+                <span aria-hidden="true" className="text-clay">
                   +
                 </span>
                 {strength}
@@ -386,12 +388,12 @@ export function TeamReveal({
 
       {team.projectDirection && (
         <motion.section variants={item} aria-label="Suggested project direction">
-          <h3 className="mb-3 font-mono text-xs uppercase tracking-wider text-text-dim">
-            {"// ./suggested-direction"}
+          <h3 className="mb-3 text-xs uppercase tracking-wider text-ink-muted">
+            Suggested direction
           </h3>
-          <div className="flex items-start gap-3 rounded-lg border border-amber/30 bg-amber/5 p-5">
-            <Lightbulb className="h-5 w-5 shrink-0 text-amber" />
-            <p className="text-sm text-text-secondary leading-relaxed">
+          <div className="flex items-start gap-3 rounded-lg border border-clay/30 bg-clay/5 p-5">
+            <Lightbulb className="h-5 w-5 shrink-0 text-clay" />
+            <p className="text-sm text-ink-soft leading-relaxed">
               {team.projectDirection}
             </p>
           </div>
@@ -399,24 +401,24 @@ export function TeamReveal({
       )}
 
       <motion.section variants={item} aria-label="First 30 minutes">
-        <h3 className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-text-dim">
-          <Users className="h-3.5 w-3.5 text-green-primary" />
-          {"// ./first-30-minutes"}
+        <h3 className="mb-3 flex items-center gap-2 text-xs uppercase tracking-wider text-ink-muted">
+          <Users className="h-3.5 w-3.5 text-clay" />
+          First 30 minutes
         </h3>
-        <ol className="space-y-2.5 rounded-lg border border-border-default bg-bg-secondary p-5 text-sm text-text-secondary">
+        <ol className="space-y-2.5 rounded-lg border border-[var(--dash-line)] bg-[var(--dash-surface)] p-5 text-sm text-ink-soft">
           <li className="flex items-start gap-2.5">
-            <span className="mt-0.5 font-mono text-xs text-green-primary">1.</span>
+            <span className="mt-0.5 text-xs text-clay">1.</span>
             <span>Find your teammates in the room. Say hi, sit together.</span>
           </li>
           <li className="flex items-start gap-2.5">
-            <span className="mt-0.5 font-mono text-xs text-green-primary">2.</span>
+            <span className="mt-0.5 text-xs text-clay">2.</span>
             <span>
               Agree on your track&apos;s problem. Pick one angle from the
               suggested direction above and commit to it.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
-            <span className="mt-0.5 font-mono text-xs text-green-primary">3.</span>
+            <span className="mt-0.5 text-xs text-clay">3.</span>
             <span>Set up a group chat so you can coordinate for the rest of the build.</span>
           </li>
         </ol>
@@ -477,7 +479,7 @@ function EmailAction({ email }: { email: string }) {
     <span className="inline-flex min-w-0 items-center gap-1">
       <a
         href={`mailto:${email}`}
-        className="inline-flex items-center gap-1.5 break-all font-mono text-[11px] text-text-secondary hover:text-green-primary transition-colors"
+        className="inline-flex items-center gap-1.5 break-all text-[11px] text-ink-soft hover:text-clay transition-colors"
       >
         <Mail className="h-3 w-3" />
         {email}
@@ -486,10 +488,10 @@ function EmailAction({ email }: { email: string }) {
         type="button"
         onClick={handleCopy}
         aria-label={copied ? "Email copied" : `Copy ${email} to clipboard`}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded p-2.5 text-text-dim transition-colors hover:text-green-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-primary/60"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded p-2.5 text-ink-muted transition-colors hover:text-clay focus-visible:outline focus-visible:outline-2 focus-visible:outline-clay/60"
       >
         {copied ? (
-          <Check className="h-3 w-3 text-green-primary" />
+          <Check className="h-3 w-3 text-clay" />
         ) : (
           <Copy className="h-3 w-3" />
         )}

@@ -43,13 +43,13 @@ vi.mock("@/lib/audit-log", () => ({
   getRequestMetadata: vi.fn(() => ({ ipAddress: undefined, userAgent: undefined })),
 }))
 
-vi.mock("@/lib/impact-lab/event-lifecycle", () => ({
+vi.mock("@/lib/impact-lab/events/event-lifecycle", () => ({
   validCohort: vi.fn((c: string | null | undefined) => c ?? "test-cohort"),
 }))
 
 // A cohort other than "test-cohort" (the caller's own registration) resolves
 // to no event at all — the "wrong cohort" case.
-vi.mock("@/lib/impact-lab/event-store", () => ({
+vi.mock("@/lib/impact-lab/events/event-store", () => ({
   resolveMemberEvent: vi.fn(async (_email: string, cohort?: string | null) => {
     if (cohort && cohort !== "test-cohort") return null
     return { id: "event-1", cohort: "test-cohort", participantId: "me" }
@@ -60,8 +60,8 @@ vi.mock("@/lib/impact-lab/event-store", () => ({
 // which is stubbed below anyway.
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
 
-vi.mock("@/lib/impact-lab/member", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/impact-lab/member")>()
+vi.mock("@/lib/impact-lab/teams/member", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/impact-lab/teams/member")>()
   return {
     ...actual,
     checkMemberAccess: vi.fn(async () => ({ authorized: true, email: "me@example.com" })),

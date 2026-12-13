@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { resolveTrack, type Track } from "@/lib/impact-lab/tracks";
+import { resolveTrack, type Track } from "@/lib/impact-lab/judging/tracks";
 import type { MatchProfileTrack } from "./MatchProfileForm";
 
 interface ProfileResponse {

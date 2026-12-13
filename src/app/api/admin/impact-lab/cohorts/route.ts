@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
-import { checkApiPermission } from "@/lib/rbac"
+import { createHandler } from "@/lib/api-handler"
 import { prisma } from "@/lib/prisma"
-import { listEvents, defaultAdminCohort } from "@/lib/impact-lab/event-store"
+import { listEvents, defaultAdminCohort } from "@/lib/impact-lab/events/event-store"
 
 interface CohortSummary {
   cohort: string
@@ -29,11 +29,11 @@ interface CohortSummary {
  * seeded with every non-archived event up front rather than derived only
  * from rows that happen to exist.
  */
-export async function GET() {
-  const check = await checkApiPermission("impact-lab", "view")
-  if (!check.authorized) return check.response
-
-  const [participantCounts, runs, events, activeCohort] = await Promise.all([
+export const GET = createHandler({
+  resource: "impact-lab",
+  action: "view",
+  handler: async () => {
+    const [participantCounts, runs, events, activeCohort] = await Promise.all([
     prisma.impactLabParticipant.groupBy({
       by: ["cohort"],
       _count: { _all: true },
@@ -61,6 +61,10 @@ export async function GET() {
         latestRunAt: null,
         eventName: null,
         status: null,
+        // Provisional: a cohort with an event row is live iff that event is
+        // LIVE (set below). Only an event-less legacy cohort falls back to the
+        // default-cohort rule — "not the live event" used to show on a LIVE
+        // event just because a newer one existed (alpha scenario A, 2026-12-12).
         isActive: cohort === activeCohort,
       }
       summaries.set(cohort, summary)
@@ -78,6 +82,7 @@ export async function GET() {
     const summary = summaryFor(event.cohort)
     summary.eventName = event.name
     summary.status = event.status
+    summary.isActive = event.status === "LIVE"
   }
 
   for (const row of participantCounts) {
@@ -105,4 +110,5 @@ export async function GET() {
   })
 
   return NextResponse.json({ success: true, data: { cohorts } })
-}
+  },
+})
