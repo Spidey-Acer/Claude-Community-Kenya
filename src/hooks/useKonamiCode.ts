@@ -20,6 +20,9 @@ export function useKonamiCode(callback: () => void) {
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      // Synthetic keydown events (extensions, password managers, IME
+      // composition) can arrive without a key; ignore them.
+      if (typeof e.key !== "string" || e.isComposing) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 
       if (key === KONAMI_SEQUENCE[indexRef.current]) {

@@ -17,7 +17,6 @@ import { EventsAgenda, type AgendaEvent } from "@/redesign/member/EventsAgenda";
 import { DashIcon, type DashIconName } from "@/redesign/member/DashIcons";
 import { Badge, Panel, PanelHead } from "@/redesign/member/primitives";
 import { VerifyEmailBanner } from "./VerifyEmailBanner";
-import { ProfileEditor } from "./ProfileEditor";
 
 export const metadata: Metadata = {
   title: "Dashboard | Claude Community Kenya",
@@ -26,10 +25,6 @@ export const metadata: Metadata = {
 };
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
-
-function formatJoinDate(d: Date): string {
-  return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-}
 
 function formatDeadline(d: Date): string {
   return d.toLocaleString("en-GB", {
@@ -111,7 +106,6 @@ export default async function DashboardPage() {
         lastName: true,
         email: true,
         phone: true,
-        imageUrl: true,
         createdAt: true,
         role: true,
         emailVerified: true,
@@ -213,7 +207,6 @@ export default async function DashboardPage() {
   }
 
   const nextEvent = upcomingEvents[0];
-  const memberSince = formatJoinDate(user.createdAt);
   const needsVerify = REQUIRE_EMAIL_VERIFICATION && !user.emailVerified;
   const subs: SubmissionItem[] = [
     ...myIdeas.map((s) => ({ key: `idea-${s.id}`, type: "Idea", title: s.title, status: s.status, createdAt: s.createdAt })),
@@ -227,13 +220,13 @@ export default async function DashboardPage() {
   const nextUp: NextUpItem[] = [];
   if (needsVerify) nextUp.push({ id: "verify", label: "Verify your email", href: "/dashboard#verify" });
   if (impactLabStatus && IMPACT_LAB_COPY[impactLabStatus].nextUp) nextUp.push({ id: "lab", label: IMPACT_LAB_COPY[impactLabStatus].nextUp!, href: "/dashboard/impact-lab" });
-  if (!user.phone) nextUp.push({ id: "phone", label: "Add your phone number", href: "/dashboard#profile" });
+  if (!user.phone) nextUp.push({ id: "phone", label: "Add your phone number", href: "/dashboard/profile" });
 
   const kpis: Kpi[] = [
     { id: "events", label: "Next event", icon: "events", value: nextEvent ? shortDay(nextEvent.date) : "None yet", sublabel: nextEvent ? nextEvent.city : "Dates appear here", href: "/dashboard#events" },
     { id: "subs", label: "My submissions", icon: "builds", value: `${subs.length}${capped ? "+" : ""}`, sublabel: subs.length === 0 ? "Nothing yet" : inReview ? `${inReview} in review` : "All reviewed", href: "/dashboard#submissions" },
     { id: "lab", label: "Impact Lab", icon: "lab", value: impactLabStatus ? IMPACT_LAB_COPY[impactLabStatus].short : "Closed", sublabel: labEvent?.name ?? "Nothing open right now", href: "/dashboard/impact-lab" },
-    { id: "since", label: "Member since", icon: "profile", value: shortMonth(user.createdAt), sublabel: role && role !== "MEMBER" ? roleName(role) : "Member", href: "/dashboard#profile" },
+    { id: "since", label: "Member since", icon: "profile", value: shortMonth(user.createdAt), sublabel: role && role !== "MEMBER" ? roleName(role) : "Member", href: "/dashboard/profile" },
   ];
 
   const agenda: AgendaEvent[] = upcomingEvents.slice(0, 8).map((e) => ({
@@ -261,7 +254,7 @@ export default async function DashboardPage() {
                   Discord<span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
-              <Link href="/dashboard#profile" className="text-fg-muted hover:text-fg">Edit profile</Link>
+              <Link href="/dashboard/profile" className="text-fg-muted hover:text-fg">Profile</Link>
               {isAdmin && <Link href="/admin" className="text-fg-muted hover:text-fg">Admin</Link>}
             </div>
           </div>
@@ -305,14 +298,6 @@ export default async function DashboardPage() {
           </div>
           <div className="flex min-w-0 flex-col gap-5">
             <EventsAgenda events={agenda} />
-            <ProfileEditor
-              initialFirstName={user.firstName}
-              initialLastName={user.lastName}
-              initialPhone={user.phone}
-              initialImageUrl={user.imageUrl}
-              email={user.email}
-              memberSince={memberSince}
-            />
           </div>
         </div>
       </div>

@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import { Navbar, NavbarBrand, NavbarContent, NavbarItem } from "@heroui/navbar";
 import { site } from "@/redesign/data/site";
 import { cn } from "@/redesign/lib/format";
@@ -27,6 +28,9 @@ const SearchIcon = ({ className }: { className: string }) => (
 
 export function SiteHeader({ bandCopy }: { bandCopy: BandCopy }) {
   const pathname = usePathname();
+  // The session, not the URL, decides Sign in versus Dashboard: a signed-in
+  // member browsing the home page is still signed in.
+  const { data: session, status } = useSession();
   const [open, setOpen] = useState(false);
   const [openedOn, setOpenedOn] = useState(pathname);
   const [scrolled, setScrolled] = useState(false);
@@ -65,7 +69,8 @@ export function SiteHeader({ bandCopy }: { bandCopy: BandCopy }) {
   }
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
-  const signedIn = pathname.startsWith("/dashboard") || pathname.startsWith("/profile") || pathname.startsWith("/account");
+  const signedIn = status === "authenticated";
+  const initials = (session?.user?.name ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "ME";
   const menuLinks = [...site.nav, { href: "/join", label: "Join" }, { href: signedIn ? "/dashboard" : "/login", label: signedIn ? "Dashboard" : "Sign in" }];
 
   return (
@@ -135,7 +140,7 @@ export function SiteHeader({ bandCopy }: { bandCopy: BandCopy }) {
             <NavbarItem className="hidden sm:flex">
               {signedIn ? (
                 <Link href="/dashboard" className="inline-flex h-10 items-center gap-2 rounded-full border border-sand-2 bg-paper-card pl-1.5 pr-4 text-sm font-semibold text-ink hover:border-clay">
-                  <span className="grid size-7 place-items-center rounded-full bg-clay text-xs text-paper-card">WM</span>
+                  <span className="grid size-7 place-items-center rounded-full bg-clay text-xs text-paper-card" aria-hidden="true">{initials}</span>
                   Dashboard
                 </Link>
               ) : (

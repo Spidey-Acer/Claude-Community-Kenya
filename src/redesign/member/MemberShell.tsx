@@ -9,6 +9,7 @@ import { openSearch } from "@/redesign/layout/SearchPalette";
 import { useScrollLock } from "@/redesign/hooks/useScrollLock";
 import { cn } from "@/redesign/lib/format";
 import { SignOutButton } from "@/app/dashboard/SignOutButton";
+import { DashSearch } from "./DashSearch";
 import { DashIcon, type DashIconName } from "./DashIcons";
 
 type NavItem = { href: string; label: string; icon: DashIconName };
@@ -27,14 +28,14 @@ export interface ShellMember {
   role: string;
 }
 
-/** Sidebar navigation. Events, My submissions and Profile are sections of the home page. */
+/** Sidebar navigation. Events and My submissions are sections of the home page. Profile is its own page. */
 const workspace: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: "home" },
   { href: "/dashboard#events", label: "Events", icon: "events" },
   { href: "/dashboard/impact-lab", label: "Impact Lab", icon: "lab" },
   { href: "/dashboard#submissions", label: "My submissions", icon: "builds" },
 ];
-const account: NavItem[] = [{ href: "/dashboard#profile", label: "Profile", icon: "profile" }];
+const account: NavItem[] = [{ href: "/dashboard/profile", label: "Profile", icon: "profile" }];
 
 function isActive(path: string, href: string) {
   if (href.includes("#")) return false;
@@ -122,14 +123,14 @@ export function MemberShell({ children, member, nextUp, title = "Home" }: { chil
             <button
               type="button"
               onClick={openSearch}
-              aria-label="Search"
+              aria-label="Find a feature"
               className={cn("grid size-9 place-items-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg lg:hidden", focus)}
             >
               <DashIcon name="search" />
             </button>
             <ThemeToggle bare className={focus} />
             <Link
-              href="/dashboard#profile"
+              href="/dashboard/profile"
               aria-label={`${member.firstName} ${member.lastName}, your profile`}
               className="grid size-8 place-items-center rounded-full bg-raised text-[13px] font-medium text-fg shadow-[var(--shadow-control)]"
             >
@@ -139,6 +140,7 @@ export function MemberShell({ children, member, nextUp, title = "Home" }: { chil
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto p-6">{children}</div>
       </div>
+      <DashSearch role={member.role} />
     </div>
   );
 }
@@ -191,7 +193,7 @@ function Sidebar({ path, rail, member, initials, nextUp, onToggle, onNavigate, o
         )}
       >
         <DashIcon name="search" className="size-4 shrink-0" />
-        {rail ? <span className="sr-only">Search</span> : <span className="truncate">Search</span>}
+        {rail ? <span className="sr-only">Find a feature</span> : <span className="truncate">Find a feature</span>}
         {!rail && <kbd className="ml-auto text-[12px] text-fg-subtle">⌘K</kbd>}
       </button>
 
@@ -224,7 +226,13 @@ function Sidebar({ path, rail, member, initials, nextUp, onToggle, onNavigate, o
           iconOnly={rail}
           className={cn("flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2 text-[14px] text-fg-muted hover:bg-subtle hover:text-fg", focus, rail && "justify-center px-0")}
         />
-        <div className={cn("flex items-center gap-2.5 rounded-[10px] px-2 py-1.5", rail && "justify-center px-0")}>
+        <Link
+          href="/dashboard/profile"
+          onClick={onNavigate}
+          aria-label={`${member.firstName} ${member.lastName}, your profile`}
+          title={rail ? "Profile" : undefined}
+          className={cn("flex items-center gap-2.5 rounded-[10px] px-2 py-1.5 hover:bg-subtle", focus, rail && "justify-center px-0")}
+        >
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-[13px] font-medium text-fg shadow-[var(--shadow-control)]">{initials}</span>
           {!rail && (
             <span className="min-w-0 leading-tight">
@@ -232,7 +240,7 @@ function Sidebar({ path, rail, member, initials, nextUp, onToggle, onNavigate, o
               <span className="block truncate text-[12px] leading-4 text-fg-subtle">{roleLabel(member.role)}</span>
             </span>
           )}
-        </div>
+        </Link>
       </div>
     </div>
   );

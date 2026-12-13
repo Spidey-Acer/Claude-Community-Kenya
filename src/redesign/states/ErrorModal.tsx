@@ -45,12 +45,18 @@ function Icon({ kind }: { kind: FriendlyError["kind"] }) {
   }
 }
 
+function readableDetail(text: string) {
+  if (text.length > 180) return false;
+  return !/prisma|turbopack|node_modules|invocation|digest:|syntaxerror|typeerror|__TURBOPACK__/i.test(text);
+}
+
 const secondaryCls =
   "inline-flex h-11 items-center justify-center rounded-full border-[1.5px] border-ink/70 px-5 text-[15px] font-semibold text-ink hover:bg-ink hover:text-paper-card";
 
 export function ErrorModal({ error: e, open, onClose, onPrimary, onSecondary, busy, details }: ErrorModalProps) {
   useScrollLock(open && !!e);
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const readable = details?.filter(readableDetail);
   return (
     <AlertDialog.Root open={open && !!e} onOpenChange={(o) => { if (!o) onClose(); }}>
       <AlertDialog.Portal>
@@ -75,9 +81,9 @@ export function ErrorModal({ error: e, open, onClose, onPrimary, onSecondary, bu
                   </div>
                 </div>
                 <AlertDialog.Description className="mt-5 text-[15.5px] leading-relaxed text-ink-soft">{e.message}</AlertDialog.Description>
-                {details && details.length > 0 && (
+                {readable && readable.length > 0 && (
                   <ul className="mt-4 space-y-1.5 rounded-xl bg-paper-alt px-4 py-3 text-sm text-ink">
-                    {details.map((d) => (
+                    {readable.map((d) => (
                       <li key={d} className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-clay" />{d}</li>
                     ))}
                   </ul>

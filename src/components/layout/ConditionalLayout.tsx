@@ -62,12 +62,11 @@ export function ConditionalLayout({
     );
   }
 
-  // The member dashboard is a full app shell (UI Stacks), not a page under
-  // the public header. Search still mounts so the sidebar palette works.
+  // The member dashboard is a full app shell. Feature search lives in
+  // MemberShell, separate from the public site palette.
   if (isDashboard) {
     return (
       <SessionProvider>
-        <SearchPalette items={buildSearchIndex()} />
         {children}
       </SessionProvider>
     );

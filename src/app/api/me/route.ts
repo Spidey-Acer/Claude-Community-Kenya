@@ -9,6 +9,7 @@ import {
   zodSanitizePhoneNumber,
   zodSanitizeUrl,
 } from "@/lib/input-sanitization"
+import { normalizeProfileLink, type ProfileLinkKind } from "@/lib/profile-links"
 
 const profileSchema = z.object({
   firstName: z.string().min(1).max(60).transform(zodSanitizeString),
@@ -23,7 +24,26 @@ const profileSchema = z.object({
     .url()
     .optional()
     .transform((v) => (v ? zodSanitizeUrl(v) : null)),
+  linkedIn: z.string().max(300).optional(),
+  github: z.string().max(300).optional(),
+  website: z.string().max(300).optional(),
 })
+
+function readLink(raw: string | undefined, kind: ProfileLinkKind): { error: string } | { url: string | null | undefined } {
+  if (raw === undefined) return { url: undefined }
+  const normalized = normalizeProfileLink(raw, kind)
+  if (!normalized.ok) return { error: normalized.error }
+  if (normalized.url === null) return { url: null }
+  const clean = zodSanitizeUrl(normalized.url)
+  if (!clean) return { error: "That link is not allowed." }
+  return { url: clean }
+}
+
+function isStoredLink(
+  result: { error: string } | { url: string | null | undefined }
+): result is { url: string | null | undefined } {
+  return !("error" in result)
+}
 
 export async function PATCH(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
@@ -58,11 +78,27 @@ export async function PATCH(request: NextRequest) {
     )
   }
 
-  const { firstName, lastName, phone, imageUrl } = parsed.data
+  const { firstName, lastName, phone, imageUrl, linkedIn, github, website } = parsed.data
+  const linkedInLink = readLink(linkedIn, "linkedin")
+  const githubLink = readLink(github, "github")
+  const websiteLink = readLink(website, "website")
+  if (!isStoredLink(linkedInLink) || !isStoredLink(githubLink) || !isStoredLink(websiteLink)) {
+    const problem = [linkedInLink, githubLink, websiteLink].find((link) => "error" in link)
+    const message = problem && "error" in problem ? problem.error : "That link is not allowed."
+    return NextResponse.json({ success: false, error: message }, { status: 400 })
+  }
 
   await prisma.user.update({
     where: { email: session.user.email },
-    data: { firstName, lastName, phone, imageUrl },
+    data: {
+      firstName,
+      lastName,
+      phone,
+      imageUrl,
+      ...(linkedInLink.url !== undefined ? { linkedIn: linkedInLink.url } : {}),
+      ...(githubLink.url !== undefined ? { github: githubLink.url } : {}),
+      ...(websiteLink.url !== undefined ? { website: websiteLink.url } : {}),
+    },
   })
 
   return NextResponse.json({ success: true, message: "Profile updated." })

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { TextField } from "@/redesign/forms/Fields";
-import { Badge, Panel, PanelHead } from "@/redesign/member/primitives";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { Github, Globe, Linkedin, Mail, Phone } from "lucide-react";
 import { UsPhotoDrop } from "@/components/uistacks/UsPhotoDrop";
+import { usBody, usCard, usHint, usInput, usLabel, usTitle } from "@/components/uistacks/field-classes";
+import { normalizeProfileLink, profileLinkLabel, type ProfileLinkKind } from "@/lib/profile-links";
 
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
@@ -13,9 +14,12 @@ interface ProfileEditorProps {
   initialLastName: string;
   initialPhone: string | null;
   initialImageUrl: string | null;
+  initialLinkedIn: string | null;
+  initialGithub: string | null;
+  initialWebsite: string | null;
   email: string;
-  /** For example "December 2026". Shown in the read view only. */
-  memberSince?: string;
+  /** For example "December 2026". */
+  memberSince: string;
 }
 
 export function ProfileEditor({
@@ -23,14 +27,19 @@ export function ProfileEditor({
   initialLastName,
   initialPhone,
   initialImageUrl,
+  initialLinkedIn,
+  initialGithub,
+  initialWebsite,
   email,
   memberSince,
 }: ProfileEditorProps) {
-  const [editing, setEditing] = useState(false);
   const [csrfToken, setCsrfToken] = useState("");
   const [firstName, setFirstName] = useState(initialFirstName);
   const [lastName, setLastName] = useState(initialLastName);
   const [phone, setPhone] = useState(initialPhone ?? "");
+  const [linkedIn, setLinkedIn] = useState(initialLinkedIn ?? "");
+  const [github, setGithub] = useState(initialGithub ?? "");
+  const [website, setWebsite] = useState(initialWebsite ?? "");
   const [imageUrl, setImageUrl] = useState(initialImageUrl ?? "");
   const [previewUrl, setPreviewUrl] = useState(initialImageUrl ?? "");
   const [uploading, setUploading] = useState(false);
@@ -45,18 +54,25 @@ export function ProfileEditor({
       .catch(() => {});
   }, []);
 
+  const initials = `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase() || "•";
+  const displayName = `${firstName.trim() || "Your"} ${lastName.trim() || "name"}`.trim();
+
   function reset() {
     setFirstName(initialFirstName);
     setLastName(initialLastName);
     setPhone(initialPhone ?? "");
+    setLinkedIn(initialLinkedIn ?? "");
+    setGithub(initialGithub ?? "");
+    setWebsite(initialWebsite ?? "");
     setImageUrl(initialImageUrl ?? "");
     setPreviewUrl(initialImageUrl ?? "");
     setError(null);
-    setEditing(false);
+    setSuccess(false);
   }
 
   async function onPhoto(file: File) {
     setError(null);
+    setSuccess(false);
     if (!PHOTO_TYPES.has(file.type)) {
       setError("Use a JPG, PNG or WEBP photo.");
       return;
@@ -110,6 +126,16 @@ export function ProfileEditor({
       setError("First and last name are required.");
       return;
     }
+    const links = [
+      normalizeProfileLink(linkedIn, "linkedin"),
+      normalizeProfileLink(github, "github"),
+      normalizeProfileLink(website, "website"),
+    ];
+    const invalid = links.find((link) => !link.ok);
+    if (invalid && !invalid.ok) {
+      setError(invalid.error);
+      return;
+    }
 
     startTransition(async () => {
       try {
@@ -121,6 +147,9 @@ export function ProfileEditor({
             lastName: lastName.trim(),
             phone: phone.trim() || undefined,
             imageUrl: imageUrl.trim() || undefined,
+            linkedIn,
+            github,
+            website,
           }),
         });
         const json = await res.json();
@@ -129,8 +158,7 @@ export function ProfileEditor({
           return;
         }
         setSuccess(true);
-        setEditing(false);
-        // The server-rendered dashboard greeting does not update without a fresh load
+        // The sidebar name is server-rendered, so a fresh load picks it up.
         setTimeout(() => window.location.reload(), 800);
       } catch {
         setError("Network error. Please try again.");
@@ -138,69 +166,157 @@ export function ProfileEditor({
     });
   }
 
-  const initials = `${initialFirstName[0] ?? ""}${initialLastName[0] ?? ""}`.toUpperCase();
+  const dirty =
+    firstName !== initialFirstName ||
+    lastName !== initialLastName ||
+    phone !== (initialPhone ?? "") ||
+    linkedIn !== (initialLinkedIn ?? "") ||
+    github !== (initialGithub ?? "") ||
+    website !== (initialWebsite ?? "") ||
+    imageUrl !== (initialImageUrl ?? "");
 
   return (
-    <Panel aria-labelledby="profile-h" id="profile" className="scroll-mt-20">
-      <PanelHead id="profile-h" title="Profile">
-        {!editing && (
-          <button type="button" onClick={() => { setSuccess(false); setEditing(true); }} className="us-btn us-btn-secondary">
-            Edit profile
-          </button>
-        )}
-      </PanelHead>
-
-      {!editing ? (
-        <div className="p-4">
-          <div className="flex items-center gap-3">
-            {initialImageUrl ? (
-              // A member-supplied URL on any host, so a plain img rather than next/image.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={initialImageUrl} alt="" className="size-11 shrink-0 rounded-full object-cover ring-1 ring-[var(--dash-line)]" />
-            ) : (
-              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--dash-bar)] text-[14px] font-medium text-ink">{initials}</span>
-            )}
-            <div className="min-w-0">
-              <p className="truncate text-[15px] font-medium text-ink">{initialFirstName} {initialLastName}</p>
-              <p className="truncate text-[12.5px] text-ink-muted">{email}</p>
-            </div>
+    <form onSubmit={handleSave} noValidate className="grid items-start gap-5 lg:grid-cols-[minmax(260px,300px)_minmax(0,1fr)]">
+      <aside className={`${usCard} lg:sticky lg:top-0`} aria-label="Profile preview">
+        <div className="flex items-center gap-3">
+          {previewUrl ? (
+            // Member photo, local preview or stored URL.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={previewUrl} alt="" className="size-12 shrink-0 rounded-full object-cover shadow-[var(--shadow-control)]" />
+          ) : (
+            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-subtle text-sm font-medium text-fg">
+              {initials}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className={usTitle}>{displayName}</p>
+            <p className="mt-0.5 text-[13px] leading-5 text-fg-muted">Member since {memberSince}</p>
           </div>
-          <dl className="mt-4 divide-y divide-[var(--dash-line)] rounded-[8px] border border-[var(--dash-line)] text-[13px]">
-            <Row k="Phone" v={initialPhone || "Not added"} />
-            {memberSince && <Row k="Member since" v={memberSince} />}
-          </dl>
-          {success && <p role="status" className="mt-3 text-[12.5px] text-ink-soft">Profile updated.</p>}
         </div>
-      ) : (
-        <form onSubmit={handleSave} noValidate className="space-y-4 p-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="First name" name="profile-firstName" required maxLength={60} autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-            <TextField label="Last name" name="profile-lastName" required maxLength={60} autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-            <TextField label="Phone" name="profile-phone" type="tel" optional maxLength={20} autoComplete="tel" placeholder="+254 7XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+
+        <div className="mt-4 space-y-0.5">
+          <IdentityRow icon={<Mail className="size-4" />} label="Email" value={email} href={`mailto:${email}`} />
+          <IdentityRow icon={<Phone className="size-4" />} label="Phone" value={phone.trim()} href={phone.trim() ? `tel:${phone.trim()}` : undefined} empty="Add a phone number" />
+        </div>
+
+        <p className="mb-1 mt-5 text-[13px] font-medium leading-5 text-fg-subtle">Links</p>
+        <div className="space-y-0.5">
+          <LinkRow kind="linkedin" label="LinkedIn" value={linkedIn} icon={<Linkedin className="size-4" />} empty="Add LinkedIn" />
+          <LinkRow kind="github" label="GitHub" value={github} icon={<Github className="size-4" />} empty="Add GitHub" />
+          <LinkRow kind="website" label="Website" value={website} icon={<Globe className="size-4" />} empty="Add a website" />
+        </div>
+      </aside>
+
+      <div className="space-y-5">
+        <section className={usCard} aria-labelledby="profile-details-h">
+          <h2 id="profile-details-h" className={usTitle}>Your details</h2>
+          <p className={`mt-1 ${usBody}`}>Name, phone, and photo. Email stays with the account you sign in with.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="First name">
+              <input className={usInput} name="profile-firstName" required maxLength={60} autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+            </Field>
+            <Field label="Last name">
+              <input className={usInput} name="profile-lastName" required maxLength={60} autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+            </Field>
+            <Field label="Phone" hint="Optional. Include the country code.">
+              <input className={usInput} name="profile-phone" type="tel" maxLength={20} autoComplete="tel" placeholder="+254 7XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </Field>
+            <Field label="Email" hint="You sign in with this address. It cannot be changed here.">
+              <input className={`${usInput} bg-subtle`} name="profile-email" value={email} readOnly aria-readonly="true" />
+            </Field>
+          </div>
+          <div className="mt-4">
             <UsPhotoDrop previewUrl={previewUrl} initials={initials} busy={uploading || !csrfToken} onFile={(file) => void onPhoto(file)} />
           </div>
-          <p className="text-[12.5px] text-ink-muted">You cannot change your email here. Contact us if you need to update it.</p>
-          {error && <p role="alert" className="text-[13px] font-medium text-error">{error}</p>}
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={isPending || uploading || !csrfToken} className="us-btn us-btn-primary disabled:opacity-50">
-              {isPending ? "Saving" : "Save"}
-            </button>
-            <button type="button" onClick={reset} disabled={isPending} className="us-btn us-btn-secondary disabled:opacity-50">
-              Cancel
-            </button>
-            {isPending && <Badge tone="muted">Saving your changes</Badge>}
+        </section>
+
+        <section className={usCard} aria-labelledby="profile-links-h">
+          <h2 id="profile-links-h" className={usTitle}>Links</h2>
+          <p className={`mt-1 ${usBody}`}>Paste the address as you have it. linkedin.com/in/your-name is enough.</p>
+          <div className="mt-4 grid gap-4">
+            <Field label="LinkedIn" hint="linkedin.com/in/your-name">
+              <input className={usInput} name="profile-linkedin" inputMode="url" autoComplete="url" spellCheck={false} placeholder="linkedin.com/in/your-name" maxLength={300} value={linkedIn} onChange={(e) => setLinkedIn(e.target.value)} />
+            </Field>
+            <Field label="GitHub" hint="github.com/your-name">
+              <input className={usInput} name="profile-github" inputMode="url" autoComplete="url" spellCheck={false} placeholder="github.com/your-name" maxLength={300} value={github} onChange={(e) => setGithub(e.target.value)} />
+            </Field>
+            <Field label="Website" hint="A portfolio or personal site.">
+              <input className={usInput} name="profile-website" inputMode="url" autoComplete="url" spellCheck={false} placeholder="yoursite.com" maxLength={300} value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </Field>
           </div>
-        </form>
-      )}
-    </Panel>
+        </section>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="submit" disabled={isPending || uploading || !csrfToken || !dirty} className="us-btn us-btn-primary disabled:opacity-50">
+            {isPending ? "Saving" : "Save profile"}
+          </button>
+          <button type="button" onClick={reset} disabled={isPending || !dirty} className="us-btn us-btn-secondary disabled:opacity-50">
+            Cancel
+          </button>
+          {error && <p role="alert" className="text-[13px] font-medium text-[var(--danger-text)]">{error}</p>}
+          {success && <p role="status" className="text-[13px] font-medium text-[var(--success-text)]">Profile updated.</p>}
+        </div>
+      </div>
+    </form>
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2">
-      <dt className="text-ink-muted">{k}</dt>
-      <dd className="truncate text-right text-ink">{v}</dd>
-    </div>
+    <label className="block min-w-0">
+      <span className={usLabel}>{label}</span>
+      {children}
+      {hint && <span className={`${usHint} block`}>{hint}</span>}
+    </label>
+  );
+}
+
+function IdentityRow({ icon, label, value, href, empty }: { icon: ReactNode; label: string; value: string; href?: string; empty?: string }) {
+  const filled = value.trim().length > 0;
+  const className = "flex h-9 items-center gap-2.5 rounded-[10px] px-2 text-sm";
+  const body = (
+    <>
+      <span className="shrink-0 text-fg-muted" aria-hidden="true">{icon}</span>
+      <span className="truncate">{filled ? value : empty}</span>
+    </>
+  );
+  if (!filled || !href) {
+    return <div className={`${className} text-fg-subtle`}>{body}</div>;
+  }
+  return (
+    <a href={href} className={`${className} text-fg hover:bg-subtle`}>
+      <span className="sr-only">{label}: </span>
+      {body}
+    </a>
+  );
+}
+
+function LinkRow({ kind, label, value, icon, empty }: { kind: ProfileLinkKind; label: string; value: string; icon: ReactNode; empty: string }) {
+  const normalized = value.trim() ? normalizeProfileLink(value, kind) : null;
+  const href = normalized?.ok ? normalized.url : null;
+  const text = href ? profileLinkLabel(href) : value.trim();
+  const className = "flex h-9 items-center gap-2.5 rounded-[10px] px-2 text-sm";
+  if (!text) {
+    return (
+      <div className={`${className} text-fg-subtle`}>
+        <span className="shrink-0" aria-hidden="true">{icon}</span>
+        <span>{empty}</span>
+      </div>
+    );
+  }
+  if (!href) {
+    return (
+      <div className={`${className} text-fg-muted`}>
+        <span className="shrink-0" aria-hidden="true">{icon}</span>
+        <span className="truncate">{text}</span>
+      </div>
+    );
+  }
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`${className} text-fg hover:bg-subtle`}>
+      <span className="shrink-0 text-fg-muted" aria-hidden="true">{icon}</span>
+      <span className="truncate">{text}</span>
+      <span className="sr-only"> ({label}, opens in a new tab)</span>
+    </a>
   );
 }

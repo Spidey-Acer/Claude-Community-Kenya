@@ -175,6 +175,10 @@ model User {
   lastName                 String
   phone                    String?
   imageUrl                 String?
+  /// Optional profile links, stored as sanitized https URLs.
+  linkedIn                 String?
+  github                   String?
+  website                  String?
   active                   Boolean   @default(true)
   emailVerified            Boolean   @default(false)
   emailVerificationToken   String?   @unique

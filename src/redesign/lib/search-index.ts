@@ -16,9 +16,11 @@ export function buildSearchIndex(): SearchItem[] {
     { group: "Pages", label: "Get involved: speak, volunteer, pitch", href: "/get-involved" },
     { group: "Pages", label: "FAQ", href: "/faq", keywords: "questions help" },
     { group: "Pages", label: "Code of conduct", href: "/code-of-conduct" },
-    { group: "Pages", label: "Season", href: "/season" },
     { group: "Pages", label: "Dashboard", href: "/dashboard", keywords: "member account" },
     { group: "Pages", label: "Sign in", href: "/login" },
   ];
-  return pages;
+  // One entry per href: the nav already lists /season, and the palette keys
+  // items by href, so a repeat would warn and could drop a result.
+  const seen = new Set<string>();
+  return pages.filter((p) => (seen.has(p.href) ? false : (seen.add(p.href), true)));
 }
