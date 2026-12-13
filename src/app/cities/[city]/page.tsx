@@ -44,11 +44,6 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-card)] bg-paper-alt">
               <Image src={scene.src} alt={scene.alt} fill sizes="(min-width: 1024px) 420px, 100vw" className="object-cover" style={{ objectPosition: scene.focus }} priority />
             </div>
-            <figcaption className="mt-2 text-[12.5px] text-ink-muted">
-              {scene.doing}. Photo:{" "}
-              <a href={scene.credit.source} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-clay">{scene.credit.author}</a>,{" "}
-              <a href={scene.credit.licenceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-clay">{scene.credit.licence}</a>
-            </figcaption>
           </figure>
         }
       >

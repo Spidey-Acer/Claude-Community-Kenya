@@ -15,7 +15,7 @@ export type CountyScene = {
   height: number;
   alt: string;
   focus: string;
-  credit: SceneCredit;
+  // credit: SceneCredit;
 };
 
 export const countyScenes: CountyScene[] = [
@@ -30,13 +30,7 @@ export const countyScenes: CountyScene[] = [
     height: 876,
     alt: "A wooden fishing boat on Lake Victoria at sunset, with three fishermen and Claude, the mascot, holding a fishing rod, all in silhouette",
     focus: "50% 50%",
-    credit: {
-      title: "Fisherman at dusk on Lake Victoria",
-      author: "Africraigs",
-      licence: "CC BY-SA 4.0",
-      licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
-      source: "https://commons.wikimedia.org/wiki/File:Fisherman_at_dusk_on_Lake_Victoria.jpg",
-    },
+
   },
   {
     key: "nairobi",
@@ -49,31 +43,17 @@ export const countyScenes: CountyScene[] = [
     height: 1500,
     alt: "The top of the KICC tower in Nairobi under a clear sky, with visitors at the rooftop rail and Claude, the mascot, standing among them looking through binoculars",
     focus: "50% 24%",
-    credit: {
-      title: "Kenyatta International Convention Centre",
-      author: "Francis Akuka for the Wikimedia Foundation",
-      licence: "CC0 1.0",
-      licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-      source: "https://commons.wikimedia.org/wiki/File:Kenyatta_International_Convention_Centre.jpg",
-    },
   },
   {
     key: "mombasa",
     code: "MBA",
     county: "Mombasa County",
     line: "A full hall at the Technical University of Mombasa in February, then Claude for Everyone in October.",
-    doing: "Claude is water-skiing off Nyali Beach",
+    doing: "Nyali Beach at high tide",
     src: "/scenes/mombasa-nyali.webp",
     width: 1600,
     height: 833,
-    alt: "Nyali Beach in Mombasa at high tide, with white sand, turquoise water and fishing boats, and Claude, the mascot, water-skiing across the bay",
+    alt: "Nyali Beach in Mombasa at high tide, with white sand, turquoise water and fishing boats",
     focus: "50% 50%",
-    credit: {
-      title: "Nyali Beach from the Reef Hotel during high tide in Mombasa, Kenya 8",
-      author: "CT Cooper",
-      licence: "CC BY 3.0",
-      licenceUrl: "https://creativecommons.org/licenses/by/3.0/",
-      source: "https://commons.wikimedia.org/wiki/File:Nyali_Beach_from_the_Reef_Hotel_during_high_tide_in_Mombasa,_Kenya_8.jpg",
-    },
   },
 ];

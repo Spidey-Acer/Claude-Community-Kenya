@@ -2,11 +2,9 @@
 
 /**
  * Where we meet: Kisumu, Nairobi and Mombasa county maps on tilted 3D planes, joined by a bee's-flight
- * route that draws in on scroll. On each county a photo card stands up out of the map with Clawd in it:
- * fishing on Lake Victoria, on top of KICC with binoculars, and water-skiing off Nyali Beach.
- * As the section scrolls away, the skiing Clawd jumps off the Mombasa card, lands on the Indian Ocean
- * band, carves back across it and sinks as it skis into the next section (GSAP ScrollTrigger, scrubbed).
- * Reduced motion: everything shows in its final place, the route fully drawn and Clawd on the Mombasa card.
+ * route that draws in on scroll. On each county a photo card stands up out of the map: Clawd fishing on
+ * Lake Victoria, Clawd on top of KICC with binoculars, and Nyali Beach in Mombasa.
+ * Reduced motion: everything shows in its final place with the route fully drawn.
  * Outlines: geoBoundaries KEN ADM1 (public domain). Photos and licences: src/data/countyScenes.ts.
  */
 import { useLayoutEffect, useRef } from "react";
@@ -87,11 +85,6 @@ function CountyPlane({ scene, index }: { scene: CountyScene; index: number }) {
           <span className="text-[13px] font-medium uppercase tracking-[0.16em] text-ink-muted">{scene.county}</span>
         </p>
         <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{scene.line}</p>
-        <p className="mt-2 text-[12.5px] text-ink-faint">
-          {scene.doing}. Photo:{" "}
-          <a href={scene.credit.source} target="_blank" rel="noreferrer" className="underline decoration-ink/25 underline-offset-2 hover:text-clay">{scene.credit.author}</a>
-          , <a href={scene.credit.licenceUrl} target="_blank" rel="noreferrer" className="underline decoration-ink/25 underline-offset-2 hover:text-clay">{scene.credit.licence}</a>
-        </p>
       </div>
     </div>
   );
@@ -106,10 +99,6 @@ export function CountyMaps() {
     const { gsap, ScrollTrigger } = motion();
     const stage = el.querySelector<HTMLElement>("[data-cm-stage]")!;
     const route = el.querySelectorAll<SVGPathElement>("[data-cm-route]");
-    const skier = el.querySelector<HTMLElement>("[data-cm-skier]")!;
-    const body = el.querySelector<HTMLElement>("[data-cm-skier-body]")!;
-    const sea = el.querySelector<HTMLElement>("[data-cm-sea]")!;
-    const mbaCard = el.querySelector<HTMLElement>('[data-cm-card="mombasa"]')!;
     const rises = Array.from(el.querySelectorAll<HTMLElement>("[data-cm-rise]"));
 
     /** Measure with the entrance transforms cleared, so positions are the final ones. */
@@ -121,7 +110,6 @@ export function CountyMaps() {
       return out;
     };
 
-    const geo = { p0: { x: 0, y: 0 }, p1: { x: 0, y: 0 }, p2: { x: 0, y: 0 }, p3: { x: 0, y: 0 }, w: 120 };
     const measure = () =>
       settled(() => {
         const sr = stage.getBoundingClientRect();
@@ -132,26 +120,12 @@ export function CountyMaps() {
         const mobile = sr.width < 900;
         const d = beePath(pts, { wobble: mobile ? 26 : 46, loop: mobile ? 18 : 30 });
         route.forEach((p) => p.setAttribute("d", d));
-        // Skier path, in section coordinates.
-        const rr = el.getBoundingClientRect();
-        const c = mbaCard.getBoundingClientRect();
-        const s = sea.getBoundingClientRect();
-        const w = Math.round(c.width * 0.46);
-        geo.w = w;
-        skier.style.width = `${w}px`;
-        const h = w * (337 / 1002);
-        // Ski line sits at 76% of the sprite; place it on the water, a little right of the card centre.
-        geo.p0 = { x: c.left - rr.left + c.width * 0.42 - w * 0.5, y: c.top - rr.top + c.height * 0.56 - h * 0.76 };
-        geo.p1 = { x: Math.min(c.right - rr.left + w * 0.1, rr.width - w * 0.9), y: s.top - rr.top + s.height * 0.42 - h * 0.76 };
-        geo.p2 = { x: rr.width * (mobile ? 0.3 : 0.42) - w * 0.5, y: s.top - rr.top + s.height * 0.58 - h * 0.76 };
-        geo.p3 = { x: rr.width * (mobile ? 0.06 : 0.18) - w * 0.5, y: rr.height + (mobile ? 70 : 110) - h * 0.76 };
       });
 
     measure();
     const ro = new ResizeObserver(() => { measure(); ScrollTrigger.refresh(); });
     ro.observe(stage);
     ScrollTrigger.addEventListener("refreshInit", measure);
-    gsap.set(skier, { x: geo.p0.x, y: geo.p0.y, autoAlpha: 1 });
 
     const mm = gsap.matchMedia();
     mm.add(MQ.full, () => {
@@ -159,26 +133,9 @@ export function CountyMaps() {
       rises.forEach((r) => {
         gsap.fromTo(r, { rotateX: -52, y: 60, autoAlpha: 0 }, { rotateX: 0, y: 0, autoAlpha: 1, duration: 1.2, ease: EASE.reveal, scrollTrigger: { trigger: r, start: "top 88%", toggleActions: "play none none reverse" } });
       });
-      const mbaRise = el.querySelector('[data-cm-block="mombasa"] [data-cm-rise]')!;
-      gsap.fromTo(skier, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, delay: 0.75, scrollTrigger: { trigger: mbaRise, start: "top 88%", toggleActions: "play none none reverse" } });
 
       // The route draws in as you scroll through the stage.
       gsap.fromTo("[data-cm-route-reveal]", { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: stage, start: "top 65%", end: "bottom 75%", scrub: 0.6 } });
-
-      // Clawd skis out of Mombasa, onto the ocean, and sinks into the next section.
-      const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: mbaCard, start: "center 52%", endTrigger: el, end: "bottom 22%", scrub: 0.9, invalidateOnRefresh: true } });
-      tl.fromTo(skier, { x: () => geo.p0.x, y: () => geo.p0.y }, { x: () => geo.p1.x, duration: 0.3, ease: "power1.inOut" }, 0)
-        .fromTo(skier, { y: () => geo.p0.y }, { keyframes: { y: [() => geo.p0.y, () => geo.p0.y - 70, () => geo.p1.y], easeEach: "sine.inOut" }, duration: 0.3 }, 0)
-        .fromTo(body, { rotate: 0 }, { keyframes: { rotate: [0, -14, 10, 0] }, duration: 0.32 }, 0)
-        // Carve: turn to face back across the water.
-        .to(body, { scaleX: -1, duration: 0.07, ease: "power2.inOut" }, 0.3)
-        .to(skier, { x: () => geo.p2.x, y: () => geo.p2.y, duration: 0.35, ease: "sine.inOut" }, 0.33)
-        // Sinking as it keeps skiing.
-        .to(skier, { x: () => geo.p3.x, y: () => geo.p3.y, duration: 0.32, ease: "sine.in" }, 0.68)
-        .fromTo(skier, { clipPath: "inset(-80% -80% -80% -80%)" }, { clipPath: "inset(-80% -80% 24% -80%)", duration: 0.04 }, 0.7)
-        .fromTo(body, { yPercent: 0 }, { yPercent: 78, duration: 0.3, ease: "power1.in" }, 0.7)
-        .fromTo("[data-cm-ripple]", { scale: 0.2, autoAlpha: 0 }, { scale: 1.4, autoAlpha: 1, duration: 0.18, stagger: 0.06 }, 0.82)
-        .to(skier, { autoAlpha: 0, duration: 0.05 }, 0.98);
     });
 
     return () => {
@@ -189,7 +146,7 @@ export function CountyMaps() {
   }, []);
 
   return (
-    <section ref={root} id="counties" aria-labelledby="counties-title" className="cm-root relative z-20 pb-0 pt-14 sm:pt-20">
+    <section ref={root} id="counties" aria-labelledby="counties-title" className="cm-root relative z-20 pb-14 pt-14 sm:pb-20 sm:pt-20">
       <Container>
         {/* The "Where we meet" text block was removed in round 7 at Chrisben's request; the heading stays for screen readers. */}
         <h2 id="counties-title" className="sr-only">Where we meet: Kisumu, Nairobi and Mombasa</h2>
@@ -206,31 +163,6 @@ export function CountyMaps() {
           {countyScenes.map((s, i) => <CountyPlane key={s.key} scene={s} index={i} />)}
         </div>
       </Container>
-
-      {/* The Indian Ocean band the skiing Clawd lands on. */}
-      <div data-cm-sea aria-hidden="true" className="cm-sea relative mt-10 h-[200px] overflow-hidden sm:h-[220px]">
-        <svg className="cm-waves absolute inset-0 h-full w-[200%]" viewBox="0 0 2880 220" preserveAspectRatio="none">
-          {Array.from({ length: 9 }, (_, i) => {
-            const y = 26 + i * 22;
-            const a = 3 + i * 0.5;
-            let d = `M0 ${y}`;
-            for (let x = 0; x <= 2880; x += 60) d += ` Q${x + 30} ${y + ((x / 60) % 2 ? -a : a)} ${x + 60} ${y}`;
-            return <path key={i} d={d} fill="none" stroke="var(--cm-wave)" strokeWidth={1.1} opacity={0.35 + i * 0.07} />;
-          })}
-        </svg>
-        <p className="absolute bottom-4 right-5 text-[11px] font-medium uppercase tracking-[0.2em] text-ink-faint sm:right-8">Indian Ocean, off Mombasa</p>
-      </div>
-
-      {/* The skiing Clawd: starts on the Mombasa card, then skis out on scroll. */}
-      <div data-cm-skier aria-hidden="true" className="cm-skier pointer-events-none invisible absolute left-0 top-0 z-30 will-change-transform">
-        <div data-cm-skier-body className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/scenes/mombasa-skier.webp" alt="" width={1002} height={337} className="cm-bob block h-auto w-full" />
-        </div>
-        {[0, 1, 2].map((i) => (
-          <span key={i} data-cm-ripple className="absolute left-[46%] top-[76%] h-[22%] w-[60%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-[var(--cm-wave)] opacity-0" />
-        ))}
-      </div>
     </section>
   );
 }

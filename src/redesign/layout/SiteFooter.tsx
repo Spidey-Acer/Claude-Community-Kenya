@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { site } from "@/redesign/data/site";
-import { BeadBand, KenyaMap } from "@/redesign/patterns/Patterns";
+import { KenyaMap } from "@/redesign/patterns/Patterns";
 import { ContourField } from "@/redesign/summit/ContourField";
 import { ClawdFigure } from "@/redesign/summit/ClawdFigure";
 import { Wordmark } from "./Logo";
 import { Newsletter } from "./Newsletter";
+import { SocialLogo, type SocialLogoName } from "./SocialLogos";
 
 const cols = [
   { title: "Explore", links: [{ href: "/events", label: "Events" }, { href: "/resources", label: "Learn" }, { href: "/showcase", label: "Showcase" }, { href: "/gallery", label: "Gallery" }, { href: "/blog", label: "Blog" }, { href: "/reports", label: "Reports" }, { href: "/projects", label: "Projects" }] },
@@ -12,16 +13,23 @@ const cols = [
   { title: "Fine print", links: [{ href: "/code-of-conduct", label: "Code of conduct" }, { href: "/privacy", label: "Privacy" }, { href: "/account/data", label: "Your data" }] },
 ];
 
+const SOCIALS: { name: SocialLogoName; label: string; href: string }[] = [
+  { name: "whatsapp", label: "WhatsApp", href: site.links.whatsapp },
+  { name: "linkedin", label: "LinkedIn", href: site.links.linkedin },
+  { name: "instagram", label: "Instagram", href: site.links.instagram },
+  { name: "discord", label: "Discord", href: site.links.discord },
+];
+
 export function SiteFooter() {
   return (
     <footer className="relative isolate overflow-hidden bg-claude-black text-on-dark-soft">
-      <BeadBand tone="dark" />
+      {/* <BeadBand tone="dark" /> */}
       <ContourField className="absolute inset-0 -z-10 h-full w-full" stroke="var(--clay-light)" strokeOpacity={0.08} rings={22} />
       <div className="mx-auto max-w-7xl px-5 pb-10 pt-20 sm:px-8">
         <div className="grid gap-12 border-b border-white/12 pb-16 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <div className="flex items-end gap-4">
-              <p className="cck-poster text-[clamp(64px,9vw,150px)] text-on-dark">See you<br />soon.</p>
+              <p className="cck-poster text-[clamp(64px,9vw,90px)] text-on-dark">See you<br />soon.</p>
               <ClawdFigure kind="flag" onDark className="mb-1 w-20 shrink-0 sm:w-28" />
             </div>
             <p className="mt-5 max-w-md text-lg text-on-dark-muted">The room is always open, and the next meetup is never far away.</p>
@@ -55,9 +63,19 @@ export function SiteFooter() {
 
         <div className="flex flex-col gap-6 border-t border-white/12 pt-8 lg:flex-row lg:items-start lg:justify-between">
           <p className="max-w-3xl text-xs leading-relaxed text-on-dark-faint">{site.disclaimer}</p>
-          <ul className="flex flex-wrap gap-2 text-sm">
-            {[["WhatsApp", site.links.whatsapp], ["Discord", site.links.discord], ["LinkedIn", site.links.linkedin], ["Instagram", site.links.instagram]].map(([l, h]) => (
-              <li key={l}><a href={h} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-full border border-white/15 px-3.5 text-[13px] text-on-dark-muted transition-colors hover:border-claude-orange hover:text-claude-orange">{l}<span className="sr-only"> (opens in a new tab)</span></a></li>
+          <ul className="flex flex-wrap gap-2">
+            {SOCIALS.map((social) => (
+              <li key={social.name}>
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${social.label} (opens in a new tab)`}
+                  className="grid size-9 place-items-center rounded-full border border-white/15 text-on-dark-muted transition-colors hover:border-claude-orange hover:text-claude-orange"
+                >
+                  <SocialLogo name={social.name} className="size-[18px]" />
+                </a>
+              </li>
             ))}
           </ul>
         </div>

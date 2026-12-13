@@ -76,7 +76,7 @@ export function Fixtures({ events, next, seasonLabel }: { events: Event[]; next:
             <p className="text-[15px] leading-relaxed text-ink-soft">Every meetup, build day and talk since January. Free, always, in Nairobi, Mombasa and Kisumu.</p>
           </div>
           {/* One straight line on desktop; it wraps gracefully on phones. */}
-          <h2 id="fixtures-title" data-reveal className="cck-poster mt-6 text-balance text-[clamp(48px,11vw,96px)] text-ink lg:whitespace-nowrap lg:text-[min(9.4vw,148px)]">The season so far.</h2>
+          {/* <h2 id="fixtures-title" data-reveal className="cck-poster mt-6 text-balance text-[clamp(48px,11vw,96px)] text-ink lg:whitespace-nowrap lg:text-[min(9.4vw,148px)]">The season so far.</h2> */}
         </div>
 
         {/* Next fixture: one large dark ticket. */}

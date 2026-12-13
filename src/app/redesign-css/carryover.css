@@ -481,9 +481,6 @@ html:has(#site-menu) [data-next-ticket] { visibility: hidden; }
   --cm-side-deep: color-mix(in oklab, var(--clay) 40%, var(--ink) 30%);
   --cm-cast: rgba(35, 32, 27, 0.22);
   --cm-dot: color-mix(in oklab, var(--ink) 16%, transparent);
-  --cm-wave: #6f9a98;
-  --cm-sea-top: rgba(111, 154, 152, 0);
-  --cm-sea-bottom: rgba(111, 154, 152, 0.22);
   --cm-tilt: 56deg;
   --cm-spin: -26deg;
 }
@@ -493,10 +490,8 @@ html.dark .cm-root {
   --cm-side-deep: #141413;
   --cm-cast: rgba(0, 0, 0, 0.5);
   --cm-dot: rgba(250, 249, 245, 0.13);
-  --cm-wave: #7fa7a4;
-  --cm-sea-bottom: rgba(80, 120, 118, 0.24);
 }
-/* The cast shadows and the 3D tilt can poke past the page edge at 1024 to 1279; clip sideways only, so the skier can still sink below. */
+/* The cast shadows and the 3D tilt can poke past the page edge at 1024 to 1279; clip sideways only. */
 .cm-root { overflow-x: clip; }
 .cm-stage { perspective: 1700px; perspective-origin: 50% 20%; }
 .cm-block { width: min(100%, 30rem); margin-inline: auto; }
@@ -517,17 +512,12 @@ html.dark .cm-root {
 .cm-card { translate: 0 0; }
 .cm-pulse { transform-box: fill-box; transform-origin: center; animation: cm-pulse 2.4s ease-out infinite; }
 @keyframes cm-pulse { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
-.cm-sea { background: linear-gradient(to bottom, var(--cm-sea-top), var(--cm-sea-bottom)); }
-.cm-waves { animation: cm-waves 18s linear infinite; }
-@keyframes cm-waves { to { transform: translateX(-50%); } }
-.cm-bob { animation: cm-bob 1.6s ease-in-out infinite; }
-@keyframes cm-bob { 50% { transform: translateY(-2.5%) rotate(-1deg); } }
 @media (max-width: 1023px) {
   .cm-root { --cm-tilt: 42deg; --cm-spin: -14deg; }
   .cm-scene { --card-w: min(270px, 66vw) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cm-pulse, .cm-waves, .cm-bob { animation: none !important; }
+  .cm-pulse { animation: none !important; }
 }
 
 /* Round 7: the NBO, KSM and MBA codes in the KE hero link to the city pages. A glow inside the mask and a bar under the code on hover or focus. */
