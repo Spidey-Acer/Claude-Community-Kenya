@@ -67,17 +67,17 @@ export function People({
             );
           })}
           <li data-reveal className="col-span-2 lg:col-span-1">
-            <Link
+            {/* <Link
               href="/get-involved?role=host"
               className="flex aspect-[2/1] w-full flex-col items-center justify-center gap-2 rounded-[var(--card-radius)] border border-dashed border-ink/35 p-6 text-center text-ink transition-colors hover:border-clay hover:bg-ink/[.03] lg:aspect-square"
-            >
+            > */}
               {/* <svg viewBox="-20 -10 540 650" aria-hidden="true" className="h-14 w-auto shrink-0 sm:h-16">
                 <path d={KENYA_MAINLAND} fill="none" stroke="currentColor" strokeWidth="1.3" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
                 <circle cx={openCity.x} cy={openCity.y} r="30" fill="var(--clay)" />
               </svg>
               <span className="text-[32px] font-normal leading-none sm:text-[40px]">{openCity.name}</span> */}
               {/* <span className="text-sm font-medium text-ink-soft">Open role: put your hand up.</span> */}
-            </Link>
+            {/* </Link> */}
           </li>
         </ul>
       </Container>
