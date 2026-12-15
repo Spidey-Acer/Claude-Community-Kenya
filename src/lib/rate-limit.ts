@@ -298,6 +298,10 @@ const PRESETS = {
   // stops floods (sec-review finding 1, 2026-08-28).
   QUESTION_SUBMIT: { maxRequests: 100, windowInSeconds: 86400 },
   CONTRIBUTION_SUBMIT: { maxRequests: 100, windowInSeconds: 86400 },
+  // Impact Lab partner form: sent from an organisation's office, not a venue
+  // room, so a tight per-IP cap fits. Analytics off keeps client IPs out of
+  // Upstash storage; this form stores no IP anywhere.
+  PARTNER_APPLY: { maxRequests: 5, windowInSeconds: 86400, analytics: false },
 } as const satisfies Record<string, RateLimitPreset>
 
 /**
