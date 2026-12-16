@@ -1,4 +1,5 @@
-import { renderToStaticMarkup } from "react-dom/server"
+import { createElement, type ReactNode } from "react"
+import { renderToReadableStream } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FLAG_PHOTOS, MASTHEAD_PHOTOS } from "@/components/karibu/photos"
 import { SITE_CONFIG } from "@/lib/constants"
@@ -42,9 +43,16 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// Wait for Suspense to resolve before reading the HTML, including the filtered cards.
+async function renderPage(page: ReactNode) {
+  const stream = await renderToReadableStream(page)
+  await stream.allReady
+  return new Response(stream).text()
+}
+
 async function renderPost() {
-  const index = renderToStaticMarkup(await BlogPage())
-  const article = renderToStaticMarkup(await BlogPostPage({ params }))
+  const index = await renderPage(createElement(BlogPage))
+  const article = await renderPage(createElement(BlogPostPage, { params }))
   const { openGraph } = await generateMetadata({ params })
   return { index, article, openGraph }
 }
@@ -66,9 +74,9 @@ describe("public blog covers", () => {
   it("uses the same cover on the matching tag and omits it for other tags", async () => {
     setPost(local)
     search.set("tag", "meetup")
-    expect(renderToStaticMarkup(await BlogPage())).toContain(encodeURIComponent(local))
+    expect(await renderPage(createElement(BlogPage))).toContain(encodeURIComponent(local))
     search.set("tag", "other")
-    expect(renderToStaticMarkup(await BlogPage())).not.toContain(encodeURIComponent(local))
+    expect(await renderPage(createElement(BlogPage))).not.toContain(encodeURIComponent(local))
   })
 
   it.each([null, "https://outside.example/cover.jpg"])("keeps the text and default sharing image for %s", async (src) => {

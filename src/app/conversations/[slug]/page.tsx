@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getConversationsPageBySlug } from "@/lib/conversations/queries";
-import { SITE_CONFIG } from "@/lib/constants";
+import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants";
 import { SectionHeading, WRAP } from "@/components/karibu/kit";
 import { ConversationsHero } from "@/components/karibu/conversations/ConversationsHero";
 import { StatWall } from "@/components/karibu/conversations/StatWall";
@@ -39,6 +39,7 @@ export async function generateMetadata({
     description: page.heroSubline,
     alternates: { canonical: url },
     openGraph: {
+      images: [COMMUNITY_SHARE_IMAGE],
       title: page.heroHeadline,
       description: page.heroSubline,
       url,

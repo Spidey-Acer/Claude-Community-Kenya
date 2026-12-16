@@ -2,7 +2,7 @@ import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 import { WRAP } from "@/components/karibu/kit";
 
 /**
- * Route skeleton for /events: the same shape as KaribuEvents (an h1 bar, one
+ * Listing skeleton for /events: the same shape as KaribuEvents (an h1 bar, one
  * row of filter chips, a "Coming up" block, four 64px row placeholders).
  * `min-h-svh` keeps the page at least one screen tall, so the footer starts
  * below the fold and does not jump when the real list replaces the skeleton

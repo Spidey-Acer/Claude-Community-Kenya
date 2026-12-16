@@ -150,7 +150,7 @@ chore(deps): upgrade next.js to 16.2.0
 
 ## Pull Request Process
 
-1. Open your PR against the `development` branch (not `main`).
+1. Open your PR against the `main` branch.
 2. Fill in the PR template — summary, changes, and test plan.
 3. Ensure all CI checks pass (TypeScript, lint, build).
 4. Request a review from a maintainer.

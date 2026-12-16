@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
 import { ARTICLE_CODE, ArticleLayout, ArticleSection, ArticleTip } from "@/components/karibu/ArticleLayout";
 import { CodeBlock } from "@/components/karibu/CodeBlock";
 import { SUBHEAD } from "@/components/karibu/kit";
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
     canonical: "https://www.claudekenya.org/resources/workflows",
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Advanced Workflows | Claude Community Kenya",
     description:
       "Agentic development patterns, plan mode, git worktrees, and production strategies for building with Claude Code.",

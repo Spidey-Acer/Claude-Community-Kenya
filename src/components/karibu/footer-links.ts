@@ -22,5 +22,6 @@ export const FOOTER_GET_INVOLVED: readonly FooterLink[] = [
   { label: "Get involved", href: "/get-involved" },
   { label: "FAQ", href: "/faq" },
   { label: "Code of conduct", href: "/code-of-conduct" },
+  { label: "Remove a photo", href: "/photos/remove" },
   { label: "Your data", href: "/account/data" },
 ];

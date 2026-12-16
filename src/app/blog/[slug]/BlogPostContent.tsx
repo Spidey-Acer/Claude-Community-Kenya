@@ -17,7 +17,7 @@ import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
 import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { formatDate } from "@/lib/utils";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogPostView, BlogSummary } from "@/lib/data";
 
 // ─── Inline renderer ─────────────────────────────────────────────────────────
 
@@ -181,7 +181,7 @@ function renderBlock(block: Block, index: number): React.ReactNode {
 
 interface BlogPostContentProps {
   post: BlogPostView;
-  relatedPosts: BlogPostView[];
+  relatedPosts: BlogSummary[];
   twitterShareUrl: string;
   linkedinShareUrl: string;
   postUrl: string;

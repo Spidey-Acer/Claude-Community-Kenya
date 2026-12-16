@@ -31,7 +31,6 @@ describe("public redirects", () => {
     ["/resources/links", "/resources#links"],
     ["/resources/links/", "/resources#links"],
     ["/chat", "/"],
-    ["/merch", "/"],
     ["/community/", "/showcase"],
   ])("%s -> %s", (from, to) => expect(resolveRedirect(from)).toBe(to))
 
@@ -56,7 +55,7 @@ describe("public redirects", () => {
   })
 
   it("leaves kept routes alone", () => {
-    for (const p of ["/events/x", "/blog/y", "/showcase/z", "/conversations/abc", "/impact-lab/cohort-1", "/resources/claude-code"]) {
+    for (const p of ["/merch", "/merch/", "/events/x", "/blog/y", "/showcase/z", "/conversations/abc", "/impact-lab/cohort-1", "/resources/claude-code"]) {
       expect(resolveRedirect(p)).toBeNull()
     }
   })

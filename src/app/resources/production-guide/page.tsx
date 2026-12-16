@@ -11,7 +11,7 @@ import {
 import { CodeBlock } from "@/components/karibu/CodeBlock";
 import { SUBHEAD } from "@/components/karibu/kit";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { SITE_CONFIG } from "@/lib/constants";
+import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants";
 import { CLAUDE_MODELS } from "@/data/claude-models";
 
 export const metadata: Metadata = {
@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_CONFIG.url}/resources/production-guide`,
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Building Production AI Apps with Claude | Claude Community Kenya",
     description:
       "Practical guide to deploying Claude in production — architecture patterns, error handling, rate limits, cost optimization, and real-world case studies from Kenya.",

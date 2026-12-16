@@ -35,7 +35,6 @@ export const PUBLIC_REDIRECTS: ReadonlyArray<PublicRedirect> = [
   { source: "/team/:slug", destination: "/about#team", permanent: true },
   { source: "/resources/links", destination: "/resources#links", permanent: true },
   { source: "/chat", destination: "/", permanent: true },
-  { source: "/merch", destination: "/", permanent: true },
 ];
 
 /** Drops one trailing slash, keeping the root path "/" intact. */

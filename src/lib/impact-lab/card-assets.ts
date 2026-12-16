@@ -58,8 +58,9 @@ export function loadCardAssets(): Promise<CardAssets> {
   return cached
 }
 
-async function readAssets(): Promise<CardAssets> {
-  const fonts = await Promise.all(
+/** The community share card uses the same fonts without the Build Day marks. */
+export function loadCardFonts(): Promise<CardFont[]> {
+  return Promise.all(
     FONT_FILES.map(async ({ name, file, weight }) => ({
       name,
       weight,
@@ -67,6 +68,10 @@ async function readAssets(): Promise<CardAssets> {
       data: toArrayBuffer(await readFile(path.join(PUBLIC_DIR(), "fonts", file))),
     }))
   )
+}
+
+async function readAssets(): Promise<CardAssets> {
+  const fonts = await loadCardFonts()
   const markEntries = await Promise.all(
     MARK_VARIANTS.map(async (variant) => {
       const png = await readFile(path.join(PUBLIC_DIR(), "images", "buildday", `mark-${variant}.png`))

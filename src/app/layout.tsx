@@ -10,17 +10,19 @@ import { prisma } from "@/lib/prisma";
 import { getSocialLinks } from "@/lib/social-links";
 import { getBandData } from "@/lib/band-data";
 import { buildBandCopy } from "@/components/karibu/band-copy";
-import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
+import { SITE_CONFIG, SITE_SELF_DESCRIPTION, SOCIAL_LINKS } from "@/lib/constants";
 import "./globals.css";
 import { serializeJsonLd } from "@/lib/json-ld"
 
 const jetbrainsMono = JetBrains_Mono({
+  preload: false,
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
   display: "swap",
 });
 
 const ibmPlexSans = IBM_Plex_Sans({
+  preload: false,
   variable: "--font-ibm-plex-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
@@ -37,20 +39,18 @@ const fraunces = Fraunces({
   display: "swap",
 });
 
-// ─── Karibu identity (warm-light redesign) ───
-// Newsreader = display serif, Inter = body. Self-hosted via next/font (no CDN).
+// Only Fraunces and Inter are needed for the public shell. Load other faces on demand.
 const newsreader = Newsreader({
+  preload: false,
   variable: "--font-newsreader",
   subsets: ["latin"],
   style: ["normal", "italic"],
-  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
 });
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -95,9 +95,6 @@ export const metadata: Metadata = {
   authors: [{ name: "Claude Community Kenya", url: "https://www.claudekenya.org" }],
   creator: "Claude Community Kenya",
   publisher: "Claude Community Kenya",
-  alternates: {
-    canonical: "https://www.claudekenya.org",
-  },
   category: "technology",
   icons: {
     icon: [
@@ -133,10 +130,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Claude Community Kenya",
-    description:
-      SITE_SELF_DESCRIPTION,
-    images: ["/opengraph-image"],
+    site: SITE_CONFIG.twitterHandle,
   },
   robots: {
     index: true,
@@ -152,11 +146,7 @@ const jsonLd = {
   logo: "https://www.claudekenya.org/images/cck-logo.webp",
   description:
     SITE_SELF_DESCRIPTION,
-  sameAs: [
-    "https://twitter.com/ClaudeCommunityKE",
-    "https://discord.gg/CkD9QWjsHm",
-    "https://linkedin.com/company/claude-community-kenya",
-  ],
+  sameAs: [SOCIAL_LINKS.twitter, SOCIAL_LINKS.discord, SOCIAL_LINKS.linkedin, SOCIAL_LINKS.instagram],
   contactPoint: {
     "@type": "ContactPoint",
     email: "claudecommunitykenya@gmail.com",
@@ -273,9 +263,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
         {/* Karibu theme + motion init — runs before paint.
-         * 1. Adds `.js` to <html> so the degrade-safe reveal CSS (globals.css)
-         *    activates its hidden→visible transition. No JS → no `.js` →
-         *    content stays fully visible (no legibility gated behind motion).
+         * 1. Enables the CSS hero entrance. Sections stay visible until observed.
          * 2. Sets data-theme only when the visitor made an explicit choice via
          *    KaribuThemeToggle; absent that, the CSS prefers-color-scheme media
          *    query in globals.css handles the system default. */}

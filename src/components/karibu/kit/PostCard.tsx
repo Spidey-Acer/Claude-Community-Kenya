@@ -8,7 +8,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogSummary } from "@/lib/data";
 import { tagLabel } from "@/lib/blog-tags";
 import { formatDate } from "@/lib/utils";
 import { BADGE_CLAY, BADGE_SAND, META } from "./tokens";
@@ -19,7 +19,7 @@ const MAX_TAGS = 2;
 const TILE =
   "lg:flex lg:h-full lg:flex-col lg:rounded-card lg:border lg:border-sand lg:bg-paper-card lg:p-5 lg:transition-[transform,border-color] lg:duration-150 lg:ease-[var(--ease-reversible)] lg:hover:-translate-y-1 lg:hover:border-clay lg:motion-reduce:transform-none lg:motion-reduce:transition-colors";
 
-export function PostCard({ post, tile = false }: { post: BlogPostView; tile?: boolean }) {
+export function PostCard({ post, tile = false }: { post: BlogSummary; tile?: boolean }) {
   const tags = post.tags.slice(0, MAX_TAGS);
   return (
     <Link

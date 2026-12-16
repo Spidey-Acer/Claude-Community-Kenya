@@ -3,6 +3,7 @@
  * Falls back to static data if DB is unavailable (development without DB).
  */
 
+import { cache } from "react"
 import { prisma } from "@/lib/prisma"
 import { isBlogCover } from "@/lib/blog-cover"
 import { loadHiddenPhotoSrcs } from "@/lib/hidden-photos"
@@ -136,7 +137,20 @@ export interface BlogPostView {
   intents: string[]
 }
 
-function mapPrismaBlog(p: PrismaBlogPost, hidden: ReadonlySet<string> | null): BlogPostView {
+export type BlogSummary = Pick<BlogPostView, "slug" | "title" | "coverImage" | "date" | "excerpt" | "tags" | "readingTime" | "featured">
+
+const SUMMARY_SELECT = {
+  slug: true, title: true, coverImage: true, publishedAt: true, excerpt: true, tags: true, readingTime: true, featured: true,
+} satisfies Prisma.BlogPostSelect
+
+type SummaryRow = Pick<PrismaBlogPost, keyof typeof SUMMARY_SELECT>
+
+/** Static covers need the hide list; external covers do not. */
+async function hiddenFor(rows: SummaryRow[]): Promise<ReadonlySet<string> | null> {
+  return rows.some(p => p.coverImage?.startsWith("/")) ? await loadHiddenPhotoSrcs() : null
+}
+
+function mapBlogSummary(p: SummaryRow, hidden: ReadonlySet<string> | null): BlogSummary {
   const cover = p.coverImage
   // Case-insensitive: a case-insensitive host would serve "Photo.WEBP" for a hidden "photo.webp".
   const isHidden = (src: string) => [...(hidden ?? [])].some((h) => h.toLowerCase() === src.toLowerCase())
@@ -147,11 +161,17 @@ function mapPrismaBlog(p: PrismaBlogPost, hidden: ReadonlySet<string> | null): B
     coverImage: visible ? cover : undefined,
     date: p.publishedAt?.toISOString().split("T")[0] ?? "",
     excerpt: decodeHtmlEntities(p.excerpt),
-    content: decodeHtmlEntities(p.content),
-    author: decodeHtmlEntities(p.author),
     tags: ((p.tags as string[]) ?? []).map(decodeHtmlEntities),
     readingTime: p.readingTime ?? 5,
     featured: p.featured,
+  }
+}
+
+function mapPrismaBlog(p: PrismaBlogPost, hidden: ReadonlySet<string> | null): BlogPostView {
+  return {
+    ...mapBlogSummary(p, hidden),
+    content: decodeHtmlEntities(p.content),
+    author: decodeHtmlEntities(p.author),
     status: p.status,
     views: p.views,
     audiences: (p.audiences as string[]) ?? [],
@@ -281,24 +301,32 @@ export async function getLatestPastEvent(): Promise<Event | null> {
   return row ? mapPrismaEvent(row) : null
 }
 
-export async function getBlogPosts(): Promise<BlogPostView[]> {
+/** Listing, season and related cards never need to transfer article bodies. */
+export async function getBlogPosts(options?: { excludeSlug: string; limit: number }): Promise<BlogSummary[]> {
   const rows = await prisma.blogPost.findMany({
-    where: { status: "PUBLISHED" },
+    select: SUMMARY_SELECT,
+    where: { status: "PUBLISHED", ...(options && { slug: { not: options.excludeSlug } }) },
     orderBy: { publishedAt: "desc" },
+    take: options?.limit,
   })
-  const hidden = rows.some(p => p.coverImage?.startsWith("/")) ? await loadHiddenPhotoSrcs() : null
-  return rows.map(p => mapPrismaBlog(p, hidden))
+  const hidden = await hiddenFor(rows)
+  return rows.map(p => mapBlogSummary(p, hidden))
 }
 
-export async function getBlogPostBySlug(slug: string): Promise<BlogPostView | null> {
-  // Public surface: drafts and archived posts must 404, not render half-empty.
-  // Admin reads go through the admin API routes, never this helper.
+// The page and metadata share one request-local read. Image previews also use
+// this helper, so fetching a record must not change the readership counter.
+export const getBlogPostBySlug = cache(async (slug: string): Promise<BlogPostView | null> => {
   const row = await prisma.blogPost.findFirst({ where: { slug, status: "PUBLISHED" } })
   if (!row) return null
-  // Increment view count (non-blocking)
-  prisma.blogPost.update({ where: { slug }, data: { views: { increment: 1 } } }).catch(() => {})
-  const hidden = row.coverImage?.startsWith("/") ? await loadHiddenPhotoSrcs() : null
-  return mapPrismaBlog(row, hidden)
+  return mapPrismaBlog(row, await hiddenFor([row]))
+})
+
+export async function recordBlogView(slug: string): Promise<void> {
+  await prisma.blogPost.update({
+    where: { slug, status: "PUBLISHED" },
+    data: { views: { increment: 1 } },
+    select: { id: true },
+  }).catch(() => console.warn("[blog] Could not record a view"))
 }
 
 // ─── Guide Types ────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { getBlogPostBySlug, getBlogPosts } from "@/lib/data";
+import { getBlogPostBySlug, getBlogPosts, recordBlogView } from "@/lib/data";
 import { BlogPostContent } from "./BlogPostContent";
 import { SITE_CONFIG } from "@/lib/constants";
 import { serializeJsonLd } from "@/lib/json-ld"
@@ -24,11 +24,11 @@ export async function generateMetadata({
   const post = await getBlogPostBySlug(slug);
 
   if (!post) {
-    return { title: `Post Not Found | ${SITE_CONFIG.name}` };
+    return { title: "Post Not Found" };
   }
 
   return {
-    title: `${post.title} | ${SITE_CONFIG.name}`,
+    title: post.title,
     description: post.excerpt,
     alternates: {
       canonical: `${SITE_CONFIG.url}/blog/${post.slug}`,
@@ -57,8 +57,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     notFound();
   }
 
-  const allPosts = await getBlogPosts();
-  const relatedPosts = allPosts.filter((p) => p.slug !== post.slug).slice(0, 2);
+  const relatedPosts = await getBlogPosts({ excludeSlug: post.slug, limit: 2 }).catch(() => []);
+  void recordBlogView(post.slug);
 
   const postUrl = `${SITE_CONFIG.url}/blog/${post.slug}`;
   const twitterShareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(postUrl)}`;

@@ -7,13 +7,21 @@ export const SITE_CONFIG = {
     "Anthropic-supported Claude developer community — building, learning, and shipping with Claude.",
   url: "https://www.claudekenya.org",
   locale: "en_KE",
-  twitterHandle: "@ClaudeCommunityKE",
+  twitterHandle: "@ClaudeCodeKenya",
 } as const;
 
 // ─── Self-description ───
 // The one-sentence answer to "what is this community?". Reuse it; do not reword it per page.
 export const SITE_SELF_DESCRIPTION =
   "An independent, volunteer-run community for people in Kenya learning and building with Claude.";
+
+// Defining page-level openGraph replaces the inherited image, too.
+export const COMMUNITY_SHARE_IMAGE = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: SITE_CONFIG.name,
+} as const;
 
 // ─── Navigation Links ───
 export interface NavLink {
@@ -60,7 +68,7 @@ export const NAV_LINKS: ReadonlyArray<NavLink> = [
 
 // ─── Social Links ───
 export const SOCIAL_LINKS = {
-  twitter: "https://twitter.com/ClaudeCommunityKE",
+  twitter: `https://x.com/${SITE_CONFIG.twitterHandle.slice(1)}`,
   discord: "https://discord.gg/CkD9QWjsHm",
   // Points at the currently joinable group. The first group (Hpx42q1A…) is full
   // but still active — members stay, new joiners come here.

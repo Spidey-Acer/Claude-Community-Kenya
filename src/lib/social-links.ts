@@ -50,6 +50,10 @@ export async function getSocialLinks(): Promise<SocialLinks> {
     resolved = Object.fromEntries(
       SOCIAL_PLATFORM_KEYS.map((key) => {
         const dbValue = row?.[SOCIAL_PLATFORM_DB_FIELD[key] as keyof typeof row] as string | null | undefined;
+        // Ignore the retired profile even when an old SiteSettings row still has it.
+        if (key === "twitter" && dbValue && /^https:\/\/(?:www\.)?(?:twitter|x)\.com\/claudecommunityke\/?(?:[?#].*)?$/i.test(dbValue.trim())) {
+          return [key, SOCIAL_PLATFORM_FALLBACK.twitter];
+        }
         return [key, dbValue || SOCIAL_PLATFORM_FALLBACK[key] || null];
       })
     ) as SocialLinks;
