@@ -9,7 +9,7 @@
 
 import { currentSeason, inSeason, type Season } from "@/data/seasons"
 import { getBlogPosts, getEvents, getGalleryPhotos } from "@/lib/data"
-import type { BlogPostView, PhotoView } from "@/lib/data"
+import type { BlogSummary, PhotoView } from "@/lib/data"
 import type { Event } from "@/lib/types"
 import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
 import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
@@ -28,7 +28,7 @@ export interface SeasonData {
   events: Event[]
   recaps: SeasonRecap[]
   reports: PublishedConversationsReport[]
-  posts: BlogPostView[]
+  posts: BlogSummary[]
   photos: PhotoView[]
 }
 
@@ -83,7 +83,7 @@ export async function getSeasonData(season: Season): Promise<SeasonData> {
   const [recaps, reports, posts, photos] = await Promise.all([
     softRead("recaps", () => seasonRecaps(events), [] as SeasonRecap[]),
     softRead("reports", listPublishedConversationsReports, [] as PublishedConversationsReport[]),
-    softRead("posts", getBlogPosts, [] as BlogPostView[]),
+    softRead("posts", getBlogPosts, [] as BlogSummary[]),
     softRead("photos", () => seasonPhotos(events), [] as PhotoView[]),
   ])
 

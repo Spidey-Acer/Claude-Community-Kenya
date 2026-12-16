@@ -1,6 +1,6 @@
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton"
 
-/** Route skeleton for /showcase/[slug] — mirrors ShowcaseDetail anatomy. */
+/** Shown while comments load, only after the post has been found. */
 export default function ShowcasePostLoading() {
   return (
     <SkeletonPage label="Loading showcase post">

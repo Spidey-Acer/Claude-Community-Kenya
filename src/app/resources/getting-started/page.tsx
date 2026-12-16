@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ARTICLE_LINK, ArticleLayout, ArticleSection } from "@/components/karibu/ArticleLayout";
 import { CodeBlock } from "@/components/karibu/CodeBlock";
 import { BADGE_SAND, NewTabNote, SUBHEAD } from "@/components/karibu/kit";
-import { SOCIAL_LINKS } from "@/lib/constants";
+import { COMMUNITY_SHARE_IMAGE, SOCIAL_LINKS } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Getting Started with Claude",
@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     canonical: "https://www.claudekenya.org/resources/getting-started",
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Getting Started with Claude | Claude Community Kenya",
     description:
       "New to Claude? Learn what Claude is, explore its products, and get started building in minutes.",

@@ -13,6 +13,7 @@ describe("footer-links", () => {
       "Get involved",
       "FAQ",
       "Code of conduct",
+      "Remove a photo",
       "Your data",
     ]);
   });

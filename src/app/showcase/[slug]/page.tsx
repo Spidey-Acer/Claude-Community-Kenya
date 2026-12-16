@@ -1,6 +1,9 @@
 import type { Metadata } from "next"
+import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants"
+import { Suspense } from "react"
+import ShowcasePostLoading from "./ShowcasePostLoading"
 import { notFound } from "next/navigation"
-import { getShowcasePostBySlug } from "@/lib/showcase/queries"
+import { getShowcasePostBySlug, type ShowcasePostView } from "@/lib/showcase/queries"
 import { getCommunityCommentsBySlug } from "@/lib/data"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { ShowcaseDetail } from "@/components/karibu/showcase/ShowcaseDetail"
@@ -25,7 +28,7 @@ export async function generateMetadata({
       description: post.shortDescription,
       url: `https://www.claudekenya.org/showcase/${slug}`,
       type: "article",
-      ...(post.coverImageUrl ? { images: [{ url: post.coverImageUrl }] } : {}),
+      images: [post.coverImageUrl ? { url: post.coverImageUrl } : COMMUNITY_SHARE_IMAGE],
     },
   }
 }
@@ -39,6 +42,15 @@ export default async function ShowcaseDetailPage({
   const post = await getShowcasePostBySlug(slug)
   if (!post) notFound()
 
+  return (
+    <Suspense fallback={<ShowcasePostLoading />}>
+      <PostWithComments post={post} />
+    </Suspense>
+  )
+}
+
+async function PostWithComments({ post }: { post: ShowcasePostView }) {
+  const { slug } = post
   // Comments are non-critical to the post itself; if their fetch fails the
   // page still renders, but the section says so instead of "No comments yet".
   let comments: Awaited<ReturnType<typeof getCommunityCommentsBySlug>> = []

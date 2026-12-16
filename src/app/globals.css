@@ -768,45 +768,36 @@ body::before {
   }
 }
 
-/* ─── Karibu degrade-safe reveal ──────────────────────────────────────────
- * Content is fully visible by default. The before-paint `.js` class (set in
- * layout.tsx) introduces the hidden→visible transition; a shared observer
- * adds `.in-view` once per element. No JS → no `.js` → content stays visible.
- * Only opacity/transform animate. Reduced-motion → instant + always visible. */
-[data-reveal] {
-  opacity: 1;
-}
-.js [data-reveal] {
-  opacity: 0;
-  transform: translateY(var(--reveal-shift));
-  transition:
-    opacity var(--dur-reveal) var(--ease-entrance),
-    transform var(--dur-reveal) var(--ease-entrance);
-  transition-delay: calc(min(var(--i, 0), 5) * 60ms); /* stagger, capped at 6 steps */
-  will-change: opacity, transform;
-}
-.js [data-reveal].in-view {
-  opacity: 1;
-  transform: none;
+/* Reserve the sticky header and phone tabs for hash jumps and keyboard focus. */
+html:has(.karibu) {
+  scroll-padding-top: calc(var(--spacing-header) + 0.75rem);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .js [data-reveal] {
-    opacity: 1;
-    transform: none;
-    transition: none;
-    transition-delay: 0ms;
+@media (width < 64rem) {
+  html:has(.karibu) {
+    scroll-padding-bottom: calc(var(--spacing-tabs) + 0.75rem + env(safe-area-inset-bottom));
+  }
+  html:has(.karibu [data-action-bar]) {
+    scroll-padding-bottom: calc(var(--spacing-tabs) + 88px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Keep content visible through slow hydration, failed scripts and keyboard focus. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal].reveal-pending:not(:focus-within) {
+    opacity: 0;
+    transform: translateY(var(--reveal-shift));
+  }
+  [data-reveal].in-view:not(:focus-within) {
+    transition:
+      opacity var(--dur-reveal) var(--ease-entrance),
+      transform var(--dur-reveal) var(--ease-entrance);
+    transition-delay: calc(min(var(--i, 0), 5) * 60ms);
   }
 }
 
 /* ─── Above-the-fold entrance (LCP-safe) ──────────────────────────────────
- * [data-reveal] above is correct for below-fold content but wrong for the
- * hero: it holds the element at opacity 0 until a JS observer marks it
- * in-view, so the largest text on the page could not paint until Framer
- * Motion had hydrated — an 8.5s LCP on throttled mobile, 95% of it render
- * delay.
- *
- * This runs the same entrance as a pure CSS animation instead. It starts at
+ * This runs the entrance as a pure CSS animation instead. It starts at
  * first paint rather than at hydration, so the heading is on screen in about
  * a second regardless of how long the bundle takes. Use it ONLY above the
  * fold; below-fold content should keep [data-reveal] so it animates on scroll
@@ -820,7 +811,6 @@ body::before {
 .js [data-hero-rise] {
   animation: hero-rise 0.8s var(--ease-entrance) both;
   animation-delay: calc(min(var(--i, 0), 4) * 110ms);
-  will-change: opacity, transform;
 }
 
 @keyframes hero-rise {
@@ -962,6 +952,8 @@ body::before {
  * Precedence: system preference (prefers-color-scheme) applies by default;
  * an explicit user choice persisted via KaribuThemeToggle (data-theme attr
  * on <html>) always wins over the system preference in either direction.
+ * On dark paper, --clay-dark (link hover) brightens to the same shade as
+ * --clay-light (accents on permanently dark panels) to preserve contrast.
  * Terminal Noir / persona-pro tokens (--bg-primary, --text-*, --green-*)
  * are untouched — this block only redefines --paper/--ink/--clay/--sand. */
 @media (prefers-color-scheme: dark) {
@@ -976,7 +968,7 @@ body::before {
      * while the backgrounds around it flipped. 4.91:1 on --paper. */
     --ink-faint: #8f8574;
     --clay: #d2704a;
-    --clay-dark: #A84E2D;
+    --clay-dark: #E6906F;
     --clay-light: #E6906F;
     --sand: #3a332a;
     --sand-2: #473d31;
@@ -994,7 +986,7 @@ body::before {
   --ink-muted: #9a9082;
   --ink-faint: #8f8574;
   --clay: #d2704a;
-  --clay-dark: #A84E2D;
+  --clay-dark: #E6906F;
   --clay-light: #E6906F;
   --sand: #3a332a;
   --sand-2: #473d31;

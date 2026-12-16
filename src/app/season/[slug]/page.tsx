@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { KaribuSeason } from "@/components/karibu/KaribuSeason"
 import { findSeason } from "@/data/seasons"
-import { SITE_CONFIG } from "@/lib/constants"
+import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { getSeasonData } from "@/lib/seasons/queries"
 
 /** Short revalidate so the "next date" highlight moves on within minutes. */
@@ -20,6 +20,13 @@ export async function generateMetadata({ params }: SeasonPageProps): Promise<Met
   return {
     title: season.name,
     description: season.intro,
+    openGraph: {
+      images: [COMMUNITY_SHARE_IMAGE],
+      title: season.name,
+      description: season.intro,
+      url: `/season/${season.slug}`,
+      type: "website",
+    },
     alternates: { canonical: `${SITE_CONFIG.url}/season/${season.slug}` },
   }
 }

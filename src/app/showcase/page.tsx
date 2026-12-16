@@ -1,4 +1,7 @@
 import type { Metadata } from "next"
+import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants"
+import { Suspense } from "react"
+import ShowcaseLoading from "./ShowcaseLoading"
 import { getShowcasePosts } from "@/lib/showcase/queries"
 import { isShowcaseSort } from "@/lib/showcase/ranking"
 import { TYPE_PARAM } from "@/lib/showcase/constants"
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
     "What the Claude Community Kenya is building — projects, demos, tools, prompts and workflows from members across the country.",
   alternates: { canonical: "https://www.claudekenya.org/showcase" },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Showcase | Claude Community Kenya",
     description: "What the Claude Community Kenya is building.",
     url: "https://www.claudekenya.org/showcase",
@@ -21,11 +25,15 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function ShowcasePage({
-  searchParams,
-}: {
+interface ShowcasePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+}
+
+export default function ShowcasePage(props: ShowcasePageProps) {
+  return <Suspense fallback={<ShowcaseLoading />}><Feed {...props} /></Suspense>
+}
+
+async function Feed({ searchParams }: ShowcasePageProps) {
   const params = await searchParams
   const rawSort = typeof params.sort === "string" ? params.sort : "hot"
   const sort = isShowcaseSort(rawSort) ? rawSort : "hot"

@@ -217,14 +217,14 @@ export const resources: Resource[] = [
   {
     id: "cck-twitter",
     title: "CCK on Twitter/X",
-    url: "https://twitter.com/ClaudeCommunityKE",
+    url: SOCIAL_LINKS.twitter,
     category: "Community & Social",
     description: "Follow us for updates, tips, and news.",
   },
   {
     id: "cck-linkedin",
     title: "CCK on LinkedIn",
-    url: "https://linkedin.com/company/claude-community-kenya",
+    url: SOCIAL_LINKS.linkedin,
     category: "Community & Social",
     description: "Professional updates and networking.",
   },

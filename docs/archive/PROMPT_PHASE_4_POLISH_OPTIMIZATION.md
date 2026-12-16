@@ -303,8 +303,8 @@ export const SITE_CONFIG = {
   social: {
     discord: "https://discord.gg/YOUR_INVITE",
     linkedin: "https://linkedin.com/company/claude-community-kenya",
-    twitter: "https://twitter.com/ClaudeKenya",
-    instagram: "https://instagram.com/claudekenyacommunity",
+    twitter: "https://x.com/ClaudeCodeKenya",
+    instagram: "https://instagram.com/claudecommunitykenya",
     facebook: "https://facebook.com/claudekenyacommunity",
   },
 

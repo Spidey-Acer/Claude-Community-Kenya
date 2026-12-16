@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
 import { H1, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
 import { GuideRow } from "@/components/karibu/GuideRow";
 import { GuideRows, LearnFaq, SuggestedPath, type LearnCard } from "@/components/karibu/KaribuLearn";
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
     canonical: "https://www.claudekenya.org/resources",
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Learn | Claude Community Kenya",
     description:
       "Master Claude Code, the Claude API, and AI workflows. Free tutorials, courses, and learning paths curated for Kenyan developers.",

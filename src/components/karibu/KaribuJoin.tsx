@@ -1,12 +1,10 @@
-"use client";
-
 /**
  * KaribuJoin: the "Join" page on the page kit. A no-application,
  * WhatsApp-first join flow with a 3-step guide and per-city links.
  */
 
 import Link from "next/link";
-import { useSocialLinks } from "@/contexts/SocialLinksContext";
+import type { SocialLinks } from "@/lib/social-links-schema";
 import Image from "next/image";
 import { Button, CARD, LINK, Masthead, NewTabNote, Section, WRAP } from "@/components/karibu/kit";
 import { Reveal } from "@/components/karibu/motion/Reveal";
@@ -28,11 +26,13 @@ const JOIN_FAQS = JOIN_FAQ_IDS.map((id) => faqs.find((f) => f.id === id)).filter
 
 export function KaribuJoin({
   mastheadPhoto,
+  links,
 }: {
+  links: SocialLinks;
   /** Static photos, with any an admin has hidden already left out (null). */
   mastheadPhoto: string | null;
 }) {
-  const { whatsapp, discord, lumaNairobi, lumaMombasa } = useSocialLinks();
+  const { whatsapp, discord, lumaNairobi, lumaMombasa } = links;
   // Only cities whose link actually resolved (DB or constant fallback) show
   // a card — a city with neither is omitted rather than a dead link.
   const cities = [

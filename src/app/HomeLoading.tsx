@@ -1,7 +1,7 @@
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 
-/** Fallback route skeleton for pages without their own loading.tsx — neutral Karibu shell. */
-export default function GlobalLoading() {
+/** Keep the skeleton local to home. A root loading boundary streams before slug checks. */
+export default function HomeLoading() {
   return (
     <SkeletonPage label="Loading page">
       <div className="mx-auto max-w-[1180px] px-6 pb-24 pt-28 md:px-10">

@@ -1,7 +1,7 @@
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton"
 import { WRAP } from "@/components/karibu/kit"
 
-/** Route skeleton for /showcase: mirrors the feed (title, share button, chip row, cards). */
+/** Feed skeleton scoped to the listing so it cannot flush a missing post as 200. */
 export default function ShowcaseLoading() {
   return (
     <SkeletonPage label="Loading showcase">

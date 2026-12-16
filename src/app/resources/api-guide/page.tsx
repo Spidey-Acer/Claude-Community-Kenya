@@ -10,7 +10,7 @@ import {
 import { CodeBlock } from "@/components/karibu/CodeBlock";
 import { BADGE_SAND, NewTabNote } from "@/components/karibu/kit";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
-import { SITE_CONFIG } from "@/lib/constants";
+import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants";
 import { CLAUDE_MODELS, CLAUDE_MODELS_SOURCE_URL, CLAUDE_PRICING_URL } from "@/data/claude-models";
 
 export const metadata: Metadata = {
@@ -21,6 +21,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_CONFIG.url}/resources/api-guide`,
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Claude API Complete Guide | Claude Community Kenya",
     description:
       "Complete guide to the Claude API — authentication, models, streaming, tool use, and code examples for Kenyan developers building with Claude.",

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
 import { CodeOfConductContent } from "./CodeOfConductContent";
 
 export const metadata: Metadata = {
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
     canonical: "https://www.claudekenya.org/code-of-conduct",
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Code of Conduct | Claude Community Kenya",
     description:
       "Our community code of conduct — ensuring a welcoming, inclusive, and harassment-free experience for everyone.",

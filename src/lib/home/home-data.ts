@@ -33,7 +33,8 @@ export interface LatestReport {
 }
 
 export interface HomeData {
-  nextEvent: Event | null
+  /** Undefined on read failure, null for a genuinely empty calendar. */
+  nextEvent: Event | null | undefined
   season: Season
   /** False once the season has ended; Home then says "Last season". */
   seasonLive: boolean
@@ -116,7 +117,7 @@ async function softRead<T>(label: string, read: () => Promise<T>, fallback: T): 
 export async function loadHomeData(): Promise<HomeData> {
   const season = currentSeason()
   const [nextEvent, seasonEvents, featured, recaps, reports] = await Promise.all([
-    softRead("next event", getNextEvent, null as Event | null),
+    softRead<Event | null | undefined>("next event", getNextEvent, undefined),
     softRead("season", async () => (await getSeasonData(season)).events, [] as Event[]),
     softRead("featured", () => listFeaturedSubmissions(HOME_FEATURED_COUNT), [] as ShowcasePostView[]),
     softRead("recaps", listPublishedRecapCohorts, [] as RecapSummary[]),

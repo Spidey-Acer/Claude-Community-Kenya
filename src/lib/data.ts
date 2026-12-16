@@ -3,6 +3,7 @@
  * Falls back to static data if DB is unavailable (development without DB).
  */
 
+import { cache } from "react"
 import { prisma } from "@/lib/prisma"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
@@ -144,17 +145,29 @@ export interface BlogPostView {
   intents: string[]
 }
 
-function mapPrismaBlog(p: PrismaBlogPost): BlogPostView {
+export type BlogSummary = Pick<BlogPostView, "slug" | "title" | "date" | "excerpt" | "tags" | "readingTime" | "featured">
+
+const SUMMARY_SELECT = {
+  slug: true, title: true, publishedAt: true, excerpt: true, tags: true, readingTime: true, featured: true,
+} satisfies Prisma.BlogPostSelect
+
+function mapBlogSummary(p: Pick<PrismaBlogPost, keyof typeof SUMMARY_SELECT>): BlogSummary {
   return {
     slug: p.slug,
     title: decodeHtmlEntities(p.title),
     date: p.publishedAt?.toISOString().split("T")[0] ?? "",
     excerpt: decodeHtmlEntities(p.excerpt),
-    content: decodeHtmlEntities(p.content),
-    author: decodeHtmlEntities(p.author),
     tags: ((p.tags as string[]) ?? []).map(decodeHtmlEntities),
     readingTime: p.readingTime ?? 5,
     featured: p.featured,
+  }
+}
+
+function mapPrismaBlog(p: PrismaBlogPost): BlogPostView {
+  return {
+    ...mapBlogSummary(p),
+    content: decodeHtmlEntities(p.content),
+    author: decodeHtmlEntities(p.author),
     status: p.status,
     views: p.views,
     audiences: (p.audiences as string[]) ?? [],
@@ -284,22 +297,30 @@ export async function getLatestPastEvent(): Promise<Event | null> {
   return row ? mapPrismaEvent(row) : null
 }
 
-export async function getBlogPosts(): Promise<BlogPostView[]> {
+/** Listing, season and related cards never need to transfer article bodies. */
+export async function getBlogPosts(options?: { excludeSlug: string; limit: number }): Promise<BlogSummary[]> {
   const rows = await prisma.blogPost.findMany({
-    where: { status: "PUBLISHED" },
+    select: SUMMARY_SELECT,
+    where: { status: "PUBLISHED", ...(options && { slug: { not: options.excludeSlug } }) },
     orderBy: { publishedAt: "desc" },
+    take: options?.limit,
   })
-  return rows.map(mapPrismaBlog)
+  return rows.map(mapBlogSummary)
 }
 
-export async function getBlogPostBySlug(slug: string): Promise<BlogPostView | null> {
-  // Public surface: drafts and archived posts must 404, not render half-empty.
-  // Admin reads go through the admin API routes, never this helper.
+// The page and metadata share one request-local read. Image previews also use
+// this helper, so fetching a record must not change the readership counter.
+export const getBlogPostBySlug = cache(async (slug: string): Promise<BlogPostView | null> => {
   const row = await prisma.blogPost.findFirst({ where: { slug, status: "PUBLISHED" } })
-  if (!row) return null
-  // Increment view count (non-blocking)
-  prisma.blogPost.update({ where: { slug }, data: { views: { increment: 1 } } }).catch(() => {})
-  return mapPrismaBlog(row)
+  return row ? mapPrismaBlog(row) : null
+})
+
+export async function recordBlogView(slug: string): Promise<void> {
+  await prisma.blogPost.update({
+    where: { slug, status: "PUBLISHED" },
+    data: { views: { increment: 1 } },
+    select: { id: true },
+  }).catch(() => console.warn("[blog] Could not record a view"))
 }
 
 // ─── Guide Types ────────────────────────────────────────────────────────────

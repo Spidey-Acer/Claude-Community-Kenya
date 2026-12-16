@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
-import { SITE_CONFIG } from "@/lib/constants"
+import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
 import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
 import Link from "next/link"
@@ -143,9 +143,15 @@ function ReportRow({ entry }: { entry: ReportEntry }) {
   )
 }
 
+const description = "Published write-ups and results from Claude Community Kenya events."
+
 export const metadata: Metadata = {
   title: "Reports",
-  description: "Published write-ups and results from Claude Community Kenya events.",
+  description,
+  openGraph: {
+    title: `Reports | ${SITE_CONFIG.name}`, description, url: "/reports", type: "website",
+    images: [COMMUNITY_SHARE_IMAGE],
+  },
   alternates: { canonical: `${SITE_CONFIG.url}/reports` },
 }
 

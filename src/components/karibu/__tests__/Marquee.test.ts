@@ -27,10 +27,9 @@ describe("Marquee", () => {
     expect(html.indexOf("is done.")).toBeLessThan(html.indexOf("<a "));
   });
 
-  it("shows the Claude mark exactly once, hidden from assistive tech", () => {
+  it("keeps the band text-only, without a standalone logo", () => {
     const html = renderToString(createElement(Marquee, { text: "One line." }));
-    expect(html.split('aria-hidden="true"').length - 1).toBe(1);
-    expect(html.indexOf('aria-hidden="true"')).toBeLessThan(html.indexOf("One line."));
+    expect(html).not.toMatch(/<(svg|img)\b/);
   });
 
   it("carries no em dash and no uppercase transform", () => {
