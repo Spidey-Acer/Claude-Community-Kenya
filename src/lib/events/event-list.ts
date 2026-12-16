@@ -53,7 +53,7 @@ function parseDay(date: string): Date | null {
  * which returns false for bad dates).
  */
 function isOver(event: Event): boolean {
-  if (event.status === "completed") return true
+  if (event.status === "completed" || event.status === "ended") return true
   if (parseDay(event.date) === null) return true
   return isEventPast(event.date)
 }

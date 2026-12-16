@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { publicUrl, variantKey } from "@/lib/gallery/r2"
-import { startOfTodayEAT } from "@/lib/event-dates"
+import { publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
 import type { Event } from "@/lib/types"
 import type {
   Event as PrismaEvent,
@@ -24,14 +24,6 @@ import type {
 
 // ─── Event Mappers ──────────────────────────────────────────────────────────
 
-const EVENT_STATUS_MAP: Record<string, Event["status"]> = {
-  UPCOMING: "upcoming",
-  REGISTRATION_OPEN: "registration-open",
-  COMPLETED: "completed",
-  SOLD_OUT: "sold-out",
-  CANCELLED: "completed", // fallback
-}
-
 const EVENT_TYPE_MAP: Record<string, Event["type"]> = {
   MEETUP: "meetup",
   WORKSHOP: "workshop",
@@ -46,17 +38,14 @@ function mapPrismaEvent(e: PrismaEvent): Event {
     id: e.id,
     slug: e.slug,
     title: decodeHtmlEntities(e.title),
-    date: e.date.toISOString().split("T")[0],
+    ...publicEventRegistration(e),
     time: e.time,
     venue: decodeHtmlEntities(e.venue),
     city: e.city,
     type: EVENT_TYPE_MAP[e.type] || "meetup",
-    status: EVENT_STATUS_MAP[e.status] || "upcoming",
     description: decodeHtmlEntities(e.description),
     fullDescription: e.fullDescription ? decodeHtmlEntities(e.fullDescription) : undefined,
     agenda: (e.agenda as string[]) ?? undefined,
-    registrationUrl: e.registrationUrl ?? undefined,
-    lumaUrl: e.lumaUrl ?? undefined,
     host: e.host ? decodeHtmlEntities(e.host) : undefined,
     partnerOrg: e.partnerOrg ? decodeHtmlEntities(e.partnerOrg) : undefined,
     highlights: ((e.highlights as string[]) ?? undefined)?.map(decodeHtmlEntities),
