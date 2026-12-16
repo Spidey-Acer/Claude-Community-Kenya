@@ -7,6 +7,7 @@
  */
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { ARTICLE_CODE, ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
@@ -199,6 +200,17 @@ export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinS
         meta={meta}
         back={{ href: "/blog", label: "Back to the blog" }}
       >
+        {post.coverImage && (
+          <Image
+            src={post.coverImage}
+            alt={post.title}
+            width={1200}
+            height={675}
+            sizes="(min-width: 768px) 720px, 100vw"
+            loading="eager"
+            className="h-auto w-full rounded-card"
+          />
+        )}
         {parseBlocks(post.content).map(renderBlock)}
 
         {post.tags.length > 0 && (

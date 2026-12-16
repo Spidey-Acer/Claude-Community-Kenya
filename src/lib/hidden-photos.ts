@@ -11,6 +11,7 @@
  * Album photos (meetup_photos) are not handled here: an admin deletes those
  * from /admin/photos/[id].
  */
+import { cache } from "react"
 import { prisma } from "@/lib/prisma"
 import {
   FIRST_MEETUP_PHOTO,
@@ -64,15 +65,17 @@ export function resolvePublicPhotos(hidden: ReadonlySet<string>): PublicPhotos {
   }
 }
 
-/**
- * What every public page calls. Never throws: when the hidden list cannot be
- * read it logs the error and hides every static photo (fail closed).
- */
-export async function loadPublicPhotos(): Promise<PublicPhotos> {
+// Share one scan across a request's masthead, blog cards, article and metadata.
+// null means the list was unavailable, so no static photo may be shown.
+export const loadHiddenPhotoSrcs = cache(async (): Promise<ReadonlySet<string> | null> => {
   try {
-    return resolvePublicPhotos(await getHiddenPhotoSrcs())
+    return await getHiddenPhotoSrcs()
   } catch (error) {
     console.error("[HiddenPhotos] Could not read hidden_photos; hiding every static photo:", error)
-    return resolvePublicPhotos(new Set(PUBLIC_STATIC_PHOTOS))
+    return null
   }
+})
+
+export async function loadPublicPhotos(): Promise<PublicPhotos> {
+  return resolvePublicPhotos((await loadHiddenPhotoSrcs()) ?? KNOWN_PHOTOS)
 }
