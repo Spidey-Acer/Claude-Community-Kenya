@@ -5,10 +5,12 @@
 
 import { cache } from "react"
 import { prisma } from "@/lib/prisma"
+import { isBlogCover } from "@/lib/blog-cover"
+import { loadHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { publicUrl, variantKey } from "@/lib/gallery/r2"
-import { startOfTodayEAT } from "@/lib/event-dates"
+import { publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
 import type { Event } from "@/lib/types"
 import type {
   Event as PrismaEvent,
@@ -25,14 +27,6 @@ import type {
 
 // ─── Event Mappers ──────────────────────────────────────────────────────────
 
-const EVENT_STATUS_MAP: Record<string, Event["status"]> = {
-  UPCOMING: "upcoming",
-  REGISTRATION_OPEN: "registration-open",
-  COMPLETED: "completed",
-  SOLD_OUT: "sold-out",
-  CANCELLED: "completed", // fallback
-}
-
 const EVENT_TYPE_MAP: Record<string, Event["type"]> = {
   MEETUP: "meetup",
   WORKSHOP: "workshop",
@@ -47,17 +41,14 @@ function mapPrismaEvent(e: PrismaEvent): Event {
     id: e.id,
     slug: e.slug,
     title: decodeHtmlEntities(e.title),
-    date: e.date.toISOString().split("T")[0],
+    ...publicEventRegistration(e),
     time: e.time,
     venue: decodeHtmlEntities(e.venue),
     city: e.city,
     type: EVENT_TYPE_MAP[e.type] || "meetup",
-    status: EVENT_STATUS_MAP[e.status] || "upcoming",
     description: decodeHtmlEntities(e.description),
     fullDescription: e.fullDescription ? decodeHtmlEntities(e.fullDescription) : undefined,
     agenda: (e.agenda as string[]) ?? undefined,
-    registrationUrl: e.registrationUrl ?? undefined,
-    lumaUrl: e.lumaUrl ?? undefined,
     host: e.host ? decodeHtmlEntities(e.host) : undefined,
     partnerOrg: e.partnerOrg ? decodeHtmlEntities(e.partnerOrg) : undefined,
     highlights: ((e.highlights as string[]) ?? undefined)?.map(decodeHtmlEntities),
@@ -130,6 +121,7 @@ export async function getApprovedDemosByEventId(
 export interface BlogPostView {
   slug: string
   title: string
+  coverImage?: string
   date: string
   excerpt: string
   content: string
@@ -145,16 +137,28 @@ export interface BlogPostView {
   intents: string[]
 }
 
-export type BlogSummary = Pick<BlogPostView, "slug" | "title" | "date" | "excerpt" | "tags" | "readingTime" | "featured">
+export type BlogSummary = Pick<BlogPostView, "slug" | "title" | "coverImage" | "date" | "excerpt" | "tags" | "readingTime" | "featured">
 
 const SUMMARY_SELECT = {
-  slug: true, title: true, publishedAt: true, excerpt: true, tags: true, readingTime: true, featured: true,
+  slug: true, title: true, coverImage: true, publishedAt: true, excerpt: true, tags: true, readingTime: true, featured: true,
 } satisfies Prisma.BlogPostSelect
 
-function mapBlogSummary(p: Pick<PrismaBlogPost, keyof typeof SUMMARY_SELECT>): BlogSummary {
+type SummaryRow = Pick<PrismaBlogPost, keyof typeof SUMMARY_SELECT>
+
+/** Static covers need the hide list; external covers do not. */
+async function hiddenFor(rows: SummaryRow[]): Promise<ReadonlySet<string> | null> {
+  return rows.some(p => p.coverImage?.startsWith("/")) ? await loadHiddenPhotoSrcs() : null
+}
+
+function mapBlogSummary(p: SummaryRow, hidden: ReadonlySet<string> | null): BlogSummary {
+  const cover = p.coverImage
+  // Case-insensitive: a case-insensitive host would serve "Photo.WEBP" for a hidden "photo.webp".
+  const isHidden = (src: string) => [...(hidden ?? [])].some((h) => h.toLowerCase() === src.toLowerCase())
+  const visible = cover && isBlogCover(cover) && (!cover.startsWith("/") || (hidden !== null && !isHidden(cover)))
   return {
     slug: p.slug,
     title: decodeHtmlEntities(p.title),
+    coverImage: visible ? cover : undefined,
     date: p.publishedAt?.toISOString().split("T")[0] ?? "",
     excerpt: decodeHtmlEntities(p.excerpt),
     tags: ((p.tags as string[]) ?? []).map(decodeHtmlEntities),
@@ -163,9 +167,9 @@ function mapBlogSummary(p: Pick<PrismaBlogPost, keyof typeof SUMMARY_SELECT>): B
   }
 }
 
-function mapPrismaBlog(p: PrismaBlogPost): BlogPostView {
+function mapPrismaBlog(p: PrismaBlogPost, hidden: ReadonlySet<string> | null): BlogPostView {
   return {
-    ...mapBlogSummary(p),
+    ...mapBlogSummary(p, hidden),
     content: decodeHtmlEntities(p.content),
     author: decodeHtmlEntities(p.author),
     status: p.status,
@@ -305,14 +309,16 @@ export async function getBlogPosts(options?: { excludeSlug: string; limit: numbe
     orderBy: { publishedAt: "desc" },
     take: options?.limit,
   })
-  return rows.map(mapBlogSummary)
+  const hidden = await hiddenFor(rows)
+  return rows.map(p => mapBlogSummary(p, hidden))
 }
 
 // The page and metadata share one request-local read. Image previews also use
 // this helper, so fetching a record must not change the readership counter.
 export const getBlogPostBySlug = cache(async (slug: string): Promise<BlogPostView | null> => {
   const row = await prisma.blogPost.findFirst({ where: { slug, status: "PUBLISHED" } })
-  return row ? mapPrismaBlog(row) : null
+  if (!row) return null
+  return mapPrismaBlog(row, await hiddenFor([row]))
 })
 
 export async function recordBlogView(slug: string): Promise<void> {

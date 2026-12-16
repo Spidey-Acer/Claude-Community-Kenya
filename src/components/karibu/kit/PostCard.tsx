@@ -1,11 +1,12 @@
 /**
  * PostCard: one blog post as a quiet row. Date and reading time, title, a
  * two-line summary and at most two tags. The whole row is one link at least
- * 64px tall. The date prints long-form ("15 March 2026"), never raw ISO. No
- * cover image, because blog posts carry none. No counts anywhere. As a tile
+ * 64px tall. The date prints long-form ("15 March 2026"), never raw ISO.
+ * The cover is optional. No counts anywhere. As a tile
  * (lg grid) the excerpt gets a third line and the tags sit on the card's floor.
  */
 
+import Image from "next/image";
 import Link from "next/link";
 import type { BlogSummary } from "@/lib/data";
 import { tagLabel } from "@/lib/blog-tags";
@@ -25,6 +26,11 @@ export function PostCard({ post, tile = false }: { post: BlogSummary; tile?: boo
       href={`/blog/${post.slug}`}
       className={`block min-h-16 py-4 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${tile ? TILE : ""}`}
     >
+      {post.coverImage && (
+        <Image src={post.coverImage} alt={post.title} width={720} height={405}
+          sizes="(min-width: 1024px) 360px, 100vw"
+          className="mb-3 aspect-video h-auto w-full shrink-0 rounded-card object-cover lg:max-w-[360px]" />
+      )}
       <p className={`${META} mb-1 flex flex-wrap items-center gap-x-2 gap-y-1`}>
         <span>{formatDate(post.date)}</span>
         <span aria-hidden="true">·</span>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Save, X, Loader2 } from "lucide-react"
 import { AUDIENCES, INTENTS, type Audience, type Intent } from "@/lib/karibu/types"
+import { CoverImageField } from "../CoverImageField"
 
 const AUDIENCE_LABELS: Record<Audience, string> = {
   dev: "Developer",
@@ -48,6 +49,8 @@ export default function NewBlogPostPage() {
   const [slug, setSlug] = useState("")
   const [slugManual, setSlugManual] = useState(false)
   const [excerpt, setExcerpt] = useState("")
+  const [coverImage, setCoverImage] = useState("")
+  const [uploading, setUploading] = useState(false)
   const [content, setContent] = useState("")
   const [author, setAuthor] = useState("")
   const [tagInput, setTagInput] = useState("")
@@ -94,6 +97,7 @@ export default function NewBlogPostPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (uploading) return
     setError(null)
 
     startTransition(async () => {
@@ -104,6 +108,7 @@ export default function NewBlogPostPage() {
         const body: Record<string, unknown> = {
           title,
           excerpt,
+          coverImage: coverImage.trim() || null,
           content,
           author,
           tags,
@@ -199,6 +204,11 @@ export default function NewBlogPostPage() {
               placeholder="Short description of the post"
             />
           </div>
+
+          <CoverImageField
+            title={title} value={coverImage} onChange={setCoverImage}
+            uploading={uploading} onUploadingChange={setUploading} disabled={isPending}
+          />
 
           {/* Content */}
           <div>
@@ -344,7 +354,7 @@ export default function NewBlogPostPage() {
           </Link>
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || uploading}
             className="flex items-center gap-1.5 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 transition-colors disabled:opacity-50"
           >
             {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}

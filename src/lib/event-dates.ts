@@ -14,8 +14,16 @@
  * "YYYY-MM-DD" string `mapPrismaEvent` hands to the view layer.
  */
 
+import type { Event as EventRow } from "@/generated/prisma/client"
+import type { Event } from "@/lib/types"
+
 /** East Africa Time is UTC+3 year-round — no DST to account for. */
 const EAT_OFFSET_MS = 3 * 60 * 60 * 1000
+
+/** A stored Nairobi midnight can still be the previous day in UTC. */
+export function eventDayEAT(date: Date): string {
+  return new Date(date.getTime() + EAT_OFFSET_MS).toISOString().slice(0, 10)
+}
 
 /**
  * The instant of midnight-today in Nairobi, as a UTC Date.
@@ -37,9 +45,8 @@ export function startOfTodayEAT(): Date {
 /**
  * True once the event's day has fully passed in Nairobi.
  *
- * The string form is parsed as UTC midnight to match how `mapPrismaEvent`
- * produces it (`e.date.toISOString().split("T")[0]`), so a date-only string
- * and the Prisma `Date` it came from always give the same answer. An
+ * UTC midnight falls within the same Nairobi calendar day, so the day
+ * string and the Prisma `Date` it came from give the same answer. An
  * unparseable date returns false — a malformed row should not silently
  * retire a live event.
  */
@@ -47,6 +54,34 @@ export function isEventPast(date: string | Date): boolean {
   const day = typeof date === "string" ? new Date(`${date}T00:00:00Z`) : date
   if (Number.isNaN(day.getTime())) return false
   return day < startOfTodayEAT()
+}
+
+const EVENT_STATUS_MAP: Record<EventRow["status"], Event["status"]> = {
+  UPCOMING: "upcoming",
+  REGISTRATION_OPEN: "registration-open",
+  COMPLETED: "completed",
+  SOLD_OUT: "sold-out",
+  CANCELLED: "ended",
+}
+
+/**
+ * Close registration before serializing public props, structured offers or
+ * chat context. Only confirmed completions belong in the About timeline.
+ */
+export function publicEventRegistration(
+  row: Pick<EventRow, "date" | "status" | "lumaUrl"> & Partial<Pick<EventRow, "registrationUrl">>,
+): Pick<Event, "date" | "status" | "registrationUrl" | "lumaUrl"> {
+  const date = eventDayEAT(row.date)
+  const status = EVENT_STATUS_MAP[row.status]
+  if (status === "completed") return { date, status }
+  if (isEventPast(row.date)) return { date, status: "ended" }
+  if (status === "sold-out" || status === "ended") return { date, status }
+  return {
+    date,
+    status,
+    registrationUrl: row.registrationUrl ?? undefined,
+    lumaUrl: row.lumaUrl ?? undefined,
+  }
 }
 
 /**

@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Save, X, Loader2 } from "lucide-react"
 import { AUDIENCES, INTENTS, type Audience, type Intent } from "@/lib/karibu/types"
+import { CoverImageField } from "../../CoverImageField"
 
 const AUDIENCE_LABELS: Record<Audience, string> = {
   dev: "Developer",
@@ -28,6 +29,7 @@ interface BlogPostData {
   title: string
   slug: string
   excerpt: string
+  coverImage: string | null
   content: string
   author: string
   tags: string[]
@@ -59,6 +61,8 @@ export default function EditBlogPostPage() {
   const [title, setTitle] = useState("")
   const [slug, setSlug] = useState("")
   const [excerpt, setExcerpt] = useState("")
+  const [coverImage, setCoverImage] = useState("")
+  const [uploading, setUploading] = useState(false)
   const [content, setContent] = useState("")
   const [author, setAuthor] = useState("")
   const [tagInput, setTagInput] = useState("")
@@ -80,6 +84,7 @@ export default function EditBlogPostPage() {
       setTitle(post.title)
       setSlug(post.slug)
       setExcerpt(post.excerpt)
+      setCoverImage(post.coverImage ?? "")
       setContent(post.content)
       setAuthor(post.author)
       setTags(Array.isArray(post.tags) ? post.tags : [])
@@ -124,6 +129,7 @@ export default function EditBlogPostPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (uploading) return
     setError(null)
     setSuccess(null)
 
@@ -136,6 +142,7 @@ export default function EditBlogPostPage() {
           title,
           slug,
           excerpt,
+          coverImage: coverImage.trim() || null,
           content,
           author,
           tags,
@@ -242,6 +249,11 @@ export default function EditBlogPostPage() {
               placeholder="Short description of the post"
             />
           </div>
+
+          <CoverImageField
+            title={title} value={coverImage} onChange={setCoverImage}
+            uploading={uploading} onUploadingChange={setUploading} disabled={isPending}
+          />
 
           {/* Content */}
           <div>
@@ -396,7 +408,7 @@ export default function EditBlogPostPage() {
           </Link>
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || uploading}
             className="flex items-center gap-1.5 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 transition-colors disabled:opacity-50"
           >
             {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}

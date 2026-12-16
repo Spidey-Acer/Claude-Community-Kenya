@@ -41,6 +41,10 @@ export async function generateMetadata({
       type: "article",
       publishedTime: post.date,
       authors: [post.author],
+      // Omit images entirely to keep the file-based OG image for coverless posts.
+      ...(post.coverImage && {
+        images: [{ url: new URL(post.coverImage, SITE_CONFIG.url).href, alt: post.title }],
+      }),
     },
   };
 }
@@ -65,7 +69,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt,
-    image: `${SITE_CONFIG.url}/opengraph-image`,
+    image: new URL(post.coverImage ?? "/opengraph-image", SITE_CONFIG.url).href,
     datePublished: post.date,
     dateModified: post.date,
     author: {

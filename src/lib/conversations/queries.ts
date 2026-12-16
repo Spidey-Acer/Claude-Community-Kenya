@@ -13,7 +13,7 @@
 
 import { prisma } from "@/lib/prisma"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
-import { isEventPast, isEventToday } from "@/lib/event-dates"
+import { eventDayEAT, isEventPast, isEventToday, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
 import type { SubmissionModerationStatus } from "@/generated/prisma/client"
 
 /** Mirrors MAX_PUBLIC_CONTRIBUTIONS in the contributions API route. */
@@ -214,7 +214,7 @@ export async function getConversationsEvents(): Promise<ConversationsEventSummar
   const mapped: ConversationsEventSummary[] = rows.map((e) => ({
     slug: e.slug,
     title: decodeHtmlEntities(e.title),
-    date: e.date.toISOString().split("T")[0],
+    date: eventDayEAT(e.date),
     time: e.time,
     venue: decodeHtmlEntities(e.venue),
     city: e.city,
@@ -235,7 +235,11 @@ export async function getConversationsEvents(): Promise<ConversationsEventSummar
  */
 async function getFallbackImpactLabLumaUrl(afterDate: Date): Promise<string | null> {
   const candidate = await prisma.event.findFirst({
-    where: { date: { gt: afterDate }, lumaUrl: { not: null } },
+    where: {
+      date: { gt: afterDate, gte: startOfTodayEAT() },
+      status: { in: ["UPCOMING", "REGISTRATION_OPEN"] },
+      lumaUrl: { not: null },
+    },
     orderBy: { date: "asc" },
     select: { lumaUrl: true },
   })
@@ -260,6 +264,7 @@ export async function getConversationsPageBySlug(
       time: true,
       venue: true,
       city: true,
+      status: true,
       lumaUrl: true,
       conversationsPage: true,
     },
@@ -304,16 +309,17 @@ export async function getConversationsPageBySlug(
 
   const result = parseResult(page.result)
   const impactLabLumaUrl = result ? await getFallbackImpactLabLumaUrl(event.date) : null
+  const { date, lumaUrl } = publicEventRegistration(event)
 
   return {
     event: {
       slug: event.slug,
       title: decodeHtmlEntities(event.title),
-      date: event.date.toISOString().split("T")[0],
+      date,
       time: event.time,
       venue: decodeHtmlEntities(event.venue),
       city: event.city,
-      lumaUrl: event.lumaUrl ?? undefined,
+      lumaUrl,
     },
     heroHeadline: decodeHtmlEntities(page.heroHeadline),
     heroSubline: decodeHtmlEntities(page.heroSubline),
