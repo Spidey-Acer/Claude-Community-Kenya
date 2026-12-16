@@ -4,6 +4,8 @@
  */
 
 import { prisma } from "@/lib/prisma"
+import { isBlogCover } from "@/lib/blog-cover"
+import { loadHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { publicUrl, variantKey } from "@/lib/gallery/r2"
@@ -129,6 +131,7 @@ export async function getApprovedDemosByEventId(
 export interface BlogPostView {
   slug: string
   title: string
+  coverImage?: string
   date: string
   excerpt: string
   content: string
@@ -144,10 +147,15 @@ export interface BlogPostView {
   intents: string[]
 }
 
-function mapPrismaBlog(p: PrismaBlogPost): BlogPostView {
+function mapPrismaBlog(p: PrismaBlogPost, hidden: ReadonlySet<string> | null): BlogPostView {
+  const cover = p.coverImage
+  // Case-insensitive: a case-insensitive host would serve "Photo.WEBP" for a hidden "photo.webp".
+  const isHidden = (src: string) => [...(hidden ?? [])].some((h) => h.toLowerCase() === src.toLowerCase())
+  const visible = cover && isBlogCover(cover) && (!cover.startsWith("/") || (hidden !== null && !isHidden(cover)))
   return {
     slug: p.slug,
     title: decodeHtmlEntities(p.title),
+    coverImage: visible ? cover : undefined,
     date: p.publishedAt?.toISOString().split("T")[0] ?? "",
     excerpt: decodeHtmlEntities(p.excerpt),
     content: decodeHtmlEntities(p.content),
@@ -289,7 +297,8 @@ export async function getBlogPosts(): Promise<BlogPostView[]> {
     where: { status: "PUBLISHED" },
     orderBy: { publishedAt: "desc" },
   })
-  return rows.map(mapPrismaBlog)
+  const hidden = rows.some(p => p.coverImage?.startsWith("/")) ? await loadHiddenPhotoSrcs() : null
+  return rows.map(p => mapPrismaBlog(p, hidden))
 }
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPostView | null> {
@@ -299,7 +308,8 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPostView | nu
   if (!row) return null
   // Increment view count (non-blocking)
   prisma.blogPost.update({ where: { slug }, data: { views: { increment: 1 } } }).catch(() => {})
-  return mapPrismaBlog(row)
+  const hidden = row.coverImage?.startsWith("/") ? await loadHiddenPhotoSrcs() : null
+  return mapPrismaBlog(row, hidden)
 }
 
 // ─── Guide Types ────────────────────────────────────────────────────────────
