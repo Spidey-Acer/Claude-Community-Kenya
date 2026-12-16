@@ -4,6 +4,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
+import { blogCoverSchema } from "@/lib/blog-cover"
 import { zodSanitizeString, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { toSlug } from "@/lib/utils"
 import { BlogStatus, Audience, Intent } from "@/generated/prisma/client"
@@ -12,6 +13,7 @@ const blogSchema = z.object({
   title: z.string().min(3).max(200).transform(zodSanitizeString),
   excerpt: z.string().min(10).max(500).transform(zodSanitizeString),
   content: z.string().min(50).transform(zodSanitizeMultilineText()),
+  coverImage: blogCoverSchema,
   author: z.string().max(100).transform(zodSanitizeString),
   tags: z.array(z.string().max(50).transform(zodSanitizeString)).max(10),
   status: z.nativeEnum(BlogStatus).default("DRAFT"),
