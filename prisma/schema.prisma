@@ -487,6 +487,7 @@ model BlogPost {
   title       String
   excerpt     String     @db.Text
   content     String     @db.Text
+  coverImage  String?
   author      String
   authorId    String?
   tags        Json       // String[]

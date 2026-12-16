@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getTeamMembers, getEvents, getGalleryPhotos } from "@/lib/data";
-import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
+import { COMMUNITY_SHARE_IMAGE, SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuAbout } from "@/components/karibu/KaribuAbout";
 import { loadPublicPhotos } from "@/lib/hidden-photos";
 
@@ -31,6 +31,7 @@ export const metadata: Metadata = {
     canonical: "https://www.claudekenya.org/about",
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "About | Claude Community Kenya",
     description:
       SITE_SELF_DESCRIPTION,

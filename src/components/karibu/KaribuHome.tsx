@@ -76,28 +76,30 @@ export function KaribuHome({
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-48 -right-40 -z-10 h-[520px] w-[860px] rounded-full bg-clay/25 blur-3xl"
         />
-        <div className="flex flex-col pb-12 pt-4 lg:min-h-[640px] lg:justify-center lg:py-16">
+        <div className={flagPhotos.length ? "flex flex-col pb-12 pt-4 lg:min-h-[640px] lg:justify-center lg:py-16" : "py-12 lg:py-16"}>
           <div className={`${WRAP} w-full`}>
             <Hero nextEvent={nextEvent} />
           </div>
-          <div className="order-first mb-5 lg:absolute lg:inset-y-0 lg:left-[46%] lg:right-0 lg:order-none lg:mb-0 lg:flex lg:flex-col lg:justify-center">
-            <PhotoFlag
-              photos={flagPhotos}
-              label="Photos from Claude Community Kenya meetups, workshops and build days"
-              controlsClassName="px-5 md:px-10 lg:px-0 lg:pl-[18%]"
-              footer={
-                <Link
-                  href="/photos/remove"
-                  className="inline-flex min-h-11 items-center font-inter text-small text-on-panel-dark-muted underline decoration-on-panel-dark-muted/50 underline-offset-4 transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light"
-                >
-                  Want a photo of you removed?
-                </Link>
-              }
-            />
-          </div>
+          {flagPhotos.length > 0 && (
+            <div className="order-first mb-5 lg:absolute lg:inset-y-0 lg:left-[46%] lg:right-0 lg:order-none lg:mb-0 lg:flex lg:flex-col lg:justify-center">
+              <PhotoFlag
+                photos={flagPhotos}
+                label="Photos from Claude Community Kenya meetups, workshops and build days"
+                controlsClassName="px-5 md:px-10 lg:px-0 lg:pl-[18%]"
+                footer={
+                  <Link
+                    href="/photos/remove"
+                    className="inline-flex min-h-11 items-center font-inter text-small text-on-panel-dark-muted underline decoration-on-panel-dark-muted/50 underline-offset-4 transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light"
+                  >
+                    Want a photo of you removed?
+                  </Link>
+                }
+              />
+            </div>
+          )}
         </div>
       </div>
-      <div className={`${WRAP} space-y-12 pb-12 lg:space-y-24 lg:pb-24 lg:pt-24`}>
+      <div className={`${WRAP} space-y-12 py-12 lg:space-y-24 lg:pb-24 lg:pt-24`}>
         <SeasonSection
           season={season}
           live={seasonLive}
@@ -117,7 +119,7 @@ export function KaribuHome({
 
 /* ─────────────────────────── 1. Hero ─────────────────────────── */
 
-function Hero({ nextEvent }: { nextEvent: Event | null }) {
+function Hero({ nextEvent }: Pick<HomeData, "nextEvent">) {
   return (
     <section className="space-y-5 lg:max-w-[min(480px,40vw)]">
       <h1 className={H1_ON_DARK}>Learn Claude with people near you.</h1>
@@ -130,7 +132,7 @@ function Hero({ nextEvent }: { nextEvent: Event | null }) {
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button href="/join" className="w-full sm:w-auto">
-          Join on WhatsApp
+          Join the community
         </Button>
         <Button variant="onDark" href="/events" className="w-full sm:w-auto">
           See events
@@ -138,7 +140,9 @@ function Hero({ nextEvent }: { nextEvent: Event | null }) {
       </div>
       {nextEvent ? null : (
         <p className="text-small text-on-panel-dark-muted">
-          No event is scheduled right now. The WhatsApp group hears first.
+          {nextEvent === undefined
+            ? "We couldn’t load the next date. Check Events for an update."
+            : "No event is scheduled right now. The WhatsApp group hears first."}
         </p>
       )}
     </section>
@@ -341,7 +345,7 @@ function HowToJoin() {
         ))}
       </ol>
       <Button variant="onBand" href="/join" className="w-full">
-        Join on WhatsApp
+        Join the community
       </Button>
     </section>
   );

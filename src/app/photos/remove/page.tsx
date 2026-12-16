@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
 import Link from "next/link";
 import { Masthead, WRAP } from "@/components/karibu/kit";
 import { KaribuPhotoRemovalForm } from "@/components/karibu/KaribuPhotoRemovalForm";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "https://www.claudekenya.org/photos/remove" },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Remove a photo of you | Claude Community Kenya",
     description: DESCRIPTION,
     url: "https://www.claudekenya.org/photos/remove",

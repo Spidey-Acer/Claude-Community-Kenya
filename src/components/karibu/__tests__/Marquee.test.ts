@@ -27,11 +27,9 @@ describe("Marquee", () => {
     expect(html.indexOf("is done.")).toBeLessThan(html.indexOf("<a "));
   });
 
-  it("keeps the announcement free of standalone brand marks", () => {
+  it("keeps the band text-only, without a standalone logo", () => {
     const html = renderToString(createElement(Marquee, { text: "One line." }));
-    expect(html).toContain("One line.");
-    expect(html).not.toContain("<svg");
-    expect(html).not.toContain("<img");
+    expect(html).not.toMatch(/<(svg|img)\b/);
   });
 
   it("carries no em dash and no uppercase transform", () => {

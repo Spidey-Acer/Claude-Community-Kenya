@@ -26,13 +26,13 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
   const guide = await getGuideBySlug(slug);
 
   if (!guide) {
-    return { title: `Guide Not Found | ${SITE_CONFIG.name}` };
+    return { title: "Guide Not Found" };
   }
 
   const url = `${SITE_CONFIG.url}/resources/guides/${guide.slug}`;
 
   return {
-    title: `${guide.title} | ${SITE_CONFIG.name}`,
+    title: guide.title,
     description: guide.summary,
     alternates: {
       canonical: url,

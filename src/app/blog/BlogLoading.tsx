@@ -1,6 +1,6 @@
 import { Skeleton, SkeletonPage } from "@/components/ui/Skeleton";
 
-/** Route skeleton for /blog — mirrors KaribuBlog anatomy. */
+/** Listing only. A missing post needs to set the HTTP status before streaming. */
 export default function BlogLoading() {
   const WRAP = "mx-auto max-w-[1180px] px-6 md:px-10";
 

@@ -11,10 +11,8 @@ interface RevealProps {
 }
 
 /**
- * Degrade-safe reveal wrapper. Renders a visible `<div data-reveal>`; the
- * before-paint `.js` class (layout.tsx) + globals.css turn that into an
- * opacity/transform entrance, and the shared observer adds `.in-view` once on
- * scroll. No JS → content stays fully visible. Reduced-motion → instant.
+ * Visible by default. Only offscreen sections receive the pending class
+ * once the observer starts. Reduced motion keeps every section visible.
  */
 export function Reveal({ children, className, index }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);

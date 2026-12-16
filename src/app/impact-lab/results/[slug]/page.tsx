@@ -27,12 +27,8 @@ import { ResultCardView } from "./ResultCardView"
 
 /**
  * Never cached: an organiser's post-publish correction to a snapshot must
- * show on the next load. Note on the status code — the root layout renders
- * dynamically and the root `loading.tsx` streams a shell before this page
- * resolves, so `notFound()` here yields the not-found page (no card, no
- * data, `noindex`) with a 200 status rather than a 404 header. That is a
- * property of every dynamic route in this app, not of this page; a true 404
- * header needs the root boundary changed, not this file.
+ * show on the next load. Keep the lookup outside streaming boundaries so
+ * a missing result can return a 404 before any response bytes are sent.
  */
 export const dynamic = "force-dynamic"
 

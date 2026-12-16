@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import HomeLoading from "./HomeLoading";
 import { KaribuHome } from "@/components/karibu/KaribuHome";
 import { loadHomeData } from "@/lib/home/home-data";
 import { withEventCover } from "@/lib/event-photos";
@@ -6,7 +8,7 @@ import { loadPublicPhotos } from "@/lib/hidden-photos";
 
 export const metadata: Metadata = {
   alternates: { canonical: "https://www.claudekenya.org" },
-  title: "Claude Community Kenya — Build with Claude AI",
+  title: { absolute: "Claude Community Kenya — Build with Claude AI" },
   description:
     "Kenya's independent, volunteer-run Claude developer community. Join meetups, workshops, and build with Claude AI.",
   openGraph: {
@@ -29,7 +31,11 @@ export const metadata: Metadata = {
 // Read the current photo takedown list for every request.
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+export default function Home() {
+  return <Suspense fallback={<HomeLoading />}><HomeContent /></Suspense>;
+}
+
+async function HomeContent() {
   const [homeData, photos] = await Promise.all([loadHomeData(), loadPublicPhotos()]);
   return (
     <KaribuHome

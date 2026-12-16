@@ -7,6 +7,7 @@
  */
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { ARTICLE_CODE, ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
@@ -16,7 +17,7 @@ import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
 import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { formatDate } from "@/lib/utils";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogPostView, BlogSummary } from "@/lib/data";
 
 // ─── Inline renderer ─────────────────────────────────────────────────────────
 
@@ -187,7 +188,7 @@ function renderBlock(block: Block, index: number): React.ReactNode {
 
 interface BlogPostContentProps {
   post: BlogPostView;
-  relatedPosts: BlogPostView[];
+  relatedPosts: BlogSummary[];
   twitterShareUrl: string;
   linkedinShareUrl: string;
   postUrl: string;
@@ -206,9 +207,21 @@ export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinS
         meta={meta}
         back={{ href: "/blog", label: "Back to the blog" }}
       >
-        <div className="relative h-24 overflow-hidden rounded-card sm:h-44">
-          <BrandPattern seed={post.slug} />
-        </div>
+        {post.coverImage ? (
+          <Image
+            src={post.coverImage}
+            alt={post.title}
+            width={1200}
+            height={675}
+            sizes="(min-width: 768px) 720px, 100vw"
+            loading="eager"
+            className="h-auto w-full rounded-card"
+          />
+        ) : (
+          <div className="relative h-24 overflow-hidden rounded-card sm:h-44">
+            <BrandPattern seed={post.slug} />
+          </div>
+        )}
         {parseBlocks(post.content).map(renderBlock)}
 
         {post.tags.length > 0 && (

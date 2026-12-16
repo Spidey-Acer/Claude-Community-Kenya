@@ -4,6 +4,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
+import { blogCoverSchema } from "@/lib/blog-cover"
 import { zodSanitizeString, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { BlogStatus, Audience, Intent } from "@/generated/prisma/client"
 
@@ -25,6 +26,7 @@ const updateSchema = z.object({
   title: z.string().min(3).max(200).transform(zodSanitizeString).optional(),
   excerpt: z.string().min(10).max(500).transform(zodSanitizeString).optional(),
   content: z.string().min(50).transform(zodSanitizeMultilineText()).optional(),
+  coverImage: blogCoverSchema,
   author: z.string().max(100).transform(zodSanitizeString).optional(),
   tags: z.array(z.string().max(50).transform(zodSanitizeString)).max(10).optional(),
   status: z.nativeEnum(BlogStatus).optional(),

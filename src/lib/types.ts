@@ -16,7 +16,8 @@ export interface Event {
   venue: string;
   city: string;
   type: "meetup" | "workshop" | "career-talk" | "hackathon" | "conversations";
-  status: "upcoming" | "registration-open" | "completed" | "sold-out";
+  /** "ended" closes registration by date without claiming confirmed completion. */
+  status: "upcoming" | "registration-open" | "completed" | "sold-out" | "ended";
   description: string;
   fullDescription?: string;
   agenda?: string[];

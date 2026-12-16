@@ -24,7 +24,7 @@ export function Marquee({ text, href, linkText }: BandCopy) {
           {href && linkText && (
             <Link
               href={href}
-              className="text-on-band underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-band-bg-hover!"
+              className="text-on-band underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-on-band!"
             >
               {linkText}
             </Link>

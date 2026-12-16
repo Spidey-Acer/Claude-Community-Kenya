@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
 import { ARTICLE_LINK, ArticleLayout, ArticleSection } from "@/components/karibu/ArticleLayout";
 import { Button, META, NewTabNote } from "@/components/karibu/kit";
 
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     canonical: "https://www.claudekenya.org/resources/courses",
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "Courses & Learning Paths | Claude Community Kenya",
     description:
       "Free structured courses from Anthropic covering API fundamentals, prompt engineering, real-world prompting, evaluations, and tool use.",

@@ -32,7 +32,7 @@ interface KaribuSelectProps {
 
 const triggerCls = (hasError: boolean) =>
   `flex w-full items-center justify-between gap-2 rounded-ctl border ${
-    hasError ? "border-error/60" : "border-sand-2"
+    hasError ? "border-error" : "border-ink-faint"
   } bg-paper min-h-ctl px-3 py-2.5 text-left font-inter text-body text-ink transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20`;
 
 export function KaribuSelect({
@@ -151,7 +151,7 @@ export function KaribuSelect({
         onKeyDown={handleButtonKeyDown}
         className={triggerCls(!!error)}
       >
-        <span className={selected ? "text-ink" : "text-ink-muted/70"}>
+        <span className={selected ? "text-ink" : "text-ink-muted"}>
           {selected ? selected.label : placeholder}
         </span>
         <ChevronDown

@@ -8,6 +8,8 @@
  * guide document itself gets the PDF allowance.
  */
 
+// Shared with stored URL validation, without constructing a service-role client.
+export const STORAGE_BUCKET = "cck-bucket";
 export const UPLOAD_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const UPLOAD_PDF_TYPE = "application/pdf";
 

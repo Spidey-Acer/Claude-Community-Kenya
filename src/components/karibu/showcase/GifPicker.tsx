@@ -106,7 +106,7 @@ export function GifPicker({ onSelect }: GifPickerProps) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search GIFs, or pick from trending..."
           aria-label="Search GIFs"
-          className="w-full rounded-lg border border-sand-2 bg-paper-card min-h-11 py-1.5 pl-8 pr-3 font-inter text-small text-ink placeholder:text-ink-muted/70 focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
+          className="w-full rounded-lg border border-ink-faint bg-paper-card min-h-11 py-1.5 pl-8 pr-3 font-inter text-small text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
         />
       </div>
 

@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Button, H1, LEAD, WRAP } from "@/components/karibu/kit";
+import { isLegacyChromePath } from "@/lib/chrome-path";
 
 export default function GlobalError({
   error,
@@ -9,6 +12,23 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const path = usePathname();
+  const staff = isLegacyChromePath(path) || /^\/(admin|judge|timer)(\/|$)/.test(path);
+  if (!staff) {
+    return (
+      <div className={`${WRAP} py-16`}>
+        <div role="alert">
+          <h1 className={`${H1} mb-4`}>We couldn’t load this page</h1>
+          <p className={LEAD}>Try again in a moment or head back to the homepage.</p>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button onClick={reset}>Try again</Button>
+          <Button href="/" variant="outline">Go home</Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-bg-primary flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-lg rounded-lg border border-red/40 bg-bg-card overflow-hidden">

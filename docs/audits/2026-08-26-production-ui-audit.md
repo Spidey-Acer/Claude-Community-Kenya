@@ -104,7 +104,7 @@ files, validated with tsc/build/tests, lint surface identical to main).
   current tier while in there. ~2 hours including link fixes; worth shipping
   immediately regardless of any conversion work.
 - **Verify two social URLs** in `src/data/resources.ts:220,227`
-  (`twitter.com/ClaudeCommunityKE`, `linkedin.com/company/claude-community-kenya`) —
+  (`x.com/ClaudeCodeKenya`, `linkedin.com/company/claude-community-kenya`) —
   they look pattern-guessed; everything else in the file checks out. `cursor.sh`
   now redirects to cursor.com (cosmetic).
 - `/join`'s city list includes "Kisumu — Growing" while site facts elsewhere say

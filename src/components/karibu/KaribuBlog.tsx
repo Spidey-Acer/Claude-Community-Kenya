@@ -11,7 +11,7 @@ import { Suspense } from "react";
 import { SiteImage } from "./kit/SiteImage";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { BlogPostView } from "@/lib/data";
+import type { BlogSummary } from "@/lib/data";
 import { normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { CtaBand } from "@/components/karibu/CtaBand";
@@ -26,7 +26,7 @@ const CHIP_IDLE = `${CHIP} border-sand bg-paper-card text-ink hover:border-clay 
 const CHIP_ACTIVE = `${CHIP} border-clay bg-paper-alt text-clay`;
 
 /** Normalised tags worth a chip, most used first. Never exposes the counts. */
-function chipTags(posts: readonly BlogPostView[], activeTag: string | null): string[] {
+function chipTags(posts: readonly BlogSummary[], activeTag: string | null): string[] {
   const counts = new Map<string, number>();
   for (const post of posts) {
     for (const key of new Set(post.tags.map(normalizeTag))) {
@@ -65,7 +65,7 @@ function TagChips({ tags, activeTag }: { tags: string[]; activeTag: string | nul
   );
 }
 
-function BlogList({ posts, activeTag }: { posts: readonly BlogPostView[]; activeTag: string | null }) {
+function BlogList({ posts, activeTag }: { posts: readonly BlogSummary[]; activeTag: string | null }) {
   const shown = activeTag ? posts.filter((post) => post.tags.some((tag) => normalizeTag(tag) === activeTag)) : posts;
   return (
     <>
@@ -92,7 +92,7 @@ function BlogList({ posts, activeTag }: { posts: readonly BlogPostView[]; active
 }
 
 /** Reads the `?tag=` query on the client. */
-function FilteredBlogList({ posts }: { posts: readonly BlogPostView[] }) {
+function FilteredBlogList({ posts }: { posts: readonly BlogSummary[] }) {
   const tag = useSearchParams().get("tag");
   return <BlogList posts={posts} activeTag={tag ? normalizeTag(tag) : null} />;
 }
@@ -101,7 +101,7 @@ export function KaribuBlog({
   posts,
   mastheadPhoto,
 }: {
-  posts: readonly BlogPostView[];
+  posts: readonly BlogSummary[];
   /** Static photos, with any an admin has hidden already left out (null). */
   mastheadPhoto: string | null;
 }) {

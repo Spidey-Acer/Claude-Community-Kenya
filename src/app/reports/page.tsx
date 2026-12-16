@@ -3,7 +3,7 @@ import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { ReportCover } from "@/components/karibu/ReportCover"
 import type { StaticPhoto } from "@/components/karibu/photos"
 import { loadPublicPhotos } from "@/lib/hidden-photos"
-import { SITE_CONFIG } from "@/lib/constants"
+import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
 import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
 import Link from "next/link"
@@ -153,10 +153,15 @@ function ReportRow({ entry }: { entry: ReportEntry }) {
   )
 }
 
+const description = "Published write-ups and results from Claude Community Kenya events."
+
 export const metadata: Metadata = {
   title: "Reports",
-  openGraph: { title: "Reports", url: `${SITE_CONFIG.url}/reports`, siteName: SITE_CONFIG.name, type: "website" },
-  description: "Published write-ups and results from Claude Community Kenya events.",
+  description,
+  openGraph: {
+    title: `Reports | ${SITE_CONFIG.name}`, description, url: "/reports", type: "website",
+    images: [COMMUNITY_SHARE_IMAGE],
+  },
   alternates: { canonical: `${SITE_CONFIG.url}/reports` },
 }
 

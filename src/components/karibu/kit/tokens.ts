@@ -50,9 +50,9 @@ export const BTN_ON_BAND = `${BTN_BASE} bg-paper text-ink hover:bg-paper-card ac
  * does not zoom on focus.
  */
 export const INPUT =
-  "min-h-ctl w-full rounded-ctl border border-sand-2 bg-paper px-3 py-3 font-inter text-body text-ink placeholder:text-ink-muted/70 transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20";
+  "min-h-ctl w-full rounded-ctl border border-ink-faint bg-paper px-3 py-3 font-inter text-body text-ink placeholder:text-ink-muted transition-colors focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20";
 /** Add after INPUT: a control whose Field reports an error gets a red border (aria-invalid is set by Field). */
-export const INPUT_INVALID = "aria-invalid:border-error/60";
+export const INPUT_INVALID = "aria-invalid:border-error";
 /** Dark slab that stays dark in both themes (never `bg-ink`; see CLAUDE.md). */
 export const PANEL_DARK = "rounded-panel bg-panel-dark text-on-panel-dark";
 export const CARD =
@@ -78,6 +78,8 @@ export const PAIRINGS: Array<[fg: string, bg: string]> = [
   ["#A84E2D", "#EFE7D8"], // clay on paper-alt (badge)
   ["#FBF7F0", "#A84E2D"], // on-band on band-bg (primary button, both themes)
   ["#FBF7F0", "#8F4023"], // on-band on band-bg-hover (button hover, both themes)
+  ["#8F4023", "#F4EEE3"], // hovered links
+  ["#8F4023", "#FBF7F0"],
   ["#A03024", "#FBF7F0"], // error on paper-card
   ["#E9E0D2", "#23201B"], // on-panel-dark on panel-dark
   ["#B4A997", "#23201B"], // on-panel-dark-muted on panel-dark
@@ -96,6 +98,8 @@ export const PAIRINGS: Array<[fg: string, bg: string]> = [
   ["#d2704a", "#1a1714"], // clay on paper
   ["#d2704a", "#221d17"], // clay on paper-card
   ["#d2704a", "#2a231b"], // clay on paper-alt (badge)
+  ["#E6906F", "#1a1714"], // hovered links
+  ["#E6906F", "#221d17"],
   ["#E28170", "#221d17"], // error on paper-card
   ["#E9E0D2", "#23201B"], // on-panel-dark on panel-dark (fixed, both themes)
   ["#B4A997", "#23201B"], // on-panel-dark-muted on panel-dark

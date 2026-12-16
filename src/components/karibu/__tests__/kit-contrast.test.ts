@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PAIRINGS } from "../kit/tokens";
+import { INPUT, PAIRINGS } from "../kit/tokens";
 
 const MIN_TEXT_CONTRAST = 4.5;
 
@@ -35,6 +35,28 @@ describe("kit-contrast", () => {
 
   it.each(PAIRINGS)("%s on %s reaches 4.5:1", (foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+
+  it.each([':root:not([data-theme="light"])', ':root[data-theme="dark"]'])(
+    "brightens hovered links on dark paper in %s",
+    selector => {
+      const block = globalsCss.split(`${selector} {`)[1].split("}")[0];
+      const tokens = Object.fromEntries(
+        Array.from(block.matchAll(/--([\w-]+):\s*(#[\da-f]{6});/g), ([, name, hex]) => [name, hex]),
+      );
+      const hover = tokens["clay-dark"];
+      expect(hover).toBe(tokens["clay-light"]);
+      for (const surface of ["paper", "paper-card", "paper-alt"]) {
+        expect(contrast(hover, tokens[surface])).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+        expect(contrast(hover, tokens[surface])).toBeGreaterThan(contrast(tokens.clay, tokens[surface]));
+      }
+    },
+  );
+
+  it("keeps the tested input placeholder and outline colours opaque", () => {
+    const classes = INPUT.split(" ");
+    expect(classes).toContain("placeholder:text-ink-muted");
+    expect(classes).toContain("border-ink-faint");
   });
 
   it("only uses colours that exist in globals.css", () => {

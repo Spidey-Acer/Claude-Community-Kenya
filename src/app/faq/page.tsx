@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { faqs } from "@/data/faq";
 import { KaribuFaq } from "@/components/karibu/KaribuFaq";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
     canonical: "https://www.claudekenya.org/faq",
   },
   openGraph: {
+    images: [COMMUNITY_SHARE_IMAGE],
     title: "FAQ | Claude Community Kenya",
     description:
       "Answers to common questions about Claude Code, our events in Nairobi, Mombasa and Kisumu, joining the community, and getting started with Claude AI.",

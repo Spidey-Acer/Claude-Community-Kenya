@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { KaribuSeason } from "@/components/karibu/KaribuSeason"
 import { findSeason } from "@/data/seasons"
-import { SITE_CONFIG } from "@/lib/constants"
+import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { getSeasonData } from "@/lib/seasons/queries"
 import { loadPublicPhotos } from "@/lib/hidden-photos"
 import { eventGallery, withEventCover } from "@/lib/event-photos"
@@ -21,8 +21,14 @@ export async function generateMetadata({ params }: SeasonPageProps): Promise<Met
   if (!season) return { title: "Season Not Found" }
   return {
     title: season.name,
-    openGraph: { title: season.name, url: `${SITE_CONFIG.url}/season/${season.slug}`, siteName: SITE_CONFIG.name, type: "website" },
     description: season.intro,
+    openGraph: {
+      images: [COMMUNITY_SHARE_IMAGE],
+      title: season.name,
+      description: season.intro,
+      url: `/season/${season.slug}`,
+      type: "website",
+    },
     alternates: { canonical: `${SITE_CONFIG.url}/season/${season.slug}` },
   }
 }

@@ -19,7 +19,7 @@ Kenya's independent, volunteer-run Claude developer community. Live at **claudek
 
 ## Design systems — two, and they are scoped
 
-The public site and the staff surfaces do not share a look. Getting this
+The public site and staff surfaces have separate visual systems. Getting this
 backwards is the most common way to write code that looks wrong in review.
 
 ### Karibu (warm light) — the public site
@@ -37,7 +37,7 @@ block as Tailwind utilities (`bg-paper`, `text-ink`, `border-sand`, …).
 preference, overridable by an explicit `data-theme` on `<html>`). Anything that
 must stay dark in *both* themes uses the non-inverting `--panel-dark` /
 `--on-panel-dark` / `--on-panel-dark-muted` trio instead of `--ink` — the
-footer and the feature cards do. Reaching for `bg-ink` to build a dark panel is
+home hero and feature cards do. The footer uses adaptive paper. Reaching for `bg-ink` to build a dark panel is
 the bug that made the footer 1.59:1.
 
 ### Terminal Noir (dark) — admin and Impact Lab only
@@ -50,14 +50,13 @@ marketing page.
 - **Accents:** `--amber` (#ffb000), `--red` (#ff3333), `--cyan` (#00d4ff)
 - **Text:** `--text-primary`, `--text-secondary`, `--text-dim`
 
-`<html>` carries `persona-pro` globally (`layout.tsx`), which sets
-`h1/h2/h3` to `--font-display` (Fraunces). That rule outranks the
-`font-newsreader` utility, so Newsreader on a heading is a no-op — a known
-wart, see Known Issues.
+The `persona-pro` heading rules explicitly exclude descendants of `.karibu`.
+Use the kit type scale on public pages. Fraunces and Inter preload, while
+the remaining fonts load only where used.
 
 ## Architecture
 
-Public site: 23 routes (the revamp map). Staff surfaces (admin, dashboard, judge,
+Public routes use the Karibu kit. Staff surfaces (admin, dashboard, judge,
 timer) and the API sit beside them.
 
 ```
@@ -147,15 +146,6 @@ npm run db:seed          # Seed database
 ## Known Issues
 
 - Team avatars reference `/images/team/*.jpg` — files may not exist
-- **Dead font utility:** `.persona-pro h1,h2,h3` (specificity 0,1,1) beats the
-  `font-newsreader` utility (0,1,0), so ~66 heading usages of `font-newsreader`
-  render Fraunces. The ~28 non-heading usages *do* apply — do not blanket-delete
-  the class. Either drop `persona-pro` from Karibu routes or re-layer the rule.
-- **Five font families load globally** in `layout.tsx` while the public site
-  paints mainly Fraunces + Inter. Newsreader alone pulls 5 weights plus italics.
-- **Metadata gaps:** 11 public pages export no `metadata` and fall back to the
-  root title; `/code-of-conduct` and `/resources/links` have no
-  `alternates.canonical` so they self-report as the homepage.
 - **Prisma client goes stale after a GitHub Desktop pull** (no postinstall
   hook), producing dozens of phantom "property does not exist on PrismaClient"
   type errors. `npx prisma generate` fixes it — do not chase them as real.
