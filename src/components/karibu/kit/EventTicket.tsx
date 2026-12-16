@@ -5,6 +5,8 @@
  */
 
 import type { Event } from "@/lib/types";
+import { eventImageProps } from "../photos";
+import { SiteImage } from "./SiteImage";
 import { Button } from "./Button";
 import { eventDayMonth, splitEventTitle } from "./event-title";
 import { formatDate, parseEventDate } from "./event-format";
@@ -30,6 +32,11 @@ export function EventTicket({ event, href, actionLabel }: EventTicketProps) {
   return (
     <article className="grid min-h-[84px] grid-cols-[68px_minmax(0,1fr)] rounded-card border border-sand-2 bg-paper-card">
       <div className="flex flex-col items-center justify-center border-r-2 border-dashed border-sand-2 py-3 leading-none">
+        {(event.posterUrl || event.coverPhoto) && (
+          <div className="relative mb-2 size-12 overflow-hidden rounded-ctl">
+            <SiteImage {...eventImageProps(event)} fill sizes="48px" />
+          </div>
+        )}
         <span className="font-inter text-caption font-semibold text-clay">{month}</span>
         <span className="my-1 font-display text-title font-medium tabular-nums text-ink">{day}</span>
         <span className="font-inter text-caption text-ink-muted">{shortWeekday}</span>

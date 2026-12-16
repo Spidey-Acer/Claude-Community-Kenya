@@ -2,10 +2,8 @@
  * EventCoverPlaceholder — the deliberate stand-in for an event with no
  * poster photo of its own.
  *
- * Renders wherever `eventCover()` returns null. See the comment on that
- * function for why there is no pooled-photo fallback — this placeholder is
- * the other half of that decision: it must look intentional, not like a
- * broken image, since it appears on most event cards.
+ * Used when the event has no poster or visible cover of its own, and
+ * when the image fails to load. Never borrow another event’s photo.
  *
  * It used to be one sand gradient with the CCK logo centred in it, identical
  * for every event. On a grid of ten poster-less events that reads as the same
@@ -17,8 +15,8 @@
  * one. Nothing here claims to depict anybody.
  */
 
-import Image from "next/image";
 import type { Event } from "@/lib/types";
+import { BrandPattern } from "./kit/BrandPattern";
 import { cn } from "@/lib/utils";
 
 /**
@@ -148,7 +146,7 @@ export function EventCoverPlaceholder({
         // dead bands above and below it; pinning the eyebrow to the top and
         // the copy to the bottom is what makes it read as a printed bill.
         "absolute inset-0 flex flex-col justify-between overflow-hidden",
-        size === "lg" ? "p-7 md:p-9" : "p-5",
+        size === "lg" ? "p-5 md:p-7" : "p-5",
         tone,
         className,
       )}
@@ -161,28 +159,19 @@ export function EventCoverPlaceholder({
         )}
       />
 
-      {/* Stamp, bottom-right — a mark on the bill, not the bill itself. */}
-      <Image
-        src="/images/cck-logo.webp"
-        alt=""
-        width={64}
-        height={64}
-        className={cn(
-          "pointer-events-none absolute opacity-40",
-          size === "lg" ? "right-6 top-6 h-11 w-11" : "right-4 top-4 h-7 w-7",
-        )}
-      />
-
-      {/* Top: eyebrow. Only this needs clearance for the stamp. */}
       <div
         className={cn(
           "relative font-inter font-semibold uppercase tracking-[0.18em] text-clay",
-          size === "lg" ? "pr-16 text-caption" : "pr-10 text-[10px]",
+          size === "lg" ? "text-caption" : "text-[11px]",
         )}
       >
         {size === "lg"
           ? [TYPE_EYEBROW[event.type], event.city].filter(Boolean).join(" · ")
           : eyebrowLabel(event)}
+      </div>
+
+      <div className="relative my-4 min-h-6 flex-1 overflow-hidden rounded-ctl">
+        <BrandPattern seed={event.slug} />
       </div>
 
       {/* Bottom: the copy block. */}
@@ -195,12 +184,7 @@ export function EventCoverPlaceholder({
             <div className="mt-1 font-inter text-[15px] font-medium text-ink-soft md:text-[17px]">
               {dateParts.month}
             </div>
-            {/* The large variant can carry its title again. It was dropped
-              * when this sat in a 340px strip beside a 32px heading, where
-              * it read as an echo. In the rail the plate is 400px tall and
-              * the h1 is in the other column, so a small title under a rule
-              * is a caption on the bill — and the cover stops reading as a
-              * date widget that forgot which event it belongs to. */}
+            {/* Keep the date prominent and the event title legible within the square. */}
             <div className="mt-4 h-px w-10 bg-clay/40" />
             <div className="mt-3 line-clamp-2 font-newsreader text-[20px] leading-[1.15] text-ink md:text-[23px]">
               {coverTitle(event.title, event.city)}

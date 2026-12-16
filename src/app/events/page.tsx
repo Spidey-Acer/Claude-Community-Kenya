@@ -3,8 +3,11 @@ import { Suspense } from "react";
 import { KaribuEvents } from "@/components/karibu/KaribuEvents";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getEvents } from "@/lib/data";
+import { loadPublicPhotos } from "@/lib/hidden-photos";
+import { withEventCover } from "@/lib/event-photos";
 
-export const revalidate = 1800;
+// Always check the current photo takedowns before rendering.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Events",
@@ -24,14 +27,15 @@ export const metadata: Metadata = {
 };
 
 export default async function EventsPage() {
-  const events = await getEvents().catch(() => []);
+  const [events, visible] = await Promise.all([getEvents().catch(() => []), loadPublicPhotos()]);
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Events" }]} />
-      {/* useSearchParams (?city=/?type= from the home page's track links)
-       * needs a Suspense boundary since this page is statically revalidated. */}
       <Suspense>
-        <KaribuEvents events={events} />
+        <KaribuEvents
+          events={events.map((event) => withEventCover(event, visible))}
+          mombasaPhotos={visible.mombasaBuildDay}
+        />
       </Suspense>
     </>
   );

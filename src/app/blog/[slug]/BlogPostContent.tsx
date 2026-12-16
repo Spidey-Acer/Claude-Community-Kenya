@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { ARTICLE_CODE, ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
 import { CodeBlock } from "@/components/karibu/CodeBlock";
-import { BTN_OUTLINE, H2, NewTabNote, PostCard, SUBHEAD, WRAP } from "@/components/karibu/kit";
+import { BrandPattern, SiteImage, BTN_OUTLINE, H2, NewTabNote, PostCard, SUBHEAD, WRAP } from "@/components/karibu/kit";
 import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
 import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
@@ -24,8 +24,15 @@ import type { BlogPostView } from "@/lib/data";
 function ImageBlock({ alt, src }: { alt: string; src: string }) {
   return (
     <span className="block">
-      {/* eslint-disable-next-line @next/next/no-img-element -- author-supplied remote or relative source */}
-      <img src={src} alt={alt} loading="lazy" className="h-auto w-full rounded-card border border-sand" />
+      <SiteImage
+        src={src}
+        alt={alt || "Illustration in this article"}
+        width={1200}
+        height={800}
+        unoptimized
+        className="h-auto w-full rounded-card border border-sand"
+        fallback={<span className="relative block h-20 overflow-hidden rounded-card"><BrandPattern seed={alt} /></span>}
+      />
       {alt && <span className="mt-2 block font-inter text-caption text-ink-muted">{alt}</span>}
     </span>
   );
@@ -199,6 +206,9 @@ export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinS
         meta={meta}
         back={{ href: "/blog", label: "Back to the blog" }}
       >
+        <div className="relative h-24 overflow-hidden rounded-card sm:h-44">
+          <BrandPattern seed={post.slug} />
+        </div>
         {parseBlocks(post.content).map(renderBlock)}
 
         {post.tags.length > 0 && (

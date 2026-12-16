@@ -40,7 +40,8 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 3600;
+// Recheck photo removals on every request.
+export const dynamic = "force-dynamic";
 
 export default async function AboutPage() {
   // loadPublicPhotos never throws: a failed read hides every static photo
@@ -70,6 +71,7 @@ export default async function AboutPage() {
         team={team}
         timelineEntries={timelineEntries}
         photos={photos}
+        karuraPhotos={staticPhotos.karura}
         mastheadPhoto={staticPhotos.masthead.about}
         firstMeetupPhoto={staticPhotos.firstMeetup}
       />

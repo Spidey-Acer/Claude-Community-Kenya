@@ -4,6 +4,7 @@
  */
 
 import { prisma } from "@/lib/prisma"
+import { filterAlbumPhotos } from "@/lib/hidden-photos"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { publicUrl, variantKey } from "@/lib/gallery/r2"
@@ -292,13 +293,13 @@ export async function getBlogPosts(): Promise<BlogPostView[]> {
   return rows.map(mapPrismaBlog)
 }
 
-export async function getBlogPostBySlug(slug: string): Promise<BlogPostView | null> {
+export async function getBlogPostBySlug(slug: string, countView = true): Promise<BlogPostView | null> {
   // Public surface: drafts and archived posts must 404, not render half-empty.
   // Admin reads go through the admin API routes, never this helper.
   const row = await prisma.blogPost.findFirst({ where: { slug, status: "PUBLISHED" } })
   if (!row) return null
   // Increment view count (non-blocking)
-  prisma.blogPost.update({ where: { slug }, data: { views: { increment: 1 } } }).catch(() => {})
+  if (countView) prisma.blogPost.update({ where: { slug }, data: { views: { increment: 1 } } }).catch(() => {})
   return mapPrismaBlog(row)
 }
 
@@ -460,7 +461,8 @@ export async function getGalleryPhotos(
     ...(limit ? { take: limit } : {}),
   })
 
-  return rows.map((p) => ({
+  const visible = await filterAlbumPhotos(rows)
+  return visible.map((p) => ({
     id: p.id,
     ...resolvePhotoUrls(p),
     alt: p.alt,
@@ -531,7 +533,7 @@ export async function getGalleryAlbums(): Promise<GalleryAlbum[]> {
   })
 
   const coverByEvent = new Map<string, (typeof covers)[number]>()
-  for (const c of covers) {
+  for (const c of await filterAlbumPhotos(covers)) {
     if (c.eventId && !coverByEvent.has(c.eventId)) coverByEvent.set(c.eventId, c)
   }
 

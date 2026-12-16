@@ -18,7 +18,7 @@
  */
 
 import Link from "next/link";
-import Image from "next/image";
+import { SiteImage } from "@/components/karibu/kit/SiteImage";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { NewTabNote, WRAP } from "@/components/karibu/kit";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
@@ -47,7 +47,8 @@ export function KaribuFooter() {
       >
         <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
           <div className="flex items-center gap-2.5">
-            <Image
+            <SiteImage
+              fallback={false}
               src="/images/cck-logo.webp"
               alt=""
               width={34}

@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import Image from "next/image";
+import { SiteImage } from "@/components/karibu/kit/SiteImage";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PhotoView } from "@/lib/data";
 
+type LightboxPhoto = Pick<PhotoView, "id" | "url" | "alt"> &
+  Partial<Pick<PhotoView, "event" | "photographer" | "caption" | "fromR2">>;
+
 interface PhotoLightboxProps {
-  photos: PhotoView[];
+  photos: readonly LightboxPhoto[];
   currentIndex: number | null;
   onClose: () => void;
   onIndexChange: (i: number) => void;
@@ -191,9 +194,9 @@ export function PhotoLightbox({
             onTouchEnd={onTouchEnd}
           >
             <div className="relative flex max-h-[calc(100dvh-180px)] w-full flex-1 items-center justify-center">
-              <Image
+              <SiteImage filteredPhoto
                 src={photo.url}
-                alt={photo.alt ?? ""}
+                alt={photo.alt || photo.caption || photo.event?.title || "Community gathering"}
                 width={1600}
                 height={1067}
                 sizes="(max-width: 1024px) 100vw, 1024px"

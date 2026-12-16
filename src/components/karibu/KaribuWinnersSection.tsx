@@ -14,6 +14,8 @@
  * and nothing moves.
  */
 
+import { SiteImage } from "./kit/SiteImage";
+import { BrandPattern } from "./kit/BrandPattern";
 import Link from "next/link";
 import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/event-results";
 
@@ -75,19 +77,23 @@ function WinnerRow({ label, cells }: { label: string; cells: EventWinnerCard[] }
 
 /** One card with its caption ("Champion · Gleam"); a paper tile when no card image can be derived. */
 function WinnerCard({ cell }: { cell: EventWinnerCard }) {
-  const face = cell.imageUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element -- rendered per request by the card route, never through the optimiser's cache
-    <img
-      src={cell.imageUrl}
-      width={1080}
-      height={1080}
-      loading="lazy"
-      alt={`${cell.caption}: ${cell.projectName}`}
-      className="block aspect-square w-full rounded-xl border border-sand"
-    />
-  ) : (
-    <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-sand bg-paper-card p-5">
-      <span className="text-center font-newsreader text-[22px] text-ink">{cell.projectName}</span>
+  const face = (
+    <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-sand">
+      <SiteImage
+        src={cell.imageUrl}
+        alt={`${cell.caption}: ${cell.projectName}`}
+        fill
+        unoptimized
+        className="object-contain"
+        fallback={
+          <div className="flex h-full flex-col bg-panel-dark">
+            <div className="relative h-1/3"><BrandPattern seed={cell.projectName} /></div>
+            <span className="my-auto line-clamp-3 break-words px-4 font-display text-subtitle text-on-panel-dark">
+              {cell.projectName}
+            </span>
+          </div>
+        }
+      />
     </div>
   );
 

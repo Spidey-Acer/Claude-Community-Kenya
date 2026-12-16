@@ -6,7 +6,7 @@
  * in this file. The SVG is plain shapes, so it is served as-is (`unoptimized`).
  */
 
-import Image from "next/image";
+import { SiteImage } from "@/components/karibu/kit/SiteImage";
 
 /** Display width in px per size; the SVG is 18 by 10, so height is width / 1.8. */
 const CLAWD_SIZE = {
@@ -24,7 +24,8 @@ interface ClawdProps {
 export function Clawd({ size = "md", className }: ClawdProps) {
   const { width, height } = CLAWD_SIZE[size];
   return (
-    <Image
+    <SiteImage
+      fallback={false}
       src="/brand/clawd.svg"
       alt=""
       aria-hidden="true"

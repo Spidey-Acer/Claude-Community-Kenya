@@ -1,14 +1,20 @@
 "use client"
 
 import { useState } from "react"
-import Image from "next/image"
+import { SiteImage, imageSource } from "../kit/SiteImage"
+import { WorkArtwork } from "../kit/WorkArtwork"
+import type { SubmissionType } from "@/lib/showcase/constants"
 import { useReducedMotion } from "framer-motion"
 import { Play } from "lucide-react"
 import type { MediaDescriptor } from "@/lib/showcase/media"
 import { cn } from "@/lib/utils"
 
 interface MediaGalleryProps {
+  type: SubmissionType
   media: MediaDescriptor[]
+  title: string
+  slug: string
+  cover: string | null
 }
 
 /**
@@ -27,11 +33,24 @@ interface MediaGalleryProps {
 /** Tallest frame a single upload may claim: 4:5, so a phone-portrait shot cannot swallow the page. */
 const MIN_SINGLE_RATIO = 0.8
 
-export function MediaGallery({ media }: MediaGalleryProps) {
+export function MediaGallery({ media, type, title, slug, cover }: MediaGalleryProps) {
   const prefersReducedMotion = useReducedMotion()
   const [active, setActive] = useState(0)
 
-  if (media.length === 0) return null
+  if (media.length === 0) {
+    return (
+      <div className="relative aspect-[3/1] overflow-hidden rounded-card bg-paper-alt">
+        <SiteImage
+          src={cover}
+          alt={`Cover for ${title}`}
+          fill
+          sizes="(min-width: 768px) 768px, 100vw"
+          className="object-contain"
+          fallback={<WorkArtwork slug={slug} type={type} />}
+        />
+      </div>
+    )
+  }
 
   const current = media[active]
 
@@ -62,16 +81,17 @@ export function MediaGallery({ media }: MediaGalleryProps) {
             controls
             preload="metadata"
             autoPlay={!prefersReducedMotion}
-            poster={current.posterUrl}
+            poster={imageSource(current.posterUrl) ?? undefined}
             aria-label={current.alt || "Project demo video"}
             className="h-full w-full object-contain"
           >
             <source src={current.url} type="video/mp4" />
           </video>
         ) : (
-          <Image
+          <SiteImage
             src={current.url}
-            alt={current.alt ?? ""}
+            fallback={<WorkArtwork slug={slug} type={type} />}
+            alt={current.alt || `Media ${active + 1} for ${title}`}
             fill
             sizes="(max-width: 768px) 100vw, 768px"
             unoptimized={current.kind === "gif"}
@@ -102,9 +122,9 @@ export function MediaGallery({ media }: MediaGalleryProps) {
                   <Play className="h-4 w-4" aria-hidden="true" />
                 </div>
               ) : (
-                <Image
+                <SiteImage
                   src={item.posterUrl ?? item.url}
-                  alt=""
+                  alt={item.alt || `Preview ${i + 1} for ${title}`}
                   fill
                   sizes="80px"
                   unoptimized={item.kind !== "image"}

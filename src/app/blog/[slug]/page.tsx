@@ -21,7 +21,7 @@ export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+  const post = await getBlogPostBySlug(slug, false);
 
   if (!post) {
     return { title: `Post Not Found | ${SITE_CONFIG.name}` };
@@ -65,7 +65,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt,
-    image: `${SITE_CONFIG.url}/opengraph-image`,
+    image: `${postUrl}/opengraph-image`,
     datePublished: post.date,
     dateModified: post.date,
     author: {

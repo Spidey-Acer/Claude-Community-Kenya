@@ -74,7 +74,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
       </header>
 
       <div className="mt-6">
-        <MediaGallery media={post.media} />
+        <MediaGallery type={post.type} media={post.media} title={post.title} slug={post.slug} cover={post.coverImageUrl} />
       </div>
 
       {(post.url || post.repoUrl) && (

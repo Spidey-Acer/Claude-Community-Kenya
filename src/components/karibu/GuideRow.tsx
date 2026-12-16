@@ -6,6 +6,7 @@
  */
 
 import Link from "next/link";
+import { SiteImage } from "./kit/SiteImage";
 import { ChevronRight } from "lucide-react";
 import type { GuideView } from "@/lib/data";
 import { GUIDE_AUDIENCE_LABELS, guideMetaLine, type GuideAudience } from "@/lib/guides";
@@ -23,7 +24,10 @@ export function GuideRow({ guide }: { guide: GuideView }) {
         href={`/resources/guides/${guide.slug}`}
         className="flex min-h-16 items-center justify-between gap-3 py-3 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
       >
-        <span className="min-w-0">
+        <span className="relative size-12 shrink-0 overflow-hidden rounded-ctl">
+          <SiteImage src={guide.coverUrl} alt={`Cover of ${guide.title}`} fill sizes="48px" className="object-cover" />
+        </span>
+        <span className="min-w-0 flex-1">
           <span className="block break-words font-inter text-subtitle font-semibold text-ink">{guide.title}</span>
           <span className="block font-inter text-small text-ink-soft">
             {audienceLabel}

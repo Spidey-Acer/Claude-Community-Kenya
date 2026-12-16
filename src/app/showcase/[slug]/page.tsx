@@ -25,7 +25,6 @@ export async function generateMetadata({
       description: post.shortDescription,
       url: `https://www.claudekenya.org/showcase/${slug}`,
       type: "article",
-      ...(post.coverImageUrl ? { images: [{ url: post.coverImageUrl }] } : {}),
     },
   }
 }

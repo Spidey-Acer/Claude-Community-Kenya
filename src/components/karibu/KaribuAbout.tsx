@@ -6,12 +6,13 @@
  * The site shows no member, attendee or city counts, so none appear here.
  */
 
-import { useRef, useState } from "react";
-import Image from "next/image";
+import { useRef } from "react";
+import { SiteImage } from "./kit/SiteImage";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { Github, Linkedin, Twitter, Globe } from "lucide-react";
 import type { PhotoView, TeamMemberView } from "@/lib/data";
-import { communityLifePhotos } from "@/components/karibu/photos";
+import { communityLifePhotos, type StaticPhoto } from "@/components/karibu/photos";
+import { RecapGallery } from "@/components/karibu/RecapGallery";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { CtaBand } from "@/components/karibu/CtaBand";
 import { FramedPhoto } from "@/components/karibu/FramedPhoto";
@@ -37,12 +38,14 @@ export function KaribuAbout({
   team,
   timelineEntries,
   photos,
+  karuraPhotos,
   mastheadPhoto,
   firstMeetupPhoto,
 }: {
   team: TeamMemberView[];
   timelineEntries: TimelineEntry[];
   photos: PhotoView[];
+  karuraPhotos: readonly StaticPhoto[];
   /** Static photos, with any an admin has hidden already left out (null). */
   mastheadPhoto: string | null;
   firstMeetupPhoto: string | null;
@@ -56,16 +59,15 @@ export function KaribuAbout({
         title="We're a free, founder-led community."
         lead={SITE_SELF_DESCRIPTION}
         media={
-          mastheadPhoto ? (
-            <Image
-              src={mastheadPhoto}
-              alt="Peter Kibet speaking at a CCK event"
-              fill
-              priority
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="object-cover"
-            />
-          ) : undefined
+          <SiteImage
+            filteredPhoto
+            src={mastheadPhoto}
+            alt="Peter Kibet speaking at a CCK event"
+            fill
+            priority
+            sizes="(min-width: 1024px) 560px, 100vw"
+            className="object-cover"
+          />
         }
       />
 
@@ -125,9 +127,10 @@ export function KaribuAbout({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {lifePhotos.map((photo) => (
               <div key={photo.id} className="relative aspect-[4/3] overflow-hidden rounded-card bg-paper-alt">
-                <Image
+                <SiteImage
+                  filteredPhoto
                   src={photo.thumbnailUrl ?? photo.url}
-                  alt={photo.alt ?? ""}
+                  alt={photo.alt || photo.caption || "Claude Community Kenya gathering"}
                   fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   unoptimized={photo.fromR2}
@@ -137,6 +140,24 @@ export function KaribuAbout({
             ))}
           </div>
         </Section>
+      )}
+
+      {karuraPhotos.length > 0 && (
+        <section id="karura" aria-labelledby="karura-heading" className={`${WRAP} scroll-mt-20 py-10 sm:py-12`}>
+          <div className="grid items-start gap-5 lg:grid-cols-[1fr_2fr] lg:gap-12">
+            <div>
+              <p className="mb-2 font-inter text-caption font-semibold text-clay">
+                Nairobi · <time dateTime="2026-11-15">15 November 2026</time>
+              </p>
+              <SectionHeading id="karura-heading" title="Touch Grass at Karura" />
+              <p className={LEAD}>
+                We took Claude Conversations outside for a walk through Karura Forest,
+                following the trail to the waterfall.
+              </p>
+            </div>
+            <RecapGallery href="/about#karura" photos={karuraPhotos} priority={false} />
+          </div>
+        </section>
       )}
 
       {timelineEntries.length > 0 && (
@@ -227,22 +248,21 @@ function TeamCard({ member }: { member: TeamMemberView }) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const [avatarFailed, setAvatarFailed] = useState(false);
   return (
     <div>
-      <div className="mb-3 flex aspect-square items-center justify-center overflow-hidden rounded-card bg-sand">
-        {member.avatar && !avatarFailed ? (
-          <Image
-            src={member.avatar}
-            alt={member.name}
-            width={220}
-            height={220}
-            onError={() => setAvatarFailed(true)}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span className="font-display text-title text-ink-muted">{initials}</span>
-        )}
+      <div className="relative mb-3 aspect-square overflow-hidden rounded-card">
+        <SiteImage
+          src={member.avatar}
+          alt={member.name}
+          fill
+          sizes="(max-width: 640px) 45vw, 260px"
+          className="object-cover"
+          fallback={
+            <span aria-hidden="true" className="grid h-full place-items-center bg-band-bg font-display text-title-sm text-on-band">
+              {initials}
+            </span>
+          }
+        />
       </div>
       <div className="font-inter text-small font-semibold text-ink">{member.name}</div>
       <div className="font-inter text-caption text-ink-muted">{member.role}</div>

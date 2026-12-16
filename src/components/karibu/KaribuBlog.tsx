@@ -8,7 +8,7 @@
  */
 
 import { Suspense } from "react";
-import Image from "next/image";
+import { SiteImage } from "./kit/SiteImage";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { BlogPostView } from "@/lib/data";
@@ -111,16 +111,15 @@ export function KaribuBlog({
         title="Notes from the community."
         lead="Tutorials, meetup recaps and developer stories from Kenya's Claude community, written by the people building with it."
         media={
-          mastheadPhoto ? (
-            <Image
-              src={mastheadPhoto}
-              alt="A member presenting at a CCK event"
-              fill
-              priority
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="object-cover"
-            />
-          ) : undefined
+          <SiteImage
+            filteredPhoto
+            src={mastheadPhoto}
+            alt="A member presenting at a CCK event"
+            fill
+            priority
+            sizes="(min-width: 1024px) 560px, 100vw"
+            className="object-cover"
+          />
         }
       />
 

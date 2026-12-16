@@ -3,8 +3,8 @@
  * happened. Order: season name and dates, "Coming up", "So far", recaps and
  * reports, photos, posts, then the closing band. Every section but "So far"
  * is hidden when it has nothing in it. Server component, no state. Shows no
- * member, attendee or city counts, and only photos that exist as MeetupPhoto
- * rows.
+ * member, attendee or city counts. Its gallery combines uploads and
+ * filtered static picks belonging to dated events in this season.
  */
 
 import Link from "next/link"
@@ -14,7 +14,7 @@ import { signupUrl } from "@/lib/seasons/calendar"
 import type { SeasonData } from "@/lib/seasons/queries"
 import { formatDate } from "@/lib/utils"
 import { CtaBand } from "@/components/karibu/CtaBand"
-import { Button, Clawd, EventRow, H1, LEAD, Photo, SectionHeading, WRAP } from "@/components/karibu/kit"
+import { BrandPattern, Button, Clawd, PostCard, EventRow, H1, LEAD, Photo, SectionHeading, WRAP } from "@/components/karibu/kit"
 
 /** Most photos shown; the site has no gallery page to send the rest to. */
 const PHOTO_MAX = 6
@@ -92,6 +92,11 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
   return (
     <>
       <div className={`${WRAP} flex flex-col gap-2 pb-6 pt-6`}>
+        {!photos.length && (
+          <div className="relative mb-3 h-20 overflow-hidden rounded-card sm:h-36">
+            <BrandPattern seed={season.slug} />
+          </div>
+        )}
         <h1 className={`${H1} break-words`}>{season.name}</h1>
         <p className={LEAD}>{seasonDateRange(season)}</p>
         <p className="max-w-[65ch] font-inter text-body text-ink-soft">{season.intro}</p>
@@ -181,11 +186,7 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
           <SectionHeading title="Posts" />
           <div className={LIST_CLASS}>
             {data.posts.map((post) => (
-              <Link key={post.slug} href={`/blog/${post.slug}`} className={OUTPUT_ROW_CLASS}>
-                <span className="font-inter text-caption text-ink-muted">{formatDate(post.date)}</span>
-                <span className="break-words font-inter text-subtitle font-semibold text-ink">{post.title}</span>
-                <span className="line-clamp-1 font-inter text-small text-ink-soft">{post.excerpt}</span>
-              </Link>
+              <PostCard key={post.slug} post={post} />
             ))}
           </div>
         </section>

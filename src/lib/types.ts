@@ -29,6 +29,8 @@ export interface Event {
   /** Manual seat cap. Pairs with attendeeCount to render "X / Y seats". */
   capacity?: number;
   posterUrl?: string;
+  /** Server-filtered photograph belonging to this event when it has no poster. */
+  coverPhoto?: { src: string; alt: string };
   photosUrl?: string;
   recordingUrl?: string;
   slidesUrl?: string;

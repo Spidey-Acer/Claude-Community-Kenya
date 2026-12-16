@@ -2,11 +2,12 @@
  * PostCard: one blog post as a quiet row. Date and reading time, title, a
  * two-line summary and at most two tags. The whole row is one link at least
  * 64px tall. The date prints long-form ("15 March 2026"), never raw ISO. No
- * cover image, because blog posts carry none. No counts anywhere. As a tile
+ * counts. A record-specific pattern stands in for a cover. As a tile
  * (lg grid) the excerpt gets a third line and the tags sit on the card's floor.
  */
 
 import Link from "next/link";
+import { BrandPattern } from "./BrandPattern";
 import type { BlogPostView } from "@/lib/data";
 import { tagLabel } from "@/lib/blog-tags";
 import { formatDate } from "@/lib/utils";
@@ -23,8 +24,11 @@ export function PostCard({ post, tile = false }: { post: BlogPostView; tile?: bo
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className={`block min-h-16 py-4 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${tile ? TILE : ""}`}
+      className={`flow-root min-h-16 py-4 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${tile ? TILE : ""}`}
     >
+      <div className={`relative float-right mb-2 ml-3 size-16 overflow-hidden rounded-ctl ${tile ? "lg:float-none lg:mb-3 lg:ml-0 lg:h-36 lg:w-full" : ""}`}>
+        <BrandPattern seed={post.slug} />
+      </div>
       <p className={`${META} mb-1 flex flex-wrap items-center gap-x-2 gap-y-1`}>
         <span>{formatDate(post.date)}</span>
         <span aria-hidden="true">·</span>

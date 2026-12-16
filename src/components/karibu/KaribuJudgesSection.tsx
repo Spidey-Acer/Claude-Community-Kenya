@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { SiteImage } from "./kit/SiteImage";
 import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/roster";
 
 interface JudgesResponse {
@@ -95,28 +96,17 @@ export function JudgesPanel({ judges }: { judges: Judge[] }) {
   );
 }
 
-/**
- * A 48px circle: the headshot when one was supplied, initials otherwise. A
- * plain `<img>` rather than `next/image` — an organiser types these URLs in
- * and they can point at any host, which `next/image` would refuse outright.
- */
 function Avatar({ judge }: { judge: Judge }) {
-  if (judge.photoUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- organiser-supplied URL on an arbitrary host; next/image would reject it
-      <img
-        src={judge.photoUrl}
-        alt=""
-        className="h-12 w-12 shrink-0 rounded-full border border-sand object-cover"
-      />
-    );
-  }
   return (
-    <span
-      aria-hidden="true"
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sand bg-paper font-inter text-[15px] font-semibold text-ink-muted"
-    >
-      {judgeInitials(judge.name)}
+    <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-sand bg-paper-alt">
+      <SiteImage
+        src={judge.photoUrl}
+        alt={judge.name}
+        fill
+        sizes="48px"
+        className="object-cover"
+        fallback={<span aria-hidden="true" className="font-inter text-small font-semibold text-clay">{judgeInitials(judge.name)}</span>}
+      />
     </span>
   );
 }

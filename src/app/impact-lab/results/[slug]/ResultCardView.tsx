@@ -1,3 +1,4 @@
+import { BrandPattern, SiteImage } from "@/components/karibu/kit"
 import { SITE_CONFIG } from "@/lib/constants"
 import { cardHeadline, cardHonours, resultCardPath, type PublicResultCard } from "@/lib/impact-lab/result-card"
 import { CopyLinkButton } from "./CopyLinkButton"
@@ -41,17 +42,23 @@ export function ResultCardView({ card, slug }: { card: PublicResultCard; slug: s
                 <h2 className="mb-5 text-center font-sans text-body font-semibold text-[#FAF9F5]">Also: {honour.label}</h2>
               )}
 
-              {/* The square download itself, at its own 1:1 ratio. `eslint-disable`
-                  rather than next/image: the PNG is rendered per request and must
-                  not pass through the image optimiser's cache. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={cardSrc("square")}
-                width={1080}
-                height={1080}
-                alt={cardHeadline(card, honour)}
-                className="mx-auto block aspect-square w-full max-w-[560px] rounded-card shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]"
-              />
+              {/* Keep the download uncached. The fallback carries the same public honour. */}
+              <div className="relative mx-auto aspect-square w-full max-w-[560px] overflow-hidden rounded-card shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]">
+                <SiteImage
+                  src={cardSrc("square")}
+                  fill
+                  unoptimized
+                  alt={cardHeadline(card, honour)}
+                  fallback={
+                    <div className="flex h-full flex-col bg-paper-card">
+                      <div className="relative h-1/3"><BrandPattern seed={honour.slug} /></div>
+                      <p className="my-auto break-words px-6 font-display text-title text-ink">
+                        {cardHeadline(card, honour)}
+                      </p>
+                    </div>
+                  }
+                />
+              </div>
 
               <div className={`mt-8 grid grid-cols-1 gap-2 ${index === 0 ? "md:grid-cols-5" : "md:grid-cols-3"}`}>
                 <a href={cardSrc("square")} download className={BUTTON_SECONDARY}>

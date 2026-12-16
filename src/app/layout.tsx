@@ -23,7 +23,8 @@ const jetbrainsMono = JetBrains_Mono({
 const ibmPlexSans = IBM_Plex_Sans({
   variable: "--font-ibm-plex-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  // One range keeps all four weights and avoids the per-weight Google Fonts query URLs.
+  weight: "variable",
   display: "swap",
 });
 
@@ -43,7 +44,8 @@ const newsreader = Newsreader({
   variable: "--font-newsreader",
   subsets: ["latin"],
   style: ["normal", "italic"],
-  weight: ["300", "400", "500", "600", "700"],
+  // Variable ranges keep the chosen weights without per-weight font URLs.
+  weight: "variable",
   display: "swap",
 });
 
@@ -131,13 +133,8 @@ export const metadata: Metadata = {
     locale: "en_KE",
     type: "website",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "Claude Community Kenya",
-    description:
-      SITE_SELF_DESCRIPTION,
-    images: ["/opengraph-image"],
-  },
+  // Let Next inherit each page's Open Graph title, description and image.
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,
