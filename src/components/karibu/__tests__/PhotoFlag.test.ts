@@ -19,6 +19,12 @@ describe("flagColumns", () => {
     for (let row = 0; row < 3; row += 1) expect(new Set(columns.map((c) => c[row])).size).toBe(16);
   });
 
+  it("keeps a depleted ribbon wide enough with only the remaining visible photos", () => {
+    const columns = flagColumns(list(4));
+    expect(columns).toHaveLength(16);
+    expect(new Set(columns.flat())).toEqual(new Set(list(4)));
+  });
+
   it("shows every photo exactly once when the list fills 16 columns of 3", () => {
     const columns = flagColumns(list(48));
     expect(columns).toHaveLength(16);
@@ -34,9 +40,11 @@ describe("flagColumns", () => {
 });
 
 describe("FLAG_PHOTOS", () => {
-  it("has 48 different photos, so the ribbon shows each once", () => {
+  it("fills all 48 tiles using one file for the two crowd slots", () => {
     expect(FLAG_PHOTOS).toHaveLength(48);
-    expect(new Set(FLAG_PHOTOS).size).toBe(48);
+    expect(new Set(FLAG_PHOTOS).size).toBe(47);
+    expect(FLAG_PHOTOS.filter((src) => src.endsWith("/crowd-nairobi.webp"))).toHaveLength(2);
+    expect(flagColumns(FLAG_PHOTOS)).toHaveLength(16);
   });
 
   it("uses only optimized community photos that exist", () => {

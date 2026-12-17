@@ -15,7 +15,7 @@ import { Search, X } from "lucide-react";
 import { CONTACT } from "@/lib/constants";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { Reveal } from "@/components/karibu/motion/Reveal";
-import Image from "next/image";
+import { SiteImage } from "./kit/SiteImage";
 import { Button, EmptyState, INPUT, Masthead, SectionHeading, WRAP } from "@/components/karibu/kit";
 import { CtaBand } from "@/components/karibu/CtaBand";
 import { FaqAccordion } from "@/components/karibu/FaqAccordion";
@@ -54,16 +54,15 @@ export function KaribuFaq({
         title="Questions, answered."
         lead="Everything you need to know about Claude Community Kenya: who we are, how our events work, and getting started with Claude."
         media={
-          mastheadPhoto ? (
-            <Image
-              src={mastheadPhoto}
-              alt="A member asking a question at a CCK event"
-              fill
-              priority
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="object-cover"
-            />
-          ) : undefined
+          <SiteImage
+            filteredPhoto
+            src={mastheadPhoto}
+            alt="A member asking a question at a CCK event"
+            fill
+            priority
+            sizes="(min-width: 1024px) 560px, 100vw"
+            className="object-cover"
+          />
         }
       />
 

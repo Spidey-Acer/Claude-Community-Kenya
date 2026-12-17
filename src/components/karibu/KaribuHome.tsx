@@ -30,6 +30,8 @@ import {
   WorkCard,
   WRAP,
 } from "@/components/karibu/kit";
+import { ReportCover } from "./ReportCover";
+import type { StaticPhoto } from "./photos";
 import { PhotoFlag } from "@/components/karibu/PhotoFlag";
 
 const LIST = "divide-y divide-sand border-y border-sand";
@@ -58,9 +60,11 @@ export function KaribuHome({
   latestReport,
   faqItems,
   flagPhotos,
+  healthLabCover,
 }: HomeData & {
   /** The hero ribbon photos, with any an admin has hidden already left out. */
   flagPhotos: readonly string[];
+  healthLabCover?: StaticPhoto;
 }) {
   return (
     <>
@@ -105,7 +109,7 @@ export function KaribuHome({
         />
         <WhatWeDo />
         <FeaturedWork posts={featured} />
-        {latestReport ? <LatestReportPanel report={latestReport} /> : null}
+        {latestReport ? <LatestReportPanel report={latestReport} healthLabCover={healthLabCover} /> : null}
         <HowToJoin />
         <FaqSection items={faqItems} />
       </div>
@@ -275,30 +279,33 @@ function FeaturedWork({ posts }: { posts: HomeData["featured"] }) {
 
 /* ─────────────────────────── 5. Latest report ─────────────────────────── */
 
-function LatestReportPanel({ report }: { report: LatestReport }) {
+function LatestReportPanel({ report, healthLabCover }: { report: LatestReport; healthLabCover?: StaticPhoto }) {
   // Impact Lab recaps are internal pages; Conversations reports are off-site documents.
   const kind = report.external ? "Conversations report" : "Impact Lab recap";
   // "Nairobi | Fable 5.1 Build Day": the place moves to the line under the title.
   const { title, city } = splitTitleCity(report.title);
   const meta = [kind, city, reportDate(report.date)].filter(Boolean).join(", ");
   return (
-    <section aria-labelledby="home-report-heading" className={`${PANEL_DARK} space-y-4 p-5`}>
-      <div className="space-y-1">
-        <h2
-          id="home-report-heading"
-          className="break-words font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm"
-        >
-          {title}
-        </h2>
-        <p className="text-small text-on-panel-dark-muted">{meta}</p>
-      </div>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button href={report.href} external={report.external} className="w-full sm:w-auto">
-          Read the report
-        </Button>
-        <Button variant="onDark" href="/reports" className="w-full sm:w-auto">
-          All reports
-        </Button>
+    <section aria-labelledby="home-report-heading" className={`${PANEL_DARK} grid items-center gap-5 p-5 lg:grid-cols-[1fr_360px]`}>
+      <ReportCover href={report.href} healthLabCover={healthLabCover} />
+      <div className="space-y-4 lg:order-first">
+        <div className="space-y-1">
+          <h2
+            id="home-report-heading"
+            className="break-words font-display text-title font-medium tracking-tight text-on-panel-dark sm:text-title-sm"
+          >
+            {title}
+          </h2>
+          <p className="text-small text-on-panel-dark-muted">{meta}</p>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button href={report.href} external={report.external} className="w-full sm:w-auto">
+            Read the report
+          </Button>
+          <Button variant="onDark" href="/reports" className="w-full sm:w-auto">
+            All reports
+          </Button>
+        </div>
       </div>
     </section>
   );

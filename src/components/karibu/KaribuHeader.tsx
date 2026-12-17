@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link";
-import Image from "next/image";
+import { SiteImage } from "@/components/karibu/kit/SiteImage";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { JOIN_NAV, PRIMARY_NAV, isNavActive } from "@/components/karibu/nav-links";
@@ -28,7 +28,8 @@ export function KaribuHeader() {
           aria-label="Claude Community Kenya, home"
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 lg:flex-none"
         >
-          <Image
+          <SiteImage
+            fallback={false}
             src="/images/cck-logo.webp"
             alt=""
             width={34}

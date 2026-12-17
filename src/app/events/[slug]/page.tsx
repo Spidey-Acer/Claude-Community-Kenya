@@ -9,13 +9,11 @@ import { getOpenQuestionSession } from "@/lib/conversations/queries"
 import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
 import { findPublicEventResults, hasPublishedRecap } from "@/lib/impact-lab/public-recap-store"
 import { loadEventProjects } from "@/lib/impact-lab/event-projects"
+import { loadPublicPhotos } from "@/lib/hidden-photos";
+import { eventGallery, withEventCover } from "@/lib/event-photos";
 
-export const revalidate = 1800;
-
-export async function generateStaticParams() {
-  const events = await getEvents().catch(() => []);
-  return events.map((event) => ({ slug: event.slug }));
-}
+// Always check the current photo takedowns before rendering.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -51,9 +49,10 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [event, allEvents] = await Promise.all([
+  const [event, allEvents, visible] = await Promise.all([
     getEventBySlug(slug),
     getEvents().catch(() => []),
+    loadPublicPhotos(),
   ]);
 
   if (!event) {
@@ -134,6 +133,7 @@ export default async function EventDetailPage({
     "@context": "https://schema.org",
     "@type": "Event",
     name: event.title,
+    image: `${eventUrl}/opengraph-image`,
     description: event.description,
     startDate: event.date,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -177,14 +177,14 @@ export default async function EventDetailPage({
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventJsonLd) }}
       />
       <KaribuEventDetail
-        event={event}
+        event={withEventCover(event, visible)}
         agendaEntries={agendaEntries}
         descriptionParagraphs={descriptionParagraphs}
         approvedDemos={approvedDemos}
-        relatedEvents={relatedEvents}
+        relatedEvents={relatedEvents.map((related) => withEventCover(related, visible))}
         twitterShareUrl={twitterShareUrl}
         linkedInShareUrl={linkedInShareUrl}
-        photos={eventPhotos}
+        photos={eventGallery([event], eventPhotos, visible)}
         openQuestionSession={openQuestionSession}
         judgesCohort={linkedCohort}
         recapHref={recapHref}

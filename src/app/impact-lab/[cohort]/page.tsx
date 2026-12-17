@@ -2,6 +2,9 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
 import { Button, H1, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit"
+import { RecapGallery } from "@/components/karibu/RecapGallery"
+import { HEALTH_LAB_COHORT } from "@/components/karibu/photos"
+import { loadPublicPhotos } from "@/lib/hidden-photos"
 import { SITE_CONFIG } from "@/lib/constants"
 import { findPublicRecap } from "@/lib/impact-lab/public-recap-store"
 import type { PublicRecap } from "@/lib/impact-lab/public-recap"
@@ -72,6 +75,7 @@ export default async function ImpactLabRecapPage({ params }: Params) {
   const recap = await findPublicRecap(cohort)
   if (!recap) notFound()
 
+  const photos = recap.cohort === HEALTH_LAB_COHORT ? (await loadPublicPhotos()).healthLab : []
   const checkedIn = checkedInLabel(recap.numbers)
   const winnerByTrack = new Map(recap.trackWinners.map((w) => [w.track, w]))
 
@@ -100,6 +104,8 @@ export default async function ImpactLabRecapPage({ params }: Params) {
                   : ""}
             </p>
           </header>
+
+          <RecapGallery photos={photos} href={recapPath(recap.cohort)} />
 
           {/* The numbers */}
           <section aria-labelledby="recap-numbers-heading">

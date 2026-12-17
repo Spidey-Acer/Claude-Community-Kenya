@@ -86,7 +86,7 @@ describe("public blog covers", () => {
     expect(article).toContain("Article body")
     expect(index + article).not.toContain("<img ")
     expect(openGraph).not.toHaveProperty("images")
-    expect(article).toContain(`"image":"${SITE_CONFIG.url}/opengraph-image"`)
+    expect(article).toContain(`"image":"${SITE_CONFIG.url}/blog/meetup-notes/opengraph-image"`)
   })
 
   it("omits a hidden static cover from the index, article, JSON-LD and Open Graph", async () => {

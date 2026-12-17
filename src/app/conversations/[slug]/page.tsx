@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getConversationsPageBySlug } from "@/lib/conversations/queries";
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants";
-import { SectionHeading, WRAP } from "@/components/karibu/kit";
+import { BrandPattern, SectionHeading, WRAP } from "@/components/karibu/kit";
 import { ConversationsHero } from "@/components/karibu/conversations/ConversationsHero";
 import { StatWall } from "@/components/karibu/conversations/StatWall";
 import { ContributionColumns } from "@/components/karibu/conversations/ContributionColumns";
@@ -73,6 +73,9 @@ export default async function ConversationsEventPage({
 
       <div className={`${WRAP} pb-12 pt-6 lg:pt-12`}>
         <div className="space-y-12 lg:max-w-3xl">
+          <div className="relative h-20 overflow-hidden rounded-card sm:h-36">
+            <BrandPattern seed={slug} />
+          </div>
           <ConversationsHero
             heroHeadline={page.heroHeadline}
             heroSubline={page.heroSubline}

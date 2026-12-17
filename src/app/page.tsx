@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import HomeLoading from "./HomeLoading";
 import { KaribuHome } from "@/components/karibu/KaribuHome";
 import { loadHomeData } from "@/lib/home/home-data";
+import { withEventCover } from "@/lib/event-photos";
 import { loadPublicPhotos } from "@/lib/hidden-photos";
 
 export const metadata: Metadata = {
@@ -27,7 +28,8 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 3600;
+// Read the current photo takedown list for every request.
+export const dynamic = "force-dynamic";
 
 export default function Home() {
   return <Suspense fallback={<HomeLoading />}><HomeContent /></Suspense>;
@@ -35,5 +37,15 @@ export default function Home() {
 
 async function HomeContent() {
   const [homeData, photos] = await Promise.all([loadHomeData(), loadPublicPhotos()]);
-  return <KaribuHome {...homeData} flagPhotos={photos.flag} />;
+  return (
+    <KaribuHome
+      {...homeData}
+      nextEvent={homeData.nextEvent && withEventCover(homeData.nextEvent, photos)}
+      lastEvent={homeData.lastEvent && withEventCover(homeData.lastEvent, photos)}
+      seasonDates={homeData.seasonDates.map((event) => withEventCover(event, photos))}
+      seasonHeld={homeData.seasonHeld.map((event) => withEventCover(event, photos))}
+      flagPhotos={photos.flag}
+      healthLabCover={photos.healthLab[0]}
+    />
+  );
 }

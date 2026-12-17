@@ -13,6 +13,8 @@
  */
 
 import { useMemo, useState } from "react";
+import { RecapGallery } from "./RecapGallery";
+import type { StaticPhoto } from "./photos";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import type { Event } from "@/lib/types";
@@ -70,7 +72,7 @@ function buildFilters(events: readonly Event[]): EventFilter[] {
   ];
 }
 
-export function KaribuEvents({ events }: { events: Event[] }) {
+export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; mombasaPhotos: readonly StaticPhoto[] }) {
   const searchParams = useSearchParams();
   const { whatsapp } = useSocialLinks();
   const filters = useMemo(() => buildFilters(events), [events]);
@@ -234,6 +236,22 @@ export function KaribuEvents({ events }: { events: Event[] }) {
           </Button>
         ) : null}
       </section>
+      )}
+
+      {mombasaPhotos.length > 0 && chosen.type === "all" && (chosen.city === "all" || chosen.city === "Mombasa") && (
+        <section
+          id="mombasa-build-day"
+          aria-labelledby="mombasa-build-day-heading"
+          className={`${WRAP} grid scroll-mt-32 items-start gap-5 pb-12 lg:grid-cols-[1fr_2fr] lg:gap-12`}
+        >
+          <div>
+            <p className="mb-2 font-inter text-caption font-semibold text-clay">
+              Mombasa · <time dateTime="2026-10-31">31 October 2026</time>
+            </p>
+            <SectionHeading id="mombasa-build-day-heading" title="Mombasa Build Day" />
+          </div>
+          <RecapGallery href="/events#mombasa-build-day" photos={mombasaPhotos} priority={false} />
+        </section>
       )}
 
       <section className={`${WRAP} pb-16`} aria-label="Join the community">

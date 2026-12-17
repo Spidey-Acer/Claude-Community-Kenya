@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants"
 import { Suspense } from "react"
 import ShowcasePostLoading from "./ShowcasePostLoading"
 import { notFound } from "next/navigation"
@@ -28,7 +27,6 @@ export async function generateMetadata({
       description: post.shortDescription,
       url: `https://www.claudekenya.org/showcase/${slug}`,
       type: "article",
-      images: [post.coverImageUrl ? { url: post.coverImageUrl } : COMMUNITY_SHARE_IMAGE],
     },
   }
 }

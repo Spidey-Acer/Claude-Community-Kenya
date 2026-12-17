@@ -25,7 +25,8 @@ const ibmPlexSans = IBM_Plex_Sans({
   preload: false,
   variable: "--font-ibm-plex-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  // One range keeps all four weights and avoids the per-weight Google Fonts query URLs.
+  weight: "variable",
   display: "swap",
 });
 

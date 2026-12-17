@@ -15,6 +15,8 @@ export { EmptyState } from "./EmptyState";
 export { NewTabNote } from "./NewTabNote";
 export { Button, type ButtonVariant } from "./Button";
 export { SectionHeading } from "./SectionHeading";
+export { BrandPattern } from "./BrandPattern";
+export { SiteImage } from "./SiteImage";
 export { Photo } from "./Photo";
 export { EventRow } from "./EventRow";
 export { EventTicket } from "./EventTicket";

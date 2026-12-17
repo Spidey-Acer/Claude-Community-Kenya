@@ -5,9 +5,11 @@ import { KaribuSeason } from "@/components/karibu/KaribuSeason"
 import { findSeason } from "@/data/seasons"
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { getSeasonData } from "@/lib/seasons/queries"
+import { loadPublicPhotos } from "@/lib/hidden-photos"
+import { eventGallery, withEventCover } from "@/lib/event-photos"
 
-/** Short revalidate so the "next date" highlight moves on within minutes. */
-export const revalidate = 600
+// Always check the current photo takedowns before rendering.
+export const dynamic = "force-dynamic"
 
 interface SeasonPageProps {
   params: Promise<{ slug: string }>
@@ -36,11 +38,18 @@ export default async function SeasonPage({ params }: SeasonPageProps) {
   const season = findSeason(slug)
   if (!season) notFound()
 
-  const data = await getSeasonData(season)
+  const [data, visible] = await Promise.all([getSeasonData(season), loadPublicPhotos()])
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: season.name }]} />
-      <KaribuSeason season={season} data={data} />
+      <KaribuSeason
+        season={season}
+        data={{
+          ...data,
+          events: data.events.map((event) => withEventCover(event, visible)),
+          photos: eventGallery(data.events, data.photos, visible),
+        }}
+      />
     </>
   )
 }

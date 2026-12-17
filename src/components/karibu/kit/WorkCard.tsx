@@ -4,20 +4,20 @@
  * and author. The whole card is one link, so nothing interactive nests inside.
  *
  * Full mode (the Showcase feed) adds event provenance, needs badges and an
- * engagement strip. `compact` (Home) drops those and the empty-cover sparkle,
- * so a card never shows counts or placeholder art.
+ * engagement strip. Compact mode keeps the same cover on the home page.
  */
 
-import Image from "next/image";
+import { SiteImage } from "./SiteImage";
+import { WorkArtwork } from "./WorkArtwork";
 import Link from "next/link";
-import { Heart, MessageCircle, Sparkles } from "lucide-react";
+import { Heart, MessageCircle } from "lucide-react";
 import type { ShowcasePostView } from "@/lib/showcase/queries";
 import { NEED_LABELS, TYPE_LABELS } from "@/lib/showcase/constants";
 import { BADGE_CLAY, CARD, META } from "./tokens";
 
 interface WorkCardProps {
   submission: ShowcasePostView;
-  /** Hide event, needs, reaction and comment counts, and the cover placeholder. */
+  /** Hide event, needs, reaction and comment counts. */
   compact?: boolean;
 }
 
@@ -32,26 +32,15 @@ function topReactions(counts: Record<string, number>, limit = 3): Array<[string,
 export function WorkCard({ submission, compact = false }: WorkCardProps) {
   return (
     <Link href={`/showcase/${submission.slug}`} className={`${CARD} min-w-0`}>
-      {/* Covers are member uploads, usually near-square; contained on a matte so nothing is cropped.
-          With no cover the tile is dropped on phones (no blank square) and kept from md up so grid rows line up. */}
-      <div
-        className={`frame-base frame-plate w-full shrink-0 ${submission.coverImageUrl ? "" : "hidden md:block"}`}
-      >
-        {submission.coverImageUrl ? (
-          <Image
-            src={submission.coverImageUrl}
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-            className="object-contain"
-          />
-        ) : (
-          !compact && (
-            <div className="flex h-full w-full items-center justify-center">
-              <Sparkles className="h-8 w-8 text-sand-2" aria-hidden="true" />
-            </div>
-          )
-        )}
+      <div className="relative aspect-[2/1] w-full shrink-0 overflow-hidden bg-paper-alt">
+        <SiteImage
+          src={submission.coverImageUrl}
+          alt={submission.media.find((m) => m.url === submission.coverImageUrl)?.alt || `Cover for ${submission.title}`}
+          fill
+          sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+          className="object-contain"
+          fallback={<WorkArtwork slug={submission.slug} type={submission.type} />}
+        />
       </div>
       <div className="flex min-w-0 flex-1 flex-col p-5">
         <p className="mb-1.5 font-inter text-caption font-semibold text-ink-muted">

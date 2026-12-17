@@ -18,7 +18,8 @@
  * (alt=""), and the label says what the whole thing shows.
  */
 
-import Image from "next/image";
+import { BrandPattern } from "./kit/BrandPattern";
+import { SiteImage } from "./kit/SiteImage";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
 import styles from "./PhotoFlag.module.css";
@@ -56,13 +57,15 @@ function usePrefersReducedMotion(): boolean {
  * A list long enough to fill MIN_COLUMNS columns is laid out row by row, so
  * every photo shows once: row r takes photos r * columns onward. A shorter
  * list makes one column per photo, each taking the photos at i + each row
- * offset, so the ribbon is still wide enough and repeats are spread apart.
+ * offset. Repeat short sets to fill the viewport when many photos are hidden.
  */
 export function flagColumns(photos: readonly string[]): string[][] {
   const count = photos.length;
   if (count === 0) return [];
   if (count < ROWS * MIN_COLUMNS) {
-    return photos.map((_, i) => ROW_OFFSETS.map((offset) => photos[(i + offset) % count]));
+    return Array.from({ length: Math.max(count, MIN_COLUMNS) }, (_, i) =>
+      ROW_OFFSETS.map((offset) => photos[(i + offset) % count]),
+    );
   }
   const columns = Math.ceil(count / ROWS);
   return Array.from({ length: columns }, (_, i) =>
@@ -87,8 +90,24 @@ export function PhotoFlag({ photos, label, footer, controlsClassName = "" }: Pho
   const [motion, setMotion] = useState<Motion>("auto");
   const reduced = usePrefersReducedMotion();
   const playing = motion === "playing" || (motion === "auto" && !reduced);
-  const columns = flagColumns(photos);
+  const distinct = [...new Set(photos)];
 
+  if (distinct.length < ROWS) {
+    return (
+      <div className={controlsClassName}>
+        <div className="relative mb-2 flex h-32 overflow-hidden rounded-card sm:h-48 lg:h-96">
+          {distinct.length === 0 ? <BrandPattern seed="community" /> : distinct.map((src) => (
+            <div className="relative flex-1" key={src}>
+              <SiteImage filteredPhoto src={src} alt={label} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+            </div>
+          ))}
+        </div>
+        {footer}
+      </div>
+    );
+  }
+
+  const columns = flagColumns(photos);
   return (
     <div className={styles.root} data-motion={motion}>
       <div className={styles.viewport} role="img" aria-label={label}>
@@ -98,7 +117,8 @@ export function PhotoFlag({ photos, label, footer, controlsClassName = "" }: Pho
               <div key={`${copy}-${i}`} className={styles.column} aria-hidden={copy === 1 ? true : undefined}>
                 {column.map((src, row) => (
                   <div key={row} className={styles.tile}>
-                    <Image
+                    <SiteImage
+                      filteredPhoto
                       src={src}
                       alt=""
                       fill

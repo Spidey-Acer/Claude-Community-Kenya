@@ -12,7 +12,7 @@ import GlobalError from "../error";
 vi.mock("next/navigation", () => ({ usePathname: () => "/events", useSearchParams: () => new URLSearchParams() }));
 vi.mock("next/server", () => ({ connection: vi.fn() }));
 vi.mock("@/lib/data", () => ({ getEvents: vi.fn(), getBlogPosts: vi.fn() }));
-vi.mock("@/lib/hidden-photos", () => ({ loadPublicPhotos: async () => ({ masthead: { blog: null } }) }));
+vi.mock("@/lib/hidden-photos", () => ({ loadPublicPhotos: async () => ({ masthead: { blog: null }, mombasaBuildDay: [], eventAlbums: [] }) }));
 
 describe.each([
   { path: "/events", Page: EventsPage, read: getEvents, empty: "Nothing on the calendar yet." },

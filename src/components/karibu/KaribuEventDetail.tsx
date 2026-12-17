@@ -11,14 +11,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { SiteImage } from "./kit/SiteImage";
 import { ChevronLeft, Clock, MapPin, Tag, Twitter, Linkedin, Link as LinkIcon, type LucideIcon } from "lucide-react";
 import type { Event } from "@/lib/types";
 import type { DemoRequestView, PhotoView } from "@/lib/data";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { PhotoLightbox } from "@/components/gallery/PhotoLightbox";
 import { KaribuDemoRequestForm } from "@/components/karibu/KaribuDemoRequestForm";
-import { eventCover } from "@/components/karibu/photos";
+import { eventImageProps } from "@/components/karibu/photos";
 import { EventActionBar } from "@/components/karibu/EventActionBar";
 import { EventCoverPlaceholder } from "@/components/karibu/EventCoverPlaceholder";
 import { Reveal } from "@/components/karibu/motion/Reveal";
@@ -105,7 +105,6 @@ export function KaribuEventDetail({
   const shortDate = dt ? fmt(dt, { weekday: "short", day: "numeric", month: "short" }) : event.date;
   const canMakeAttendingCard =
     !isPast && (event.status === "upcoming" || event.status === "registration-open");
-  const cover = eventCover(event.posterUrl);
 
   // The About tab: everything in the body except the winners and judges
   // sections, which get their own tabs below.
@@ -365,18 +364,13 @@ export function KaribuEventDetail({
 
           <div className="order-2 w-full max-w-[420px] lg:order-1 lg:max-w-none">
             <div className="frame-base frame-plate rounded-card border border-sand-2">
-              {cover ? (
-                <Image
-                  src={cover}
-                  alt={event.title}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 400px, (min-width: 480px) 420px, 100vw"
-                  className="object-contain"
-                />
-              ) : (
-                <EventCoverPlaceholder event={event} size="lg" />
-              )}
+              <SiteImage
+                {...eventImageProps(event)}
+                fill
+                priority
+                sizes="(min-width: 1024px) 400px, (min-width: 480px) 420px, 100vw"
+                fallback={<EventCoverPlaceholder event={event} size="lg" />}
+              />
             </div>
           </div>
         </div>
@@ -420,53 +414,66 @@ export function KaribuEventDetail({
 
 function PhotoStrip({ photos }: { photos: PhotoView[] }) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const preview = photos.slice(0, 9);
-  const hasMore = photos.length > preview.length;
+  const [expanded, setExpanded] = useState(false);
+  const limit = 9;
 
   return (
-    <div className="mt-9">
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 className="font-display text-title font-medium tracking-tight text-ink">
+    <section id="event-photos" className="mt-9 scroll-mt-20" aria-labelledby="event-photos-heading">
+      <div className="mb-4">
+        <h2 id="event-photos-heading" className="font-display text-title font-medium tracking-tight text-ink">
           Photos from this event
         </h2>
       </div>
-      <ul className="grid grid-cols-3 gap-2 md:gap-3" role="list">
-        {preview.map((photo, i) => {
-          const lastWithMore = hasMore && i === preview.length - 1;
+      <ul id="event-photo-grid" className="grid grid-cols-3 gap-2 md:gap-3" role="list">
+        {photos.map((photo, i) => {
           return (
-            <li key={photo.id}>
+            <li key={photo.id} hidden={!expanded && i >= limit}>
               <button
                 type="button"
                 onClick={() => setLightboxIndex(i)}
-                aria-label={photo.caption ?? `Open photo ${i + 1}`}
+                aria-haspopup="dialog"
+                aria-label={`Open photo ${i + 1} of ${photos.length} — ${photo.alt || photo.caption || "Event photo"}`}
                 className="group relative block w-full overflow-hidden rounded-card border border-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/50"
               >
                 <div className="relative aspect-square w-full overflow-hidden">
-                  <Image
+                  <SiteImage
+                    filteredPhoto
+                    unoptimized={photo.fromR2}
                     src={photo.thumbnailUrl ?? photo.url}
-                    alt={photo.alt ?? photo.caption ?? "Meetup photo"}
+                    alt={photo.alt || photo.caption || photo.event?.title || "Community gathering"}
                     fill
                     sizes="(max-width: 640px) 33vw, 200px"
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
                   />
-                  {lastWithMore && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-scrim/60 font-inter text-body font-semibold text-scrim-text backdrop-blur-sm">
-                      +{photos.length - preview.length} more
-                    </div>
-                  )}
                 </div>
               </button>
             </li>
           );
         })}
       </ul>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 font-inter text-small">
+        {photos.length > limit && (
+          <button
+            type="button"
+            className="min-h-11 font-semibold text-ink"
+            aria-controls="event-photo-grid"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Show fewer" : `Show all ${photos.length} photos`}
+          </button>
+        )}
+        <a href="/photos/remove" className="ml-auto inline-flex min-h-11 items-center text-clay underline underline-offset-4">
+          Request removal
+        </a>
+      </div>
       <PhotoLightbox
         photos={photos}
         currentIndex={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         onIndexChange={setLightboxIndex}
       />
-    </div>
+    </section>
   );
 }
 

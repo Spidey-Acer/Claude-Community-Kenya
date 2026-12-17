@@ -9,6 +9,7 @@
  * immutable once published, so this is server-rendered with the page.
  */
 
+import { BrandPattern } from "./kit/BrandPattern";
 import type { EventProject } from "@/lib/impact-lab/event-projects";
 import { REVIEW_PROVENANCE_PUBLIC } from "@/lib/impact-lab/reviews";
 
@@ -39,12 +40,17 @@ export function KaribuProjectsSection({ projects }: { projects: EventProject[] }
 function ProjectCard({ project }: { project: EventProject }) {
   return (
     <div className="space-y-3 rounded-2xl border border-sand bg-paper-card p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="font-newsreader text-[19px] text-ink">{project.name}</span>
-        <span className="flex items-baseline gap-2 whitespace-nowrap font-inter text-[12.5px] text-ink-muted">
-          <span>{project.track}</span>
-          {project.honour && <span className="font-semibold text-clay">{project.honour}</span>}
-        </span>
+      <div className="flex items-center gap-3">
+        <div className="relative size-14 shrink-0 overflow-hidden rounded-ctl">
+          <BrandPattern seed={project.name} />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
+          <span className="font-newsreader text-[19px] text-ink">{project.name}</span>
+          <span className="flex flex-wrap items-baseline gap-2 font-inter text-[12.5px] text-ink-muted">
+            <span>{project.track}</span>
+            {project.honour && <span className="font-semibold text-clay">{project.honour}</span>}
+          </span>
+        </div>
       </div>
 
       {project.pitch && (

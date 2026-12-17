@@ -6,7 +6,7 @@ import { getGuideBySlug, getPublishedGuideSlugs } from "@/lib/data";
 import { GUIDE_AUDIENCE_LABELS, guideMetaLine, type GuideAudience } from "@/lib/guides";
 import { withDownload } from "@/lib/download-url";
 import { ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
-import { BTN_PRIMARY, META } from "@/components/karibu/kit";
+import { BTN_PRIMARY, META, SiteImage } from "@/components/karibu/kit";
 import { formatDate } from "@/lib/utils";
 import { SITE_CONFIG } from "@/lib/constants";
 
@@ -30,7 +30,6 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
   }
 
   const url = `${SITE_CONFIG.url}/resources/guides/${guide.slug}`;
-  const ogImage = guide.coverUrl ?? `${SITE_CONFIG.url}/opengraph-image`;
 
   return {
     title: guide.title,
@@ -44,7 +43,6 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
       url,
       siteName: SITE_CONFIG.name,
       type: "article",
-      images: [{ url: ogImage }],
     },
   };
 }
@@ -82,6 +80,9 @@ export default async function GuidePage({ params }: GuidePageProps) {
       />
 
       <ArticleLayout title={guide.title} lead={guide.summary} meta={metaLine}>
+        <div className="relative aspect-[3/1] overflow-hidden rounded-card bg-paper-alt">
+          <SiteImage src={guide.coverUrl} alt={`Cover of ${guide.title}`} fill sizes="(min-width: 768px) 768px, 100vw" className="object-contain" />
+        </div>
         <div>
           <a href={downloadHref} download className={BTN_PRIMARY}>
             Download PDF

@@ -6,7 +6,7 @@
  * photo itself. Server component — no state, just markup.
  */
 
-import Image from "next/image";
+import { SiteImage } from "@/components/karibu/kit/SiteImage";
 
 interface FramedPhotoProps {
   src: string;
@@ -33,7 +33,7 @@ export function FramedPhoto({
     <div className={`relative pb-4 pr-4 ${className ?? ""}`}>
       <div className="absolute inset-0 left-4 top-4 rounded-2xl bg-sand" aria-hidden="true" />
       <div className={`relative overflow-hidden rounded-2xl border border-clay bg-paper-alt ${aspect}`}>
-        <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className="object-cover" />
+        <SiteImage filteredPhoto src={src} alt={alt} fill priority={priority} sizes={sizes} className="object-cover" />
         {caption && (
           <span className="absolute left-3.5 top-3.5 rounded-full bg-scrim/70 px-2.5 py-1 font-inter text-caption font-semibold text-scrim-text-soft">
             {caption}

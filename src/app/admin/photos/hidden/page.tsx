@@ -1,23 +1,25 @@
 /**
- * /admin/photos/hidden: hide or show the site's static photos (the home hero
- * ribbon and the page mastheads). Hidden photos come first. Anyone who can
+ * /admin/photos/hidden: hide or show the site's static photos (the ribbon, mastheads,
+ * event galleries and recaps). Hidden photos come first. Anyone who can
  * view photos sees the list; only photos:edit (admins) gets the buttons.
- * Album photos are not here: they are deleted from /admin/photos/[id].
+ * Database uploads are managed separately at /admin/photos/[id].
  */
 import Link from "next/link"
 import { auth } from "@/auth"
 import { AdminHeader } from "@/components/admin/AdminHeader"
-import { PUBLIC_STATIC_PHOTOS } from "@/components/karibu/photos"
-import { getHiddenPhotoSrcs } from "@/lib/hidden-photos"
+import { PUBLIC_STATIC_PHOTOS, RETIRED_PHOTOS, SAME_PHOTO_GROUPS } from "@/components/karibu/photos"
+import { expandHiddenPhotos, getDirectHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { hasPermission, type UserRole } from "@/lib/rbac"
 import { HiddenPhotoToggle } from "./HiddenPhotoToggle"
 import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
 
-/** The file name without folder or extension, e.g. "flag-a31". */
+/** Retain the event and date for numbered photos from different albums. */
 function photoName(src: string): string {
-  return src.slice(src.lastIndexOf("/") + 1).replace(/\.webp$/, "")
+  const parts = src.split("/")
+  const file = parts.at(-1)!.replace(/\.webp$/, "")
+  return parts.length > 4 ? parts.at(-2) + "/" + file : file
 }
 
 export default async function HiddenPhotosPage() {
@@ -34,9 +36,11 @@ export default async function HiddenPhotosPage() {
   }
   const canEdit = hasPermission(role, "photos", "edit")
 
-  const hidden = await getHiddenPhotoSrcs()
+  const direct = await getDirectHiddenPhotoSrcs()
+  const hidden = expandHiddenPhotos(direct)
+  const hiddenPhotos = PUBLIC_STATIC_PHOTOS.filter((src) => hidden.has(src))
   const photos = [
-    ...PUBLIC_STATIC_PHOTOS.filter((src) => hidden.has(src)),
+    ...hiddenPhotos,
     ...PUBLIC_STATIC_PHOTOS.filter((src) => !hidden.has(src)),
   ]
 
@@ -46,7 +50,7 @@ export default async function HiddenPhotosPage() {
       <div className="p-6 space-y-4">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <p className="text-xs font-mono text-[#555]">
-            {hidden.size} hidden of {PUBLIC_STATIC_PHOTOS.length} site photos
+            {hiddenPhotos.length} hidden of {PUBLIC_STATIC_PHOTOS.length} site photos
           </p>
           <Link href="/admin/photos" className="text-[11px] font-mono text-[#555] hover:text-[#ccc] transition-colors">
             ← Album photos
@@ -55,24 +59,24 @@ export default async function HiddenPhotosPage() {
 
         <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-2 text-[11px] font-mono text-[#888] leading-relaxed">
           <p>
-            Hiding takes a photo off every public page on the next page load. It is quick, not final: the
-            file still exists at its address until a developer deletes it in a follow-up commit. After that
-            commit, show the photo again here to clear its entry.
+            Hiding removes a photo from public pages on the next load. Its URL still works until a
+            developer deletes the file. Check for separate copies of ribbon, recap and event photos in{" "}
+            <Link href="/admin/photos" className="text-[#00ff41] hover:underline">Album photos</Link>
+            {" "}and delete those copies too.
           </p>
           <p>
-            The flag photos (the home page strip) are copies of album photos, so a removal request also
-            needs the album copy deleted at{" "}
-            <Link href="/admin/photos" className="text-[#00ff41] hover:underline">Album photos</Link>.
-          </p>
-          <p className="text-[#555]">
-            Album photos on event pages are not listed here. Delete those from{" "}
-            <Link href="/admin/photos" className="text-[#00ff41] hover:underline">Album photos</Link>.
+            Hiding one photo in a group hides every photo listed with it. To restore the group,
+            choose Show again on each photo you hid directly.
           </p>
         </div>
 
         <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
           {photos.map((src) => {
             const isHidden = hidden.has(src)
+            const group = SAME_PHOTO_GROUPS.find((members) => members.includes(src))
+            const others = group?.filter((member) => member !== src) ?? []
+            const retired = [...RETIRED_PHOTOS].find(([old, current]) => current === src && direct.has(old))
+            const inherited = isHidden && !direct.has(src)
             return (
               <li
                 key={src}
@@ -98,7 +102,18 @@ export default async function HiddenPhotosPage() {
                       </span>
                     )}
                   </div>
-                  {canEdit && <HiddenPhotoToggle src={src} hidden={isHidden} />}
+                  {others.length > 0 && (
+                    <p className="break-words text-[11px] font-mono text-[#ccc]">
+                      {inherited ? "Hidden by " : "Hides together with "}
+                      {others.filter((member) => !inherited || direct.has(member)).map(photoName).join(", ")}.
+                    </p>
+                  )}
+                  {retired && (
+                    <p className="break-words text-[11px] font-mono text-[#ccc]">
+                      Hidden under the retired name {photoName(retired[0])}. Ask a developer to review the original request.
+                    </p>
+                  )}
+                  {canEdit && !inherited && !retired && <HiddenPhotoToggle src={src} hidden={isHidden} />}
                 </div>
               </li>
             )

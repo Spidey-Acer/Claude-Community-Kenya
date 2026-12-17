@@ -1,5 +1,8 @@
 import type { Metadata } from "next"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
+import { ReportCover } from "@/components/karibu/ReportCover"
+import type { StaticPhoto } from "@/components/karibu/photos"
+import { loadPublicPhotos } from "@/lib/hidden-photos"
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
 import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
@@ -51,6 +54,7 @@ const KIND_LABEL: Record<ReportKind, string> = {
 
 interface ReportEntry {
   kind: ReportKind
+  healthLabCover?: StaticPhoto
   href: string
   title: string
   /** ISO date string. */
@@ -100,19 +104,22 @@ function newestEntry(entries: ReportEntry[]): ReportEntry | null {
 function LatestPanel({ entry }: { entry: ReportEntry }) {
   const { title, city } = splitTitleCity(entry.title)
   return (
-    <section aria-labelledby="reports-latest-heading" className={`${PANEL_DARK} space-y-4 p-5`}>
-      <div className="space-y-1">
-        <h2
-          id="reports-latest-heading"
-          className={`${H2_ON_DARK} break-words`}
-        >
-          {title}
-        </h2>
-        <p className="text-small text-on-panel-dark-muted">{reportMeta(entry, city)}</p>
+    <section aria-labelledby="reports-latest-heading" className={`${PANEL_DARK} grid items-center gap-5 p-5 lg:grid-cols-[1fr_360px]`}>
+      <ReportCover href={entry.href} healthLabCover={entry.healthLabCover} />
+      <div className="space-y-4 lg:order-first">
+        <div className="space-y-1">
+          <h2
+            id="reports-latest-heading"
+            className={`${H2_ON_DARK} break-words`}
+          >
+            {title}
+          </h2>
+          <p className="text-small text-on-panel-dark-muted">{reportMeta(entry, city)}</p>
+        </div>
+        <Button href={entry.href} external={isExternal(entry.href)} className="w-full sm:w-auto">
+          Read the report
+        </Button>
       </div>
-      <Button href={entry.href} external={isExternal(entry.href)} className="w-full sm:w-auto">
-        Read the report
-      </Button>
     </section>
   )
 }
@@ -122,15 +129,18 @@ function ReportRow({ entry }: { entry: ReportEntry }) {
   const { title, city } = splitTitleCity(entry.title)
   const body = (
     <>
-      <p className="break-words font-inter text-subtitle font-semibold text-ink">{title}</p>
-      <p className="font-inter text-small text-ink-soft">
-        {reportMeta(entry, city)}
-        {isPdf(entry.href) && <span className="ml-2 font-inter text-caption text-ink-muted">PDF</span>}
-      </p>
+      <ReportCover href={entry.href} healthLabCover={entry.healthLabCover} thumbnail />
+      <div className="min-w-0">
+        <p className="break-words font-inter text-subtitle font-semibold text-ink">{title}</p>
+        <p className="font-inter text-small text-ink-soft">
+          {reportMeta(entry, city)}
+          {isPdf(entry.href) && <span className="ml-2 font-inter text-caption text-ink-muted">PDF</span>}
+        </p>
+      </div>
     </>
   )
   const rowClass =
-    "block min-h-16 py-3.5 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+    "flex items-center gap-4 min-h-16 py-3.5 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
   return isExternal(entry.href) ? (
     <a href={entry.href} target="_blank" rel="noopener noreferrer" className={rowClass}>
       {body}
@@ -177,9 +187,10 @@ async function readOrFail<T>(label: string, read: () => Promise<T[]>): Promise<R
 }
 
 export default async function ReportsIndexPage() {
-  const [conversationsRead, recapsRead] = await Promise.all([
+  const [conversationsRead, recapsRead, photos] = await Promise.all([
     readOrFail("conversations reports", listPublishedConversationsReports),
     readOrFail("impact lab recaps", listPublishedRecapCohorts),
+    loadPublicPhotos(),
   ])
   const conversationsReports = conversationsRead.items
   const recapCohorts = recapsRead.items
@@ -189,6 +200,7 @@ export default async function ReportsIndexPage() {
 
   const recapEntries: ReportEntry[] = recapCohorts.map((r) => ({
     kind: "recap",
+    healthLabCover: photos.healthLab[0],
     href: `/impact-lab/${r.cohort}`,
     title: r.eventName,
     date: r.publishedAt,

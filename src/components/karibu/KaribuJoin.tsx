@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import type { SocialLinks } from "@/lib/social-links-schema";
-import Image from "next/image";
+import { SiteImage } from "./kit/SiteImage";
 import { Button, CARD, LINK, Masthead, NewTabNote, Section, WRAP } from "@/components/karibu/kit";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { CtaBand } from "@/components/karibu/CtaBand";
@@ -47,16 +47,15 @@ export function KaribuJoin({
         title="Say hello and you're one of us."
         lead="Free, no application. Introduce yourself and start building with a community across Kenya."
         media={
-          mastheadPhoto ? (
-            <Image
-              src={mastheadPhoto}
-              alt="A full room at a CCK workshop"
-              fill
-              priority
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="object-cover"
-            />
-          ) : undefined
+          <SiteImage
+            filteredPhoto
+            src={mastheadPhoto}
+            alt="A full room at a CCK workshop"
+            fill
+            priority
+            sizes="(min-width: 1024px) 560px, 100vw"
+            className="object-cover"
+          />
         }
       >
         <div className="mt-6 flex flex-wrap gap-3">

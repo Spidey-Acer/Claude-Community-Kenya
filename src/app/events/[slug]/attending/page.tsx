@@ -23,6 +23,7 @@ const NOTICE =
 
 export const metadata: Metadata = {
   title: "Make your attending card",
+  openGraph: { title: "Make your attending card", type: "website", siteName: "Claude Community Kenya" },
   robots: { index: false, follow: false },
 }
 

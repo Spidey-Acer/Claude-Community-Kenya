@@ -5,6 +5,7 @@
 
 import { cache } from "react"
 import { prisma } from "@/lib/prisma"
+import { filterAlbumPhotos } from "@/lib/hidden-photos"
 import { isBlogCover } from "@/lib/blog-cover"
 import { loadHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
@@ -487,7 +488,8 @@ export async function getGalleryPhotos(
     ...(limit ? { take: limit } : {}),
   })
 
-  return rows.map((p) => ({
+  const visible = await filterAlbumPhotos(rows)
+  return visible.map((p) => ({
     id: p.id,
     ...resolvePhotoUrls(p),
     alt: p.alt,
@@ -558,7 +560,7 @@ export async function getGalleryAlbums(): Promise<GalleryAlbum[]> {
   })
 
   const coverByEvent = new Map<string, (typeof covers)[number]>()
-  for (const c of covers) {
+  for (const c of await filterAlbumPhotos(covers)) {
     if (c.eventId && !coverByEvent.has(c.eventId)) coverByEvent.set(c.eventId, c)
   }
 
