@@ -18,6 +18,18 @@ describe("dedicated rate-limit presets", () => {
   });
 });
 
+// The partner form is per IP and keeps client addresses out of Upstash analytics.
+describe("partner application cap", () => {
+  it("is 5 a day per IP with analytics off", () => {
+    expect(RateLimits.PARTNER_APPLY).toEqual({
+      name: "PARTNER_APPLY",
+      maxRequests: 5,
+      windowInSeconds: 86400,
+      analytics: false,
+    });
+  });
+});
+
 // JUDGE_ACCESS guards a shared access code. It has its own counter so the room
 // cannot lock judges out, but it must never allow more guesses than FORM did.
 describe("judge sign-in cap", () => {

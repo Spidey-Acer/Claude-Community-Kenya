@@ -1389,3 +1389,50 @@ model ConversationsPage {
 
   @@map("conversations_pages")
 }
+
+// ─── Impact Lab partner applications ─────────────────────────────────────────
+
+/// Mirrors PARTNER_STATUSES in src/lib/impact-lab/partner-application.ts.
+/// ACCEPTED means CCK chose the problem; Anthropic still approves the Lab.
+enum PartnerApplicationStatus {
+  NEW
+  CONTACTED
+  ACCEPTED
+  DECLINED
+}
+
+/// An organisation bringing a problem for an Impact Lab (/impact-lab/partner).
+/// Staff-only: read by the admin pages and API and the purge cron, never by a
+/// public route (pinned by partner-table-access.test.ts). No IP address and no
+/// user id are stored. Deleted 90 days after a decline, otherwise 12 months
+/// after statusChangedAt (/api/cron/purge-partner-applications).
+model ImpactLabPartnerApplication {
+  id              String                   @id @default(cuid())
+  orgName         String                   @db.VarChar(120)
+  /// One of PARTNER_SECTORS (validated in the app, not the DB).
+  sector          String                   @db.VarChar(40)
+  contactName     String                   @db.VarChar(100)
+  role            String                   @db.VarChar(100)
+  email           String                   @db.VarChar(254)
+  phone           String?                  @db.VarChar(20)
+  problem         String                   @db.Text
+  dataAvailable   String                   @db.Text
+  /// One of PARTNER_AVAILABILITY (validated in the app, not the DB).
+  availability    String                   @db.VarChar(40)
+  consentAt       DateTime
+  /// PARTNER_CONSENT_VERSION at the time of the submission.
+  consentVersion  String                   @db.VarChar(20)
+  status          PartnerApplicationStatus @default(NEW)
+  /// Retention counts from here; set at creation and on every status change.
+  statusChangedAt DateTime                 @default(now())
+  /// Display name of the organiser who last changed the status.
+  statusChangedBy String?                  @db.VarChar(100)
+  /// Private staff notes; never shown to the applicant.
+  adminNotes      String?                  @db.Text
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+  @@map("impact_lab_partner_applications")
+}
