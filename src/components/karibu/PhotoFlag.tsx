@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
 import { wavePath } from "@/lib/home/wave";
 import { SiteImage } from "./kit/SiteImage";
 import { WaveLines } from "./Wave";
+import type { FlagCloth } from "./FlagCloth";
 import home from "./Home.module.css";
 import styles from "./PhotoFlag.module.css";
 
@@ -45,6 +46,23 @@ function subscribe(change: () => void) {
 function preferStill() {
   const { connection } = navigator as Navigator & { connection?: { saveData: boolean } };
   return window.matchMedia(reducedMotion).matches || !!connection?.saveData;
+}
+
+/** Run once the page has loaded and the browser has nothing better to do. */
+function whenIdle(run: () => void) {
+  let cancel = () => window.removeEventListener("load", wait);
+  function wait() {
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(run, { timeout: 4000 });
+      cancel = () => window.cancelIdleCallback(id);
+    } else {
+      const id = setTimeout(run, 1500);
+      cancel = () => clearTimeout(id);
+    }
+  }
+  if (document.readyState === "complete") wait();
+  else window.addEventListener("load", wait, { once: true });
+  return () => cancel();
 }
 
 type Props = {
@@ -89,12 +107,38 @@ export function PhotoFlag({ photos, label, children, cue, footer }: Props) {
     };
   }, [canWave]);
 
+  // The server's tiles stay the first paint, the label and the fallback. The
+  // cloth is fetched later, and never for a reader who asked for a still.
+  const [Cloth, setCloth] = useState<typeof FlagCloth | null>(null);
+  const [draped, setDraped] = useState(false);
+  if (still && Cloth) {
+    setCloth(null);
+    setDraped(false);
+  }
+  useEffect(() => {
+    if (still || !canWave) return;
+    let wanted = true;
+    const cancel = whenIdle(() => {
+      import("./FlagCloth").then(cloth => { if (wanted) setCloth(() => cloth.FlagCloth); }, () => {});
+    });
+    return () => {
+      wanted = false;
+      cancel();
+    };
+  }, [still, canWave]);
+  const drape = useCallback(() => setDraped(true), []);
+  const strike = useCallback(() => {
+    setCloth(null);
+    setDraped(false);
+  }, []);
+
   const columns = flagColumns(photos).slice(0, 4);
   const curve = wavePath(1, 0.085, -0.07, 0.115);
   return (
     <>
       <div className={styles.frame} role={distinct.length ? "img" : undefined}
         aria-label={distinct.length ? label : undefined} ref={frame}
+        data-cloth={draped || undefined}
         data-motion={canWave ? playing ? "playing" : "paused" : undefined}>
         {!distinct.length ? <WaveLines className="text-clay-light/30" /> : !canWave ? (
           <div className="absolute inset-0 flex">
@@ -112,7 +156,7 @@ export function PhotoFlag({ photos, label, children, cue, footer }: Props) {
               </defs>
             </svg>
             {[0, 1, 2].map((row) => (
-              <div key={row} className={styles.row} style={row ? { clipPath: "url(#" + clip + ")" } : undefined}>
+              <div key={row} data-row className={styles.row} style={row ? { clipPath: "url(#" + clip + ")" } : undefined}>
                 <div className={styles.track}>
                   {columns.map((column, index) => (
                     <div key={index} className={styles.tile}>
@@ -135,6 +179,7 @@ export function PhotoFlag({ photos, label, children, cue, footer }: Props) {
           </>
         )}
       </div>
+      {Cloth && <Cloth frame={frame} playing={playing} shown={draped} onShow={drape} onFail={strike} />}
       {/* Stream the image layer first, while keeping the keyboard order
           of the server-rendered invitation ahead of the motion control. */}
       {children}
