@@ -11,6 +11,7 @@ import {
   type JudgingRubric,
   type ScoreSheet,
 } from "@/lib/impact-lab/judging";
+import type { EventFormat } from "@/lib/impact-lab/event-format";
 import { trackTone } from "@/lib/impact-lab/track-tone";
 import { CriterionRadioGroup } from "./CriterionRadioGroup";
 import {
@@ -48,6 +49,11 @@ const WRITTEN_ANSWERS: {
   { key: "claudeUsage", heading: "Where Claude sits" },
 ];
 
+/** The same answers under the event's own headings, when it asks its own questions. */
+function answersFor(format: EventFormat): { key: "pitch" | (typeof WRITTEN_ANSWERS)[number]["key"]; heading: string }[] {
+  return format.shortEntry?.questions.map((q) => ({ key: q.field, heading: q.heading })) ?? WRITTEN_ANSWERS;
+}
+
 /** Claude's optional read of a submission. Observations and questions, never a score. */
 export interface AssistResult {
   readsAs: string;
@@ -59,6 +65,7 @@ export interface AssistResult {
 export function TeamDetail({
   team,
   rubric,
+  format,
   isOnStage,
   sheet,
   feedback,
@@ -75,6 +82,8 @@ export function TeamDetail({
 }: {
   team: JudgeTeamRow;
   rubric: JudgingRubric;
+  /** How this event runs: its question headings, and whether entries are private. */
+  format: EventFormat;
   /** True for the one team the desk has put on stage. */
   isOnStage: boolean;
   sheet: ScoreSheet;
@@ -112,10 +121,11 @@ export function TeamDetail({
             <h3 className="font-mono text-lg font-bold text-text-primary break-words">
               {team.submission.projectName}
             </h3>
-            <p className={`${BODY} mt-1.5`}>{team.submission.pitch}</p>
+            {/* A short-entry night has its own heading for this answer, below. */}
+            {!format.shortEntry && <p className={`${BODY} mt-1.5`}>{team.submission.pitch}</p>}
           </div>
 
-          {WRITTEN_ANSWERS.map((answer) => {
+          {answersFor(format).map((answer) => {
             const text = team.submission?.[answer.key]?.trim();
             if (!text) return null;
             return (
@@ -153,16 +163,20 @@ export function TeamDetail({
         </div>
       )}
 
-      <MemberList team={team} />
+      {/* A solo entry is already headed by the one person behind it. */}
+      {!format.shortEntry && <MemberList team={team} />}
 
-      <div className="mt-5">
-        <ClaudeAssist
-          assist={assist}
-          assisting={assisting}
-          hasSubmission={team.submission !== null}
-          onAsk={onAskClaude}
-        />
-      </div>
+      {/* Builders on a private night were told that people read their entry. */}
+      {!format.privateEntries && (
+        <div className="mt-5">
+          <ClaudeAssist
+            assist={assist}
+            assisting={assisting}
+            hasSubmission={team.submission !== null}
+            onAsk={onAskClaude}
+          />
+        </div>
+      )}
 
       <div className="mt-6 space-y-6">
         {rubric.criteria.map((criterion) => (

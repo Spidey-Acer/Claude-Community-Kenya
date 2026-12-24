@@ -110,7 +110,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
   return (
     <div className="mx-auto max-w-sm px-4 py-12 sm:px-6">
       <p className="font-mono text-xs uppercase tracking-[0.3em] text-green-primary">
-        Impact Lab · AI Mashinani
+        Impact Lab
       </p>
       <h1 className="mt-2 font-mono text-2xl font-bold text-text-primary">
         Judging

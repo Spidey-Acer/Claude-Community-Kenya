@@ -37,7 +37,7 @@ const mockTx = {
   impactLabMatchRun: {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
-    create: vi.fn(async () => undefined),
+    create: vi.fn(async () => ({ id: "run-new" })),
     update: vi.fn(async () => undefined),
   },
 }
@@ -45,14 +45,14 @@ const mockTx = {
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     impactLabMatchRun: { findFirst: vi.fn() },
-    impactLabParticipant: { findFirst: vi.fn() },
+    impactLabParticipant: { findMany: vi.fn() },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(mockTx)),
   },
 }))
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
 
 import { prisma } from "@/lib/prisma"
-import { ensureSoloTeam } from "../solo-team"
+import { ensureSoloTeam, ensureSoloTeams, openSoloRun } from "../solo-team"
 
 interface WrittenResult {
   teams: Record<string, unknown>[]
@@ -79,7 +79,7 @@ beforeEach(() => {
   vi.mocked(prisma.$transaction).mockImplementation(
     (async (fn: (tx: unknown) => unknown) => fn(mockTx)) as never
   )
-  vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValue(participant("me") as never)
+  vi.mocked(prisma.impactLabParticipant.findMany).mockResolvedValue([participant("me")] as never)
 })
 
 describe("ensureSoloTeam", () => {
@@ -88,7 +88,7 @@ describe("ensureSoloTeam", () => {
 
     expect(outcome).toBe("not_applicable")
     expect(prisma.impactLabMatchRun.findFirst).not.toHaveBeenCalled()
-    expect(prisma.impactLabParticipant.findFirst).not.toHaveBeenCalled()
+    expect(prisma.impactLabParticipant.findMany).not.toHaveBeenCalled()
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 
@@ -113,8 +113,8 @@ describe("ensureSoloTeam", () => {
   })
 
   it("sets trackKey from the interests of the participant when one matches", async () => {
-    vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValue(
-      participant("me", { interests: ["money"] }) as never
+    vi.mocked(prisma.impactLabParticipant.findMany).mockResolvedValue(
+      [participant("me", { interests: ["money"] })] as never
     )
     givenFinalRun([])
 
@@ -194,11 +194,57 @@ describe("ensureSoloTeam", () => {
 
   it("skips a caller with no participant row", async () => {
     givenFinalRun([])
-    vi.mocked(prisma.impactLabParticipant.findFirst).mockResolvedValue(null)
+    vi.mocked(prisma.impactLabParticipant.findMany).mockResolvedValue([])
 
     const outcome = await ensureSoloTeam({ cohort: SOLO_COHORT, participantId: "ghost", tracks: [] })
 
     expect(outcome).toBe("skipped")
     expect(mockTx.impactLabMatchRun.update).not.toHaveBeenCalled()
+  })
+})
+
+describe("on a short-entry night", () => {
+  const NIGHT = "impact-lab-season-finale-2026-12"
+  const builder = (fullName: string) => participant("me", { cohort: NIGHT, fullName })
+
+  it("names the entry after the person, in the one group, hyphens and all", async () => {
+    vi.mocked(prisma.impactLabParticipant.findMany).mockResolvedValue([builder("Test-Person One")] as never)
+    givenFinalRun([])
+    await ensureSoloTeam({ cohort: NIGHT, participantId: "me", tracks: [] })
+    expect(writtenResult().teams[0]).toMatchObject({ name: "Test-Person One", track: "Solo builds" })
+  })
+
+  it("tells two people with one name apart", async () => {
+    vi.mocked(prisma.impactLabParticipant.findMany).mockResolvedValue([builder("Same Name")] as never)
+    givenFinalRun([{ ...existingTeam("team-1", ["a"]), name: "Same Name" }])
+    await ensureSoloTeam({ cohort: NIGHT, participantId: "me", tracks: [] })
+    const names = writtenResult().teams.map((t) => t.name)
+    expect(new Set(names).size).toBe(2)
+  })
+
+  it("places a whole batch in one write, telling same names apart", async () => {
+    const people = ["a", "b", "c"].map((id) => participant(id, { cohort: NIGHT, fullName: "Same Name" }))
+    vi.mocked(prisma.impactLabParticipant.findMany).mockResolvedValue(people as never)
+    givenFinalRun([])
+    const places = await ensureSoloTeams({ cohort: NIGHT, participantIds: ["a", "b", "c", "ghost"], tracks: [] })
+    expect(mockTx.impactLabMatchRun.update).toHaveBeenCalledTimes(1)
+    expect([...places.keys()]).toEqual(["a", "b", "c"])
+    expect(new Set([...places.values()].map((p) => p.teamName)).size).toBe(3)
+  })
+
+  it("opens an empty final run ahead of the night, once", async () => {
+    mockTx.impactLabMatchRun.findFirst.mockResolvedValueOnce(null)
+    await expect(openSoloRun(NIGHT, [])).resolves.toBe(true)
+    const created = mockTx.impactLabMatchRun.create.mock.calls as unknown as [{ data: Record<string, unknown> }][]
+    expect(created[0][0].data).toMatchObject({ cohort: NIGHT, isFinal: true, result: { teams: [] } })
+
+    mockTx.impactLabMatchRun.findFirst.mockResolvedValueOnce({ id: "run-1" })
+    await expect(openSoloRun(NIGHT, [])).resolves.toBe(false)
+    expect(created).toHaveLength(1)
+  })
+
+  it("never opens a run for an event that forms teams another way", async () => {
+    await expect(openSoloRun(OTHER_COHORT, [])).resolves.toBe(false)
+    expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 })

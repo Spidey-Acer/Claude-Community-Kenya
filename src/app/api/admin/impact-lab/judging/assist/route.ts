@@ -7,6 +7,7 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { readJudgeSession } from "@/lib/impact-lab/judge-access"
+import { guardPrivateEntries } from "@/lib/impact-lab/cohort-guard"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { resolveRubric } from "@/lib/impact-lab/rubric-store"
 
@@ -94,6 +95,8 @@ export async function POST(request: NextRequest) {
   }
 
   const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+  const isPrivate = guardPrivateEntries(cohort)
+  if (isPrivate) return isPrivate
   // The criteria in the prompt must be the ones this cohort's judges are
   // actually filling in — observations against criteria that are not on their
   // sheet are worse than no observations, because they read as authoritative.

@@ -25,6 +25,7 @@ import { buildResultsExport, parseResultsSnapshot, type ExportSource } from "./e
 import { buildResultsWorkbook } from "./export-excel"
 import { buildResultsPdf } from "./export-pdf"
 import { publishableReview } from "./reviews"
+import { formatForCohort } from "./event-format"
 import { generateTeamAnalyses, type TeamAnalysis } from "./export-analysis"
 import { createProgressReporter, type ExportProgressListener } from "./export-progress"
 
@@ -213,7 +214,9 @@ export async function buildExportArtefact(
   const stamp = data.generatedAt.toISOString().slice(0, 10)
 
   // One generation pass per export run — both builders read the same map.
-  const wantAnalyses = request.nextUrl.searchParams.get("analyses") !== "off"
+  // Never for a private night, whatever the link asks: see guardPrivateEntries.
+  const wantAnalyses =
+    request.nextUrl.searchParams.get("analyses") !== "off" && !formatForCohort(cohort).privateEntries
   let analyses: ReadonlyMap<string, TeamAnalysis> = new Map()
   if (wantAnalyses) {
     const total = data.teams.filter((t) => t.submission !== null).length

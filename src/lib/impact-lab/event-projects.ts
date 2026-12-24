@@ -33,6 +33,7 @@
  */
 
 import { prisma } from "@/lib/prisma"
+import { formatForCohort } from "./event-format"
 import { validCohort } from "./event-lifecycle"
 import { getEventByCohort } from "./event-store"
 import { extractFrozenTeams } from "./member"
@@ -292,6 +293,9 @@ export function buildEventProjects(source: EventProjectsSource): EventProject[] 
 export async function loadEventProjects(cohortInput: string): Promise<EventProject[] | null> {
   const cohort = validCohort(cohortInput)
   if (!cohort) return null
+  // Builders on a private night were told only judges and organisers read
+  // their entry. `pitch` is on this tab for every team, so there is no tab.
+  if (formatForCohort(cohort).privateEntries) return null
 
   const [run, impactLabEvent] = await Promise.all([
     prisma.impactLabMatchRun.findFirst({
