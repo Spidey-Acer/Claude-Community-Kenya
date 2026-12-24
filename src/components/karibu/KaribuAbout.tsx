@@ -1,25 +1,25 @@
-"use client";
-
 /**
- * KaribuAbout: the About page on the page kit. Origin story, values, who runs
- * the community, the real team, community photos and the past-events timeline.
- * The site shows no member, attendee or city counts, so none appear here.
+ * KaribuAbout: the About page. Every photo is a print, from the masthead to
+ * the people; everything else is plain text on the page. The site shows no
+ * member, attendee or city counts, so none appear here.
  */
 
-import { useRef } from "react";
-import { SiteImage } from "./kit/SiteImage";
-import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
-import { Github, Linkedin, Twitter, Globe } from "lucide-react";
+import { ChevronDown, Github, Globe, Linkedin, Twitter } from "lucide-react";
 import type { PhotoView, TeamMemberView } from "@/lib/data";
 import { communityLifePhotos, type StaticPhoto } from "@/components/karibu/photos";
 import { RecapGallery } from "@/components/karibu/RecapGallery";
-import { Reveal } from "@/components/karibu/motion/Reveal";
 import { CtaBand } from "@/components/karibu/CtaBand";
-import { FramedPhoto } from "@/components/karibu/FramedPhoto";
+import { Print } from "@/components/karibu/inner/Print";
+import inner from "@/components/karibu/inner/Inner.module.css";
 import { SupporterWall } from "@/components/karibu/SupporterWall";
 import { SUPPORTERS } from "@/components/karibu/supporters";
-import { LEAD, Masthead, NewTabNote, Section, SectionHeading, WRAP } from "@/components/karibu/kit";
+import {
+  BTN_OUTLINE, LEAD, Masthead, META, NewTabNote, Section, SectionHeading, SiteImage, Slab, SlabMotion, SUBHEAD, WRAP,
+} from "@/components/karibu/kit";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
+
+/** Entries shown before the rest open in place. */
+const TIMELINE_NEWEST = 6;
 
 interface TimelineEntry {
   date: string;
@@ -55,6 +55,7 @@ export function KaribuAbout({
 
   return (
     <>
+      <SlabMotion />
       <Masthead
         title="We're a free, founder-led community."
         lead={SITE_SELF_DESCRIPTION}
@@ -72,7 +73,7 @@ export function KaribuAbout({
       />
 
       <Section id="story" title="How CCK started">
-        <div className={firstMeetupPhoto ? "grid gap-12 md:grid-cols-2" : ""}>
+        <div className={firstMeetupPhoto ? "grid items-start gap-10 md:grid-cols-2 lg:gap-16" : ""}>
           <div>
             <p className={`${LEAD} mb-4`}>
               It began with a handful of people in Nairobi swapping notes on what
@@ -88,21 +89,23 @@ export function KaribuAbout({
             </p>
           </div>
           {firstMeetupPhoto && (
-            <FramedPhoto
+            <Print
               src={firstMeetupPhoto}
               alt="A Claude Community Kenya founding meetup"
               caption="First meetup · Jan 2026"
+              sheets={2}
+              sizes="(min-width: 768px) 520px, 100vw"
             />
           )}
         </div>
       </Section>
 
       <Section id="values" title="What we stand for">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-8 sm:grid-cols-3 lg:gap-14">
           {VALUES.map((v) => (
-            <div key={v.title} className="rounded-card border border-sand bg-paper-card p-6">
-              <h3 className="mb-2 font-display text-subtitle font-medium text-ink">{v.title}</h3>
-              <p className="font-inter text-small text-ink-soft">{v.body}</p>
+            <div key={v.title}>
+              <h3 className={`${inner.words} mb-3 text-ink`}>{v.title}</h3>
+              <p className={LEAD}>{v.body}</p>
             </div>
           ))}
         </div>
@@ -110,12 +113,12 @@ export function KaribuAbout({
 
       {activeTeam.length > 0 && (
         <Section id="team" title="Who you will meet">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4 lg:gap-x-6">
             {activeTeam.map((m, i) => (
               <TeamCard key={m.slug ?? `${m.name}-${i}`} member={m} />
             ))}
           </div>
-          <p className="mt-4 font-inter text-caption text-ink-muted">
+          <p className="mt-8 font-inter text-body text-ink-soft">
             Plus the volunteers who set up chairs, answer questions, and keep
             the rooms warm.
           </p>
@@ -124,32 +127,29 @@ export function KaribuAbout({
 
       {lifePhotos.length > 0 && (
         <Section id="community-life" title="In the room">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4">
             {lifePhotos.map((photo) => (
-              <div key={photo.id} className="relative aspect-[4/3] overflow-hidden rounded-card bg-paper-alt">
-                <SiteImage
-                  filteredPhoto
-                  src={photo.thumbnailUrl ?? photo.url}
-                  alt={photo.alt || photo.caption || "Claude Community Kenya gathering"}
-                  fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  unoptimized={photo.fromR2}
-                  className="object-cover"
-                />
-              </div>
+              <Print
+                key={photo.id}
+                flat
+                src={photo.thumbnailUrl ?? photo.url}
+                alt={photo.alt || photo.caption || "Claude Community Kenya gathering"}
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                unoptimized={photo.fromR2}
+              />
             ))}
           </div>
         </Section>
       )}
 
       {karuraPhotos.length > 0 && (
-        <section id="karura" aria-labelledby="karura-heading" className={`${WRAP} scroll-mt-20 py-10 sm:py-12`}>
-          <div className="grid items-start gap-5 lg:grid-cols-[1fr_2fr] lg:gap-12">
+        <section id="karura" aria-labelledby="karura-heading" className={`${WRAP} ${inner.section} scroll-mt-20`}>
+          <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.7fr] lg:gap-14">
             <div>
-              <p className="mb-2 font-inter text-caption font-semibold text-clay">
+              <p className={`${inner.kicker} mb-3`}>
                 Nairobi · <time dateTime="2026-11-15">15 November 2026</time>
               </p>
-              <SectionHeading id="karura-heading" title="Touch Grass at Karura" />
+              <SectionHeading id="karura-heading" title="Touch Grass at Karura" large />
               <p className={LEAD}>
                 We took Claude Conversations outside for a walk through Karura Forest,
                 following the trail to the waterfall.
@@ -166,75 +166,56 @@ export function KaribuAbout({
         </Section>
       )}
 
-      <section className={`${WRAP} py-10`} aria-labelledby="anthropic-connection-heading">
-        <Reveal>
-          <div className="rounded-card border border-sand bg-paper-card p-6">
-            <SectionHeading id="anthropic-connection-heading" title="Independent, and in service of the community" />
-            <p className={`${LEAD} max-w-[660px]`}>
-              CCK is an independent, volunteer-run community, led by Kenya&apos;s Claude Community Ambassador and
-              supported through Anthropic&apos;s Claude Community Ambassadors program —
-              kept firmly in service of the community, never a sales channel.
-            </p>
-          </div>
-        </Reveal>
-      </section>
-
-      <section className={`${WRAP} py-10`} aria-label="Supported by">
-        <Reveal>
-          <SupporterWall
-            supporters={SUPPORTERS}
-            caption="Anthropic, via the Claude Community Ambassadors program · and the venues that open their doors to us"
-          />
-        </Reveal>
-      </section>
+      <Section id="anthropic-connection" title="Independent, and in service of the community">
+        <p className={`${LEAD} max-w-[660px]`}>
+          CCK is an independent, volunteer-run community, led by Kenya&apos;s Claude Community Ambassador and
+          supported through Anthropic&apos;s Claude Community Ambassadors program —
+          kept firmly in service of the community, never a sales channel.
+        </p>
+        <SupporterWall
+          className="mt-12"
+          supporters={SUPPORTERS}
+          caption="Anthropic, via the Claude Community Ambassadors program · and the venues that open their doors to us"
+        />
+      </Section>
 
       <section className={`${WRAP} pb-16 pt-6`} aria-label="Join CTA">
-        <Reveal>
-          <CtaBand />
-        </Reveal>
+        <CtaBand />
       </section>
     </>
   );
 }
 
-/**
- * Community timeline with a scroll-linked clay line-draw. The static sand
- * border is the always-visible track (degrade-safe); the clay overlay draws
- * as the list scrolls through the viewport and is omitted under reduced
- * motion. Each milestone reveals once via the shared degrade-safe Reveal.
- */
+/** Past events, newest first. The older ones open in place and are always in the page. */
 function Timeline({ entries }: { entries: TimelineEntry[] }) {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLOListElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start 85%", "end 55%"],
-  });
-  const scaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
-
+  const older = entries.slice(TIMELINE_NEWEST);
   return (
-    <ol ref={ref} className="relative border-l border-sand pl-6">
-      {!reduce && (
-        <motion.span
-          aria-hidden="true"
-          style={{ scaleY, transformOrigin: "top" }}
-          className="pointer-events-none absolute -left-px top-0 h-full w-px bg-clay"
-        />
+    <>
+      <TimelineList entries={entries.slice(0, TIMELINE_NEWEST)} />
+      {older.length > 0 && (
+        <details className="group">
+          <summary className={`${BTN_OUTLINE} mt-6 cursor-pointer list-none group-open:mb-6 [&::-webkit-details-marker]:hidden`}>
+            <span className="group-open:hidden">Show {older.length} earlier events</span>
+            <span className="hidden group-open:inline">Show fewer</span>
+            <ChevronDown aria-hidden="true" className="size-5 group-open:rotate-180" />
+          </summary>
+          <TimelineList entries={older} />
+        </details>
       )}
-      {entries.map((t, i) => (
-        <li key={t.hash} className="mb-7 last:mb-0">
-          <span className="absolute -left-[7px] mt-1.5 h-3.5 w-3.5 rounded-full border-2 border-paper bg-clay" />
-          <Reveal index={i}>
-            <div className="font-inter text-caption font-semibold text-clay">
-              {t.date}
-            </div>
-            <div className="font-display text-subtitle font-medium text-ink">{t.title}</div>
-            {t.description && (
-              <p className="mt-1 max-w-2xl font-inter text-small text-ink-soft">
-                {t.description}
-              </p>
-            )}
-          </Reveal>
+    </>
+  );
+}
+
+function TimelineList({ entries }: { entries: TimelineEntry[] }) {
+  return (
+    <ol className="divide-y divide-sand border-y border-sand">
+      {entries.map((t) => (
+        <li key={t.hash} className="grid gap-x-10 gap-y-1 py-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
+          <p className={`${inner.kicker} tabular-nums sm:pt-1`}>{t.date}</p>
+          <div>
+            <h3 className={SUBHEAD}>{t.title}</h3>
+            {t.description && <p className="mt-1 max-w-[65ch] font-inter text-small text-ink-soft">{t.description}</p>}
+          </div>
         </li>
       ))}
     </ol>
@@ -249,42 +230,40 @@ function TeamCard({ member }: { member: TeamMemberView }) {
     .slice(0, 2)
     .toUpperCase();
   return (
-    <div>
-      <div className="relative mb-3 aspect-square overflow-hidden rounded-card">
-        <SiteImage
-          src={member.avatar}
-          alt={member.name}
-          fill
-          sizes="(max-width: 640px) 45vw, 260px"
-          className="object-cover"
-          fallback={
-            <span aria-hidden="true" className="grid h-full place-items-center bg-band-bg font-display text-title-sm text-on-band">
-              {initials}
-            </span>
-          }
-        />
-      </div>
-      <div className="font-inter text-small font-semibold text-ink">{member.name}</div>
-      <div className="font-inter text-caption text-ink-muted">{member.role}</div>
-      <div className="mt-1 flex items-center text-ink-muted">
+    <div data-slab-group="">
+      <Slab form="print" flat className={inner.frame}>
+        <div className={`${inner.photo} aspect-square`}>
+          <SiteImage
+            src={member.avatar}
+            alt={member.name}
+            fill
+            sizes="(max-width: 640px) 45vw, 260px"
+            className="object-cover"
+            fallback={<span aria-hidden="true" className={inner.initials}>{initials}</span>}
+          />
+        </div>
+      </Slab>
+      <h3 className="mt-4 font-inter text-body font-semibold text-ink">{member.name}</h3>
+      <div className={META}>{member.role}</div>
+      <div className="-ml-3 mt-1 flex items-center text-ink-muted">
         {member.github && (
           <SocialLink href={member.github} label={`${member.name} on GitHub`}>
-            <Github className="h-3.5 w-3.5" />
+            <Github className="size-4" />
           </SocialLink>
         )}
         {member.linkedIn && (
           <SocialLink href={member.linkedIn} label={`${member.name} on LinkedIn`}>
-            <Linkedin className="h-3.5 w-3.5" />
+            <Linkedin className="size-4" />
           </SocialLink>
         )}
         {member.twitter && (
           <SocialLink href={member.twitter} label={`${member.name} on Twitter`}>
-            <Twitter className="h-3.5 w-3.5" />
+            <Twitter className="size-4" />
           </SocialLink>
         )}
         {member.website && (
           <SocialLink href={member.website} label={`${member.name} website`}>
-            <Globe className="h-3.5 w-3.5" />
+            <Globe className="size-4" />
           </SocialLink>
         )}
       </div>

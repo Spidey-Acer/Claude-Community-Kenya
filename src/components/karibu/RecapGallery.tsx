@@ -4,7 +4,10 @@ import { useCallback, useState } from "react"
 import { ChevronDown, Expand } from "lucide-react"
 import { PhotoLightbox } from "@/components/gallery/PhotoLightbox"
 import { BrandPattern } from "./kit/BrandPattern"
+import { Slab } from "./kit/Slab"
 import { SiteImage } from "./kit/SiteImage"
+import { BTN_OUTLINE, BTN_QUIET } from "./kit/tokens"
+import inner from "./inner/Inner.module.css"
 import type { StaticPhoto } from "./photos"
 
 interface Props {
@@ -37,10 +40,10 @@ export function RecapGallery({ href, photos, priority = true }: Props) {
         aria-label={`Open photo ${i + 1} of ${photos.length} — ${photo.alt}`}
         aria-haspopup="dialog"
         onClick={() => setIndex(i)}
-        className={`relative w-full overflow-hidden rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay ${
-          lead ? "col-span-full aspect-[4/3] sm:aspect-[2/1]" : "aspect-[4/3]"
-        }`}
+        className={`${inner.pointed} block w-full rounded-ctl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay ${lead ? "col-span-full" : ""}`}
       >
+        <Slab form="print" flat className={inner.frame}>
+        <span className={`${inner.photo} block ${lead ? "aspect-[4/3] sm:aspect-[2/1]" : "aspect-[4/3]"}`}>
         <SiteImage
           filteredPhoto
           src={photo.src}
@@ -55,31 +58,33 @@ export function RecapGallery({ href, photos, priority = true }: Props) {
             <Expand className="size-5" />
           </span>
         )}
+        </span>
+        </Slab>
       </button>
     )
   }
 
   return (
     <section aria-label="Photos from the event" className="space-y-2">
-      <div className={`grid gap-2 ${photos.length <= 2 ? "grid-cols-1" : photos.length === 3 ? "grid-cols-2" : "grid-cols-3"}`}>
+      <div className={`grid gap-x-1 gap-y-2 ${photos.length <= 2 ? "grid-cols-1" : photos.length === 3 ? "grid-cols-2" : "grid-cols-3"}`}>
         {photos.slice(0, PREVIEW_COUNT).map(tile)}
       </div>
-      <div className="flow-root font-inter text-small">
-        <a className="float-right inline-flex min-h-11 items-center text-clay underline underline-offset-4" href="/photos/remove">
-          Request removal
-        </a>
+      <div className="pt-2">
         {photos.length > PREVIEW_COUNT && (
           <details className="group">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <summary className={`${BTN_OUTLINE} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
               <span className="group-open:hidden">All {photos.length} photos</span>
               <span className="hidden group-open:inline">Show fewer</span>
               <ChevronDown aria-hidden="true" className="size-4 group-open:rotate-180" />
             </summary>
-            <div className="clear-both grid grid-cols-3 gap-2 pt-1">
+            <div className="grid grid-cols-3 gap-x-1 gap-y-2 pt-4">
               {photos.slice(PREVIEW_COUNT).map((photo, i) => tile(photo, i + PREVIEW_COUNT))}
             </div>
           </details>
         )}
+        <a className={`${BTN_QUIET} -ml-5 mt-1`} href="/photos/remove">
+          Request removal
+        </a>
       </div>
       <PhotoLightbox
         photos={photos.map(({ src, alt }) => ({ id: src, url: src, alt }))}

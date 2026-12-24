@@ -54,10 +54,10 @@ export default async function AboutPage() {
     loadPublicPhotos(),
   ]);
 
-  // Timeline = past events, oldest first. Source of truth: admin-managed DB.
+  // Timeline = past events, newest first. Source of truth: admin-managed DB.
   const timelineEntries = allEvents
     .filter((e) => e.status === "completed")
-    .sort((a, b) => a.date.localeCompare(b.date))
+    .sort((a, b) => b.date.localeCompare(a.date))
     .map((e) => ({
       date: formatTimelineDate(e.date),
       title: e.title,
