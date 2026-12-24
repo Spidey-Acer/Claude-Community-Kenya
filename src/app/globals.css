@@ -904,7 +904,8 @@ html:has(.karibu) {
   .karibu h1[data-title] { letter-spacing: -.03em; line-height: 1.1; }
   .karibu h1[data-title="long"] { font-size: var(--text-display, 34px); }
   .karibu h1[data-title="longer"] { font-size: 28px; }
-  .karibu h1[data-title="longest"] { font-size: 24px; line-height: 1.15; }
+  .karibu h1[data-title="longest"] { font-size: 22px; line-height: 1.18; }
+  .karibu h3:is([data-title="longer"], [data-title="longest"]) { font-size: 19px; line-height: 1.2; letter-spacing: -.02em; }
 }
 /* A number set to be read. Module styles use --font-figure directly. */
 .figures {

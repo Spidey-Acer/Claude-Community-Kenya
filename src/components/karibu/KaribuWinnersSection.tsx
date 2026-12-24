@@ -100,7 +100,7 @@ function WinnerCard({ cell }: { cell: EventWinnerCard }) {
       ) : (
         face
       )}
-      <figcaption className="mt-2 break-words font-inter text-small text-ink-soft">
+      <figcaption className="mt-2 break-words font-inter text-caption text-ink-soft">
         <span className="font-semibold text-ink">{cell.caption}</span> · {cell.projectName}
       </figcaption>
     </figure>

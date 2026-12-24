@@ -12,7 +12,7 @@ import styles from "../objects/Objects.module.css";
 import { Button } from "./Button";
 import { Slab } from "./Slab";
 import { eventDayMonth, splitEventTitle } from "./event-title";
-import { formatDay } from "@/lib/dates";
+import { formatDay, tieTime } from "@/lib/dates";
 import { parseEventDate, TYPE_LABEL } from "./event-format";
 
 interface EventTicketProps {
@@ -56,7 +56,7 @@ export function EventTicket({ event, href, actionLabel }: EventTicketProps) {
           <div className={styles.ticketText}>
             <p className={styles.kicker}>{event.city} · {TYPE_LABEL[event.type]}</p>
             <h3 className={styles.name}>{title}</h3>
-            {event.time && <p>{event.time}</p>}
+            {event.time && <p>{tieTime(event.time)}</p>}
             {event.venue && <p>{event.venue}</p>}
             <div className={styles.action}><Button href={href}>{actionLabel}</Button></div>
           </div>

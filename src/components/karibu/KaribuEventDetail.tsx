@@ -39,7 +39,7 @@ import {
   splitTitleCity,
 } from "@/components/karibu/kit";
 import { eventAction, type EventAction } from "@/lib/events/event-list";
-import { formatDay, timeNamesDay } from "@/lib/dates";
+import { formatDay, tieTime, timeNamesDay } from "@/lib/dates";
 import { isEventPast } from "@/lib/event-dates";
 import { EventQaBlock } from "@/components/karibu/conversations/EventQaBlock";
 import { KaribuWinnersSection } from "@/components/karibu/KaribuWinnersSection";
@@ -341,10 +341,10 @@ export function KaribuEventDetail({
                   <dl>
                     <dt>When</dt>
                     <dd>
-                      {timeNamesDay(event.time, event.date) ? <span className={styles.when}>{event.time}</span> : (
+                      {timeNamesDay(event.time, event.date) ? <span className={styles.when}>{tieTime(event.time ?? "")}</span> : (
                         <>
                           <span className={styles.when}>{formatDay(event.date, "weekday")}</span>
-                          {event.time && <span>{event.time}</span>}
+                          {event.time && <span>{tieTime(event.time)}</span>}
                         </>
                       )}
                     </dd>

@@ -143,7 +143,7 @@ export function KaribuBlog({
       <SlabMotion />
       <header className={`${WRAP} grid items-center gap-x-14 gap-y-8 pb-8 pt-8 sm:pt-12 ${mastheadPhoto ? "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" : ""}`}>
         <div className="space-y-5">
-          <h1 className={objects.title}>Notes from the community.</h1>
+          <h1 className={objects.title}>Notes from the&nbsp;community.</h1>
           <p className={`${LEAD} max-w-[34rem]`}>
             Tutorials, meetup recaps and developer stories from Kenya&apos;s Claude community, written by the people building with it.
           </p>

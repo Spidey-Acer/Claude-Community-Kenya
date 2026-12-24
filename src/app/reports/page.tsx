@@ -205,7 +205,7 @@ export default async function ReportsIndexPage() {
       <div className={`${WRAP} pb-16 pt-8 sm:pt-12`}>
         <div className="space-y-10 sm:space-y-14">
           <header className="space-y-5">
-            <h1 className={objects.title}>What we published</h1>
+            <h1 className={objects.title}>What we&nbsp;published</h1>
             <p className={`${LEAD} lg:max-w-[65ch]`}>
               Write-ups and results from Impact Labs and Claude Conversations, published after each event.
             </p>

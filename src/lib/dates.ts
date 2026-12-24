@@ -66,3 +66,14 @@ export function timeNamesDay(time: string | undefined, date: string): boolean {
   if (!time || !day) return false
   return new RegExp(`\\b${day.day} ${day.month.slice(0, 3)}`, "i").test(time)
 }
+
+const MONTH_WORD = MONTHS.map((month) => month.slice(0, 3)).join("|")
+
+/** The stored time with no-break spaces inside "8 AM" and "Fri 1 Jan", so a narrow screen never splits them. */
+export function tieTime(time: string): string {
+  return time
+    .replace(/(\d) (?=[AP]M\b)/gi, "$1\u00a0")
+    .replace(new RegExp(`(${WEEKDAYS.join("|")}) (?=\\d)`, "g"), "$1\u00a0")
+    .replace(new RegExp(`(\\d) (?=(?:${MONTH_WORD}))`, "g"), "$1\u00a0")
+    .replace(/ (?=EAT\b)/g, "\u00a0")
+}

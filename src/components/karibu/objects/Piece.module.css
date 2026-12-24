@@ -10,6 +10,7 @@
 .lead .slab { --depth: 10px; margin-right: 1rem; }
 .lead .title { font-size: var(--size-section); }
 .lead .card .title { font-size: clamp(2.125rem, 5vw, 4rem); line-height: 1; letter-spacing: -.045em; }
+@media (max-width: 639px) { .link.lead .title[data-title] { font-size: 1.625rem; } }
 .lead .text { font-size: clamp(1rem, 1.3vw, 1.125rem); }
 @media (min-width: 740px) {
   .lead { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 3.5rem); align-items: center; }

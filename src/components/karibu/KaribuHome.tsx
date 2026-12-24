@@ -10,6 +10,7 @@ import { TYPE_LABELS } from "@/lib/showcase/constants";
 import { ReportCover } from "./ReportCover";
 import { PhotoFlag } from "./PhotoFlag";
 import { HomeStories } from "./HomeStories";
+import { titleStep } from "./kit/title-step";
 import { WaveEdge, WaveLines } from "./Wave";
 import { SUPPORTERS } from "./supporters";
 import type { StaticPhoto } from "./photos";
@@ -146,7 +147,7 @@ function Reading({ posts, photos, featured }: Props) {
               const text = (
                 <>
                   <p className={styles.kicker}>{formatDay(post.date)} · {post.readingTime} min read</p>
-                  <h3>{post.title}</h3>
+                  <h3 data-title={titleStep(post.title)}>{post.title}</h3>
                 </>
               );
               return (
@@ -186,7 +187,7 @@ function Reading({ posts, photos, featured }: Props) {
                 </Slab>
                 <div>
                   <p className={styles.kicker}>{[TYPE_LABELS[post.type], post.authorName].filter(Boolean).join(" · ")}</p>
-                  <h3>{post.title}</h3>
+                  <h3 data-title={titleStep(post.title)}>{post.title}</h3>
                 </div>
               </Link>
             ))}

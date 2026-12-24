@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { formatDay, formatMonth, timeNamesDay } from "../dates"
+import { formatDay, formatMonth, tieTime, timeNamesDay } from "../dates"
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -59,6 +59,18 @@ describe("formatMonth", () => {
   })
   it("gives nothing for a date it cannot read", () => {
     expect(formatMonth("soon")).toBe("")
+  })
+})
+
+describe("tieTime", () => {
+  const plain = (text: string) => text.replaceAll("\u00a0", "_")
+  it("keeps a clock time and a day from splitting across lines, and changes no word", () => {
+    const stored = "5 PM Thu 31 Dec to 8 AM Fri 1 Jan EAT"
+    expect(plain(tieTime(stored))).toBe("5_PM Thu_31_Dec to 8_AM Fri_1_Jan_EAT")
+    expect(tieTime(stored).replaceAll("\u00a0", " ")).toBe(stored)
+  })
+  it("leaves a time with nothing to tie as it was", () => {
+    expect(tieTime("17:00")).toBe("17:00")
   })
 })
 
