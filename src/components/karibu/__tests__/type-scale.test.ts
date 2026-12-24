@@ -17,7 +17,7 @@ describe("figures", () => {
     ["inner/Inner.module.css", ".stub {"],
     ["Home.module.css", ".ticketFace time {"],
     ["Home.module.css", ".numbers dd {"],
-  ])("%s sets %s in the figure face with figures of one width", (file, rule) => {
+  ])("%s sets %s in the figure face and asks for even-width digits", (file, rule) => {
     const source = read(file);
     const at = source.indexOf(`\n${rule}`);
     const block = source.slice(at, source.indexOf("}", at));

@@ -139,7 +139,9 @@
   --size-section: clamp(2rem, 3.8vw, 3.25rem);
   --size-story: clamp(1.45rem, 2vw, 1.82rem);
   /* The face for a number that is itself the thing being read: the day on a
-   * ticket, a statistic, a countdown. Change this one line to change them all. */
+   * ticket, a statistic, a countdown. Change this one line to change them all.
+   * Fraunces as Google serves it has no even-width digits, so the tabular
+   * setting beside this token only shows once the face here has them. */
   --font-figure: var(--font-display), Georgia, serif;
 
   /* ─── Motion tokens (Karibu motion layer) ─── */
