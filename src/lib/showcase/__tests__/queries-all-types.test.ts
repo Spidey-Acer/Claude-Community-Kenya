@@ -63,6 +63,18 @@ describe("showcase queries across every type", () => {
     expect(await getShowcasePostBySlug("x")).not.toBeNull()
   })
 
+  it("decodes text that was stored HTML-escaped, in the feed and on the detail page", async () => {
+    const stored = {
+      ...approvedRow("PROMPT"),
+      title: "Claude&#x27;s caching", shortDescription: "Fast &amp; cheap", fullDescription: "Say &quot;hi&quot;",
+    }
+    const shown = { title: "Claude's caching", shortDescription: "Fast & cheap", fullDescription: 'Say "hi"' }
+    findMany.mockResolvedValue([stored])
+    findUnique.mockResolvedValue(stored)
+    expect((await getShowcasePosts({ sort: "recent" })).items[0]).toMatchObject(shown)
+    expect(await getShowcasePostBySlug("x")).toMatchObject(shown)
+  })
+
   it("detail returns an approved PROJECT row", async () => {
     findUnique.mockResolvedValue(approvedRow("PROJECT"))
     expect(await getShowcasePostBySlug("x")).toMatchObject({ type: "PROJECT" })

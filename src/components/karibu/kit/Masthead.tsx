@@ -1,12 +1,14 @@
 /**
  * Masthead: the opening block of an inner page. Eyebrow, the page's one h1, a
- * lead paragraph, and an optional media node (a photo) beside it on wide
- * screens. Server component. `flush` drops the outer padding for guide pages
+ * lead paragraph, and an optional media node (a photo), framed as a print,
+ * beside it on wide screens. Server component. `flush` drops the outer padding for guide pages
  * that already sit inside a padded section.
  */
 
 import type { ReactNode } from "react";
-import { EYEBROW, H1, LEAD, WRAP } from "./tokens";
+import styles from "../inner/Inner.module.css";
+import { Slab } from "./Slab";
+import { EYEBROW, LEAD, WRAP } from "./tokens";
 
 interface MastheadProps {
   /** Optional small label above the h1; the rebuilt pages leave it out. */
@@ -21,18 +23,20 @@ interface MastheadProps {
 }
 
 export function Masthead({ eyebrow, title, lead, media, flush = false, children }: MastheadProps) {
-  const layout = media ? "grid items-center gap-10 lg:grid-cols-2" : "";
+  const layout = media ? "grid items-center gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-14" : "";
   return (
-    <header className={flush ? "" : `${WRAP} py-12 sm:py-16`}>
+    <header className={flush ? "" : `${WRAP} pb-10 pt-10 sm:pb-14 sm:pt-16`}>
       <div data-hero-rise="" className={layout}>
         <div>
           {eyebrow && <p className={`${EYEBROW} mb-4`}>{eyebrow}</p>}
-          <h1 className={`${H1} mb-4 max-w-[820px]`}>{title}</h1>
-          {lead && <p className={`${LEAD} max-w-[620px]`}>{lead}</p>}
+          <h1 className={`${flush ? styles.titleSmall : styles.title} mb-5 max-w-[860px] text-ink`}>{title}</h1>
+          {lead && <p className={`${LEAD} max-w-[620px] sm:text-[1.125rem]`}>{lead}</p>}
           {children}
         </div>
         {media && (
-          <div className="relative aspect-[4/3] lg:aspect-[5/4] overflow-hidden rounded-2xl border border-sand">{media}</div>
+          <Slab form="print" sheets={1} className={styles.lead}>
+            <div className={`${styles.photo} aspect-[4/3] lg:aspect-[5/4]`}>{media}</div>
+          </Slab>
         )}
       </div>
     </header>

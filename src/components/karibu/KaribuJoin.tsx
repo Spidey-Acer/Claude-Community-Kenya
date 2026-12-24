@@ -3,13 +3,12 @@
  * WhatsApp-first join flow with a 3-step guide and per-city links.
  */
 
-import Link from "next/link";
 import type { SocialLinks } from "@/lib/social-links-schema";
 import { SiteImage } from "./kit/SiteImage";
-import { Button, CARD, LINK, Masthead, NewTabNote, Section, WRAP } from "@/components/karibu/kit";
-import { Reveal } from "@/components/karibu/motion/Reveal";
+import { Button, LEAD, Masthead, Section, SlabMotion, SUBHEAD, WRAP } from "@/components/karibu/kit";
 import { CtaBand } from "@/components/karibu/CtaBand";
-import { FaqAccordion } from "@/components/karibu/FaqAccordion";
+import { FaqList } from "@/components/karibu/inner/FaqList";
+import inner from "@/components/karibu/inner/Inner.module.css";
 import { faqs } from "@/data/faq";
 
 const STEPS = [
@@ -26,11 +25,14 @@ const JOIN_FAQS = JOIN_FAQ_IDS.map((id) => faqs.find((f) => f.id === id)).filter
 
 export function KaribuJoin({
   mastheadPhoto,
+  closingPhoto,
   links,
 }: {
   links: SocialLinks;
   /** Static photos, with any an admin has hidden already left out (null). */
   mastheadPhoto: string | null;
+  /** The shared closing photo already opens this page, so the band gets another. */
+  closingPhoto: string | null;
 }) {
   const { whatsapp, discord, lumaNairobi, lumaMombasa } = links;
   // Only cities whose link actually resolved (DB or constant fallback) show
@@ -43,6 +45,7 @@ export function KaribuJoin({
 
   return (
     <>
+      <SlabMotion />
       <Masthead
         title="Say hello and you're one of us."
         lead="Free, no application. Introduce yourself and start building with a community across Kenya."
@@ -73,53 +76,43 @@ export function KaribuJoin({
       </Masthead>
 
       <Section id="steps" title="Three steps">
-        <ol className="grid gap-4 sm:grid-cols-3">
+        <ol className="grid gap-8 sm:grid-cols-3 lg:gap-14">
           {STEPS.map((s) => (
-            <li key={s.n} className="rounded-card border border-sand bg-paper-card p-6">
-              <div className="mb-3 font-display text-title text-clay">{s.n}</div>
-              <h3 className="mb-1.5 font-inter text-body font-semibold text-ink">{s.title}</h3>
-              <p className="font-inter text-small text-ink-soft">{s.body}</p>
+            <li key={s.n}>
+              <h3 className={`${inner.words} mb-3 text-ink`}><span className="text-clay">{s.n}. </span>{s.title}</h3>
+              <p className={LEAD}>{s.body}</p>
             </li>
           ))}
         </ol>
       </Section>
 
       <Section id="cities" title="Meet the community in person">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <ul className="divide-y divide-sand border-y border-sand">
           {cities.map((c) => (
-            <a key={c.name} href={c.href} target="_blank" rel="noopener noreferrer" className={CARD}>
-              <div className="flex items-center justify-between p-6">
-                <div>
-                  <div className="font-display text-subtitle font-medium text-ink">{c.name}</div>
-                  <div className="font-inter text-caption text-ink-muted">{c.note}</div>
-                </div>
-                <span className="font-inter text-small font-semibold text-clay">{c.cta}</span>
-              <NewTabNote />
+            <li key={c.name} className="flex items-center justify-between gap-4 py-4">
+              <div>
+                <h3 className={SUBHEAD}>{c.name}</h3>
+                <p className="font-inter text-small text-ink-soft">{c.note}</p>
               </div>
-            </a>
+              <Button href={c.href} external variant="outline">
+                {c.cta}<span className="sr-only"> for {c.name}</span>
+              </Button>
+            </li>
           ))}
+        </ul>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <p className={LEAD}>Not in these cities?</p>
+          <Button href="/get-involved?role=volunteer" variant="outline">Request a chapter</Button>
         </div>
-        <p className="mt-4 font-inter text-small text-ink-muted">
-          Not in these cities?{" "}
-          <Link href="/get-involved?role=volunteer" className="font-semibold text-clay hover:text-clay-dark">
-            Request a chapter
-          </Link>
-        </p>
       </Section>
 
       <Section id="quick-answers" title="Quick answers">
-        <div className="max-w-3xl lg:max-w-none">
-          <FaqAccordion items={JOIN_FAQS} variant="card" />
-        </div>
-        <Link href="/faq" className={`${LINK} mt-2`}>
-          All questions
-        </Link>
+        <FaqList items={JOIN_FAQS} />
+        <Button href="/faq" variant="outline" className="mt-6">All questions</Button>
       </Section>
 
       <section className={`${WRAP} pb-16`} aria-label="Join CTA">
-        <Reveal>
-          <CtaBand />
-        </Reveal>
+        <CtaBand photo={closingPhoto} />
       </section>
     </>
   );

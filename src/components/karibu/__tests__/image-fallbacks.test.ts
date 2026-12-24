@@ -65,7 +65,7 @@ describe("public image fallbacks", () => {
       }],
     }))
     expect(html).toContain("Library")
-    expect(html).toContain("<svg")
+    expect(html).toContain(">L</span>")
     expect(html).not.toContain("private-team-id")
     expect(html).not.toContain("<img")
   })

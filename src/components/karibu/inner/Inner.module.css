@@ -1,0 +1,117 @@
+/* The home page's objects at inner-page scale. All depth comes from Slab;
+   this file sets faces, type and layout only. */
+.title, .heading, .words {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.title { font-size: clamp(2.7rem, 6.2vw, 5rem); line-height: 1; letter-spacing: -.045em; }
+.titleSmall { composes: title; font-size: clamp(2.2rem, 4.4vw, 3.5rem); line-height: 1.04; }
+.heading { font-size: clamp(2rem, 3.8vw, 3.25rem); line-height: 1.08; }
+.section { padding-block: clamp(2rem, 4.2vw, 3.75rem); }
+.kicker { font: 600 .875rem/1.45 var(--font-inter-stack); color: var(--clay-dark); }
+
+/* Print: a photo or a title card on white stock. The thick edge falls to the
+   right and below, so every print keeps a margin there. */
+.frame { margin: 0 .75rem .75rem 0; }
+.photo { position: relative; overflow: hidden; background: var(--paper-alt); }
+.lead { margin-inline: .25rem 1.25rem; }
+.pointed { cursor: zoom-in; }
+
+/* Ticket: a stub, a row of holes, then the words. */
+.ticket { height: 100%; margin: 0 6px 6px 0; }
+.face { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 100%; color: var(--ink); }
+.stub {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-width: 4.75rem;
+  padding: .85rem 1.15rem .85rem 1rem;
+  text-align: center;
+  background: var(--paper-alt);
+  font: 500 1.75rem/1 var(--font-display), Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+.stub::after {
+  content: "";
+  position: absolute;
+  inset: 3px -2px 3px auto;
+  width: 4px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--face) 45%, var(--edge)) 1.5px, transparent 1.9px) 0 0 / 4px 8px;
+}
+.stub small { font: 600 .875rem/1.35 var(--font-inter-stack); }
+.stub[data-strong] { background: var(--band-bg); color: var(--on-band); }
+.body { align-self: center; min-width: 0; padding: .9rem 1.15rem; }
+/* A stub that carries words sits on top, torn off along its lower edge. */
+.tall { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+.tall .stub { text-align: left; padding: 1.1rem 1.35rem 1.2rem; font-size: 1.5rem; line-height: 1.12; letter-spacing: -.02em; }
+.tall .stub::after { inset: auto 3px -2px 3px; width: auto; height: 4px; background-size: 8px 4px; }
+.tall .body { align-self: stretch; display: flex; flex-direction: column; padding: 1.25rem 1.35rem 1.35rem; }
+@media (min-width: 740px) {
+  .wide { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); grid-template-rows: auto; }
+  .wide .stub { padding: 1.35rem 1.5rem; }
+  .wide .stub::after { inset: 3px -2px 3px auto; width: 4px; height: auto; background-size: 4px 8px; }
+  .wide .body { padding: 1.35rem 1.75rem; }
+}
+.ticketLink { display: block; height: 100%; border-radius: 2px; }
+.ticketLink:hover .name { color: var(--clay-dark); }
+.name { font: 600 1rem/1.3 var(--font-inter-stack); color: var(--ink); overflow-wrap: anywhere; }
+
+/* Title card: work with no picture carries its own title. */
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.25rem;
+  height: 100%;
+  padding: clamp(1.25rem, 2.2vw, 2rem);
+  background: var(--panel-dark);
+  color: var(--scrim-text);
+}
+.card[data-tone="clay"] { background: var(--band-bg); color: var(--on-band); }
+.words { font-size: clamp(1.45rem, 2vw, 1.82rem); line-height: 1.08; letter-spacing: -.035em; }
+.wordsLarge { composes: words; font-size: clamp(2.6rem, 7.4vw, 6rem); line-height: .98; letter-spacing: -.045em; }
+.card p { font: 400 .9375rem/1.45 var(--font-inter-stack); }
+.card .place { font-weight: 600; }
+.cardLink { display: block; height: 100%; border-radius: 2px; }
+.cardLink > [data-slab] { height: calc(100% - .75rem); }
+.initials { display: grid; place-items: center; height: 100%; background: var(--band-bg); color: var(--on-band); font: 500 clamp(2.5rem, 6vw, 4.5rem)/1 var(--font-display), Georgia, serif; }
+
+/* The same paper in both themes, for a page that never changes colour. */
+.fixedPaper { --print: #FFFDF8; --edge: #76593A; }
+
+/* Closing band: runs edge to edge out of any centred wrapper and cancels the
+   4rem that every caller leaves under it, so it meets the footer. */
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  margin-bottom: -4rem;
+  padding: calc(clamp(3.5rem, 7vw, 7rem) + 2rem) 1.25rem;
+  text-align: center;
+  color: var(--scrim-text);
+  background: var(--panel-dark);
+}
+.band > img { z-index: -2; }
+.band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(18 12 7 / 74%); }
+.band p { max-width: 30rem; margin: clamp(1rem, 2vw, 1.5rem) auto clamp(1.5rem, 3vw, 2.25rem); font: 400 clamp(1rem, 1.45vw, 1.25rem)/1.5 var(--font-inter-stack); }
+.band :focus-visible { outline: 2px solid var(--scrim-text); outline-offset: 3px; }
+/* The photo is dark in both themes, so its buttons keep the light-theme pair. */
+.bandButtons { --paper: #F4EEE3; --ink: #23201B; }
+.bandButton { border: 1px solid var(--scrim-text); color: var(--scrim-text); }
+.bandButton:hover { background: rgb(251 247 240 / 14%); }
+
+/* Questions: native disclosure, so every answer is in the page. */
+.question { border-top: 1px solid var(--sand); }
+.question:last-child { border-bottom: 1px solid var(--sand); }
+.question summary { display: flex; min-height: 3.5rem; cursor: pointer; list-style: none; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .9rem; }
+.question summary::-webkit-details-marker { display: none; }
+.question summary:hover { color: var(--clay-dark); }
+.question svg { flex: none; transition: transform 200ms; }
+.question[open] svg { transform: rotate(180deg); }
+.question p { max-width: 65ch; padding-bottom: 1.35rem; }
+@media (prefers-reduced-motion: reduce) { .question svg { transition: none; } }

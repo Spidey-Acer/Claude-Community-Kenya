@@ -11,6 +11,7 @@ import { findPublicEventResults, hasPublishedRecap } from "@/lib/impact-lab/publ
 import { loadEventProjects } from "@/lib/impact-lab/event-projects"
 import { loadPublicPhotos } from "@/lib/hidden-photos";
 import { eventGallery, withEventCover } from "@/lib/event-photos";
+import { leadWithPhoto, withNamedAlbums } from "../event-albums";
 
 // Always check the current photo takedowns before rendering.
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [event, allEvents, visible] = await Promise.all([
+  const [event, allEvents, photos] = await Promise.all([
     getEventBySlug(slug),
     getEvents().catch(() => []),
     loadPublicPhotos(),
@@ -58,6 +59,7 @@ export default async function EventDetailPage({
   if (!event) {
     notFound();
   }
+  const visible = withNamedAlbums(photos);
 
   // One resolver, and it only accepts a link an organiser actually set.
   // Everything below that names a cohort (the judges panel, the winners
@@ -177,7 +179,7 @@ export default async function EventDetailPage({
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventJsonLd) }}
       />
       <KaribuEventDetail
-        event={withEventCover(event, visible)}
+        event={leadWithPhoto(event, visible)}
         agendaEntries={agendaEntries}
         descriptionParagraphs={descriptionParagraphs}
         approvedDemos={approvedDemos}

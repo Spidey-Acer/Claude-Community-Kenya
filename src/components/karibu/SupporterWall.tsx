@@ -1,13 +1,11 @@
 /**
- * SupporterWall — Anthropic + venue-partner logo wall (home, /about). Ports
- * africahackon's partner carousel, minus the carousel: five real names is a
- * row, not a scroll. Venues without a logo asset render their name as a
- * serif wordmark instead of a "logo slot" placeholder — an annotation from
- * the canvas that must never render as shipped copy.
+ * SupporterWall: Anthropic and the venue partners as one plain row of names
+ * on /about. A supporter without a logo file is set as a word, never as an
+ * empty logo slot.
  */
 
 import Image from "next/image";
-import { NewTabNote } from "./kit";
+import { META, NewTabNote, SUBHEAD } from "./kit";
 
 export interface Supporter {
   name: string;
@@ -29,46 +27,36 @@ export function SupporterWall({ supporters, caption, className }: SupporterWallP
   if (supporters.length === 0) return null;
   return (
     <div className={className}>
-      <div className="mb-7 text-center font-inter text-caption font-semibold text-ink-muted">
-        Supported by
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <h3 className={SUBHEAD}>Supported by</h3>
+      <ul className="mt-3 flex flex-wrap items-center gap-x-10 gap-y-1 border-y border-sand py-4">
         {supporters.map((s) => (
-          <Cell key={s.name} supporter={s} />
+          <li key={s.name}><Name supporter={s} /></li>
         ))}
-      </div>
-      {caption && (
-        <p className="mt-[18px] text-center font-inter text-small text-ink-muted">{caption}</p>
-      )}
+      </ul>
+      {caption && <p className={`${META} mt-4`}>{caption}</p>}
     </div>
   );
 }
 
-function Cell({ supporter }: { supporter: Supporter }) {
-  const inner = supporter.logo ? (
+function Name({ supporter }: { supporter: Supporter }) {
+  const name = supporter.logo ? (
     <Image
       src={supporter.logo}
       alt={supporter.name}
-      width={140}
-      height={32}
-      style={{ width: "auto", height: "22px" }}
-      className={`object-contain ${supporter.invertInDark ? "anthropic-mark" : ""}`}
+      width={154}
+      height={18}
+      className={supporter.invertInDark ? "anthropic-mark" : ""}
     />
   ) : (
-    <span className="text-center font-newsreader text-body leading-[1.15] text-ink">
-      {supporter.name}
-    </span>
+    <span className="font-display text-subtitle font-medium text-ink">{supporter.name}</span>
   );
-
-  const cellClass =
-    "flex h-[76px] items-center justify-center rounded-xl border border-sand bg-paper-card px-3.5 grayscale opacity-[0.78] transition-[filter,opacity] duration-200 hover:grayscale-0 hover:opacity-100";
-
+  const row = "inline-flex min-h-11 items-center";
   return supporter.href ? (
-    <a href={supporter.href} target="_blank" rel="noopener noreferrer" className={cellClass}>
-      {inner}
+    <a href={supporter.href} target="_blank" rel="noopener noreferrer" className={row}>
+      {name}
       <NewTabNote />
     </a>
   ) : (
-    <div className={cellClass}>{inner}</div>
+    <span className={row}>{name}</span>
   );
 }

@@ -32,7 +32,7 @@ export default async function JoinPage() {
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Join" }]} />
-      <KaribuJoin links={links} mastheadPhoto={staticPhotos.masthead.join} />
+      <KaribuJoin links={links} mastheadPhoto={staticPhotos.masthead.join} closingPhoto={staticPhotos.masthead.blog} />
     </>
   );
 }

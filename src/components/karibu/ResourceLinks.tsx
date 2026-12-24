@@ -7,7 +7,8 @@
  */
 
 import { Reveal } from "@/components/karibu/motion/Reveal";
-import { LEAD, NewTabNote, SUBHEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
+import inner from "@/components/karibu/inner/Inner.module.css";
+import { BTN_OUTLINE, LEAD, NewTabNote, SUBHEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
 import { getResourceCategories, getResourcesByCategory } from "@/data/resources";
 import type { Resource } from "@/data/resources";
 
@@ -42,7 +43,7 @@ function LinkGroup({ category }: { category: string }) {
       </ul>
       {rest.length > 0 && (
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center font-inter text-body font-semibold text-clay hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay [&::-webkit-details-marker]:hidden">
+          <summary className={`${BTN_OUTLINE} mt-3 cursor-pointer list-none group-open:mb-3 [&::-webkit-details-marker]:hidden`}>
             Show all<span className="sr-only">{` ${category} links`}</span>
           </summary>
           <ul className="divide-y divide-sand border-b border-sand">
@@ -59,8 +60,8 @@ function LinkGroup({ category }: { category: string }) {
 export function ResourceLinks() {
   const categories = getResourceCategories();
   return (
-    <section id="links" aria-labelledby="links-heading" className={`${WRAP} scroll-mt-24 py-10 sm:py-12`}>
-      <SectionHeading id="links-heading" title="Curated links" />
+    <section id="links" aria-labelledby="links-heading" className={`${WRAP} ${inner.section} scroll-mt-24`}>
+      <SectionHeading id="links-heading" title="Curated links" large />
       <p className={`${LEAD} mb-6 max-w-[640px]`}>
         Tools, docs and communities worth bookmarking, picked for Kenyan developers.
       </p>

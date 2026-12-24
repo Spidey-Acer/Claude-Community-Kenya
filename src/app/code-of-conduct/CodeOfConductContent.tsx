@@ -4,7 +4,7 @@
  */
 
 import { Reveal } from "@/components/karibu/motion/Reveal";
-import { Masthead, NewTabNote, WRAP } from "@/components/karibu/kit";
+import { H2, Masthead, NewTabNote, WRAP } from "@/components/karibu/kit";
 import { CONTACT } from "@/lib/constants";
 
 const expectedBehaviors = [
@@ -31,7 +31,7 @@ const enforcementSteps = [
   { level: "Severe", action: "Permanent ban" },
 ];
 
-const H2_CLASS = "mb-3 mt-8 font-display text-subtitle font-medium text-ink";
+const H2_CLASS = `${H2} mb-3 mt-12`;
 const BODY_CLASS = "font-inter text-body text-ink-soft";
 const LIST_CLASS = `list-inside list-disc space-y-2 marker:text-clay ${BODY_CLASS}`;
 const LINK_CLASS = "font-semibold text-clay hover:text-clay-dark wrap-anywhere";
@@ -43,10 +43,10 @@ export function CodeOfConductContent() {
 
       <section className={`${WRAP} pb-20`}>
         <Reveal>
-          <article className="rounded-card border border-sand bg-paper-card p-6 sm:p-8 md:p-12">
+          <article className="border-t border-sand pt-8 sm:pt-10">
             <div className="max-w-[68ch]">
             <div className="mb-8">
-              <h2 className={`${H2_CLASS} mt-0`}>Our Pledge</h2>
+              <h2 className={`${H2} mb-3`}>Our Pledge</h2>
               <p className={BODY_CLASS}>
                 We pledge to make participation in Claude Community Kenya a
                 harassment-free experience for everyone, regardless of age, body
@@ -74,8 +74,8 @@ export function CodeOfConductContent() {
               </ul>
             </div>
 
-            <div className="mb-8 rounded-card border border-sand bg-paper-alt p-5 sm:p-6">
-              <h2 className="mb-3 font-display text-subtitle font-medium text-ink">Reporting</h2>
+            <div className="mb-8">
+              <h2 className={H2_CLASS}>Reporting</h2>
               <p className={`mb-4 ${BODY_CLASS}`}>
                 If you experience or witness unacceptable behavior, please report
                 it through any of the following channels:
@@ -99,7 +99,7 @@ export function CodeOfConductContent() {
               <ol className="space-y-3">
                 {enforcementSteps.map((step, index) => (
                   <li key={step.level} className="flex items-center gap-4">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-paper-alt font-inter text-small font-semibold text-clay">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-band-bg font-inter text-small font-semibold text-on-band">
                       {index + 1}
                     </span>
                     <span className={BODY_CLASS}>

@@ -1,25 +1,16 @@
 /**
- * WorkCard: one member submission (project, prompt, MCP server) as a link card
- * to its showcase page: cover on a matte, type label, title, short description
- * and author. The whole card is one link, so nothing interactive nests inside.
- *
- * Full mode (the Showcase feed) adds event provenance, needs badges and an
- * engagement strip. Compact mode keeps the same cover on the home page.
+ * WorkCard: one member submission (project, prompt, MCP server) linked to its
+ * showcase page: its picture as a print, or its title as a printed card, then
+ * description, needs, author and engagement. `lead` is the feed's large one.
  */
 
 import { SiteImage } from "./SiteImage";
-import { WorkArtwork } from "./WorkArtwork";
-import Link from "next/link";
 import { Heart, MessageCircle } from "lucide-react";
 import type { ShowcasePostView } from "@/lib/showcase/queries";
 import { NEED_LABELS, TYPE_LABELS } from "@/lib/showcase/constants";
-import { BADGE_CLAY, CARD, META } from "./tokens";
-
-interface WorkCardProps {
-  submission: ShowcasePostView;
-  /** Hide event, needs, reaction and comment counts. */
-  compact?: boolean;
-}
+import objects from "../objects/Objects.module.css";
+import { Piece } from "../objects/Piece";
+import { BADGE_CLAY } from "./tokens";
 
 /** Top reactions shown on the card; the full row lives on the detail page. */
 function topReactions(counts: Record<string, number>, limit = 3): Array<[string, number]> {
@@ -29,39 +20,43 @@ function topReactions(counts: Record<string, number>, limit = 3): Array<[string,
     .slice(0, limit);
 }
 
-export function WorkCard({ submission, compact = false }: WorkCardProps) {
+interface WorkCardProps {
+  submission: ShowcasePostView;
+  /** The page's one large piece. Only for work that has a picture. */
+  lead?: boolean;
+}
+
+export function WorkCard({ submission, lead = false }: WorkCardProps) {
+  const { coverImageUrl, title } = submission;
+  const type = TYPE_LABELS[submission.type];
+  const byline = [
+    submission.authorName && `by ${submission.authorName}`,
+    submission.eventName && `From ${submission.eventName}`,
+  ].filter(Boolean).join(" · ");
   return (
-    <Link href={`/showcase/${submission.slug}`} className={`${CARD} min-w-0`}>
-      <div className="relative aspect-[2/1] w-full shrink-0 overflow-hidden bg-paper-alt">
+    <Piece
+      href={`/showcase/${submission.slug}`}
+      title={title}
+      label={type}
+      tone={submission.type === "PROMPT" ? "clay" : undefined}
+      lead={lead}
+      picture={coverImageUrl && (
         <SiteImage
-          src={submission.coverImageUrl}
-          alt={submission.media.find((m) => m.url === submission.coverImageUrl)?.alt || `Cover for ${submission.title}`}
+          src={coverImageUrl}
+          alt={submission.media.find((m) => m.url === coverImageUrl)?.alt || `Cover for ${title}`}
           fill
-          sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-          className="object-contain"
-          fallback={<WorkArtwork slug={submission.slug} type={submission.type} />}
+          priority={lead}
+          sizes={lead ? "(min-width: 1180px) 640px, (min-width: 740px) 58vw, 92vw" : "(min-width: 1024px) 360px, (min-width: 768px) 46vw, 92vw"}
+          className="object-cover object-top"
+          fallback={<div className={objects.initial} aria-hidden="true">{type}</div>}
         />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col p-5">
-        <p className="mb-1.5 font-inter text-caption font-semibold text-ink-muted">
-          {TYPE_LABELS[submission.type]}
-        </p>
-        {!compact && submission.eventName && (
-          <p className="mb-1.5 break-words font-inter text-caption font-semibold text-clay">
-            From {submission.eventName}
-          </p>
-        )}
-        <h3 className="mb-1.5 break-words font-display text-subtitle font-medium leading-tight text-ink transition-colors group-hover:text-clay">
-          {submission.title}
-        </h3>
-        <p className="mb-3 line-clamp-3 flex-1 font-inter text-small text-ink-soft">
-          {submission.shortDescription}
-        </p>
-        {!compact && <NeedsBadges needs={submission.needs} />}
-        {submission.authorName && <p className={META}>by {submission.authorName}</p>}
-        {!compact && <EngagementStrip submission={submission} />}
-      </div>
-    </Link>
+      )}
+    >
+      <p className={`mb-3 text-ink-soft ${lead ? "line-clamp-5" : "line-clamp-3"}`}>{submission.shortDescription}</p>
+      <NeedsBadges needs={submission.needs} />
+      {byline && <p className="text-small text-ink-soft">{byline}</p>}
+      <EngagementStrip submission={submission} />
+    </Piece>
   );
 }
 

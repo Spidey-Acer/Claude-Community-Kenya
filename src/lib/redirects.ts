@@ -33,6 +33,7 @@ export const PUBLIC_REDIRECTS: ReadonlyArray<PublicRedirect> = [
   { source: "/submit-idea", destination: "/get-involved?role=idea", permanent: true },
   { source: "/team", destination: "/about#team", permanent: true },
   { source: "/team/:slug", destination: "/about#team", permanent: true },
+  { source: "/learn", destination: "/resources", permanent: true },
   { source: "/resources/links", destination: "/resources#links", permanent: true },
   { source: "/chat", destination: "/", permanent: true },
 ];

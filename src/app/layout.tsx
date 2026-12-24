@@ -4,10 +4,12 @@ import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
 import { isKaribuEnabled, isKaribuCanaryHit } from "@/lib/karibu/feature-flag";
-import { ensureVisitorId, getAudienceCookie } from "@/lib/karibu/cookies";
+import { getVisitorId, getAudienceCookie } from "@/lib/karibu/cookies";
 import { type AudienceState } from "@/contexts/AudienceContext";
 import { prisma } from "@/lib/prisma";
 import { getSocialLinks } from "@/lib/social-links";
+import { loadPublicPhotos } from "@/lib/hidden-photos";
+import { ClosingPhotoProvider } from "@/contexts/ClosingPhotoContext";
 import { getBandData } from "@/lib/band-data";
 import { buildBandCopy } from "@/components/karibu/band-copy";
 import { SITE_CONFIG, SITE_SELF_DESCRIPTION, SOCIAL_LINKS } from "@/lib/constants";
@@ -187,11 +189,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const visitorId = await ensureVisitorId();
+  // Read only: a layout may not set a cookie. src/proxy.ts sets it for every page
+  // it matches; a path it skips (a missing file under /images) has none.
+  const visitorId = await getVisitorId();
   const audienceCookie = await getAudienceCookie();
   const karibuEnabled = isKaribuEnabled();
-  const canaryHit = karibuEnabled && isKaribuCanaryHit(visitorId);
-  const socialLinks = await getSocialLinks();
+  const canaryHit = karibuEnabled && visitorId !== null && isKaribuCanaryHit(visitorId);
+  const [socialLinks, photos] = await Promise.all([getSocialLinks(), loadPublicPhotos()]);
 
   // Source of truth = DB session, not just the cookie.
   // The cck-audience cookie can fail to propagate when set from inside the
@@ -278,14 +282,16 @@ export default async function RootLayout({
       <body className="antialiased">
         <GoogleAnalytics />
         <WebVitals />
-        <ConditionalLayout
-          audienceState={audienceState}
-          showKaribu={showKaribu}
-          socialLinks={socialLinks}
-          bandCopy={bandCopy}
-        >
-          {children}
-        </ConditionalLayout>
+        <ClosingPhotoProvider value={photos.masthead.join}>
+          <ConditionalLayout
+            audienceState={audienceState}
+            showKaribu={showKaribu}
+            socialLinks={socialLinks}
+            bandCopy={bandCopy}
+          >
+            {children}
+          </ConditionalLayout>
+        </ClosingPhotoProvider>
       </body>
     </html>
   );
