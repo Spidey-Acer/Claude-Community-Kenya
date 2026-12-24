@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
-import { H1, LEAD, SectionHeading, WRAP } from "@/components/karibu/kit";
+import { Masthead, SectionHeading, SlabMotion, WRAP } from "@/components/karibu/kit";
 import { GuideRow } from "@/components/karibu/GuideRow";
-import { GuideRows, LearnFaq, SuggestedPath, type LearnCard } from "@/components/karibu/KaribuLearn";
+import { LearnFaq, LearnPath, type LearnStep } from "@/components/karibu/KaribuLearn";
+import inner from "@/components/karibu/inner/Inner.module.css";
 import { ResourceLinks } from "@/components/karibu/ResourceLinks";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getPublishedGuides } from "@/lib/data";
@@ -27,42 +28,60 @@ export const metadata: Metadata = {
   },
 };
 
-const resourceCards: readonly LearnCard[] = [
+/** The path in reading order; every guide belongs to the step that needs it. */
+const STEPS: readonly LearnStep[] = [
   {
-    title: "Getting Started",
-    href: "/resources/getting-started",
-    description:
-      "New to Claude? Start here. Learn what Claude is and how to begin.",
+    title: "Prompt with confidence",
+    body: "Learn the basics and get a real result in an afternoon.",
+    cards: [
+      {
+        title: "Getting Started",
+        href: "/resources/getting-started",
+        description:
+          "New to Claude? Start here. Learn what Claude is and how to begin.",
+      },
+      {
+        title: "Courses & Learning Paths",
+        href: "/resources/courses",
+        description:
+          "Free structured courses from Anthropic — from API basics to advanced tool use.",
+      },
+    ],
   },
   {
-    title: "Claude Code",
-    href: "/resources/claude-code",
-    description:
-      "Master the CLI tool that's changing how developers build software.",
+    title: "Build with Claude Code",
+    body: "Ship a small app or tool end to end.",
+    cards: [
+      {
+        title: "Claude Code",
+        href: "/resources/claude-code",
+        description:
+          "Master the CLI tool that's changing how developers build software.",
+      },
+      {
+        title: "Advanced Workflows",
+        href: "/resources/workflows",
+        description:
+          "Agentic patterns, plan mode, git worktrees, and production strategies.",
+      },
+      {
+        title: "Claude API Guide",
+        href: "/resources/api-guide",
+        description:
+          "Complete API reference — authentication, models, streaming, tool use, and code examples.",
+      },
+      {
+        title: "Production Guide",
+        href: "/resources/production-guide",
+        description:
+          "Deploy Claude to production — error handling, rate limits, cost optimization, and security.",
+      },
+    ],
   },
   {
-    title: "Advanced Workflows",
-    href: "/resources/workflows",
-    description:
-      "Agentic patterns, plan mode, git worktrees, and production strategies.",
-  },
-  {
-    title: "Courses & Learning Paths",
-    href: "/resources/courses",
-    description:
-      "Free structured courses from Anthropic — from API basics to advanced tool use.",
-  },
-  {
-    title: "Claude API Guide",
-    href: "/resources/api-guide",
-    description:
-      "Complete API reference — authentication, models, streaming, tool use, and code examples.",
-  },
-  {
-    title: "Production Guide",
-    href: "/resources/production-guide",
-    description:
-      "Deploy Claude to production — error handling, rate limits, cost optimization, and security.",
+    title: "Come to a workshop",
+    body: "Go further with people who'll help in person.",
+    cards: [],
   },
 ];
 
@@ -76,21 +95,13 @@ export default async function ResourcesPage() {
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Learn" }]} />
 
-      <header className={`${WRAP} pb-2 pt-8 sm:pt-12`}>
-        <div data-hero-rise="">
-          <h1 className={`${H1} mb-3`}>Learn</h1>
-          <p className={`${LEAD} max-w-[620px]`}>
-            Notes, guides and courses from the community, free to download and share.
-          </p>
-        </div>
-      </header>
-
-      <SuggestedPath />
-      <GuideRows cards={resourceCards} />
+      <SlabMotion />
+      <Masthead title="Learn" lead="Notes, guides and courses from the community, free to download and share." />
+      <LearnPath steps={STEPS} />
 
       {guides.length > 0 && (
-        <section id="guides" aria-labelledby="guides-heading" className={`${WRAP} py-6 sm:py-10`}>
-          <SectionHeading id="guides-heading" title="Guides and notes" />
+        <section id="guides" aria-labelledby="guides-heading" className={`${WRAP} ${inner.section}`}>
+          <SectionHeading id="guides-heading" title="Guides and notes" large />
           <ul className="divide-y divide-sand border-y border-sand">
             {guides.map((guide) => (
               <GuideRow key={guide.slug} guide={guide} />
