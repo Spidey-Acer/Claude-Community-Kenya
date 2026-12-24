@@ -4,6 +4,8 @@
 .picture, .card { aspect-ratio: var(--piece-ratio, 1.3); }
 .text { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: .85rem .5rem 0 .25rem; }
 .title { overflow-wrap: anywhere; }
+/* The shape is a minimum: a long title makes the card taller, so the date stays on it. */
+.slab .card { height: auto; }
 .card .title { font-size: var(--piece-title, clamp(1.45rem, 2vw, 1.82rem)); }
 .text .title { margin-block: .25rem .35rem; }
 
