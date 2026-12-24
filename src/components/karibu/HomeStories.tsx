@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, ArrowRight, PenLine } from "lucide-react";
 import { community, entryHref, publicEntries, type Entry, type Story } from "@/data/stories";
 import type { PublicPhotos } from "@/lib/hidden-photos";
 import { HEALTH_LAB_COHORT, type StaticPhoto } from "./photos";
-import { Button, SiteImage, WRAP } from "./kit";
-import { WaveEdge, WaveLines } from "./Wave";
+import { Button, SiteImage, Slab, WRAP } from "./kit";
+import { WaveEdge } from "./Wave";
 import { SaveStory, SavedStories } from "./SavedStories";
 import { StoryPhotos } from "./StoryPhotos";
 import styles from "./Home.module.css";
@@ -32,7 +31,7 @@ function Feature({ story, photos }: { story: Story; photos: StaticPhoto[] }) {
           <figcaption>{story.attribution ?? story.name}</figcaption>
         </figure>
         <div className="flex flex-wrap items-center gap-3">
-          <Button href={entryHref(story)} variant="outline">Read the story <ArrowRight size={18} aria-hidden="true" /></Button>
+          <Button href={entryHref(story)} variant="outline">Read the story</Button>
           <SaveStory href={entryHref(story)} title={story.title} />
         </div>
       </div>
@@ -42,19 +41,26 @@ function Feature({ story, photos }: { story: Story; photos: StaticPhoto[] }) {
 
 function StoryCard({ story, photo }: { story: Story; photo?: StaticPhoto }) {
   return (
-    <article className={styles.story}>
-      {photo && <SiteImage filteredPhoto src={photo.src} alt={photo.alt} fill className="object-cover object-[50%_36%]"
-        sizes="(min-width: 900px) 540px, 95vw" />}
-      <WaveLines className="text-scrim-text/10" />
-      <div>
+    <article className={styles.story} data-slab-group>
+      {photo && (
+        <Slab form="print" sheets={1} className={styles.storyPhoto}>
+          <div className={styles.print}>
+            <SiteImage filteredPhoto src={photo.src} alt={photo.alt} fill className="object-cover object-[50%_36%]"
+              sizes="(min-width: 900px) 640px, 95vw" />
+          </div>
+          {/* The title is the link readers meet. This one only widens the target. */}
+          <Link href={entryHref(story)} className="absolute inset-0" tabIndex={-1} aria-hidden="true" />
+        </Slab>
+      )}
+      <Slab form="print" flat className={styles.caption}>
         <p className={styles.kicker}>{story.context}</p>
-        <h3><Link href={entryHref(story)}>{story.title} <ArrowUpRight aria-hidden="true" size={23} /></Link></h3>
+        <h3><Link href={entryHref(story)}>{story.title}</Link></h3>
         <p>{story.name}</p>
         <p>{story.summary}</p>
         <blockquote cite={story.source}>“{story.quote}”</blockquote>
         <small>{story.attribution ?? story.name}</small>
-      </div>
-      <SaveStory href={entryHref(story)} title={story.title} />
+        <SaveStory href={entryHref(story)} title={story.title} />
+      </Slab>
     </article>
   );
 }
@@ -69,16 +75,11 @@ export function HomeStories({ photos, entries = community }: Props) {
   const [lead, ...more] = published.filter(item => item.kind === "story");
   const voices = published.filter(item => item.kind === "voice");
   const profiles = published.filter(item => item.kind === "profile");
-  const covers = {
-    firstMeetup: photos?.firstMeetup,
-    workshop: photos?.masthead.join,
-    presentation: photos?.masthead.blog,
-  };
   return (
     <>
       {lead && (
         <section className={WRAP} aria-labelledby="stories-title">
-          <h2 id="stories-title" className={styles.heading}>Stories from the <em>community</em></h2>
+          <h2 id="stories-title" className={styles.heading}>Stories from the community</h2>
           <SavedStories stories={[lead, ...more].map(story => ({ title: story.title, href: entryHref(story) }))} />
           <Feature story={lead} photos={albumFor(lead, photos)} />
           {more.length > 0 && (
@@ -94,16 +95,15 @@ export function HomeStories({ photos, entries = community }: Props) {
         <section aria-labelledby="voices-title" className={styles.voices}>
           <WaveEdge className="top-[-1px] rotate-180 text-paper" />
           <div className={WRAP}>
-            <h2 className={styles.heading} id="voices-title">In their <em>words</em></h2>
+            <h2 className={styles.heading} id="voices-title">In their words</h2>
             <p className="mt-2 text-ink-soft">From the people writing our recaps and sharing their projects.</p>
-            <div className={styles.cards}>
+            <div className={styles.screen}>
               {voices.map(voice => (
                 <Link key={voice.context} href={entryHref(voice)} className={styles.voice}>
-                  <WaveLines className="text-clay/10" />
                   <figure>
                     <blockquote cite={voice.source}>“{voice.quote}”</blockquote>
                     <figcaption>
-                      <strong>{voice.name} <ArrowUpRight size={17} aria-hidden="true" /></strong>
+                      <strong>{voice.name}</strong>
                       {voice.role} · {voice.context}
                     </figcaption>
                   </figure>
@@ -115,31 +115,22 @@ export function HomeStories({ photos, entries = community }: Props) {
         </section>
       )}
       <section className={WRAP} aria-labelledby="profiles-title">
-        <h2 className={styles.heading} id="profiles-title">How I use <em>Claude</em></h2>
+        <h2 className={styles.heading} id="profiles-title">How I use Claude</h2>
         <div className={styles.profiles}>
-          {profiles.map(profile => {
-            const cover = covers[profile.cover];
-            return (
-              <Link key={entryHref(profile)} className={styles.profile} href={entryHref(profile)}>
-                {cover && (
-                  <div className={styles.portrait}>
-                    <SiteImage filteredPhoto src={cover} alt="" fill sizes="(min-width: 900px) 360px, 50vw" className="object-cover" />
-                    <WaveEdge className="text-paper-card" />
-                  </div>
-                )}
-                <div className="p-5">
-                  <p className={styles.kicker}>{profile.context} · {profile.name}</p>
-                  <h3><span className="sr-only">How I use Claude: {profile.name}, </span>{profile.topic} <ArrowUpRight size={20} aria-hidden="true" /></h3>
+          {profiles.map(profile => (
+            <Link key={entryHref(profile)} className={styles.profile} href={entryHref(profile)}>
+              <Slab form="print" flat sheets={1}>
+                <div className={styles.typeFace}>
+                  <h3><span className="sr-only">How I use Claude: {profile.name}, </span>{profile.topic}</h3>
+                  <p>{profile.context} · {profile.name}</p>
                 </div>
-              </Link>
-            );
-          })}
+              </Slab>
+            </Link>
+          ))}
           <div className={styles.invitation}>
-            <WaveLines className="text-scrim-text/10" />
-            <PenLine size={30} aria-hidden="true" />
             <h3>Tell us how you use Claude</h3>
             <p>What did you start with? What did you change? Share a prompt or a workflow in the Showcase.</p>
-            <Button href="/showcase/submit" variant="onBand">Share your work <ArrowRight size={18} aria-hidden="true" /></Button>
+            <Button href="/showcase/submit" variant="outline">Share your work</Button>
           </div>
         </div>
       </section>

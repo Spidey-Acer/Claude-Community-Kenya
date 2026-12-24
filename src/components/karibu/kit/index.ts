@@ -18,6 +18,8 @@ export { SectionHeading } from "./SectionHeading";
 export { BrandPattern } from "./BrandPattern";
 export { SiteImage } from "./SiteImage";
 export { Photo } from "./Photo";
+export { Slab } from "./Slab";
+export { SlabMotion } from "./SlabMotion";
 export { EventRow } from "./EventRow";
 export { EventTicket } from "./EventTicket";
 export * from "./tokens";
