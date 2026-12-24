@@ -33,8 +33,10 @@ export const CLOTH_FOLDS = [
   { across: 4.6, down: -0.5, period: 5.9, start: 0.8, share: 0.17 },
 ] as const;
 
-/** How far a point may move: nothing at the pinned left edge, all at the right. */
-export const clothReach = (u: number) => u * (0.55 + 0.45 * u);
+/** How far a point may move, as pin + near * u + far * u * u: nothing at the
+ * pinned left edge, all of the lift at the right. */
+export const CLOTH_REACH = { pin: 0, near: 0.55, far: 0.45 } as const;
+export const clothReach = (u: number) => CLOTH_REACH.pin + u * (CLOTH_REACH.near + CLOTH_REACH.far * u);
 
 /** Height of the cloth at (u, v) of its width and height, from -1 to 1. */
 export function clothHeight(u: number, v: number, seconds: number): number {

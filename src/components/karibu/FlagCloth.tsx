@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { CLOTH_FOLDS } from "./Wave";
+import { CLOTH_FOLDS, CLOTH_REACH } from "./Wave";
 import styles from "./PhotoFlag.module.css";
 
 const COLUMNS = 96;
@@ -10,17 +10,22 @@ const WARM_UP = 30;
 const SLOW_FRAME = 24;
 /** Below this height a strip above the text shows no faces, so the still stays. */
 const MIN_STRIP = 84;
+/** Sheet pixels to a canvas pixel. A moving fold samples between pixels, so at
+ * one to one the photos lose half their detail. Above two they would shimmer. */
+const SHEET_DENSITY = 2;
+const SHEET_LIMIT = 4096;
 /** Where Home puts the text under the photos instead of over them. */
 const PHONE = "(max-width: 700px)";
 
 const float = (n: number) => n.toFixed(5);
 
-// The same sum as clothHeight in Wave.tsx, written out from the same table.
+// The same sum as clothHeight in Wave.tsx, written out from the same numbers.
+// The test runs the reach and return lines below against that function.
 const FOLDS = CLOTH_FOLDS.map(({ across, down, period, start, share }) =>
   `${float(share)} * sin(6.2831853 * (${float(across)} * p.x + ${float(down)} * p.y - time * ${float(1 / period)} + ${float(start)}))`,
 ).join(" + ");
 
-const VERTEX = `
+export const VERTEX = `
 precision highp float;
 attribute vec2 point;
 uniform vec2 stage;
@@ -31,7 +36,7 @@ uniform vec2 fall;
 varying vec2 at;
 varying vec3 normal;
 float height(vec2 p) {
-  float reach = p.x * (0.55 + 0.45 * p.x);
+  float reach = ${float(CLOTH_REACH.pin)} + p.x * (${float(CLOTH_REACH.near)} + ${float(CLOTH_REACH.far)} * p.x);
   vec2 d = (p - pointer.xy) * vec2(box.z / box.w, 1.0);
   float r = length(d);
   float ripple = pointer.z * exp(-r * r * 7.0) * cos(r * 11.0 - time * 1.8);
@@ -56,6 +61,8 @@ precision highp float;
 uniform vec4 box;
 uniform float margin;
 uniform sampler2D photos;
+uniform vec2 pixel;
+uniform float crisp;
 varying vec2 at;
 varying vec3 normal;
 void main() {
@@ -71,7 +78,14 @@ void main() {
   // Ease into both limits, so no fold ends in a flat patch.
   turn /= sqrt(1.0 + turn * turn);
   float shade = 1.0 + (turn > 0.0 ? 0.1 : 0.25) * turn;
-  gl_FragColor = vec4(texture2D(photos, at).rgb * shade, 1.0);
+  // Give back the edge contrast that sampling on a moving fold takes away.
+  vec3 ink = texture2D(photos, at).rgb;
+  vec2 x = vec2(pixel.x, 0.0);
+  vec2 y = vec2(0.0, pixel.y);
+  vec3 around = texture2D(photos, at + x).rgb + texture2D(photos, at - x).rgb
+    + texture2D(photos, at + y).rgb + texture2D(photos, at - y).rgb;
+  ink = clamp(ink + crisp * (ink - around * 0.25), 0.0, 1.0);
+  gl_FragColor = vec4(ink * shade, 1.0);
 }`;
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
@@ -105,14 +119,15 @@ function weave(gl: WebGLRenderingContext, program: WebGLProgram) {
       triangles.push(i, i + 1, i + COLUMNS + 1, i + 1, i + COLUMNS + 2, i + COLUMNS + 1);
     }
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const buffers = [gl.createBuffer(), gl.createBuffer()];
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.STATIC_DRAW);
   const point = gl.getAttribLocation(program, "point");
   gl.enableVertexAttribArray(point);
   gl.vertexAttribPointer(point, 2, gl.FLOAT, false, 0, 0);
-  return triangles.length;
+  return { count: triangles.length, buffers };
 }
 
 /** The photos on show, by row. Only what the server put in the document. */
@@ -125,24 +140,25 @@ function shownPhotos(frame: HTMLElement, phone: boolean): HTMLImageElement[][] {
   return phone ? [rows.flat().slice(0, 3)] : rows;
 }
 
-/** Print the tiles on one sheet, with the seams and the hem of the flag. */
-function print(rows: HTMLImageElement[][], width: number, height: number, small: boolean) {
+/** Print the tiles on one sheet, with the seams and the hem of the flag.
+ * `scale` is sheet pixels to a page pixel. */
+function print(rows: HTMLImageElement[][], width: number, height: number, scale: number, small: boolean) {
   const sheet = document.createElement("canvas");
-  sheet.width = small ? 1024 : 2048;
-  sheet.height = sheet.width / 2;
+  sheet.width = Math.floor(width * scale);
+  sheet.height = Math.floor(height * scale);
   const context = sheet.getContext("2d");
   if (!context) throw new Error("no sheet");
-  // Work in page pixels: the sheet is stretched back when it is drawn.
+  context.imageSmoothingQuality = "high";
+  // Work in page pixels.
   context.scale(sheet.width / width, sheet.height / height);
-  const tints = ["rgb(12 9 7 / 8%)", "rgb(179 23 16 / 11%)", "rgb(0 92 53 / 15%)"];
   const seam = small ? 1.5 : 2.5;
   const hem = small ? 4 : 8;
   rows.forEach((row, y) => {
     const high = height / rows.length;
     row.forEach((img, x) => {
       const wide = width / row.length;
-      const scale = Math.max(wide / img.naturalWidth, high / img.naturalHeight);
-      const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
+      const cover = Math.max(wide / img.naturalWidth, high / img.naturalHeight);
+      const [w, h] = [img.naturalWidth * cover, img.naturalHeight * cover];
       // Clip, never a source rectangle: with srcset that one counts file pixels.
       context.save();
       context.beginPath();
@@ -153,8 +169,11 @@ function print(rows: HTMLImageElement[][], width: number, height: number, small:
       context.fillStyle = "rgb(255 248 226 / 70%)";
       if (x) context.fillRect(x * wide - seam / 2, y * high, seam, high);
     });
-    context.fillStyle = tints[y % tints.length];
-    if (rows.length > 1) context.fillRect(0, y * high, width, high);
+    const stripe = row[0].closest("[data-row]");
+    if (stripe && rows.length > 1) {
+      context.fillStyle = getComputedStyle(stripe).getPropertyValue("--tint").trim();
+      context.fillRect(0, y * high, width, high);
+    }
     context.fillStyle = "rgb(255 250 235 / 90%)";
     if (y) context.fillRect(0, y * high - seam, width, seam * 2);
   });
@@ -174,14 +193,17 @@ function hang(canvas: HTMLCanvasElement, frame: HTMLElement, show: () => void, f
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true, depth: false });
   if (!gl) throw new Error("no WebGL");
   const program = link(gl);
-  const count = weave(gl, program);
+  const { count, buffers } = weave(gl, program);
+  const texture = gl.createTexture();
+  const largest = Math.min(SHEET_LIMIT, gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const place = (name: string) => gl.getUniformLocation(program, name);
   const at = {
     stage: place("stage"), box: place("box"), time: place("time"), lift: place("lift"),
     margin: place("margin"), pointer: place("pointer"), fall: place("fall"),
+    pixel: place("pixel"), crisp: place("crisp"),
   };
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.enable(gl.BLEND);
@@ -190,6 +212,7 @@ function hang(canvas: HTMLCanvasElement, frame: HTMLElement, show: () => void, f
   const phoneQuery = window.matchMedia(PHONE);
   const hovers = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   let box = { x: 0, y: 0, w: 1, h: 1 };
+  let ratio = 1;
   let cast = 0;
   let printed = "";
   let order = 0;
@@ -241,16 +264,19 @@ function hang(canvas: HTMLCanvasElement, frame: HTMLElement, show: () => void, f
   async function ink(phone: boolean) {
     const rows = shownPhotos(frame, phone);
     const images = rows.flat();
-    const key = [phone, rows.map(row => row.length), Math.round(box.w / box.h * 8), images.map(img => img.currentSrc)].join();
+    const scale = Math.min(ratio * SHEET_DENSITY, largest / box.w, largest / box.h);
+    const key = [phone, rows.map(row => row.length), box.w, box.h, scale, images.map(img => img.currentSrc)].join();
     if (key === printed) return;
     printed = key;
     const mine = ++order;
+    // While a window is dragged the last sheet stretches. Print once it rests.
+    if (inked) await new Promise(rest => setTimeout(rest, 150));
+    if (ended || mine !== order) return;
     const ready = images.length >= 3 && await settled(images);
     if (ended || mine !== order || !gl) return;
     if (!ready) return fail("photos did not load");
     try {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, print(rows, box.w, box.h, phone));
-      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, print(rows, box.w, box.h, scale, phone));
       inked = true;
       draw();
     } catch {
@@ -262,6 +288,8 @@ function hang(canvas: HTMLCanvasElement, frame: HTMLElement, show: () => void, f
     if (!gl || ended) return;
     const phone = phoneQuery.matches;
     const hero = frame.getBoundingClientRect();
+    // Home is on its way out, and has nothing to measure.
+    if (!hero.width) return;
     const header = document.querySelector("header")?.offsetHeight ?? 0;
     const text = canvas.nextElementSibling?.getBoundingClientRect().top ?? hero.top;
     const strip = Math.round(text - hero.top);
@@ -269,7 +297,8 @@ function hang(canvas: HTMLCanvasElement, frame: HTMLElement, show: () => void, f
     const width = hero.width;
     const height = phone ? strip : hero.height;
     canvas.style.setProperty("--cloth-height", height + "px");
-    const ratio = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
+    const screen = window.devicePixelRatio || 1;
+    ratio = Math.min(screen, 2);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     box = phone
@@ -278,6 +307,9 @@ function hang(canvas: HTMLCanvasElement, frame: HTMLElement, show: () => void, f
     cast = phone ? 7 : Math.min(34, width * 0.02);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(at.stage, width, height);
+    gl.uniform2f(at.pixel, 1 / (box.w * ratio), 1 / (box.h * ratio));
+    // A denser screen stretches the canvas, which softens it further.
+    gl.uniform1f(at.crisp, screen > ratio ? 0.75 : 0.25);
     gl.uniform4f(at.box, box.x, box.y, box.w, box.h);
     gl.uniform1f(at.lift, phone ? box.h * 0.13 : Math.min(box.h * 0.12, box.w * 0.055));
     draw();
@@ -285,6 +317,7 @@ function hang(canvas: HTMLCanvasElement, frame: HTMLElement, show: () => void, f
   }
 
   function follow(event: PointerEvent) {
+    if (!request) return;
     const area = canvas.getBoundingClientRect();
     pointer.toU = (event.clientX - area.left - box.x) / box.w;
     pointer.toV = (event.clientY - area.top - box.y) / box.h;
@@ -314,7 +347,14 @@ function hang(canvas: HTMLCanvasElement, frame: HTMLElement, show: () => void, f
       sizes.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
       window.removeEventListener("pointermove", follow);
+      gl.deleteTexture(texture);
+      buffers.forEach(buffer => gl.deleteBuffer(buffer));
       gl.deleteProgram(program);
+      // Give the context back once the canvas has left the page. If React only
+      // re-runs the effect, the same canvas is still there and needs it.
+      setTimeout(() => {
+        if (!canvas.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext();
+      }, 1000);
     },
   };
 }
