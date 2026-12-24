@@ -274,6 +274,9 @@ const PRESETS = {
   // on MEMBER_ACTION it would spend the budget that profile, submissions and
   // the pitch timer share. 900/60 matches no other preset.
   RESULTS_READ: { maxRequests: 900, windowInSeconds: 60 },
+  // Public MCP endpoint. Claude's servers share addresses between users, so a
+  // small limit would lock everybody out.
+  MCP: { maxRequests: 600, windowInSeconds: 60 },
   // CCK-specific
   SPEAKER_APPLY: { maxRequests: 3, windowInSeconds: 86400 },  // 3/day
   DEMO_REQUEST: { maxRequests: 3, windowInSeconds: 86400 },   // 3/day
