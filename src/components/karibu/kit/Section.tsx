@@ -6,6 +6,7 @@
 
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/karibu/motion/Reveal";
+import styles from "../inner/Inner.module.css";
 import { SectionHeading } from "./SectionHeading";
 import { LEAD, WRAP } from "./tokens";
 
@@ -19,10 +20,10 @@ interface SectionProps {
 export function Section({ id, title, lead, children }: SectionProps) {
   const headingId = id ? `${id}-heading` : undefined;
   return (
-    <section id={id} aria-labelledby={headingId} className={`${WRAP} py-10 sm:py-12`}>
+    <section id={id} aria-labelledby={headingId} className={`${WRAP} ${styles.section}`}>
       <Reveal>
         <div className="max-w-[680px]">
-          <SectionHeading id={headingId} title={title} />
+          <SectionHeading id={headingId} title={title} large />
           {lead && <p className={`${LEAD} mb-4`}>{lead}</p>}
         </div>
         {children}
