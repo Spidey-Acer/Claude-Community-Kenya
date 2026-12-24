@@ -1,0 +1,345 @@
+"use client";
+
+/**
+ * ShortEntryForm: one builder's typed entry (/enter/<cohort>), saved to
+ * /api/impact-lab/entry.
+ *
+ * Built for a phone on bad venue internet. Every keystroke is kept on the
+ * phone, so a dead connection, a reload or a flat battery loses nothing, and
+ * signing in is a request of its own before the save (see the route for why).
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircle } from "lucide-react";
+import { FormAlert, focusFirstInvalid } from "@/components/karibu/auth-form";
+import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
+import { csrfHeaders } from "@/lib/csrf-client";
+import type { EntryQuestion } from "@/lib/impact-lab/event-format";
+
+/** Said beside the form and right above the button, in the same words. */
+export const SHORT_ENTRY_PRIVACY =
+  "Only the judges and organisers can read your answers. If you reach the stage, your name and your build's name go on the big screen. Share only what you are comfortable with.";
+
+const CONTROL = `${INPUT} ${INPUT_INVALID}`;
+
+type Values = Record<string, string>;
+
+interface Mine {
+  name: string;
+  email: string;
+  editCode: string;
+  entry: (Record<EntryQuestion["key"], string> & { projectName: string; link: string | null; updatedAt: string }) | null;
+}
+
+interface Reply {
+  success?: boolean;
+  error?: string;
+  code?: string;
+  fields?: Record<string, string>;
+  state?: "not_open" | "open" | "closed";
+  mine?: Mine | null;
+}
+
+const OFFLINE = "No connection. Your answers are safe on this phone. Try again when you are back online.";
+
+/** localStorage can throw (private mode, storage full): losing the draft copy must not lose the form. */
+function store(key: string, values: Values | null) {
+  try {
+    if (values) window.localStorage.setItem(key, JSON.stringify(values));
+    else window.localStorage.removeItem(key);
+  } catch {}
+}
+
+function restore(key: string): Values {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? "{}");
+    if (typeof parsed !== "object" || parsed === null) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter((pair): pair is [string, string] => typeof pair[1] === "string"),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function entryValues(mine: Mine): Values {
+  if (!mine.entry) return {};
+  const { projectName, story, fix, workflow, works, link } = mine.entry;
+  return { projectName, story, fix, workflow, works, link: link ?? "" };
+}
+
+export function ShortEntryForm({ cohort, questions }: { cohort: string; questions: readonly EntryQuestion[] }) {
+  const url = `/api/impact-lab/entry?cohort=${encodeURIComponent(cohort)}`;
+  const draftKey = `cck.entry.${cohort}`;
+
+  const [ready, setReady] = useState(false);
+  const [state, setState] = useState<Reply["state"]>("open");
+  const [mine, setMine] = useState<Mine | null>(null);
+  const [values, setValues] = useState<Values>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const [reopening, setReopening] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const savedRef = useRef<HTMLHeadingElement>(null);
+
+  const load = useCallback(async () => {
+    const draft = restore(draftKey);
+    try {
+      const reply = (await (await fetch(url)).json()) as Reply;
+      setState(reply.state ?? "open");
+      setMine(reply.mine ?? null);
+      // A draft on the phone is newer than the saved entry: it is cleared on
+      // every successful save.
+      setValues({ ...(reply.mine ? entryValues(reply.mine) : {}), ...draft });
+    } catch {
+      setValues(draft);
+      setMessage(OFFLINE);
+    } finally {
+      setReady(true);
+    }
+  }, [url, draftKey]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function change(key: string, value: string) {
+    const next = { ...values, [key]: value };
+    setValues(next);
+    // The event code is not theirs to keep; everything else is.
+    store(draftKey, Object.fromEntries(Object.entries(next).filter(([k]) => k !== "eventCode")));
+    setJustSaved(false);
+    if (errors[key]) setErrors(Object.fromEntries(Object.entries(errors).filter(([k]) => k !== key)));
+  }
+
+  async function send(method: "PUT" | "POST" | "DELETE", body?: Values): Promise<Reply> {
+    const response = await fetch(url, {
+      method,
+      headers: await csrfHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    // A gateway error page is not JSON; say so in words rather than throwing a parse error.
+    return (await response.json().catch(() => ({ error: "That did not save. Try again in a moment." }))) as Reply;
+  }
+
+  /** Shows a refusal beside its fields. Returns true when the reply was a success. */
+  function accept(reply: Reply): boolean {
+    if (reply.success) return true;
+    setErrors(reply.fields ?? {});
+    setMessage(reply.error ?? "That did not work. Try again in a moment.");
+    if (reply.code === "ENTRIES_CLOSED") void load();
+    if (reply.code === "ENTRY_EXISTS") setReopening(true);
+    if (reply.code === "SIGNED_OUT") setMine(null);
+    if (reply.fields && formRef.current) focusFirstInvalid(formRef.current);
+    return false;
+  }
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true);
+    setMessage(null);
+    setErrors({});
+    try {
+      await work();
+    } catch {
+      setMessage(OFFLINE);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function save(event: React.FormEvent) {
+    event.preventDefault();
+    // Checked here first, so nobody is signed in for an entry that cannot save.
+    const missing: Record<string, string> = {};
+    if (!mine) {
+      if (!values.name?.trim()) missing.name = "Enter your name.";
+      if (!values.email?.trim()) missing.email = "Enter your email.";
+      if (!values.eventCode?.trim()) missing.eventCode = "Enter the code on the screen in the room.";
+    }
+    if (!values.projectName?.trim()) missing.projectName = "Give your build a name.";
+    for (const q of questions) if (!values[q.key]?.trim()) missing[q.key] = "This one needs an answer.";
+    if (Object.keys(missing).length > 0) {
+      setErrors(missing);
+      setMessage("Check the fields marked above.");
+      if (formRef.current) focusFirstInvalid(formRef.current);
+      return;
+    }
+
+    void run(async () => {
+      if (!mine) {
+        const signedIn = await send("PUT", {
+          name: values.name,
+          email: values.email,
+          eventCode: values.eventCode,
+        });
+        if (!accept(signedIn)) return;
+        setMine(signedIn.mine ?? null);
+      }
+      const saved = await send("POST", values);
+      if (!accept(saved) || !saved.mine) return;
+      store(draftKey, null);
+      setMine(saved.mine);
+      setValues(entryValues(saved.mine));
+      setJustSaved(true);
+      requestAnimationFrame(() => savedRef.current?.focus());
+    });
+  }
+
+  function reopen(event: React.FormEvent) {
+    event.preventDefault();
+    void run(async () => {
+      const reply = await send("PUT", { email: values.email ?? "", editCode: values.editCode ?? "" });
+      if (!accept(reply) || !reply.mine) return;
+      store(draftKey, null);
+      setMine(reply.mine);
+      setValues(entryValues(reply.mine));
+      setReopening(false);
+    });
+  }
+
+  function signOut() {
+    void run(async () => {
+      if (!accept(await send("DELETE"))) return;
+      store(draftKey, null);
+      setMine(null);
+      setValues({});
+      setJustSaved(false);
+    });
+  }
+
+  if (!ready) {
+    return <p className="font-inter text-body text-ink-soft">Getting your form ready…</p>;
+  }
+
+  if (reopening) {
+    return (
+      <form ref={formRef} onSubmit={reopen} noValidate className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
+        <h2 className={SUBHEAD}>Open an entry you already saved</h2>
+        <Field label="Your email">
+          {(field) => (
+            <input {...field} type="email" inputMode="email" autoComplete="email" value={values.email ?? ""} onChange={(e) => change("email", e.target.value)} className={CONTROL} />
+          )}
+        </Field>
+        <Field label="Edit code" hint="Six letters and numbers, shown when you first saved. Lost it? An organiser can look it up.">
+          {(field) => (
+            <input {...field} type="text" autoCapitalize="characters" autoComplete="off" maxLength={8} value={values.editCode ?? ""} onChange={(e) => change("editCode", e.target.value)} className={CONTROL} />
+          )}
+        </Field>
+        <FormAlert message={message} />
+        <Button type="submit" loading={busy} className="w-full">
+          Open my entry
+        </Button>
+        <Button variant="quiet" onClick={() => { setReopening(false); setMessage(null); }} className="w-full">
+          Back to a new entry
+        </Button>
+      </form>
+    );
+  }
+
+  const isOpen = state === "open";
+
+  return (
+    <div className="space-y-5">
+      {justSaved && mine && (
+        <section className="rounded-card border border-sand bg-paper-card p-5 sm:p-6">
+          <h2 ref={savedRef} tabIndex={-1} className="flex items-center gap-2 font-display text-title font-medium text-ink outline-none">
+            <CheckCircle aria-hidden="true" className="size-6 text-clay" />
+            You are in, {mine.name.split(" ")[0]}.
+          </h2>
+          <p className="mt-2 font-inter text-body text-ink-soft">
+            The judges can see your entry. You can change it below until entries close.
+          </p>
+          <p className="mt-3 font-inter text-body text-ink-soft">
+            Your edit code is <strong className="font-semibold tracking-widest text-ink">{mine.editCode}</strong>. Take a
+            screenshot: you need it to open your entry on another phone.
+          </p>
+        </section>
+      )}
+
+      {!isOpen && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          {state === "not_open"
+            ? "Entries are not open yet."
+            : mine?.entry
+              ? "Entries are closed. The judges have yours, as it reads below."
+              : "Entries are closed. Speak to an organiser if you need help."}
+        </p>
+      )}
+
+      <form ref={formRef} onSubmit={save} noValidate className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
+        {mine ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="font-inter text-body text-ink-soft">
+              Entering as <strong className="font-semibold text-ink">{mine.name}</strong>
+            </p>
+            <Button variant="quiet" onClick={signOut} disabled={busy}>
+              Not you?
+            </Button>
+          </div>
+        ) : (
+          <>
+            <Field label="Your name" error={errors.name}>
+              {(field) => (
+                <input {...field} type="text" autoComplete="name" maxLength={80} value={values.name ?? ""} onChange={(e) => change("name", e.target.value)} className={CONTROL} />
+              )}
+            </Field>
+            <Field label="Your email" hint="The one you used on Luma. We use it for your entry and tonight's result." error={errors.email}>
+              {(field) => (
+                <input {...field} type="email" inputMode="email" autoComplete="email" maxLength={254} value={values.email ?? ""} onChange={(e) => change("email", e.target.value)} className={CONTROL} />
+              )}
+            </Field>
+            <Field label="Event code" hint="Six digits, on the screen in the room." error={errors.eventCode}>
+              {(field) => (
+                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={8} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
+              )}
+            </Field>
+            <Button variant="quiet" onClick={() => { setReopening(true); setMessage(null); }}>
+              Already saved an entry?
+            </Button>
+          </>
+        )}
+
+        <Field label="What is your build called?" error={errors.projectName}>
+          {(field) => (
+            <input {...field} type="text" autoComplete="off" maxLength={80} readOnly={!isOpen} value={values.projectName ?? ""} onChange={(e) => change("projectName", e.target.value)} className={CONTROL} />
+          )}
+        </Field>
+
+        {questions.map((q) => (
+          <Field
+            key={q.key}
+            label={q.label}
+            hint={`${q.hint} ${q.maxLength - (values[q.key]?.length ?? 0)} characters left.`}
+            error={errors[q.key]}
+          >
+            {(field) => (
+              <textarea {...field} rows={q.maxLength > 200 ? 4 : 3} maxLength={q.maxLength} readOnly={!isOpen} value={values[q.key] ?? ""} onChange={(e) => change(q.key, e.target.value)} className={`${CONTROL} resize-y`} />
+            )}
+          </Field>
+        ))}
+
+        <Field label="A link, if you have one" hint="Leave it empty if it only runs on your laptop." error={errors.link}>
+          {(field) => (
+            <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" maxLength={500} readOnly={!isOpen} value={values.link ?? ""} onChange={(e) => change("link", e.target.value)} className={CONTROL} />
+          )}
+        </Field>
+
+        {isOpen && (
+          <>
+            <p className="font-inter text-small text-ink-soft">{SHORT_ENTRY_PRIVACY}</p>
+            <FormAlert message={message} />
+            <Button type="submit" loading={busy} className="w-full">
+              {mine?.entry ? "Save changes" : "Send my entry"}
+            </Button>
+            {/* At the closing minute the whole room saves at once; without this people reload and wait again. */}
+            <p role="status" className="font-inter text-small text-ink-soft">
+              {busy ? "Saving. This can take half a minute when everyone sends at once, so keep this page open." : ""}
+            </p>
+          </>
+        )}
+      </form>
+    </div>
+  );
+}

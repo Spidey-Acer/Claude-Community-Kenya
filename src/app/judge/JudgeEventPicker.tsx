@@ -7,6 +7,7 @@ import {
   type JudgeBriefCriterion,
   type JudgeTab,
 } from "@/lib/impact-lab/judge-brief";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
 import type { OnStage } from "@/lib/impact-lab/roster";
 import type { Track } from "@/lib/impact-lab/tracks";
 import { CHIP, CHIP_OFF, CHIP_ON, EYEBROW, GHOST_BUTTON } from "./judge-ui";
@@ -263,6 +264,7 @@ export function JudgeEventPicker({
           tracks={selected.tracks ?? []}
           criteria={selected.criteria ?? []}
           judges={selected.judges ?? []}
+          copy={formatForCohort(selected.cohort).brief}
         />
       </div>
       <div hidden={tab !== "score"}>

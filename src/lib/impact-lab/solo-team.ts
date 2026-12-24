@@ -26,14 +26,16 @@
 
 import { prisma } from "@/lib/prisma"
 import { DEFAULT_SETTINGS } from "@/lib/matching"
-import type { MatchParticipant, MatchResult, ScoreBreakdown } from "@/lib/matching"
+import type { MatchParticipant, MatchResult, ScoreBreakdown, Team } from "@/lib/matching"
 import type { ImpactLabParticipant } from "@/generated/prisma/client"
 import { extractFrozenTeams } from "./member"
 import { toMatchParticipant } from "./mappers"
-import { withRunLock, writeRunResult } from "./run-lock"
+import { RUN_TRANSACTION, withRunLock } from "./run-lock"
 import { extractUnassignedIds, type TeamWithLeader } from "./roster"
 import { findTeamFor } from "./submission-state"
+import { formatForCohort } from "./event-format"
 import { submissionRequirementsForCohort } from "./submission-requirements"
+import { nextFreeTeamName } from "./team-names"
 import { resolveTrack, type Track } from "./tracks"
 
 /** What `ensureSoloTeam` did, for callers that care and for tests. */
@@ -67,21 +69,30 @@ function uniqueTeamId(participantId: string, takenIds: Set<string>): string {
   return `${base}-${suffix}`
 }
 
-/** A team of one satisfying `Team` and `extractFrozenTeams`. */
+/**
+ * A team of one satisfying `Team` and `extractFrozenTeams`.
+ *
+ * The name is made unique within the run: two people can share a full name,
+ * and judges only see the name. `track` is set for a night with one group of
+ * solo entries, because a team with neither a `trackKey` nor a `track` has its
+ * track parsed out of its name, and "Anne-Marie" would land in track "Marie".
+ */
 function buildSoloTeam(
   participant: ImpactLabParticipant,
   tracks: Track[],
-  takenIds: Set<string>
-): TeamWithLeader {
+  existing: readonly Team[]
+): TeamWithLeader & { track?: string } {
   const trackKey = resolveTrack(tracks, participant.interests)
+  const shortEntry = formatForCohort(participant.cohort).shortEntry
+  const name = shortEntry ? participant.fullName : `${participant.fullName}'s team`
   return {
-    id: uniqueTeamId(participant.id, takenIds),
-    name: `${participant.fullName}'s team`,
+    id: uniqueTeamId(participant.id, new Set(existing.map((t) => t.id))),
+    name: nextFreeTeamName(name, existing),
     memberIds: [participant.id],
     locked: true,
     leaderId: participant.id,
     score: ZERO_SCORE,
-    ...(trackKey ? { trackKey } : {}),
+    ...(trackKey ? { trackKey } : shortEntry ? { track: shortEntry.groupLabel } : {}),
   }
 }
 
@@ -94,33 +105,47 @@ function findFinalRun(cohort: string) {
   })
 }
 
+/** The people's teams of one, in order, each named against everyone before it. */
+function buildSoloTeams(
+  participants: readonly ImpactLabParticipant[],
+  tracks: Track[],
+  existing: readonly Team[]
+): Team[] {
+  const added: Team[] = []
+  for (const participant of participants) {
+    added.push(buildSoloTeam(participant, tracks, [...existing, ...added]))
+  }
+  return added
+}
+
 /**
- * Create the cohort's final run holding just this team. Returns false when
- * another request created a final run first (caller then appends to it).
+ * Create the cohort's final run holding these people's teams (none is fine).
+ * Returns null when another request created a final run first (caller then
+ * appends to it).
  */
 async function createFinalRun(
   cohort: string,
-  participant: ImpactLabParticipant,
+  participants: readonly ImpactLabParticipant[],
   tracks: Track[]
-): Promise<boolean> {
+): Promise<{ id: string; teams: Team[] } | null> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`impact-lab-solo-run:${cohort}`}))`
     const existing = await tx.impactLabMatchRun.findFirst({
       where: { cohort, isFinal: true },
       select: { id: true },
     })
-    if (existing) return false
+    if (existing) return null
 
-    const team = buildSoloTeam(participant, tracks, new Set())
+    const teams = buildSoloTeams(participants, tracks, [])
     const settings = { ...DEFAULT_SETTINGS, tracks }
     const result: MatchResult = {
-      teams: [team],
+      teams,
       unassignedIds: [],
       warnings: [],
       averageScore: 0,
       settingsUsed: settings,
     }
-    await tx.impactLabMatchRun.create({
+    const run = await tx.impactLabMatchRun.create({
       data: {
         cohort,
         name: SOLO_RUN_NAME,
@@ -128,81 +153,138 @@ async function createFinalRun(
         isFinal: true,
         settings: JSON.parse(JSON.stringify(settings)),
         result: JSON.parse(JSON.stringify(result)),
-        participantsSnapshot: JSON.parse(JSON.stringify([toMatchParticipant(participant)])),
+        participantsSnapshot: JSON.parse(JSON.stringify(participants.map(toMatchParticipant))),
       },
+      select: { id: true },
     })
-    return true
-  })
+    return { id: run.id, teams }
+  }, RUN_TRANSACTION)
 }
 
-/** Append a team of one to an existing run under its row lock. */
+/**
+ * Append a team of one for each person not yet on one, under the run's row
+ * lock. Returns every team now in the run, or null when it cannot be read.
+ */
 async function appendToRun(
   runId: string,
-  participant: ImpactLabParticipant,
+  participants: readonly ImpactLabParticipant[],
   tracks: Track[]
-): Promise<SoloPlacementOutcome> {
-  return withRunLock(runId, async (tx): Promise<SoloPlacementOutcome> => {
+): Promise<{ teams: Team[]; addedIds: Set<string> } | null> {
+  return withRunLock(runId, async (tx) => {
     const run = await tx.impactLabMatchRun.findUnique({
       where: { id: runId },
       select: { result: true, participantsSnapshot: true },
     })
-    if (!run) return "skipped"
-    const teams = extractFrozenTeams(run.result)
-    if (!teams) return "skipped"
+    const teams = extractFrozenTeams(run?.result)
+    if (!run || !teams) return null
     // Re-checked under the lock: a concurrent request may have placed them.
-    if (findTeamFor(teams, participant.id)) return "already_placed"
+    const unplaced = participants.filter((p) => !findTeamFor(teams, p.id))
+    const addedIds = new Set(unplaced.map((p) => p.id))
+    if (unplaced.length === 0) return { teams, addedIds }
 
-    const team = buildSoloTeam(participant, tracks, new Set(teams.map((t) => t.id)))
-    const stillUnassigned = extractUnassignedIds(run.result).filter((id) => id !== participant.id)
-    await writeRunResult(tx, runId, {
-      ...(run.result as Record<string, unknown>),
-      teams: [...teams, team],
-      unassignedIds: stillUnassigned,
-    })
-
+    const allTeams = [...teams, ...buildSoloTeams(unplaced, tracks, teams)]
     const snapshot = Array.isArray(run.participantsSnapshot)
       ? (run.participantsSnapshot as unknown as MatchParticipant[])
       : []
-    if (!snapshot.some((p) => p.id === participant.id)) {
-      await tx.impactLabMatchRun.update({
-        where: { id: runId },
-        data: {
-          participantsSnapshot: JSON.parse(
-            JSON.stringify([...snapshot, toMatchParticipant(participant)])
-          ),
-        },
-      })
-    }
-    return "placed"
+    const known = new Set(snapshot.map((p) => p.id))
+    // One write, not two: everyone else saving is queued on this lock, so each
+    // trip to the database made while holding it is paid by the whole room.
+    await tx.impactLabMatchRun.update({
+      where: { id: runId },
+      data: JSON.parse(
+        JSON.stringify({
+          result: {
+            ...(run.result as Record<string, unknown>),
+            teams: allTeams,
+            unassignedIds: extractUnassignedIds(run.result).filter((id) => !addedIds.has(id)),
+          },
+          participantsSnapshot: [
+            ...snapshot,
+            ...unplaced.filter((p) => !known.has(p.id)).map(toMatchParticipant),
+          ],
+        })
+      ),
+    })
+    return { teams: allTeams, addedIds }
   })
 }
 
+/** Where someone's team of one is. */
+export interface SoloPlace {
+  outcome: Exclude<SoloPlacementOutcome, "not_applicable" | "skipped">
+  runId: string
+  teamId: string
+  teamName: string
+}
+
 /**
- * Ensure the participant is on a team in their cohort's final run, for
- * opted-in cohorts only. Idempotent; never moves anyone already on a team and
- * never edits another team. Every other cohort returns "not_applicable"
- * before touching the database.
+ * Ensure each person is on a team in their cohort's final run, in one write
+ * however many there are. Idempotent; never moves anyone already on a team
+ * and never edits another team. People who cannot be placed (no participant
+ * row, or an unreadable run) are missing from the answer.
  */
-export async function ensureSoloTeam(input: SoloPlacementInput): Promise<SoloPlacementOutcome> {
-  const { cohort, participantId, tracks } = input
-  if (!submissionRequirementsForCohort(cohort).soloPlacement) return "not_applicable"
+export async function ensureSoloTeams(input: {
+  cohort: string
+  participantIds: readonly string[]
+  tracks: Track[]
+}): Promise<Map<string, SoloPlace>> {
+  const { cohort, participantIds, tracks } = input
+  const places = new Map<string, SoloPlace>()
+  if (!submissionRequirementsForCohort(cohort).soloPlacement) return places
+  const note = (runId: string, teams: Team[], addedIds: ReadonlySet<string>) => {
+    for (const id of participantIds) {
+      const team = findTeamFor(teams, id)
+      const outcome = addedIds.has(id) ? "placed" : "already_placed"
+      if (team && !places.has(id)) places.set(id, { outcome, runId, ...team })
+    }
+  }
 
   let run = await findFinalRun(cohort)
   if (run) {
     const teams = extractFrozenTeams(run.result)
-    if (!teams) return "skipped"
-    if (findTeamFor(teams, participantId)) return "already_placed"
+    if (!teams) return places
+    note(run.id, teams, new Set())
   }
+  const missing = participantIds.filter((id) => !places.has(id))
+  if (missing.length === 0) return places
 
-  const participant = await prisma.impactLabParticipant.findFirst({
-    where: { id: participantId, cohort },
+  const participants = await prisma.impactLabParticipant.findMany({
+    where: { id: { in: missing }, cohort },
+    orderBy: { createdAt: "asc" },
   })
-  if (!participant) return "skipped"
+  if (participants.length === 0) return places
 
   if (!run) {
-    if (await createFinalRun(cohort, participant, tracks)) return "placed"
+    const created = await createFinalRun(cohort, participants, tracks)
+    if (created) {
+      note(created.id, created.teams, new Set(missing))
+      return places
+    }
     run = await findFinalRun(cohort)
-    if (!run) return "skipped"
+    if (!run) return places
   }
-  return appendToRun(run.id, participant, tracks)
+  const appended = await appendToRun(run.id, participants, tracks)
+  if (appended) note(run.id, appended.teams, appended.addedIds)
+  return places
+}
+
+/**
+ * `ensureSoloTeams` for one person. Every cohort that has not opted in
+ * returns "not_applicable" before touching the database.
+ */
+export async function ensureSoloTeam(input: SoloPlacementInput): Promise<SoloPlacementOutcome> {
+  const { cohort, participantId, tracks } = input
+  if (!submissionRequirementsForCohort(cohort).soloPlacement) return "not_applicable"
+  const places = await ensureSoloTeams({ cohort, participantIds: [participantId], tracks })
+  return places.get(participantId)?.outcome ?? "skipped"
+}
+
+/**
+ * Create an opted-in cohort's empty final run ahead of the night, so the
+ * closing time and the judges' names, which are stored on that run, can be set
+ * before the first builder enters. Returns false when a run already exists.
+ */
+export async function openSoloRun(cohort: string, tracks: Track[]): Promise<boolean> {
+  if (!submissionRequirementsForCohort(cohort).soloPlacement) return false
+  return (await createFinalRun(cohort, [], tracks)) !== null
 }
