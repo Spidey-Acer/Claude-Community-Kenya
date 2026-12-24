@@ -5,6 +5,8 @@
 .text { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: .85rem .5rem 0 .25rem; }
 .title { overflow-wrap: anywhere; }
 .card .title { font-size: var(--piece-title, var(--size-story)); }
+/* The shape is a minimum: a long title makes the card taller, so the date stays on it. */
+.slab .card { height: auto; }
 .text .title { margin-block: .25rem .35rem; }
 
 .lead .slab { --depth: 10px; margin-right: 1rem; }
