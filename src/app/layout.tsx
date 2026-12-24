@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Fraunces, Inter } from "next/font/google";
+import { JetBrains_Mono, IBM_Plex_Sans, Fraunces, Inter } from "next/font/google";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
@@ -20,6 +20,15 @@ const jetbrainsMono = JetBrains_Mono({
   preload: false,
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const ibmPlexSans = IBM_Plex_Sans({
+  preload: false,
+  variable: "--font-ibm-plex-sans",
+  subsets: ["latin"],
+  // One range keeps all four weights and avoids the per-weight Google Fonts query URLs.
+  weight: "variable",
   display: "swap",
 });
 
@@ -251,7 +260,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark persona-pro ${jetbrainsMono.variable} ${fraunces.variable} ${frauncesItalic.variable} ${inter.variable}`}
+      className={`dark persona-pro ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${fraunces.variable} ${frauncesItalic.variable} ${inter.variable}`}
     >
       <head>
         <script

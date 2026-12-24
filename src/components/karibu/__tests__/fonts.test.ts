@@ -9,9 +9,14 @@ const css = readFileSync("src/app/globals.css", "utf8");
 const face = (name: string) => new RegExp(`const ${name} = \\w+\\(\\{[\\s\\S]*?\\n\\}\\);`).exec(layout)?.[0] ?? "";
 
 describe("fonts", () => {
-  it("loads no face the site does not use", () => {
-    expect(layout).not.toMatch(/IBM_Plex_Sans|Newsreader/);
-    expect(css).not.toMatch(/ibm-plex|newsreader/i);
+  it("does not load Newsreader", () => {
+    expect(layout).not.toContain("Newsreader");
+    expect(css).not.toMatch(/newsreader/i);
+  });
+
+  it("keeps IBM Plex Sans, unpreloaded, as the text face of admin, judge and dashboard", () => {
+    expect(face("ibmPlexSans")).toContain("preload: false");
+    expect(css.match(/--font-sans: var\(--font-ibm-plex-sans\)/g)).toHaveLength(2);
   });
 
   it("no component asks for a face that is not loaded", () => {
