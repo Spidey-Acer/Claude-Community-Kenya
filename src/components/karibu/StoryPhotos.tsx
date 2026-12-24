@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SiteImage } from "./kit/SiteImage";
 import type { StaticPhoto } from "./photos";
-import { WaveEdge } from "./Wave";
+import { Slab } from "./kit/Slab";
 import styles from "./Home.module.css";
 
 /** A manual contact sheet. Only request the frame the reader chose. */
@@ -15,11 +15,12 @@ export function StoryPhotos({ photos, context }: { photos: StaticPhoto[]; contex
   const { src, alt } = photos[index];
   return (
     <figure className={styles.album} aria-label={context}>
-      <div className={styles.print}>
-        <SiteImage filteredPhoto src={src} alt={alt} fill sizes="(min-width: 900px) 550px, 95vw"
-          className="object-cover object-[50%_36%]" />
-        <WaveEdge className="text-paper" />
-      </div>
+      <Slab form="print" sheets={2}>
+        <div className={styles.print}>
+          <SiteImage filteredPhoto src={src} alt={alt} fill sizes="(min-width: 900px) 550px, 95vw"
+            className="object-cover object-[50%_36%]" />
+        </div>
+      </Slab>
       <figcaption>
         <span className="min-w-0" aria-live="polite" aria-atomic="true">
           {photos.length > 1 && <span className="mr-2 font-semibold text-clay">{index + 1} / {photos.length}</span>}
