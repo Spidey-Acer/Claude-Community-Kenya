@@ -14,7 +14,7 @@
 .face { display: grid; grid-template-columns: auto minmax(0, 1fr); }
 .face > time { align-content: start; padding-top: 1.35rem; }
 .facts { padding: 1.25rem 1.25rem 1.4rem 1.4rem; font-size: 1rem; line-height: 1.45; color: var(--ink); }
-.facts dt { font-size: .875rem; font-weight: 600; color: var(--ink-muted); }
+.facts dt { font-size: .875rem; font-weight: 600; color: var(--ink-soft); }
 .facts dd + dt { margin-top: .8rem; }
 .facts dd span { display: block; color: var(--ink-soft); }
 .actions { display: grid; gap: .65rem; margin-top: 1.25rem; }
