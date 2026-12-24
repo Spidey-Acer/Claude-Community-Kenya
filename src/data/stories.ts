@@ -27,7 +27,6 @@ export type Profile = Publication & Credit & {
   kind: "profile";
   topic: string;
   /** A cover is an event scene unless a verified portrait is supplied. */
-  cover: "workshop" | "firstMeetup" | "presentation";
 };
 export type Entry = Story | Voice | Profile;
 
@@ -94,12 +93,12 @@ export const community: readonly Entry[] = [
   },
   {
     kind: "profile", name: "Peter Kibet", role: "Showcase contributor", context: "Showcase",
-    topic: "Building the community website", cover: "firstMeetup",
+    topic: "Building the community website",
     source: `${site}/showcase/claude-community-kenya-website-the-communitys-home-on-the-web-mtb9lxgw`,
   },
   {
     kind: "profile", name: "Brian Mwai", role: "Showcase contributor", context: "Showcase",
-    topic: "Mapping a codebase with Codegraph", cover: "workshop",
+    topic: "Mapping a codebase with Codegraph",
     source: `${site}/showcase/codegraph-deterministic-codebase-mappings-for-llms-msbv3fr1`,
   },
 ];

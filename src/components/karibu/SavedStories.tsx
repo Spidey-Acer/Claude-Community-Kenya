@@ -27,6 +27,7 @@ type Reading = { title: string; href: string };
 export function SaveStory({ href, title }: Reading) {
   const active = useSyncExternalStore(subscribe, () => saved(href), () => false);
   const [error, setError] = useState(false);
+  const text = error ? "Storage unavailable" : active ? "Saved" : "Save";
   function toggle() {
     try {
       if (active) localStorage.removeItem(key(href));
@@ -37,9 +38,9 @@ export function SaveStory({ href, title }: Reading) {
   }
   return (
     <button type="button" className={styles.save} onClick={toggle}
-      aria-pressed={active} aria-label={`Save on this device: ${title}`}>
+      aria-pressed={active} aria-label={`${text} on this device: ${title}`}>
       {active ? <BookmarkCheck aria-hidden="true" size={19} /> : <Bookmark aria-hidden="true" size={19} />}
-      <span role="status">{error ? "Storage unavailable" : active ? "Saved" : "Save"}</span>
+      <span role="status">{text}</span>
     </button>
   );
 }
