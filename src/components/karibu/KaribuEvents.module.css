@@ -1,0 +1,22 @@
+.next { padding-block: clamp(2rem, 4vw, 3.5rem) var(--space); }
+.next h2 { margin-bottom: clamp(1.25rem, 2.4vw, 2rem); }
+.past { padding-bottom: var(--space); }
+
+.month { display: grid; gap: 1.5rem var(--gutter); padding-block: clamp(2rem, 4vw, 3.25rem); grid-template-columns: minmax(0, 1fr); }
+.month + .month { border-top: 1px solid var(--sand-2); }
+.label { font: 500 1.25rem/1.2 var(--font-display), Georgia, serif; letter-spacing: -.02em; color: var(--ink-soft); }
+.prints { display: grid; gap: 2.5rem var(--gutter); }
+.tickets { display: grid; gap: 1.1rem var(--gutter); align-content: start; }
+.earlier { width: 100%; }
+
+@media (min-width: 768px) {
+  .month { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .label { grid-column: 1 / -1; }
+  .month[data-only] > ul { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .earlier { width: auto; }
+}
+@media (min-width: 1024px) {
+  .month { grid-template-columns: 9rem repeat(2, minmax(0, 1fr)); }
+  .label { grid-column: 1; }
+  .month[data-only] > ul { grid-column: 2 / -1; }
+}

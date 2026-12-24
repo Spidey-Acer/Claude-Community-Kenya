@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
-import { ReportCover } from "@/components/karibu/ReportCover"
-import type { StaticPhoto } from "@/components/karibu/photos"
-import { loadPublicPhotos } from "@/lib/hidden-photos"
+import { HEALTH_LAB_COHORT, type StaticPhoto } from "@/components/karibu/photos"
+import objects from "@/components/karibu/objects/Objects.module.css"
+import { ReportBooklet } from "@/components/karibu/objects/ReportBooklet"
+import booklets from "@/components/karibu/objects/ReportBooklet.module.css"
+import { loadPublicPhotos, type PublicPhotos } from "@/lib/hidden-photos"
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
 import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
@@ -10,12 +12,9 @@ import Link from "next/link"
 import {
   Button,
   EmptyState,
-  H1,
-  H2_ON_DARK,
   LEAD,
   NewTabNote,
-  PANEL_DARK,
-  SectionHeading,
+  SlabMotion,
   splitTitleCity,
   WRAP,
 } from "@/components/karibu/kit"
@@ -43,7 +42,19 @@ const KNOWN_PDF_FALLBACK = {
 const CONVERSATIONS_INTRO =
   "Claude Conversations is where Kenyans decide what the community builds next: a room, a question, and a result we publish."
 
-const LIST = "divide-y divide-sand border-y border-sand"
+/**
+ * Recaps whose event has a photo album, by the album's slug. Each pair is the
+ * recap link its own event page carries; a recap without one prints its title.
+ */
+const RECAP_ALBUMS: Record<string, string> = {
+  "build-day-2026-09": "nairobi-fable-51-build-day-mubldmlo",
+  "impact-lab-2026-07": "impact-lab-ai-mashinani-mt2jpnek",
+}
+
+function recapPhoto(cohort: string, photos: PublicPhotos): StaticPhoto | undefined {
+  if (cohort === HEALTH_LAB_COHORT) return photos.healthLab[0]
+  return photos.eventAlbums.find((album) => album.slug === RECAP_ALBUMS[cohort])?.photos[0]
+}
 
 type ReportKind = "recap" | "conversation"
 
@@ -54,7 +65,7 @@ const KIND_LABEL: Record<ReportKind, string> = {
 
 interface ReportEntry {
   kind: ReportKind
-  healthLabCover?: StaticPhoto
+  photo?: StaticPhoto
   href: string
   title: string
   /** ISO date string. */
@@ -66,7 +77,7 @@ function isExternal(href: string): boolean {
   return /^https?:\/\//.test(href) || /\.pdf(\?|#|$)/i.test(href)
 }
 
-/** True when the link is a PDF file, which the row marks so people know what they are opening. */
+/** True when the link is a PDF file, which the booklet marks so people know what they are opening. */
 function isPdf(href: string): boolean {
   return /\.pdf(\?|#|$)/i.test(href)
 }
@@ -75,7 +86,7 @@ function isPdf(href: string): boolean {
 function reportDate(iso: string): string {
   const parsed = new Date(iso)
   if (Number.isNaN(parsed.getTime())) return iso
-  return parsed.toLocaleDateString("en-US", {
+  return parsed.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -83,12 +94,12 @@ function reportDate(iso: string): string {
   })
 }
 
-/** "Impact Lab recap, Nairobi, 12 November 2026": the kind, the place when the title carries one, the date. */
-function reportMeta(entry: ReportEntry, city: string | null): string {
-  return [KIND_LABEL[entry.kind], city, reportDate(entry.date)].filter(Boolean).join(", ")
+/** "Nairobi, 12 November 2026, PDF": the place when the title carries one, the date, and the file type. */
+function reportDetail(entry: ReportEntry, city: string | null): string {
+  return [city, reportDate(entry.date), isPdf(entry.href) && "PDF"].filter(Boolean).join(", ")
 }
 
-/** The newest entry by date; entries with an unreadable date never win. */
+/** The newest recap by date; entries with an unreadable date never win. */
 function newestEntry(entries: ReportEntry[]): ReportEntry | null {
   const stamp = (entry: ReportEntry) => {
     const time = new Date(entry.date).getTime()
@@ -100,55 +111,39 @@ function newestEntry(entries: ReportEntry[]): ReportEntry | null {
   )
 }
 
-/** The newest report as a dark panel, the same shape as Home's latest-report panel. */
-function LatestPanel({ entry }: { entry: ReportEntry }) {
+/** One report set large: its words and a button beside the open booklet. */
+function FeaturedReport({ entry }: { entry: ReportEntry }) {
   const { title, city } = splitTitleCity(entry.title)
+  const detail = reportDetail(entry, city)
   return (
-    <section aria-labelledby="reports-latest-heading" className={`${PANEL_DARK} grid items-center gap-5 p-5 lg:grid-cols-[1fr_360px]`}>
-      <ReportCover href={entry.href} healthLabCover={entry.healthLabCover} />
-      <div className="space-y-4 lg:order-first">
-        <div className="space-y-1">
-          <h2
-            id="reports-latest-heading"
-            className={`${H2_ON_DARK} break-words`}
-          >
-            {title}
-          </h2>
-          <p className="text-small text-on-panel-dark-muted">{reportMeta(entry, city)}</p>
-        </div>
+    <div className={booklets.feature} data-slab-group="">
+      <div>
+        <p className={objects.kicker}>{KIND_LABEL[entry.kind]}</p>
+        <h3 className={objects.heading}>
+          {title}
+        </h3>
+        <p className="mb-6 text-body text-ink-soft">{detail}</p>
         <Button href={entry.href} external={isExternal(entry.href)} className="w-full sm:w-auto">
           Read the report
         </Button>
       </div>
-    </section>
+      <ReportBooklet lead href={entry.href} title={title} detail={detail} photo={entry.photo} />
+    </div>
   )
 }
 
-/** One report as a quiet row: title, then the kind, place and date. The whole row is the link. */
-function ReportRow({ entry }: { entry: ReportEntry }) {
+/** One report on the shelf. The whole booklet is the link. */
+function ShelfReport({ entry }: { entry: ReportEntry }) {
   const { title, city } = splitTitleCity(entry.title)
-  const body = (
-    <>
-      <ReportCover href={entry.href} healthLabCover={entry.healthLabCover} thumbnail />
-      <div className="min-w-0">
-        <p className="break-words font-inter text-subtitle font-semibold text-ink">{title}</p>
-        <p className="font-inter text-small text-ink-soft">
-          {reportMeta(entry, city)}
-          {isPdf(entry.href) && <span className="ml-2 font-inter text-caption text-ink-muted">PDF</span>}
-        </p>
-      </div>
-    </>
-  )
-  const rowClass =
-    "flex items-center gap-4 min-h-16 py-3.5 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+  const booklet = <ReportBooklet href={entry.href} title={title} detail={reportDetail(entry, city)} photo={entry.photo} />
   return isExternal(entry.href) ? (
-    <a href={entry.href} target="_blank" rel="noopener noreferrer" className={rowClass}>
-      {body}
+    <a href={entry.href} target="_blank" rel="noopener noreferrer" className={booklets.link} data-slab-group="">
+      {booklet}
       <NewTabNote />
     </a>
   ) : (
-    <Link href={entry.href} className={rowClass}>
-      {body}
+    <Link href={entry.href} className={booklets.link} data-slab-group="">
+      {booklet}
     </Link>
   )
 }
@@ -200,7 +195,7 @@ export default async function ReportsIndexPage() {
 
   const recapEntries: ReportEntry[] = recapCohorts.map((r) => ({
     kind: "recap",
-    healthLabCover: photos.healthLab[0],
+    photo: recapPhoto(r.cohort, photos),
     href: `/impact-lab/${r.cohort}`,
     title: r.eventName,
     date: r.publishedAt,
@@ -211,32 +206,39 @@ export default async function ReportsIndexPage() {
     title: r.eventTitle,
     date: r.eventDate,
   }))
-  const latest = newestEntry([...recapEntries, ...conversationEntries])
+  const latest = newestEntry(recapEntries)
+  const earlier = recapEntries.filter((entry) => entry !== latest)
 
   return (
-    <>
+    <div className={objects.page}>
+      <SlabMotion />
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Reports" }]} />
-      <div className={`${WRAP} pb-12 pt-6 lg:pt-12`}>
-        <div className="space-y-12">
-          <header className="space-y-4">
-            <h1 className={H1}>What we published</h1>
+      <div className={`${WRAP} pb-16 pt-8 sm:pt-12`}>
+        <div className="space-y-10 sm:space-y-14">
+          <header className="space-y-5">
+            <h1 className={objects.title}>What we published</h1>
             <p className={`${LEAD} lg:max-w-[65ch]`}>
               Write-ups and results from Impact Labs and Claude Conversations, published after each event.
             </p>
           </header>
 
-          {latest ? <LatestPanel entry={latest} /> : null}
-
           <section id="impact-labs" aria-labelledby="reports-recaps-heading" className="scroll-mt-24">
-            <SectionHeading id="reports-recaps-heading" title="Impact Lab recaps" />
-            {recapEntries.length > 0 ? (
-              <ul className={LIST}>
-                {recapEntries.map((entry) => (
-                  <li key={entry.href}>
-                    <ReportRow entry={entry} />
-                  </li>
-                ))}
-              </ul>
+            <h2 id="reports-recaps-heading" className={latest ? "sr-only" : `${objects.heading} mb-6`}>
+              Impact Lab recaps
+            </h2>
+            {latest ? (
+              <>
+                <FeaturedReport entry={latest} />
+                {earlier.length > 0 && (
+                  <ul className={`${booklets.shelf} mt-14 sm:mt-20`}>
+                    {earlier.map((entry) => (
+                      <li key={entry.href}>
+                        <ShelfReport entry={entry} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
             ) : recapsRead.failed ? (
               <EmptyState title="Recaps are unavailable." body={LOAD_FAILED_MESSAGE} />
             ) : (
@@ -247,24 +249,28 @@ export default async function ReportsIndexPage() {
             )}
           </section>
 
-          <section id="conversations" aria-labelledby="reports-conversations-heading" className="scroll-mt-24">
-            <SectionHeading id="reports-conversations-heading" title="Conversations reports" />
-            <p className={`${LEAD} mb-4`}>{CONVERSATIONS_INTRO}</p>
+          <section id="conversations" aria-labelledby="reports-conversations-heading" className={`${booklets.pair} scroll-mt-24 pt-8`}>
+            <div>
+            <h2 id="reports-conversations-heading" className={`${objects.heading} mb-4`}>
+              Conversations reports
+            </h2>
+            <p className={`${LEAD} mb-8 max-w-[65ch]`}>{CONVERSATIONS_INTRO}</p>
             {conversationsRead.failed && (
               <p role="status" className="mb-4 font-inter text-body text-error">
                 {LOAD_FAILED_MESSAGE}
               </p>
             )}
-            <ul className={LIST}>
+            </div>
+            <ul className={booklets.shelf}>
               {conversationEntries.map((entry) => (
                 <li key={entry.href}>
-                  <ReportRow entry={entry} />
+                  <ShelfReport entry={entry} />
                 </li>
               ))}
             </ul>
           </section>
         </div>
       </div>
-    </>
+    </div>
   )
 }

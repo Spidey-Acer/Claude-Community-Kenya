@@ -13,7 +13,6 @@ interface MediaGalleryProps {
   type: SubmissionType
   media: MediaDescriptor[]
   title: string
-  slug: string
   cover: string | null
 }
 
@@ -33,7 +32,7 @@ interface MediaGalleryProps {
 /** Tallest frame a single upload may claim: 4:5, so a phone-portrait shot cannot swallow the page. */
 const MIN_SINGLE_RATIO = 0.8
 
-export function MediaGallery({ media, type, title, slug, cover }: MediaGalleryProps) {
+export function MediaGallery({ media, type, title, cover }: MediaGalleryProps) {
   const prefersReducedMotion = useReducedMotion()
   const [active, setActive] = useState(0)
 
@@ -46,7 +45,7 @@ export function MediaGallery({ media, type, title, slug, cover }: MediaGalleryPr
           fill
           sizes="(min-width: 768px) 768px, 100vw"
           className="object-contain"
-          fallback={<WorkArtwork slug={slug} type={type} />}
+          fallback={<WorkArtwork type={type} />}
         />
       </div>
     )
@@ -90,7 +89,7 @@ export function MediaGallery({ media, type, title, slug, cover }: MediaGalleryPr
         ) : (
           <SiteImage
             src={current.url}
-            fallback={<WorkArtwork slug={slug} type={type} />}
+            fallback={<WorkArtwork type={type} />}
             alt={current.alt || `Media ${active + 1} for ${title}`}
             fill
             sizes="(max-width: 768px) 100vw, 768px"

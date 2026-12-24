@@ -9,29 +9,31 @@
  * share links, and related events. All content is DB-backed.
  */
 
-import { useState } from "react";
 import Link from "next/link";
 import { SiteImage } from "./kit/SiteImage";
-import { ChevronLeft, Clock, MapPin, Tag, Twitter, Linkedin, Link as LinkIcon, type LucideIcon } from "lucide-react";
+import { ChevronLeft, Twitter, Linkedin, Link as LinkIcon } from "lucide-react";
 import type { Event } from "@/lib/types";
 import type { DemoRequestView, PhotoView } from "@/lib/data";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
-import { PhotoLightbox } from "@/components/gallery/PhotoLightbox";
 import { KaribuDemoRequestForm } from "@/components/karibu/KaribuDemoRequestForm";
 import { eventImageProps } from "@/components/karibu/photos";
 import { EventActionBar } from "@/components/karibu/EventActionBar";
-import { EventCoverPlaceholder } from "@/components/karibu/EventCoverPlaceholder";
+import { PrintGallery } from "@/components/karibu/objects/PrintGallery";
+import { DateStub } from "@/components/karibu/kit/EventTicket";
+import objects from "@/components/karibu/objects/Objects.module.css";
+import styles from "./KaribuEventDetail.module.css";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import {
   BADGE_CLAY,
   BADGE_SAND,
   Button,
-  EventRow,
-  H1,
+  EventTicket,
   LEAD,
   LINK,
   NewTabNote,
   SectionHeading,
+  Slab,
+  SlabMotion,
   TYPE_LABEL,
   WRAP,
   formatDate as fmt,
@@ -159,7 +161,12 @@ export function KaribuEventDetail({
       )}
 
       {/* Photos */}
-      {photos.length > 0 && <PhotoStrip photos={photos} />}
+      {photos.length > 0 && (
+        <section id="event-photos" className="mt-9 scroll-mt-20" aria-labelledby="event-photos-heading">
+          <SectionHeading id="event-photos-heading" title="Photos from this event" />
+          <PrintGallery photos={photos} />
+        </section>
+      )}
 
       {/* Scheduled demos */}
       {approvedDemos.length > 0 && (
@@ -275,8 +282,11 @@ export function KaribuEventDetail({
     </div>
   ) : undefined;
 
+  const image = eventImageProps(event);
+
   return (
-    <>
+    <div className={objects.page}>
+      <SlabMotion />
       {action === "register" && registerUrl && <EventActionBar dateLabel={shortDate} registerUrl={registerUrl} />}
 
       {/* Back link */}
@@ -296,11 +306,11 @@ export function KaribuEventDetail({
         // shares a spanning item's height across auto rows, which pushed the
         // body down whenever the rail was taller than header plus body (a short
         // tab, say). With row two flexible, the slack lands there instead.
-        className={`${WRAP} grid grid-cols-1 items-start gap-8 pb-12 pt-2 lg:grid-cols-[1fr_400px] lg:grid-rows-[auto_1fr] lg:gap-10`}
+        className={`${WRAP} grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[1fr_420px] lg:grid-rows-[auto_1fr] ${styles.top}`}
         aria-label="Event"
       >
         {/* Header text: status and place chips, title, lead description */}
-        <div data-hero-rise="" className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <div data-hero-rise="" className={`min-w-0 ${styles.lead} lg:col-start-1 lg:row-start-1`}>
           <div className="mb-4 flex flex-wrap gap-2">
             {STATUS_CHIP[action] && (
               <span className={action === "register" ? BADGE_CLAY : BADGE_SAND}>{STATUS_CHIP[action]}</span>
@@ -309,69 +319,62 @@ export function KaribuEventDetail({
             <span className={BADGE_SAND}>{TYPE_LABEL[event.type]}</span>
             {event.audiences?.includes("all-levels") && <span className={BADGE_SAND}>All levels</span>}
           </div>
-          <h1 className={`mb-4 break-words ${H1}`}>{headline}</h1>
+          <h1 className={`mb-5 ${objects.title}`}>{headline}</h1>
           <p className={`${LEAD} break-words`}>{event.description}</p>
         </div>
 
-        {/*
-          The rail holds the facts card and the poster. The poster is square
-          and shows whole (`object-contain`): organisers author them square, and
-          a cropped frame cut most of a poster away. The rail spans both grid
-          rows so its height never forces the header row tall. On a phone the
-          facts card comes first (`order`), so date, place and cost sit above
-          the poster; from `lg` the poster leads and the card sits under it.
-        */}
-        <div data-hero-rise="" className="flex flex-col gap-8 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-          <div className="order-1 rounded-card border border-sand bg-paper-card p-5 lg:order-2">
-            <dl className="mb-5 flex flex-col gap-4">
-              <FactRow icon={Clock} label="When">
-                {dt ? fmt(dt, { weekday: "short", day: "numeric", month: "long", year: "numeric" }) : event.date}
-                {event.time && <span className="block text-ink-soft">{event.time}</span>}
-              </FactRow>
-              <FactRow icon={MapPin} label="Where">
-                {event.venue}
-                <span className="block text-ink-soft">{event.city}</span>
-              </FactRow>
-              <FactRow icon={Tag} label="Cost">
-                Free
-                <span className="block text-ink-soft">{TYPE_LABEL[event.type]}</span>
-              </FactRow>
-            </dl>
-
-            <div className="flex flex-col gap-3">
-              {action === "register" && registerUrl && (
-                <Button href={registerUrl} external>
-                  Register for free
-                </Button>
-              )}
-              {action === "register" && whatsapp && (
-                <Button href={whatsapp} external variant="outline">
-                  Ask a question
-                </Button>
-              )}
-              {action === "sold-out" && whatsapp && (
-                <Button href={whatsapp} external variant="outline">
-                  Sold out. Get told about the next one
-                </Button>
-              )}
-              {action === "ended" && recapHref && (
-                <Button href={recapHref} variant="outline">
-                  Read the recap
-                </Button>
-              )}
-            </div>
-          </div>
-
-          <div className="order-2 w-full max-w-[420px] lg:order-1 lg:max-w-none">
-            <div className="frame-base frame-plate rounded-card border border-sand-2">
-              <SiteImage
-                {...eventImageProps(event)}
-                fill
-                priority
-                sizes="(min-width: 1024px) 400px, (min-width: 480px) 420px, 100vw"
-                fallback={<EventCoverPlaceholder event={event} size="lg" />}
-              />
-            </div>
+        {/* The rail: the ticket over the event's photo. It spans both rows so its
+            height never forces the header row tall. An event with no picture
+            has the ticket alone. */}
+        <div data-hero-rise="" className={`${styles.rail} ${event.coverPhoto ? "" : styles.under} lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:row-span-2`}>
+          {image.src && (
+            <Slab form="print" flat={!event.coverPhoto} sheets={event.coverPhoto ? 1 : 0}>
+              <div className={styles.photo} data-whole={event.coverPhoto ? undefined : ""}>
+                <SiteImage {...image} fill priority sizes="(min-width: 1024px) 420px, (min-width: 540px) 480px, 92vw" />
+              </div>
+            </Slab>
+          )}
+          <div className={styles.over}>
+            <Slab form="ticket" flat>
+              <div className={styles.face}>
+                <DateStub date={event.date} />
+                <div className={styles.facts}>
+                  <dl>
+                    <dt>When</dt>
+                    <dd>
+                      {dt ? fmt(dt, { weekday: "short", day: "numeric", month: "long", year: "numeric" }) : event.date}
+                      {event.time && <span>{event.time}</span>}
+                    </dd>
+                    <dt>Where</dt>
+                    <dd>{event.venue}<span>{event.city}</span></dd>
+                    <dt>Cost</dt>
+                    <dd>Free</dd>
+                  </dl>
+                  <div className={styles.actions}>
+                    {action === "register" && registerUrl && (
+                      <Button href={registerUrl} external>
+                        Register for free
+                      </Button>
+                    )}
+                    {action === "register" && whatsapp && (
+                      <Button href={whatsapp} external variant="outline">
+                        Ask a question
+                      </Button>
+                    )}
+                    {action === "sold-out" && whatsapp && (
+                      <Button href={whatsapp} external variant="outline">
+                        Sold out. Get told about the next one
+                      </Button>
+                    )}
+                    {action === "ended" && recapHref && (
+                      <Button href={recapHref} variant="outline">
+                        Read the recap
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </Slab>
           </div>
         </div>
 
@@ -397,83 +400,16 @@ export function KaribuEventDetail({
           <Reveal>
             <div className="border-t border-sand pt-6">
               <SectionHeading title="More events" />
-              <div className="flex flex-col divide-y divide-sand">
+              <ul className={styles.related}>
                 {relatedEvents.map((related) => (
-                  <EventRow key={related.slug} event={related} href={`/events/${related.slug}`} />
+                  <li key={related.slug}><EventTicket event={related} href={`/events/${related.slug}`} /></li>
                 ))}
-              </div>
+              </ul>
             </div>
           </Reveal>
         </section>
       )}
-    </>
-  );
-}
-
-/* ─────────────────────────── Photo strip ─────────────────────────── */
-
-function PhotoStrip({ photos }: { photos: PhotoView[] }) {
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [expanded, setExpanded] = useState(false);
-  const limit = 9;
-
-  return (
-    <section id="event-photos" className="mt-9 scroll-mt-20" aria-labelledby="event-photos-heading">
-      <div className="mb-4">
-        <h2 id="event-photos-heading" className="font-display text-title font-medium tracking-tight text-ink">
-          Photos from this event
-        </h2>
-      </div>
-      <ul id="event-photo-grid" className="grid grid-cols-3 gap-2 md:gap-3" role="list">
-        {photos.map((photo, i) => {
-          return (
-            <li key={photo.id} hidden={!expanded && i >= limit}>
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(i)}
-                aria-haspopup="dialog"
-                aria-label={`Open photo ${i + 1} of ${photos.length} — ${photo.alt || photo.caption || "Event photo"}`}
-                className="group relative block w-full overflow-hidden rounded-card border border-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/50"
-              >
-                <div className="relative aspect-square w-full overflow-hidden">
-                  <SiteImage
-                    filteredPhoto
-                    unoptimized={photo.fromR2}
-                    src={photo.thumbnailUrl ?? photo.url}
-                    alt={photo.alt || photo.caption || photo.event?.title || "Community gathering"}
-                    fill
-                    sizes="(max-width: 640px) 33vw, 200px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
-                  />
-                </div>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 font-inter text-small">
-        {photos.length > limit && (
-          <button
-            type="button"
-            className="min-h-11 font-semibold text-ink"
-            aria-controls="event-photo-grid"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? "Show fewer" : `Show all ${photos.length} photos`}
-          </button>
-        )}
-        <a href="/photos/remove" className="ml-auto inline-flex min-h-11 items-center text-clay underline underline-offset-4">
-          Request removal
-        </a>
-      </div>
-      <PhotoLightbox
-        photos={photos}
-        currentIndex={lightboxIndex}
-        onClose={() => setLightboxIndex(null)}
-        onIndexChange={setLightboxIndex}
-      />
-    </section>
+    </div>
   );
 }
 
@@ -486,27 +422,6 @@ const STATUS_CHIP: Record<EventAction, string | null> = {
   ended: "This event has ended",
   none: null,
 };
-
-/** One row of the facts list: an icon, a small label, then the value. */
-function FactRow({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex gap-3">
-      <Icon aria-hidden="true" className="mt-1 size-5 shrink-0 text-clay" />
-      <div className="min-w-0">
-        <dt className="font-inter text-caption font-semibold text-ink-muted">{label}</dt>
-        <dd className="break-words font-inter text-body text-ink">{children}</dd>
-      </div>
-    </div>
-  );
-}
 
 function ShareLink({
   href,

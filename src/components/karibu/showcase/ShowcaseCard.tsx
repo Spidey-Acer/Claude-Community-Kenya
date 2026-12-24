@@ -9,8 +9,10 @@ import type { ShowcasePostView } from "@/lib/showcase/queries"
 
 interface ShowcaseCardProps {
   post: ShowcasePostView
+  /** The one large piece at the top of the feed. */
+  lead?: boolean
 }
 
-export function ShowcaseCard({ post }: ShowcaseCardProps) {
-  return <WorkCard submission={post} />
+export function ShowcaseCard({ post, lead }: ShowcaseCardProps) {
+  return <WorkCard submission={post} lead={lead} />
 }

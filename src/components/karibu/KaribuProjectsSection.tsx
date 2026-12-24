@@ -9,7 +9,7 @@
  * immutable once published, so this is server-rendered with the page.
  */
 
-import { BrandPattern } from "./kit/BrandPattern";
+import { InitialTile } from "./objects/InitialTile";
 import type { EventProject } from "@/lib/impact-lab/event-projects";
 import { REVIEW_PROVENANCE_PUBLIC } from "@/lib/impact-lab/reviews";
 
@@ -42,7 +42,7 @@ function ProjectCard({ project }: { project: EventProject }) {
     <div className="space-y-3 rounded-2xl border border-sand bg-paper-card p-5">
       <div className="flex items-center gap-3">
         <div className="relative size-14 shrink-0 overflow-hidden rounded-ctl">
-          <BrandPattern seed={project.name} />
+          <InitialTile name={project.name} small />
         </div>
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
           <span className="font-newsreader text-[19px] text-ink">{project.name}</span>
