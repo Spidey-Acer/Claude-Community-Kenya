@@ -303,10 +303,10 @@ export async function getLatestPastEvent(): Promise<Event | null> {
 }
 
 /** Listing, season and related cards never need to transfer article bodies. */
-export async function getBlogPosts(options?: { excludeSlug: string; limit: number }): Promise<BlogSummary[]> {
+export async function getBlogPosts(options?: { excludeSlug?: string; limit: number }): Promise<BlogSummary[]> {
   const rows = await prisma.blogPost.findMany({
     select: SUMMARY_SELECT,
-    where: { status: "PUBLISHED", ...(options && { slug: { not: options.excludeSlug } }) },
+    where: { status: "PUBLISHED", ...(options?.excludeSlug && { slug: { not: options.excludeSlug } }) },
     orderBy: { publishedAt: "desc" },
     take: options?.limit,
   })
