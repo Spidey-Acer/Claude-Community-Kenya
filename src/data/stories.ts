@@ -67,7 +67,7 @@ export const community: readonly Entry[] = [
     summary: "Kambi Care’s demo gave each referral an owner and a next step. The team used fictional records.",
     quote: "Staff get a daily action queue showing which referrals need attention.",
     attribution: "Kambi Care project notes",
-    album: health, frame: "health-lab-front-row.webp", source: `${site}/events/${health}#results`,
+    album: health, frame: "health-lab-collaboration.webp", source: `${site}/events/${health}#results`,
   },
   {
     kind: "story", name: "Peter Kibet and Billy Mwangi", role: "Hosts", context: "Claude for Everyone · Mombasa",
