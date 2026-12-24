@@ -18,12 +18,17 @@ interface Match {
   page: string
 }
 
+const EVENT_NOTE: Partial<Record<string, string>> = { cancelled: "Cancelled. ", "sold-out": "Sold out. " }
+
+const NO_MATCH_HINT =
+  "Nothing on the site contains all of these words. For what is on next, or past events, call list_events; otherwise try fewer words."
+
 const SOURCES: Record<Kind, () => Promise<Match[]>> = {
   event: async () => {
     const [events, cancelled] = await Promise.all([readEvents(), readCancelledSlugs()])
     return events.map((e) => {
       const item = eventSummary(e, cancelled)
-      const note = item.status === "cancelled" ? "Cancelled. " : ""
+      const note = EVENT_NOTE[item.status] ?? ""
       return { kind: "event", title: item.title, summary: `${note}${item.date}, ${item.venue}, ${item.city}. ${e.description}`, page: item.page }
     })
   },
@@ -63,6 +68,6 @@ export const searchSite = defineTool({
       .sort((a, b) => Number(has(b.title)) - Number(has(a.title)))
       .slice(0, limit)
       .map((m) => ({ ...m, summary: oneLine(m.summary) }))
-    return { matches }
+    return matches.length > 0 ? { matches } : { matches, hint: NO_MATCH_HINT }
   },
 })

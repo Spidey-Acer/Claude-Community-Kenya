@@ -1,11 +1,12 @@
-import { isEventPast } from "@/lib/event-dates"
+import { eventAction, type EventAction } from "@/lib/events/event-list"
 import type { Event } from "@/lib/types"
 import { page } from "./shared"
 
+const STATUS = { register: "open", "sold-out": "sold-out", ended: "ended", none: "upcoming" } as const satisfies Record<EventAction, string>
+
+/** What the site offers for this event, in one word. The site shows a cancelled event as ended; say which it was. */
 export function eventStatus(event: Event, cancelled: ReadonlySet<string>) {
-  if (cancelled.has(event.slug)) return "cancelled"
-  if (isEventPast(event.date) || event.status === "ended" || event.status === "completed") return "ended"
-  return event.status === "registration-open" ? "open" : "upcoming"
+  return cancelled.has(event.slug) ? "cancelled" : STATUS[eventAction(event)]
 }
 
 /** The fields an event may show. Built one by one: never spread the reader's object. */

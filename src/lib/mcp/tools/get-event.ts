@@ -20,7 +20,7 @@ export const getEvent = defineTool({
       description: event.fullDescription ?? event.description,
       agenda: strings(event.agenda),
       highlights: strings(event.highlights),
-      registrationLink: summary.status === "cancelled" ? null : (event.registrationUrl ?? event.lumaUrl ?? null),
+      registrationLink: summary.registrationOpen ? (event.registrationUrl || event.lumaUrl) : null,
     }
   },
 })

@@ -10,7 +10,8 @@ const db = vi.hoisted(() => {
     return Object.entries(where ?? {}).every(([key, cond]) => {
       const value = row[key]
       if (cond === null || typeof cond !== "object" || cond instanceof Date) return value === cond
-      const c = cond as { in?: unknown[]; not?: unknown; gte?: Date; lt?: Date }
+      const c = cond as { in?: unknown[]; not?: unknown; gte?: Date; lt?: Date; equals?: string }
+      if (c.equals !== undefined && String(value).toLowerCase() !== c.equals.toLowerCase()) return false
       if (c.in && !c.in.includes(value)) return false
       if ("not" in c && value === c.not) return false
       if (c.gte && !((value as Date) >= c.gte)) return false
@@ -57,6 +58,8 @@ vi.mock("@/lib/impact-lab/public-recap-store", () => ({
 vi.mock("@/lib/impact-lab/event-projects", () => ({ loadEventProjects: results.projects }))
 
 import { DELETE, GET, POST } from "@/app/api/mcp/route"
+import { getEvents } from "@/lib/data"
+import { eventAction, splitEvents } from "@/lib/events/event-list"
 import { clearReaderCache } from "@/lib/mcp/tools/cache"
 import { clean } from "@/lib/mcp/tools/shared"
 
@@ -548,7 +551,7 @@ describe("review fixes", () => {
     const all = (await tool("list_events", { when: "all" })).data.events as { slug: string; status: string; registrationOpen: boolean }[]
     expect(Object.fromEntries(all.map((e) => [e.slug, e.status]))).toEqual({
       soon: "open",
-      later: "upcoming",
+      later: "open",
       "stale-open": "ended",
       off: "cancelled",
       "old-off": "cancelled",
@@ -570,5 +573,176 @@ describe("review fixes", () => {
     expect((await tool("list_reading")).isError).toBe(true)
     db.state.fail = false
     expect((await tool("list_reading")).isError).toBe(false)
+  })
+})
+
+describe("agrees with the website", () => {
+  interface Listed {
+    slug: string
+    status: string
+    registrationOpen: boolean
+  }
+  const STATUSES = ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT", "COMPLETED", "CANCELLED"]
+  const DAYS = { past: -10, today: 0, future: 10 }
+
+  const add = (slug: string, offset: number, over: Record<string, unknown> = {}) =>
+    db.state.tables.event.push({
+      ...db.state.tables.event[0],
+      slug,
+      title: slug,
+      date: new Date(Date.now() + offset * 86_400_000),
+      ...over,
+    })
+  const list = async (args: Record<string, unknown> = {}) =>
+    (await tool("list_events", { limit: 50, ...args })).data as { events: Listed[]; total: number; more: boolean }
+  const slugs = (events: { slug: string }[]) => events.map((e) => e.slug).sort()
+
+  function seedEveryKind() {
+    db.state.tables.event.splice(1)
+    for (const status of STATUSES) {
+      for (const [when, offset] of Object.entries(DAYS)) {
+        add(`${status}-${when}-link`, offset, { status })
+        add(`${status}-${when}-luma`, offset, { status, registrationUrl: null, lumaUrl: "https://luma.com/abc" })
+        add(`${status}-${when}-nolink`, offset, { status, registrationUrl: null })
+      }
+    }
+    db.state.tables.event.shift()
+  }
+
+  it("on status and registration, for every kind of event", async () => {
+    seedEveryKind()
+    const word = { register: "open", "sold-out": "sold-out", ended: "ended", none: "upcoming" }
+    const listed = new Map((await list({ when: "all" })).events.map((e) => [e.slug, e]))
+    const site = await getEvents()
+    expect(site).toHaveLength(45)
+    for (const event of site) {
+      const action = eventAction(event)
+      const expected = {
+        status: event.slug.startsWith("CANCELLED") ? "cancelled" : word[action],
+        registrationOpen: action === "register",
+      }
+      expect(listed.get(event.slug), event.slug).toMatchObject(expected)
+      expect((await tool("get_event", { slug: event.slug })).data, event.slug).toMatchObject({
+        ...expected,
+        registrationLink: action === "register" ? "https://luma.com/abc" : null,
+      })
+    }
+    // Written out, so the rule above cannot be wrong in both places at once.
+    expect(listed.get("UPCOMING-future-link")).toMatchObject({ status: "open", registrationOpen: true })
+    expect(listed.get("REGISTRATION_OPEN-future-nolink")).toMatchObject({ status: "upcoming", registrationOpen: false })
+    expect(listed.get("SOLD_OUT-future-link")).toMatchObject({ status: "sold-out", registrationOpen: false })
+  })
+
+  it("on what is coming up and what is past, with every event in exactly one of them", async () => {
+    seedEveryKind()
+    const site = splitEvents(await getEvents())
+    const upcoming = (await list()).events
+    const past = (await list({ when: "past" })).events
+    expect(slugs(upcoming)).toEqual(slugs(site.upcoming))
+    expect(slugs(past)).toEqual(slugs(site.past))
+    expect(slugs([...upcoming, ...past])).toEqual(slugs((await list({ when: "all" })).events))
+  })
+
+  it("says sold out everywhere a sold-out event appears", async () => {
+    add("full-house", 5, { status: "SOLD_OUT", city: "Mombasa" })
+    expect((await list({ city: "mombasa" })).events).toMatchObject([
+      { slug: "full-house", status: "sold-out", registrationOpen: false },
+    ])
+    expect((await tool("get_event", { slug: "full-house" })).data).toMatchObject({ status: "sold-out", registrationLink: null })
+    const { matches } = (await tool("search_site", { query: "full-house", kinds: ["event"] })).data as { matches: { summary: string }[] }
+    expect(matches).toHaveLength(1)
+    expect(matches[0].summary).toMatch(/^Sold out\. /)
+  })
+
+  it("lists an event completed today as past, and a cancelled future one as past and cancelled", async () => {
+    add("done-today", 0, { status: "COMPLETED" })
+    add("called-off", 5, { status: "CANCELLED" })
+    expect(slugs((await list()).events)).toEqual(["soon"])
+    const past = new Map((await list({ when: "past" })).events.map((e) => [e.slug, e]))
+    expect(past.get("done-today")).toMatchObject({ status: "ended", registrationOpen: false })
+    expect(past.get("called-off")).toMatchObject({ status: "cancelled", registrationOpen: false })
+  })
+
+  it("gives the full count when the list is cut short", async () => {
+    for (let i = 0; i < 24; i += 1) add(`old-${i}`, -20 - i, { status: "COMPLETED" })
+    const cut = (await tool("list_events", { when: "past" })).data
+    expect(cut.events).toHaveLength(20)
+    expect(cut).toMatchObject({ total: 25, more: true })
+    expect(await list({ when: "past" })).toMatchObject({ total: 25, more: false })
+  })
+
+  it("points to list_events when a search finds nothing", async () => {
+    const none = (await tool("search_site", { query: "when is the next event" })).data
+    expect(none.matches).toEqual([])
+    expect(none.hint).toContain("list_events")
+    expect((await tool("search_site", { query: "claude" })).data).not.toHaveProperty("hint")
+  })
+
+  describe("on results", () => {
+    const lab = (cohort: string, over: Record<string, unknown> = {}) => ({
+      cohort,
+      name: `Name of ${cohort}`,
+      publicEventId: null,
+      conversationsEventId: null,
+      ...over,
+    })
+    beforeEach(() => {
+      add("build-day-mubldmlo", -20, { id: "event-1", type: "HACKATHON", status: "COMPLETED" })
+      add("quiet-lab", -30, { id: "event-2", type: "HACKATHON", status: "COMPLETED" })
+      add("secret-night", -5, { id: "event-3", type: "HACKATHON", status: "COMPLETED" })
+      db.state.tables.impactLabEvent = [
+        lab("lab-1", { publicEventId: "event-1" }),
+        lab("impact-lab-season-finale-2026-12", { publicEventId: "event-3" }),
+      ]
+    })
+
+    it("by the slug list_events gives, and by cohort", async () => {
+      const { events } = await list({ when: "past" })
+      const slug = events.find((e) => e.slug.startsWith("build-day"))?.slug
+      const bySlug = await tool("get_impact_lab_results", { event: slug })
+      expect(bySlug.isError).toBe(false)
+      expect(bySlug.data).toMatchObject({
+        event: "lab-1",
+        eventPage: "https://www.claudekenya.org/events/build-day-mubldmlo",
+        results: [{ project: "Shamba", placing: "Overall champion" }, { project: "Shamba", placing: "Track winner" }],
+      })
+      expect(bySlug.data.note).toMatch(/further placings/)
+      const byCohort = await tool("get_impact_lab_results", { event: "lab-1" })
+      expect(byCohort.data.results).toEqual(bySlug.data.results)
+    })
+
+    it("telling an event without published results from an unknown one", async () => {
+      const unknown = await tool("get_impact_lab_results", { event: "nothing" })
+      for (const slug of ["quiet-lab", "soon"]) {
+        const quiet = await tool("get_impact_lab_results", { event: slug })
+        expect(quiet.isError).toBe(true)
+        expect(quiet.message).toMatch(/no published results/i)
+        expect(quiet.message).toContain(`/events/${slug}`)
+        expect(quiet.message).not.toBe(unknown.message)
+      }
+      expect(unknown.message).toContain("list_events")
+      results.cohorts.mockResolvedValue([])
+      clearReaderCache()
+      expect((await tool("get_impact_lab_results")).message).toBe("No Impact Lab results have been published yet.")
+    })
+
+    it("without offering a private night by its event slug or its cohort", async () => {
+      const cohort = "impact-lab-season-finale-2026-12"
+      results.cohorts.mockResolvedValue([{ cohort, eventName: "Finale", publishedAt: "2026-12-20" }])
+      results.recap.mockResolvedValue({ event: { name: "Finale" }, champion: { projectName: "Hidden" }, trackWinners: [] })
+      for (const event of ["secret-night", cohort]) {
+        const res = await tool("get_impact_lab_results", { event })
+        expect(res.isError).toBe(true)
+        expect(res.text).not.toMatch(/Hidden|Finale/)
+      }
+    })
+
+    it("reading the links once a minute", async () => {
+      await tool("get_impact_lab_results", { event: "build-day-mubldmlo" })
+      const reads = db.state.reads
+      await tool("get_impact_lab_results", { event: "quiet-lab" })
+      await tool("get_impact_lab_results", { event: "nothing" })
+      expect(db.state.reads).toBe(reads)
+    })
   })
 })

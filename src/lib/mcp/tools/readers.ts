@@ -1,6 +1,7 @@
 /** The list readers behind the tools, each read at most once a minute. */
-import { getBlogPosts, getEvents, getPublishedGuides, getUpcomingEvents } from "@/lib/data"
+import { getBlogPosts, getEvents, getPublishedGuides } from "@/lib/data"
 import { formatForCohort } from "@/lib/impact-lab/event-format"
+import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
 import { findPublicRecap, listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
 import { prisma } from "@/lib/prisma"
 import { getShowcasePosts } from "@/lib/showcase/queries"
@@ -9,7 +10,6 @@ import { cached } from "./cache"
 export const MAX_PROJECTS = 200
 
 export const readEvents = cached(() => getEvents())
-export const readUpcomingEvents = cached(() => getUpcomingEvents())
 export const readArticles = cached(() => getBlogPosts())
 export const readGuides = cached(() => getPublishedGuides())
 export const readShowcase = cached(async () => (await getShowcasePosts({ sort: "recent", limit: MAX_PROJECTS })).items)
@@ -26,4 +26,13 @@ export const readRecaps = cached(async () => {
   const cohorts = [...new Set(published.map((c) => c.cohort))].filter((c) => !formatForCohort(c).privateEntries)
   const recaps = await Promise.all(cohorts.map(async (cohort) => ({ cohort, recap: await findPublicRecap(cohort) })))
   return recaps.flatMap(({ cohort, recap }) => (recap ? [{ cohort, recap }] : []))
+})
+
+/** Event slug to Impact Lab cohort, by the same resolver and the same hackathon-only rule as the event page. */
+export const readEventCohorts = cached(async () => {
+  const hackathons = (await readEvents()).filter((e) => e.type === "hackathon")
+  const links = await Promise.all(
+    hackathons.map(async (e) => [e.slug, e.id ? await linkedCohortForPublicEvent(e.id, e.slug, e.title) : null] as const),
+  )
+  return new Map(links)
 })
