@@ -1,55 +1,16 @@
 "use client";
 
-/**
- * PhotoFlag: the home hero's waving ribbon of real event photos.
- *
- * The photos sit in square tiles, three to a column. The ribbon drifts left
- * forever and each column rises, tilts and shades in turn, so the whole strip
- * ripples like a flag (the motion lives in PhotoFlag.module.css). The track
- * holds the columns twice so the loop has no seam; the second copy is hidden
- * from assistive tech.
- *
- * Moving content that runs past five seconds needs a way to stop it (WCAG
- * 2.2.2), so a Pause / Play button sits under the ribbon. With
- * prefers-reduced-motion the ribbon starts paused, frozen in a still curve,
- * and the button offers Play.
- *
- * The ribbon is one labelled image: the tiles are decorative on their own
- * (alt=""), and the label says what the whole thing shows.
- */
-
-import { BrandPattern } from "./kit/BrandPattern";
-import { SiteImage } from "./kit/SiteImage";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Pause, Play } from "lucide-react";
+import { wavePath } from "@/lib/home/wave";
+import { SiteImage } from "./kit/SiteImage";
+import { WaveLines } from "./Wave";
+import home from "./Home.module.css";
 import styles from "./PhotoFlag.module.css";
 
-/** Tiles per column. */
 const ROWS = 3;
-/** Row offsets into the photo list, chosen so no photo repeats across a column or its neighbours. */
-const ROW_OFFSETS = [0, 5, 11] as const;
-/** Columns in one ripple cycle (the nth-child(16n+k) delays in the CSS); fewer would leave a gap on wide screens. */
+/** The full archive spans 16 columns. The live flag needs just four. */
 const MIN_COLUMNS = 16;
-
-/** The top tile of the first few columns loads eagerly: one of them can be the page's largest paint. */
-const PRELOAD_COLUMNS = 4;
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(onChange: () => void): () => void {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-/** True when the visitor asked for less motion. Always false on the server. */
-function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => false,
-  );
-}
 
 /**
  * Splits the photo list into columns of ROWS tiles.
@@ -63,8 +24,9 @@ export function flagColumns(photos: readonly string[]): string[][] {
   const count = photos.length;
   if (count === 0) return [];
   if (count < ROWS * MIN_COLUMNS) {
+    const stride = Math.max(1, Math.floor(count / ROWS));
     return Array.from({ length: Math.max(count, MIN_COLUMNS) }, (_, i) =>
-      ROW_OFFSETS.map((offset) => photos[(i + offset) % count]),
+      Array.from({ length: ROWS }, (_, row) => photos[(i + row * stride) % count]),
     );
   }
   const columns = Math.ceil(count / ROWS);
@@ -73,78 +35,122 @@ export function flagColumns(photos: readonly string[]): string[][] {
   );
 }
 
-type Motion = "auto" | "playing" | "paused";
-
-interface PhotoFlagProps {
-  /** Image paths, all cleared for public use. */
-  photos: readonly string[];
-  /** What the whole ribbon shows, read by screen readers. */
-  label: string;
-  /** Anything to show beside the Pause button, such as the photo removal link. */
-  footer?: ReactNode;
-  /** Extra classes for the row under the ribbon, such as side padding when the ribbon runs edge to edge. */
-  controlsClassName?: string;
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+function subscribe(change: () => void) {
+  const query = window.matchMedia(reducedMotion);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
 }
 
-export function PhotoFlag({ photos, label, footer, controlsClassName = "" }: PhotoFlagProps) {
-  const [motion, setMotion] = useState<Motion>("auto");
-  const reduced = usePrefersReducedMotion();
-  const playing = motion === "playing" || (motion === "auto" && !reduced);
+function preferStill() {
+  const { connection } = navigator as Navigator & { connection?: { saveData: boolean } };
+  return window.matchMedia(reducedMotion).matches || !!connection?.saveData;
+}
+
+type Props = {
+  photos: readonly string[];
+  label: string;
+  children?: ReactNode;
+  cue?: ReactNode;
+  footer?: ReactNode;
+};
+
+export function PhotoFlag({ photos, label, children, cue, footer }: Props) {
+  const frame = useRef<HTMLDivElement>(null);
+  const clip = useId();
+  const still = useSyncExternalStore(subscribe, preferStill, () => true);
+  const [motion, setMotion] = useState<"auto" | "playing" | "paused">("auto");
+  // An explicit opt-in only applies to the current reduced-motion session.
+  // Turning reduction on again must always give the reader a still frame.
+  if (!still && motion === "playing") setMotion("auto");
+  const playing = motion === "playing" || (motion === "auto" && !still);
   const distinct = [...new Set(photos)];
+  const canWave = distinct.length >= ROWS;
 
-  if (distinct.length < ROWS) {
-    return (
-      <div className={controlsClassName}>
-        <div className="relative mb-2 flex h-32 overflow-hidden rounded-card sm:h-48 lg:h-96">
-          {distinct.length === 0 ? <BrandPattern seed="community" /> : distinct.map((src) => (
-            <div className="relative flex-1" key={src}>
-              <SiteImage filteredPhoto src={src} alt={label} fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
-            </div>
-          ))}
-        </div>
-        {footer}
-      </div>
-    );
-  }
+  // Freeze before hydration, out of view, and while the tab is hidden. These
+  // suspensions never undo a manual pause or a reduced-motion preference.
+  useEffect(() => {
+    const el = frame.current;
+    if (!el || !canWave) return;
+    let inView = !("IntersectionObserver" in window);
+    function update() {
+      el?.toggleAttribute("data-visible", inView && !document.hidden);
+    }
+    const observer = inView ? null : new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    });
+    observer?.observe(el);
+    document.addEventListener("visibilitychange", update);
+    update();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [canWave]);
 
-  const columns = flagColumns(photos);
+  const columns = flagColumns(photos).slice(0, 4);
+  const curve = wavePath(1, 0.085, -0.07, 0.115);
   return (
-    <div className={styles.root} data-motion={motion}>
-      <div className={styles.viewport} role="img" aria-label={label}>
-        <div className={styles.track}>
-          {[0, 1].map((copy) =>
-            columns.map((column, i) => (
-              <div key={`${copy}-${i}`} className={styles.column} aria-hidden={copy === 1 ? true : undefined}>
-                {column.map((src, row) => (
-                  <div key={row} className={styles.tile}>
-                    <SiteImage
-                      filteredPhoto
-                      src={src}
-                      alt=""
-                      fill
-                      sizes="(min-width: 1024px) 148px, 92px"
-                      preload={copy === 0 && i < PRELOAD_COLUMNS && row === 0}
-                      className="object-cover"
-                    />
-                  </div>
-                ))}
+    <>
+      <div className={styles.frame} role={distinct.length ? "img" : undefined}
+        aria-label={distinct.length ? label : undefined} ref={frame}
+        data-motion={canWave ? playing ? "playing" : "paused" : undefined}>
+        {!distinct.length ? <WaveLines className="text-clay-light/30" /> : !canWave ? (
+          <div className="absolute inset-0 flex">
+            {distinct.map((src) => (
+              <div key={src} className="relative flex-1">
+                <SiteImage filteredPhoto src={src} alt={label} fill sizes="100vw" preload className="object-cover" />
               </div>
-            )),
+            ))}
+          </div>
+        ) : (
+          <>
+            <svg width="0" height="0" aria-hidden="true">
+              <defs>
+                <clipPath id={clip} clipPathUnits="objectBoundingBox"><path d={curve + "V1H0Z"} /></clipPath>
+              </defs>
+            </svg>
+            {[0, 1, 2].map((row) => (
+              <div key={row} className={styles.row} style={row ? { clipPath: "url(#" + clip + ")" } : undefined}>
+                <div className={styles.track}>
+                  {columns.map((column, index) => (
+                    <div key={index} className={styles.tile}>
+                      <SiteImage
+                        filteredPhoto src={column[row]} alt="" fill
+                        sizes="(max-width: 639px) 65vw, (max-width: 1023px) 43vw, 33vw"
+                        preload={row < 2 && index < 2}
+                        className="object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+                {row > 0 && (
+                  <svg className={styles.seam} viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+                    <path d={curve} fill="none" stroke="currentColor" strokeWidth="5" vectorEffect="non-scaling-stroke" />
+                  </svg>
+                )}
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+      {/* Stream the image layer first, while keeping the keyboard order
+          of the server-rendered invitation ahead of the motion control. */}
+      {children}
+      {(cue || canWave || footer) && (
+        <div className={home.controls}>
+          {cue}
+          {canWave && (
+            <button type="button" className={styles.control}
+              onClick={() => setMotion(playing ? "paused" : still ? "playing" : "auto")}>
+              {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
+              {playing ? "Pause" : "Play"}<span className="sr-only"> photos</span>
+            </button>
           )}
+          {footer}
         </div>
-      </div>
-      <div className={`flex flex-wrap items-center gap-x-5 gap-y-1 ${controlsClassName}`}>
-        <button
-          type="button"
-          onClick={() => setMotion(playing ? "paused" : "playing")}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full font-inter text-small font-semibold text-on-panel-dark transition-colors hover:text-clay-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-light focus-visible:ring-offset-2 focus-visible:ring-offset-panel-dark"
-        >
-          {playing ? <Pause aria-hidden="true" className="h-4 w-4" /> : <Play aria-hidden="true" className="h-4 w-4" />}
-          {playing ? "Pause" : "Play"}
-          <span className="sr-only"> photos</span>
-        </button>
-        {footer}
-      </div>
-    </div>
+      )}
+    </>
   );
 }

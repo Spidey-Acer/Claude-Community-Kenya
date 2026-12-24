@@ -1,5 +1,6 @@
 /**
- * Home page data: the live reads behind the seven Home sections.
+ * Home page data. Read the calendar once instead of loading the whole
+ * season page (including per-event galleries) before the hero can paint.
  *
  * Every read fails soft. A query that throws is logged and replaced by its
  * empty value, so the page renders the section's empty-state line instead of
@@ -7,10 +8,11 @@
  * without a database.
  */
 
-import { currentSeason, isSeasonLive, type Season } from "@/data/seasons"
-import { getLatestPastEvent, getNextEvent } from "@/lib/data"
-import { getSeasonData, type SeasonRecap } from "@/lib/seasons/queries"
-import { listFeaturedSubmissions, type ShowcasePostView } from "@/lib/showcase/queries"
+import { currentSeason, inSeason, isSeasonLive, type Season } from "@/data/seasons"
+import { getBlogPosts, getEvents, getNextEvent, type BlogSummary } from "@/lib/data"
+import type { SeasonRecap } from "@/lib/seasons/queries"
+import { getShowcasePosts, listFeaturedSubmissions, type ShowcasePostView } from "@/lib/showcase/queries"
+import { prisma } from "@/lib/prisma"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
 import type { PublishedConversationsReport } from "@/lib/conversations/queries"
 import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
@@ -44,6 +46,8 @@ export interface HomeData {
   /** The newest event that has already happened, or null when none has. */
   lastEvent: Event | null
   featured: ShowcasePostView[]
+  posts?: BlogSummary[]
+  numbers?: HomeNumber[]
   latestReport: LatestReport | null
   faqItems: FAQ[]
 }
@@ -113,24 +117,46 @@ async function softRead<T>(label: string, read: () => Promise<T>, fallback: T): 
   }
 }
 
+export type HomeNumber = { label: string; value: number }
+
+// Only confirmed completions. Membership of different channels overlaps,
+// so give the channel its own label and never sum Discord and WhatsApp.
+export function homeNumbers(events: Event[], whatsapp: number | undefined, today: string): HomeNumber[] {
+  const held = events.filter(event => event.status === "completed" && event.date < today)
+  const cities = new Set(held.map(event => event.city.trim().toLowerCase()).filter(Boolean))
+  return [
+    { label: "WhatsApp members", value: whatsapp ?? 0 },
+    { label: "Events held", value: held.length },
+    { label: "Host cities", value: cities.size },
+  ].filter(stat => stat.value > 0)
+}
+
+async function memberWork() {
+  const featured = await listFeaturedSubmissions(HOME_FEATURED_COUNT)
+  if (featured.length) return featured
+  return (await getShowcasePosts({ sort: "recent", limit: HOME_FEATURED_COUNT })).items
+}
+
 /** Everything the Home page renders. Never throws. */
 export async function loadHomeData(): Promise<HomeData> {
   const season = currentSeason()
-  const [nextEvent, seasonEvents, featured, recaps, reports] = await Promise.all([
+  const [nextEvent, events, featured, recaps, reports, posts, settings] = await Promise.all([
     softRead<Event | null | undefined>("next event", getNextEvent, undefined),
-    softRead("season", async () => (await getSeasonData(season)).events, [] as Event[]),
-    softRead("featured", () => listFeaturedSubmissions(HOME_FEATURED_COUNT), [] as ShowcasePostView[]),
+    softRead("calendar", getEvents, [] as Event[]),
+    softRead("featured", memberWork, [] as ShowcasePostView[]),
     softRead("recaps", listPublishedRecapCohorts, [] as RecapSummary[]),
     softRead("reports", listPublishedConversationsReports, [] as PublishedConversationsReport[]),
+    softRead("blog", () => getBlogPosts({ limit: 3 }), [] as BlogSummary[]),
+    softRead("membership", () => prisma.siteSettings.findUnique({
+      where: { id: "default" }, select: { whatsappMembers: true },
+    }), null),
   ])
 
   const today = todayInNairobi()
+  const seasonEvents = events.filter(event => inSeason(season, new Date(event.date), event.slug))
   const { held, ahead } = seasonProgress(seasonEvents, today)
   const seasonLive = isSeasonLive(season)
-  // Home ignores `lastEvent` during a live season, so skip the fallback read then.
-  const lastEvent =
-    lastFinishedEvent(seasonEvents, today) ??
-    (seasonLive ? null : await softRead("latest past event", getLatestPastEvent, null as Event | null))
+  const lastEvent = lastFinishedEvent(events, today)
 
   return {
     nextEvent,
@@ -140,6 +166,8 @@ export async function loadHomeData(): Promise<HomeData> {
     seasonHeld: held.slice(0, HOME_SEASON_HELD),
     lastEvent,
     featured,
+    posts,
+    numbers: homeNumbers(events, settings?.whatsappMembers, today),
     latestReport: pickLatestReport(recaps, reports),
     faqItems: faqs.slice(0, HOME_FAQ_COUNT),
   }
