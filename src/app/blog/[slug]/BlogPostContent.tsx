@@ -125,7 +125,7 @@ function renderTable(block: Extract<Block, { type: "table" }>): React.ReactNode 
           {block.rows.map((row, r) => (
             <tr key={r} className="border-b border-sand last:border-b-0">
               {row.map((cell, c) => (
-                <td key={c} className="px-3 py-2 align-top text-ink-soft">
+                <td key={c} className="px-3 py-2 align-top tabular-nums text-ink-soft">
                   {renderInline(cell)}
                 </td>
               ))}

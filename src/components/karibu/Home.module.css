@@ -104,12 +104,12 @@
   padding-block: 6px;
 }
 .numbers > div { display: flex; flex-direction: column-reverse; }
-.numbers dd { font: 500 clamp(1.6rem, 3.2vw, 2.75rem)/1.1 var(--font-display), Georgia, serif; }
+.numbers dd { font: 500 clamp(1.6rem, 3.2vw, 2.75rem)/1.1 var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
 .numbers dt, .controls, .album figcaption, .feature figcaption, .voice figcaption, .kicker {
   font-size: .875rem;
   line-height: 1.45;
 }
-.kicker { font-weight: 600; color: var(--clay); }
+.kicker { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--clay); }
 /* The hero is dark in both themes, so its ticket is always light card. */
 .heroTicket { width: min(100%, 27rem); margin-left: auto; }
 .home .heroTicket [data-slab] { --face: var(--scrim-text); }
@@ -315,7 +315,8 @@
   padding: .75rem 1.1rem .75rem .9rem;
   text-align: center;
   background: var(--paper-alt);
-  font: 500 1.75rem/1 var(--font-display), Georgia, serif;
+  font: 500 1.75rem/1 var(--font-figure);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .ticketFace time::after {
   content: "";
@@ -348,6 +349,8 @@
 .bookletPhoto:not(:has(img)) { inset: 0; padding: 1.75rem 1.4rem; }
 .bookletPhoto:not(:has(img)) + p { display: none; }
 .bookletInitial { position: absolute; inset: 1.75rem 1.4rem auto; color: var(--on-band); font: 500 clamp(2.6rem, 5vw, 4.25rem)/.98 var(--font-display), Georgia, serif; letter-spacing: -.04em; }
+
+.bookletDate { font-family: var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
 
 .partners { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: var(--gutter); }
 .partners li { font: 500 clamp(1.125rem, 2vw, 1.5rem)/1.2 var(--font-display), Georgia, serif; color: var(--ink-soft); }

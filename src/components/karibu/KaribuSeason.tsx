@@ -158,7 +158,7 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
               const content = (
                 <>
                   <span className="break-words font-inter text-subtitle font-semibold text-ink">{title}</span>
-                  <span className="font-inter text-small text-ink-soft">
+                  <span className="font-inter text-small tabular-nums text-ink-soft">
                     {[output.kind, city, formatDay(output.date)].filter(Boolean).join(" · ")}
                   </span>
                 </>

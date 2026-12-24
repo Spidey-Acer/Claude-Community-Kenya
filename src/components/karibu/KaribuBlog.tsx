@@ -79,7 +79,7 @@ function OlderPosts({ posts }: { posts: readonly BlogSummary[] }) {
           <li key={post.slug}>
             <Link
               href={`/blog/${post.slug}`}
-              className="grid min-h-16 content-center gap-x-6 gap-y-1 py-4 text-small text-ink-soft transition-colors hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay md:grid-cols-[10rem_minmax(0,1fr)_6rem] md:items-baseline"
+              className="grid min-h-16 content-center gap-x-6 gap-y-1 py-4 text-small tabular-nums text-ink-soft transition-colors hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay md:grid-cols-[10rem_minmax(0,1fr)_6rem] md:items-baseline"
             >
               <span>{formatDay(post.date)}</span>
               <h3 className="font-inter text-body font-semibold text-ink [a:hover_&]:text-clay-dark">{post.title}</h3>

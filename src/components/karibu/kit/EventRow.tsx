@@ -27,7 +27,7 @@ export function EventRow({ event, href, tile = false }: EventRowProps) {
       className={`grid grid-cols-[44px_minmax(0,1fr)_56px] items-center gap-3 py-3.5 min-h-16 transition-colors active:bg-paper-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${tile ? TILE : ""}`}
     >
       <div className={`text-center leading-tight ${tile ? "lg:flex lg:items-baseline lg:gap-1.5 lg:text-left" : ""}`}>
-        <span className="block font-display text-subtitle font-medium text-ink">{day}</span>
+        <span className="figures block text-subtitle font-medium text-ink">{day}</span>
         <span className="block font-inter text-caption text-ink-muted">{month}</span>
       </div>
       <div className="min-w-0">

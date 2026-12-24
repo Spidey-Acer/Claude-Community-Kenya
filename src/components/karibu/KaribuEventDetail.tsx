@@ -340,8 +340,11 @@ export function KaribuEventDetail({
                   <dl>
                     <dt>When</dt>
                     <dd>
-                      {timeNamesDay(event.time, event.date) ? event.time : (
-                        <>{formatDay(event.date, "weekday")}{event.time && <span>{event.time}</span>}</>
+                      {timeNamesDay(event.time, event.date) ? <span className={styles.when}>{event.time}</span> : (
+                        <>
+                          <span className={styles.when}>{formatDay(event.date, "weekday")}</span>
+                          {event.time && <span>{event.time}</span>}
+                        </>
                       )}
                     </dd>
                     <dt>Where</dt>

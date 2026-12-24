@@ -245,7 +245,7 @@ function Report({ report, healthLabCover }: { report: LatestReport; healthLabCov
               <ReportCover fill href={report.href} healthLabCover={healthLabCover}
                 fallback={<span className={styles.bookletInitial} aria-hidden="true">{title}</span>} />
             </div>
-            <p aria-hidden="true"><b>{title}</b>{[city, date].filter(Boolean).join(" · ")}</p>
+            <p aria-hidden="true"><b>{title}</b><span className={styles.bookletDate}>{[city, date].filter(Boolean).join(" · ")}</span></p>
           </>
         }>
           <span className={styles.page} aria-hidden="true" />

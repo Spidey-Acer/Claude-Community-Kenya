@@ -172,7 +172,7 @@ export function EventCoverPlaceholder({
       <div className="relative">
         {size === "lg" && dateParts ? (
           <>
-            <div className="font-newsreader text-[64px] leading-[0.88] tracking-[-0.02em] text-ink md:text-[84px]">
+            <div className="figures text-[64px] leading-[0.88] tracking-[-0.02em] text-ink md:text-[84px]">
               {dateParts.day}
             </div>
             <div className="mt-1 font-inter text-[15px] font-medium text-ink-soft md:text-[17px]">

@@ -82,7 +82,7 @@ function EngagementStrip({ submission }: { submission: ShowcasePostView }) {
   const reactions = topReactions(submission.reactionCounts);
   return (
     <div className="mt-3 flex items-center justify-between border-t border-sand pt-3">
-      <div className="flex items-center gap-4 font-inter text-caption text-ink-muted">
+      <div className="flex items-center gap-4 font-inter text-caption tabular-nums text-ink-muted">
         <span className="flex items-center gap-1 font-medium">
           <Heart className="h-3.5 w-3.5" aria-hidden="true" />
           {submission.upvoteCount}

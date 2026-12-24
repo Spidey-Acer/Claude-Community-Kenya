@@ -134,6 +134,9 @@
 
   --font-newsreader-stack: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-inter-stack: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* The face for a number that is itself the thing being read: the day on a
+   * ticket, a statistic, a countdown. Change this one line to change them all. */
+  --font-figure: var(--font-display), Georgia, serif;
 
   /* ─── Motion tokens (Karibu motion layer) ─── */
   --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1); /* confident ease-out for entrances */
@@ -883,6 +886,11 @@ html:has(.karibu) {
   color: var(--ink);
   font-family: var(--font-inter-stack);
   min-height: 100vh;
+}
+/* A number set to be read. Module styles use --font-figure directly. */
+.figures {
+  font-family: var(--font-figure);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .karibu ::selection {
   background: var(--clay);

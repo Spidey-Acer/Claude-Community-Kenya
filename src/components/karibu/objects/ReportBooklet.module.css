@@ -2,7 +2,7 @@
 .cover { position: absolute; inset: 0; container-type: inline-size; overflow-wrap: break-word; display: flex; flex-direction: column; background: var(--band-bg); color: var(--on-band); }
 .photo { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .words { padding: .75rem .8rem .85rem; }
-.words p { font: 400 .875rem/1.4 var(--font-inter-stack); }
+.words p { font: 400 .875rem/1.4 var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
 .title { display: block; margin-bottom: .35rem; font: 500 clamp(1rem, 9.5cqi, 1.35rem)/1.1 var(--font-display), Georgia, serif; letter-spacing: -.025em; text-wrap: balance; }
 .printed .words { display: flex; flex: 1; flex-direction: column; justify-content: space-between; }
 .printed .title { font-size: clamp(1rem, 11.5cqi, 1.95rem); line-height: 1.04; letter-spacing: -.035em; }

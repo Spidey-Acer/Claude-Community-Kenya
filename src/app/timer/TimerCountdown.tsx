@@ -98,7 +98,7 @@ export function TimerCountdown({ deadlineIso, label }: TimerCountdownProps) {
             ? "Submissions are closed"
             : `${left.hours} hours ${left.minutes} minutes remaining`
         }
-        className={`font-mono font-bold tabular-nums leading-none ${colour} ${
+        className={`figures font-semibold leading-none ${colour} ${
           urgent && !reduceMotion ? "animate-pulse" : ""
         }`}
         style={{ fontSize: "clamp(3.5rem, 18vw, 16rem)" }}
@@ -120,7 +120,7 @@ export function TimerCountdown({ deadlineIso, label }: TimerCountdownProps) {
         ) : (
           <>
             Submissions close at{" "}
-            <span className="text-text-primary">{deadlineLocal}</span>
+            <span className="tabular-nums text-text-primary">{deadlineLocal}</span>
           </>
         )}
       </p>

@@ -68,7 +68,7 @@ function Fact({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col-reverse justify-end">
       <dt className="mt-2 font-inter text-small text-ink-soft">{label}</dt>
-      <dd className={`${inner.heading} text-ink`}>{value}</dd>
+      <dd className={`${inner.heading} figures text-ink`}>{value}</dd>
     </div>
   )
 }

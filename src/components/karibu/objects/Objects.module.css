@@ -12,7 +12,7 @@
 }
 .title { composes: display; font-size: clamp(2.7rem, 6.2vw, 5rem); line-height: 1; letter-spacing: -.045em; }
 .heading { composes: display; font-size: clamp(2rem, 3.8vw, 3.25rem); }
-.kicker { font: 600 .875rem/1.45 var(--font-inter-stack); color: var(--clay-dark); }
+.kicker { font: 600 .875rem/1.45 var(--font-inter-stack); font-variant-numeric: tabular-nums; color: var(--clay-dark); }
 
 /* Ticket: a stub, a row of holes, then the event. */
 .face { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 100%; color: var(--ink); }
@@ -24,8 +24,8 @@
   padding: .85rem 1.15rem .85rem 1rem;
   text-align: center;
   background: var(--paper-alt);
-  font: 500 1.75rem/1 var(--font-display), Georgia, serif;
-  font-variant-numeric: tabular-nums;
+  font: 500 1.75rem/1 var(--font-figure);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .stub::after {
   content: "";
