@@ -92,7 +92,7 @@ export function ResultCardView({ card, slug }: { card: PublicResultCard; slug: s
           Square for LinkedIn and X, portrait for Instagram, story for WhatsApp status and Instagram stories.
         </p>
 
-        <p className="mt-8 text-center font-sans text-caption leading-relaxed text-[#7C7365]">
+        <p className="mt-8 text-center font-sans text-caption leading-relaxed text-[#A89F90]">
           Hosted by Claude Community Kenya in Nairobi. Scores and judges&apos; notes stay private to the team.
         </p>
       </div>
