@@ -5,6 +5,7 @@
  * Server component.
  */
 
+import { ArrowRight } from "lucide-react";
 import type { ConversationsSeedProblem } from "@/lib/conversations/queries";
 
 export function SeedDrawer({ seedProblems }: { seedProblems: ConversationsSeedProblem[] }) {
@@ -14,7 +15,7 @@ export function SeedDrawer({ seedProblems }: { seedProblems: ConversationsSeedPr
     <section aria-label="Example problem statements">
       <details className="group rounded-card border border-sand bg-paper-card p-5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center font-inter text-body font-semibold text-ink marker:content-none">
-          <span className="mr-2 inline-block transition-transform group-open:rotate-90">→</span>
+          <span className="mr-2 inline-block transition-transform group-open:rotate-90"><ArrowRight aria-hidden="true" className="size-4" /></span>
           If your table is stuck &mdash; what a sharp problem sounds like
         </summary>
         <p className="mb-4 mt-3 font-inter text-small text-ink-muted">
@@ -28,7 +29,7 @@ export function SeedDrawer({ seedProblems }: { seedProblems: ConversationsSeedPr
               <h4 className="mb-1.5 font-display text-body font-medium text-ink">{p.title}</h4>
               <p className="mb-2 font-inter text-small text-ink-soft">{p.statement}</p>
               {p.buildWedge && (
-                <p className="font-inter text-caption italic text-ink-muted">{p.buildWedge}</p>
+                <p className="font-inter text-caption text-ink-muted">{p.buildWedge}</p>
               )}
             </div>
           ))}

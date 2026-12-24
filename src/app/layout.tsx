@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, IBM_Plex_Sans, Fraunces, Newsreader, Inter } from "next/font/google";
+import { JetBrains_Mono, Fraunces, Inter } from "next/font/google";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
@@ -23,31 +23,22 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const ibmPlexSans = IBM_Plex_Sans({
-  preload: false,
-  variable: "--font-ibm-plex-sans",
-  subsets: ["latin"],
-  // One range keeps all four weights and avoids the per-weight Google Fonts query URLs.
-  weight: "variable",
-  display: "swap",
-});
-
+// Upright Fraunces and Inter are on every public page, so only they preload.
 const fraunces = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
-  // The italic face is for the sitewide band's one sentence (Marquee). Without
-  // it the browser fakes an oblique from the upright.
-  style: ["normal", "italic"],
   axes: ["SOFT", "opsz"],
   display: "swap",
 });
 
-// Only Fraunces and Inter are needed for the public shell. Load other faces on demand.
-const newsreader = Newsreader({
+// The italic (150 KB) is for the desktop band and the quotes on the home page.
+// It is its own face so that a page which shows neither never downloads it.
+const frauncesItalic = Fraunces({
   preload: false,
-  variable: "--font-newsreader",
+  variable: "--font-display-italic",
   subsets: ["latin"],
-  style: ["normal", "italic"],
+  style: "italic",
+  axes: ["SOFT", "opsz"],
   display: "swap",
 });
 
@@ -260,7 +251,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark persona-pro ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${fraunces.variable} ${newsreader.variable} ${inter.variable}`}
+      className={`dark persona-pro ${jetbrainsMono.variable} ${fraunces.variable} ${frauncesItalic.variable} ${inter.variable}`}
     >
       <head>
         <script

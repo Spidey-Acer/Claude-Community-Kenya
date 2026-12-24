@@ -180,7 +180,7 @@ function recentEventCopy(
     return {
       text: `${shortEventLabel(event.title)} is done. `,
       href: `/events/${event.slug}`,
-      linkText: "See what was built →",
+      linkText: "See what was built",
     };
   }
   // A count means results are published, so the link lands on the event
@@ -191,13 +191,13 @@ function recentEventCopy(
     return {
       text: `${count} teams shipped overnight on ${MODEL_NAME} at ${shortEventLabel(event.title, [MODEL_NAME])}. `,
       href,
-      linkText: "See the winners →",
+      linkText: "See the winners",
     };
   }
   return {
     text: `${shortEventLabel(event.title)}: ${count} teams shipped. `,
     href,
-    linkText: "See the results →",
+    linkText: "See the results",
   };
 }
 
@@ -206,7 +206,7 @@ function nextEventCopy(event: Pick<Event, "slug" | "title" | "date">): BandCopy 
   return {
     text: `Next: ${shortEventLabel(event.title)}, ${formatDay(event.date, "weekday-short")}. `,
     href: `/events/${event.slug}`,
-    linkText: "Save your seat →",
+    linkText: "Save your seat",
   };
 }
 

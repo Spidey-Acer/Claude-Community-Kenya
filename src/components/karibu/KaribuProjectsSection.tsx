@@ -12,6 +12,7 @@
 import { InitialTile } from "./objects/InitialTile";
 import type { EventProject } from "@/lib/impact-lab/event-projects";
 import { REVIEW_PROVENANCE_PUBLIC } from "@/lib/impact-lab/reviews";
+import { H2 } from "./kit/tokens";
 
 const FIRST_PARAGRAPHS = 3;
 
@@ -20,7 +21,7 @@ export function KaribuProjectsSection({ projects }: { projects: EventProject[] }
 
   return (
     <section aria-labelledby="projects-heading">
-      <h2 id="projects-heading" className="mb-1.5 font-newsreader text-[24px] font-medium text-ink">
+      <h2 id="projects-heading" className={`mb-1.5 ${H2}`}>
         What was built
       </h2>
       <p className="mb-6 font-inter text-[14.5px] leading-[1.6] text-ink-soft">
@@ -45,7 +46,7 @@ function ProjectCard({ project }: { project: EventProject }) {
           <InitialTile name={project.name} small />
         </div>
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
-          <span className="font-newsreader text-[19px] text-ink">{project.name}</span>
+          <span className="font-display text-subtitle font-medium text-ink">{project.name}</span>
           <span className="flex flex-wrap items-baseline gap-2 font-inter text-[12.5px] text-ink-muted">
             <span>{project.track}</span>
             {project.honour && <span className="font-semibold text-clay">{project.honour}</span>}
@@ -63,7 +64,7 @@ function ProjectCard({ project }: { project: EventProject }) {
 
       {project.review && (
         <div>
-          <p className="font-inter text-[14.5px] italic leading-[1.6] text-ink-soft">
+          <p className="font-inter text-[14.5px] leading-[1.6] text-ink-soft">
             {project.review.text}
           </p>
           <p className="mt-1 font-inter text-[13px] text-ink-muted">{project.review.signedBy}</p>

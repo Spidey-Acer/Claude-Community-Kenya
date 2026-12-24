@@ -18,8 +18,7 @@ import { SiteImage } from "./kit/SiteImage";
 import { InitialTile } from "./objects/InitialTile";
 import Link from "next/link";
 import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/event-results";
-
-const HEADING = "font-newsreader text-[24px] font-medium text-ink";
+import { H2 } from "./kit/tokens";
 
 export function KaribuWinnersSection({ results }: { results: EventResults }) {
   const { podium, tracks, commendations, emailedOn } = results;
@@ -28,7 +27,7 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
   return (
     // `scroll-mt` clears the sticky nav when the band's link lands on #results.
     <section id="results" aria-labelledby="results-heading" className="mt-9 scroll-mt-24">
-      <h2 id="results-heading" className={`mb-4 ${HEADING}`}>
+      <h2 id="results-heading" className={`mb-4 ${H2}`}>
         The winners
       </h2>
       <div className="space-y-6">

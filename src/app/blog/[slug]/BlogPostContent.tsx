@@ -16,6 +16,7 @@ import { SiteImage, Slab, SlabMotion, BTN_OUTLINE, H2, NewTabNote, PostCard, SUB
 import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
 import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
+import { withArrows } from "@/components/karibu/kit/arrows";
 import { formatDay } from "@/lib/dates";
 import type { BlogPostView, BlogSummary } from "@/lib/data";
 
@@ -49,7 +50,7 @@ function renderInlineToken(token: InlineToken, key: number): React.ReactNode {
         </strong>
       );
     case "italic":
-      return <em key={key}>{token.text}</em>;
+      return <em key={key} className="font-medium not-italic text-ink">{token.text}</em>;
     case "code":
       return (
         <code key={key} className={`${ARTICLE_CODE} break-words`}>
@@ -73,7 +74,7 @@ function renderInlineToken(token: InlineToken, key: number): React.ReactNode {
     case "image":
       return <ImageBlock key={key} alt={token.alt} src={token.src} />;
     default:
-      return token.text;
+      return withArrows(token.text);
   }
 }
 
@@ -159,7 +160,7 @@ function renderBlock(block: Block, index: number): React.ReactNode {
       );
     case "quote":
       return (
-        <blockquote key={index} className="border-l-4 border-clay pl-4 italic text-ink-soft">
+        <blockquote key={index} className="border-l-4 border-clay pl-4 text-ink">
           {renderInline(block.tokens)}
         </blockquote>
       );

@@ -139,17 +139,17 @@ const MONITORING_METRICS = [
 const NEXT_STEPS = [
   {
     href: "/resources/api-guide",
-    title: "Claude API Guide →",
+    title: "Claude API Guide",
     description: "Authentication, models, streaming, and tool use — the complete API reference.",
   },
   {
     href: "/resources/workflows",
-    title: "Advanced Workflows →",
+    title: "Advanced Workflows",
     description: "Agentic patterns, plan mode, git worktrees, and more Claude Code techniques.",
   },
   {
     href: "/events",
-    title: "Attend a Workshop →",
+    title: "Attend a Workshop",
     description: "Build with Claude alongside other Kenyan developers at our in-person events.",
   },
 ];

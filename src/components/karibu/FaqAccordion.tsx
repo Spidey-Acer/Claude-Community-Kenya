@@ -81,7 +81,7 @@ function FaqRow({
         <span
           className={
             variant === "card"
-              ? "font-newsreader text-[19px] leading-snug text-ink"
+              ? "font-display text-subtitle text-ink"
               : "font-inter text-[17px] font-medium text-ink"
           }
         >

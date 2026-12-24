@@ -17,6 +17,7 @@
 import { useEffect, useState } from "react";
 import { SiteImage } from "./kit/SiteImage";
 import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/roster";
+import { H2 } from "./kit/tokens";
 
 interface JudgesResponse {
   success?: boolean;
@@ -63,7 +64,7 @@ export function JudgesPanel({ judges }: { judges: Judge[] }) {
 
   return (
     <div className="mt-9">
-      <h2 className="mb-4 font-newsreader text-[24px] font-medium text-ink">
+      <h2 className={`mb-4 ${H2}`}>
         Meet the judges
       </h2>
       <div className="space-y-3">
@@ -73,7 +74,7 @@ export function JudgesPanel({ judges }: { judges: Judge[] }) {
               <Avatar judge={judge} />
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-newsreader text-[19px] text-ink">{judge.name}</span>
+                  <span className="font-display text-subtitle font-medium text-ink">{judge.name}</span>
                   <span className="font-inter text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
                     {JUDGE_KIND_LABEL[judge.kind]}
                   </span>

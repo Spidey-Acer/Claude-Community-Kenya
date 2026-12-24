@@ -181,17 +181,17 @@ pip install anthropic`;
 const NEXT_STEPS = [
   {
     href: "/resources/production-guide",
-    title: "Production Guide →",
+    title: "Production Guide",
     description: "Error handling, retries, monitoring, and deploying Claude to production.",
   },
   {
     href: "/resources/claude-code",
-    title: "Claude Code Guide →",
+    title: "Claude Code Guide",
     description: "Build software directly from your terminal with Claude Code CLI.",
   },
   {
     href: "/blog",
-    title: "Community Blog →",
+    title: "Community Blog",
     description: "Real examples and tutorials from Kenyan developers building with Claude.",
   },
 ];

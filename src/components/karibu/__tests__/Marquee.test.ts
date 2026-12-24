@@ -17,12 +17,13 @@ describe("Marquee", () => {
     expect(html).not.toContain("<a ");
   });
 
-  it("renders the link with its arrow text when given one", () => {
+  it("renders the link with a drawn arrow when given one", () => {
     const html = renderToString(
-      createElement(Marquee, { text: "Nairobi Build Day is done. ", href: "/events/x", linkText: "See what was built →" }),
+      createElement(Marquee, { text: "Nairobi Build Day is done. ", href: "/events/x", linkText: "See what was built" }),
     );
     expect(html).toContain('href="/events/x"');
-    expect(html).toContain("See what was built →");
+    expect(html).toContain("See what was built");
+    expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
     // Sentence first, then the link, in one paragraph.
     expect(html.indexOf("is done.")).toBeLessThan(html.indexOf("<a "));
   });

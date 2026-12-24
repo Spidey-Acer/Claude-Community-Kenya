@@ -87,7 +87,7 @@ describe("buildBandCopy", () => {
   it("state 1, Build Day: derives the spelled-out count and links to the winners", () => {
     const copy = buildBandCopy(input({ latestPastEvent: buildDay, teamsSubmitted: 19, nextEvent: upcoming }));
     expect(`${copy.text}${copy.linkText}`).toBe(
-      "Nineteen teams shipped overnight on Fable 5.1 at Nairobi Build Day. See the winners →",
+      "Nineteen teams shipped overnight on Fable 5.1 at Nairobi Build Day. See the winners",
     );
     // The model is named once, never twice.
     expect(copy.text.split("Fable 5.1").length - 1).toBe(1);
@@ -104,7 +104,7 @@ describe("buildBandCopy", () => {
     expect(copy).toEqual({
       text: "Nairobi Claude Conversations: Seven teams shipped. ",
       href: "/events/claude-conversations-nairobi#results",
-      linkText: "See the results →",
+      linkText: "See the results",
     });
   });
 
@@ -114,7 +114,7 @@ describe("buildBandCopy", () => {
       expect(copy).toEqual({
         text: "Nairobi Fable 5.1 Build Day is done. ",
         href: "/events/nairobi-build-day-2026",
-        linkText: "See what was built →",
+        linkText: "See what was built",
       });
     }
   });
@@ -130,7 +130,7 @@ describe("buildBandCopy", () => {
     expect(copy).toEqual({
       text: "Next: Mombasa Meetup, Sat 3 Oct. ",
       href: "/events/mombasa-meetup-october",
-      linkText: "Save your seat →",
+      linkText: "Save your seat",
     });
   });
 

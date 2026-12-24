@@ -180,14 +180,14 @@ export function EventCoverPlaceholder({
             </div>
             {/* Keep the date prominent and the event title legible within the square. */}
             <div className="mt-4 h-px w-10 bg-clay/40" />
-            <div className="mt-3 line-clamp-2 font-newsreader text-[20px] leading-[1.15] text-ink md:text-[23px]">
+            <div className="mt-3 line-clamp-2 font-display text-[20px] leading-[1.15] text-ink md:text-[23px]">
               {coverTitle(event.title, event.city)}
             </div>
           </>
         ) : (
           // The square tile is taller than the 3:2 it replaces, so the title
           // gets another line rather than leaving a dead band under it.
-          <div className="line-clamp-4 font-newsreader text-[28px] leading-[1.06] tracking-[-0.01em] text-ink">
+          <div className="line-clamp-4 font-display text-[28px] leading-[1.06] tracking-[-0.01em] text-ink">
             {coverTitle(event.title, event.city)}
           </div>
         )}
