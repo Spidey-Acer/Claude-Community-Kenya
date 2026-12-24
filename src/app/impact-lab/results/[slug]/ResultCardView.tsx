@@ -1,4 +1,5 @@
-import { BrandPattern, SiteImage } from "@/components/karibu/kit"
+import { SiteImage, Slab, SlabMotion } from "@/components/karibu/kit"
+import inner from "@/components/karibu/inner/Inner.module.css"
 import { SITE_CONFIG } from "@/lib/constants"
 import { cardHeadline, cardHonours, resultCardPath, type PublicResultCard } from "@/lib/impact-lab/result-card"
 import { CopyLinkButton } from "./CopyLinkButton"
@@ -29,7 +30,8 @@ export function ResultCardView({ card, slug }: { card: PublicResultCard; slug: s
   const headline = cardHeadline(card, honours[0])
 
   return (
-    <main className="min-h-screen bg-[#141413] px-4 py-10 sm:py-16">
+    <main className={`${inner.fixedPaper} min-h-screen bg-[#141413] px-4 py-10 sm:py-16`}>
+      <SlabMotion />
       <div className="mx-auto w-full max-w-[780px]">
         <h1 className="sr-only">{headline}</h1>
 
@@ -43,21 +45,24 @@ export function ResultCardView({ card, slug }: { card: PublicResultCard; slug: s
               )}
 
               {/* Keep the download uncached. The fallback carries the same public honour. */}
-              <div className="relative mx-auto aspect-square w-full max-w-[560px] overflow-hidden rounded-card shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]">
+              <div className="mx-auto w-full max-w-[560px] pr-3">
+                <Slab form="print">
+                <div className="relative aspect-square overflow-hidden">
                 <SiteImage
                   src={cardSrc("square")}
                   fill
                   unoptimized
                   alt={cardHeadline(card, honour)}
                   fallback={
-                    <div className="flex h-full flex-col bg-paper-card">
-                      <div className="relative h-1/3"><BrandPattern seed={honour.slug} /></div>
-                      <p className="my-auto break-words px-6 font-display text-title text-ink">
+                    <div className="flex h-full flex-col bg-[#FAF9F5]">
+                      <p className="my-auto break-words px-6 font-display text-title text-[#141413]">
                         {cardHeadline(card, honour)}
                       </p>
                     </div>
                   }
                 />
+                </div>
+                </Slab>
               </div>
 
               <div className={`mt-8 grid grid-cols-1 gap-2 ${index === 0 ? "md:grid-cols-5" : "md:grid-cols-3"}`}>
