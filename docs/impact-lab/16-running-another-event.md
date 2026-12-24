@@ -156,3 +156,48 @@ reconcile it except by hand.
 Admin → Impact Lab → Events tab → Close. Rotate `JUDGE_ACCESS_CODE`. The cohort
 becomes a read-only record and the next event repeats this list — no redeploy,
 and no effect on any other event that happens to still be `LIVE`.
+
+## A solo night with typed entries
+
+For a night where people build alone, judges read a short typed entry from
+everyone, and only a shortlist pitches. What differs from a team hackathon is
+one row in `src/lib/impact-lab/event-format.ts` (questions, shortlist size,
+pitch length, judges' brief) and one in `submission-requirements.ts`, both
+keyed by cohort. The Season Finale is the worked example. There is no migration.
+
+**Before the night** (Finals tab, event still DRAFT)
+
+1. Press **Set up judging**. It creates the empty final run.
+2. Set the closing time (Submissions tab) and add the judges (Runs tab), then
+   switch judge sign-in to picking from the list.
+3. Preview the form from **Open the entry form**. Only staff can see it.
+4. Close any other LIVE event. Two at once make judges choose between them.
+5. Launch the event. `/enter/<cohort>` opens and stays out of search and menus.
+
+**On the night**
+
+1. Put the QR code for `/enter/<cohort>` and the event code (Finals tab) on
+   the room's screen. The code stops strangers with the link from entering.
+2. When entries close, every judge scores every entry at `/judge`. Allow about
+   a minute each. The Finals tab warns about entries some judges have not read.
+3. **Make the shortlist**. People level on the last place all go through, so
+   it can be longer than the target; untick to trim. The order is drawn at
+   random, and swapping someone later keeps everyone else's place.
+4. Open **Stage screen** on the projector laptop, signed in. **Next** puts the
+   next person on it and on each judge's phone; **Start** runs the clock.
+5. Judges change their scores if the demo changed their mind. A tie at the top
+   is flagged in the Finals tab for the room to settle.
+
+**If the internet drops.** Entries stay on each phone until they send. Print
+**Printable score sheet** (one per judge) as soon as entries close: it lists
+everyone, with spare rows. Type the scores in at `/judge` later. The stage
+clock keeps running offline once started.
+
+**Lost edit code.** Finals tab, under that person's row.
+
+**Privacy.** Builders are told only judges and organisers read their answers.
+These entries never reach a public page or an AI model, and the stage shows
+names and build names only. Announcing in the room needs nothing more.
+Pressing **Publish** on the Results tab also puts up a public recap naming the
+winning build and queues an email to every builder, so leave it unless you
+want both.

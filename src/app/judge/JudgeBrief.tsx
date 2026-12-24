@@ -5,6 +5,7 @@ import {
   criterionDescription,
   type JudgeBriefCriterion,
 } from "@/lib/impact-lab/judge-brief";
+import type { JudgeBriefCopy } from "@/lib/impact-lab/event-format";
 import type { Track } from "@/lib/impact-lab/tracks";
 import { BODY, CARD, CARD_PAD, EYEBROW, GHOST_BUTTON, TAP } from "./judge-ui";
 
@@ -81,6 +82,7 @@ export function JudgeBrief({
   tracks,
   criteria,
   judges,
+  copy,
 }: {
   /** The event's declared tracks. Empty is normal for an event without them. */
   tracks: Track[];
@@ -92,12 +94,18 @@ export function JudgeBrief({
    * rules stand alone exactly as they did before.
    */
   judges: JudgePanelMember[];
+  /**
+   * This event's own words, or null for the built-in sheet. The built-in one
+   * describes AI Mashinani 02, so its guardrails and its PDF are left out
+   * whenever an event brings its own.
+   */
+  copy: JudgeBriefCopy | null;
 }) {
   return (
     <div className="space-y-8 pb-4">
       <Section title="Tonight" eyebrow="// ./run-of-show">
         <ol className="space-y-3">
-          {TONIGHT.map((slot) => (
+          {(copy?.tonight ?? TONIGHT).map((slot) => (
             <li key={slot.time} className="flex flex-col gap-0.5">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-green-primary">
                 {slot.time}
@@ -109,6 +117,8 @@ export function JudgeBrief({
       </Section>
 
       <Section title="How to score" eyebrow="// ./how-to-score">
+        {copy ? <Bullets items={copy.howToScore} /> : (
+        <>
         <p className={BODY}>
           Each criterion is scored 1 to 5. A 1 means &ldquo;not shown&rdquo; and
           earns none of that criterion&rsquo;s weight; a 5 earns all of it.
@@ -125,6 +135,8 @@ export function JudgeBrief({
           The sijui rule: a build that says &ldquo;I don&rsquo;t know&rdquo;
           correctly beats one that guesses.
         </p>
+        </>
+        )}
       </Section>
 
       <Section title="The rubric" eyebrow="// ./rubric">
@@ -161,7 +173,7 @@ export function JudgeBrief({
 
       <Section title="What high and low look like" eyebrow="// ./bands">
         <ul className="space-y-2.5">
-          {BANDS.map((band) => (
+          {(copy?.bands ?? BANDS).map((band) => (
             <li key={band.range} className="flex flex-col gap-0.5">
               <span className="font-mono text-xs uppercase tracking-wider text-text-primary">
                 {band.range}
@@ -182,6 +194,7 @@ export function JudgeBrief({
         </Section>
       )}
 
+      {!copy && (
       <Section
         title="Guardrail fails, scored under Working demo"
         eyebrow="// ./guardrails"
@@ -194,9 +207,10 @@ export function JudgeBrief({
           into a clinic file.
         </p>
       </Section>
+      )}
 
       <Section title="Panel rules" eyebrow="// ./panel">
-        <Bullets items={PANEL_RULES} />
+        <Bullets items={copy?.panelRules ?? PANEL_RULES} />
         {judges.length > 0 && (
           <div className="mt-5">
             <p className={`${EYEBROW} mb-2`}>{"// ./who-else-is-judging"}</p>
@@ -216,6 +230,7 @@ export function JudgeBrief({
 
       <Section title="Take it with you" eyebrow="// ./downloads">
         <div className="flex flex-col gap-3 print:hidden">
+          {!copy && (
           <a
             href="/judges/impact-lab-02-judges-guide.pdf"
             target="_blank"
@@ -224,6 +239,7 @@ export function JudgeBrief({
           >
             Download the judges&rsquo; guide (PDF)
           </a>
+          )}
           <button
             type="button"
             onClick={() => window.print()}

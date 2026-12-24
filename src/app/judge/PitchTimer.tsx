@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { csrfHeaders } from "@/lib/csrf-client";
+import { clockLabel, formatForCohort } from "@/lib/impact-lab/event-format";
 import type { OnStage } from "@/lib/impact-lab/roster";
 import { FOCUS_RING, TIMER_COMPACT_HEIGHT } from "./judge-ui";
 
@@ -12,22 +13,10 @@ interface TimerState {
   serverNow: string;
 }
 
-// Duplicated from pitch-timer-store.ts on purpose: that module imports
-// `@/lib/prisma`, which must never reach a client bundle. The server is the
-// source of truth and validates the same range on write.
-const DEFAULT_SECONDS = 300;
-
 const POLL_MS = 2000;
 const TICK_MS = 250;
 const AMBER_AT_SECONDS = 60;
 const RED_AT_SECONDS = 10;
-
-function formatMMSS(totalSeconds: number): string {
-  const s = Math.max(0, totalSeconds);
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${m}:${String(r).padStart(2, "0")}`;
-}
 
 /** Two short beeps, ~150ms each with a small gap — well under a second total.
  *  Web Audio only: no audio files, no asset pipeline for this page. */
@@ -58,7 +47,7 @@ function playEndSound(ctx: AudioContext | null) {
 }
 
 /**
- * Shared 5-minute pitch countdown, pinned to the bottom of the judge scoring
+ * Shared pitch countdown (length from the event's format), pinned to the bottom of the judge scoring
  * screen. Any judge's Start applies to the whole room: state lives in the
  * database (`/api/impact-lab/pitch-timer`), not in this component, and every
  * device polls and re-derives the same countdown from `startedAt`.
@@ -90,6 +79,7 @@ export function PitchTimer({
    */
   onStageChange?: (onStage: OnStage | null) => void;
 }) {
+  const { pitchSeconds } = formatForCohort(cohort);
   const [timer, setTimer] = useState<TimerState | null>(null);
   const [offsetMs, setOffsetMs] = useState(0); // serverNow - Date.now(), from the last read
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
@@ -207,7 +197,7 @@ export function PitchTimer({
         {
           method: "POST",
           headers: await csrfHeaders(),
-          body: JSON.stringify({ seconds: DEFAULT_SECONDS }),
+          body: JSON.stringify({ seconds: pitchSeconds }),
         }
       );
       const json = await res.json();
@@ -284,7 +274,7 @@ export function PitchTimer({
               ? "No timer"
               : isOver
                 ? "TIME'S UP"
-                : formatMMSS(remainingSeconds)}
+                : clockLabel(remainingSeconds)}
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -294,7 +284,7 @@ export function PitchTimer({
             disabled={busy}
             className={`min-h-11 ${FOCUS_RING} rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-mono text-xs uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50`}
           >
-            {timer ? "Restart 5:00" : "Start 5:00"}
+            {timer ? "Restart" : "Start"} {clockLabel(pitchSeconds)}
           </button>
           {timer && (
             <button

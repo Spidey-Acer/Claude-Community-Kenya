@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { guardPrivateEntries } from "@/lib/impact-lab/cohort-guard"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
 import {
@@ -309,6 +310,8 @@ async function handlePost(request: NextRequest) {
   }
 
   const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+  const isPrivate = guardPrivateEntries(cohort)
+  if (isPrivate) return isPrivate
   const rubric = await resolveRubric(cohort)
 
   const run = await prisma.impactLabMatchRun.findFirst({

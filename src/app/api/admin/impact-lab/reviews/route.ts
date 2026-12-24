@@ -7,6 +7,7 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
+import { guardPrivateEntries } from "@/lib/impact-lab/cohort-guard"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
 import { readSettingsTracks } from "@/lib/impact-lab/roster"
@@ -498,6 +499,8 @@ async function handlePost(request: NextRequest) {
   }
 
   // ── generate ───────────────────────────────────────────────────────────────
+  const isPrivate = guardPrivateEntries(cohort)
+  if (isPrivate) return isPrivate
   const rubric = await resolveRubric(cohort)
   const { submissions, contextFor } = await loadTeamContexts(
     run.id,

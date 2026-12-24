@@ -16,6 +16,7 @@
  * table client-side.
  */
 
+import { formatForCohort, SEASON_FINALE_COHORT } from "./event-format"
 import type { SubmissionInput } from "./submission-schema"
 
 export interface SubmissionRequirements {
@@ -146,6 +147,24 @@ const BUILD_DAY_MOMBASA_2026_10_LABELS: Partial<Record<keyof SubmissionInput, st
   worksVsMocked: "What works today, and what is still mocked",
 }
 
+/**
+ * Season Finale (31 Dec 2026): solo builds entered on the short form at
+ * `/enter/<cohort>`. The questions and their limits live in
+ * `event-format.ts`; this row opts the cohort into solo placement and keeps
+ * the dashboard form asking for the same five answers if someone lands there.
+ */
+const SEASON_FINALE_REQUIRED: ReadonlySet<keyof SubmissionInput> = new Set([
+  "projectName",
+  "problemTackled",
+  "pitch",
+  "claudeUsage",
+  "worksVsMocked",
+])
+
+const SEASON_FINALE_LABELS: Partial<Record<keyof SubmissionInput, string>> = Object.fromEntries(
+  (formatForCohort(SEASON_FINALE_COHORT).shortEntry?.questions ?? []).map((q) => [q.field, q.label])
+)
+
 /** Default profile: today's behaviour, unchanged for every other cohort. */
 const DEFAULT_REQUIREMENTS: SubmissionRequirements = {
   required: new Set(["slidesUrl"]),
@@ -178,6 +197,13 @@ const REQUIREMENTS_BY_COHORT: Readonly<Record<string, SubmissionRequirements>> =
     labels: BUILD_DAY_MOMBASA_2026_10_LABELS,
     hints: {},
     trackSelect: true,
+    soloPlacement: true,
+  },
+  [SEASON_FINALE_COHORT]: {
+    required: SEASON_FINALE_REQUIRED as Set<keyof SubmissionInput>,
+    labels: SEASON_FINALE_LABELS,
+    hints: {},
+    trackSelect: false,
     soloPlacement: true,
   },
 }

@@ -17,6 +17,7 @@ import {
   type ScoreSheet,
 } from "@/lib/impact-lab/judging";
 import { trackTone } from "@/lib/impact-lab/track-tone";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
 import type { OnStage } from "@/lib/impact-lab/roster";
 import {
   CHIP,
@@ -387,6 +388,7 @@ export function JudgeScoring({
     <TeamDetail
       team={team}
       rubric={rubric}
+      format={formatForCohort(cohort)}
       isOnStage={onStage?.teamId === team.teamId}
       sheet={sheets[team.teamId] ?? {}}
       feedback={feedback[team.teamId] ?? ""}

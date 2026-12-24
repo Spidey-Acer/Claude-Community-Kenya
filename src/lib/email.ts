@@ -251,6 +251,35 @@ export async function sendSpeakerApplicationNotification(data: {
   return adminSent
 }
 
+/** What the partner-application team notice may carry: nothing about the person (D3). */
+export interface PartnerApplicationNotice {
+  id: string
+  orgName: string
+  sectorLabel: string
+}
+
+/**
+ * Builds the team notice for a new Impact Lab partner application. It names
+ * the organisation and sector and links to the admin page; contact details
+ * and the problem text stay behind the admin login.
+ */
+export function partnerApplicationNoticeEmail(data: PartnerApplicationNotice): { subject: string; html: string } {
+  const html = `
+    <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
+      <h2 style="color:#00ff41;">New Impact Lab partner application</h2>
+      <p><strong>Organisation:</strong> ${esc(data.orgName)}</p>
+      <p><strong>Sector:</strong> ${esc(data.sectorLabel)}</p>
+      <p><a href="${APP_URL}/admin/partners/${encodeURIComponent(data.id)}" style="color:#00ff41;">Review in Admin Dashboard →</a></p>
+    </div>
+  `
+  return { subject: `New Impact Lab partner application: ${data.orgName.slice(0, 100)}`, html }
+}
+
+/** Sends the partner-application notice to the team inbox only; the applicant gets no email. */
+export async function sendPartnerApplicationNotice(data: PartnerApplicationNotice): Promise<boolean> {
+  return sendEmail({ to: EMAIL_TO_ADMIN, ...partnerApplicationNoticeEmail(data) })
+}
+
 export async function sendIdeaSubmissionNotification(data: {
   name: string
   email: string

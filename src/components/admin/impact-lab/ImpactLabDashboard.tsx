@@ -16,6 +16,7 @@ import {
   IdCard,
   UsersRound,
   Info,
+  Mic,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { CohortSelector } from "./CohortSelector"
@@ -28,6 +29,7 @@ import { SubmissionsTab } from "./SubmissionsTab"
 import { CheckInTab } from "./CheckInTab"
 import { LeaderboardTab } from "./LeaderboardTab"
 import { JudgesTab } from "./JudgesTab"
+import { FinalsTab } from "./FinalsTab"
 import { ResultsTab } from "./ResultsTab"
 import { RubricTab } from "./RubricTab"
 import { EventsTab } from "./EventsTab"
@@ -50,6 +52,7 @@ const TABS: { key: Tab; label: string; icon: typeof Users }[] = [
   { key: "rubric", label: "Rubric", icon: SlidersHorizontal },
   { key: "leaderboard", label: "Leaderboard", icon: Trophy },
   { key: "judges", label: "Judges", icon: Gavel },
+  { key: "finals", label: "Finals", icon: Mic },
   { key: "results", label: "Results", icon: ListChecks },
   // After Results: the share cards are what publishing produces, previewed
   // here before the results email carries them out.
@@ -193,6 +196,7 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
         {tab === "rubric" && <RubricTab cohort={cohort} />}
         {tab === "leaderboard" && <LeaderboardTab cohort={cohort} />}
         {tab === "judges" && <JudgesTab cohort={cohort} />}
+        {tab === "finals" && <FinalsTab cohort={cohort} />}
         {tab === "results" && <ResultsTab cohort={cohort} />}
         {tab === "cards" && <CardsTab cohort={cohort} />}
       </div>

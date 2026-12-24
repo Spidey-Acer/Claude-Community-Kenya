@@ -11,6 +11,7 @@
  */
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Role } from "@/lib/get-involved";
 import { H1, LEAD, WRAP } from "@/components/karibu/kit";
 import { SpeakPanel } from "@/components/karibu/get-involved/SpeakPanel";
@@ -68,6 +69,15 @@ export function KaribuGetInvolved({ initialRole }: { initialRole: Role }) {
       {role === "speak" && <SpeakPanel />}
       {role === "volunteer" && <VolunteerPanel />}
       {role === "idea" && <IdeaPanel />}
+      <p className={`${WRAP} pb-16 font-inter text-small text-ink-muted`}>
+        <span className="mx-auto block max-w-xl">
+          Does your organisation have a problem the community feels?{" "}
+          <Link href="/impact-lab/partner" className="text-clay underline underline-offset-4 hover:text-clay-dark">
+            Bring it to an Impact Lab
+          </Link>
+          .
+        </span>
+      </p>
     </>
   );
 }

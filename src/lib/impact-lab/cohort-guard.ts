@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { formatForCohort } from "./event-format"
 import { getEventByCohort } from "./event-store"
 
 /**
@@ -26,6 +27,25 @@ export async function guardClosedCohort(cohort: string): Promise<NextResponse | 
       success: false,
       error:
         "This event has closed. Your team and submission are kept as a record and can no longer be changed.",
+    },
+    { status: 403 },
+  )
+}
+
+/**
+ * Refuse to send a private night's entries to an AI model.
+ *
+ * Builders are told that people read their entry: the judges and organisers.
+ * Hiding the buttons would leave the endpoints able to break that promise, so
+ * every route that puts submission text in a prompt asks here first.
+ */
+export function guardPrivateEntries(cohort: string): NextResponse | null {
+  if (!formatForCohort(cohort).privateEntries) return null
+  return NextResponse.json(
+    {
+      success: false,
+      error: "Entries for this event are private to judges and organisers, so AI help is off.",
+      code: "ENTRIES_PRIVATE",
     },
     { status: 403 },
   )
