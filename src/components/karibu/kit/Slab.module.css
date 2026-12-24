@@ -3,8 +3,8 @@
 .slab {
   --depth: 3px;
   --face: var(--print);
-  --side: color-mix(in srgb, var(--face) 68%, var(--edge));
-  --under: color-mix(in srgb, var(--face) 48%, var(--edge));
+  --side: color-mix(in srgb, var(--face) 68%, var(--cut-side));
+  --under: color-mix(in srgb, var(--face) 48%, var(--cut-under));
   --pose-x: 0deg;
   --pose-y: 0deg;
   --rise: 6px;
