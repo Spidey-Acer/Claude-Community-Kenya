@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import type { Event } from "@/lib/types";
 import type { HomeData, LatestReport } from "@/lib/home/home-data";
 import type { PublicPhotos } from "@/lib/hidden-photos";
 import { formatDate } from "@/lib/utils";
 import { FaqAccordion } from "./FaqAccordion";
-import { Button, EventRow, SiteImage, WRAP, eventDayMonth, splitEventTitle, splitTitleCity } from "./kit";
+import { Button, SiteImage, Slab, SlabMotion, TYPE_LABEL, WRAP, eventDayMonth, splitEventTitle, splitTitleCity } from "./kit";
 import { TYPE_LABELS } from "@/lib/showcase/constants";
 import { ReportCover } from "./ReportCover";
 import { PhotoFlag } from "./PhotoFlag";
@@ -25,6 +25,7 @@ export function KaribuHome(props: Props) {
   const { latestReport, healthLabCover, photos, faqItems } = props;
   return (
     <div className={styles.home}>
+      <SlabMotion />
       <Cover {...props} />
       <div id="stories" className={styles.sections}>
         <HomeStories photos={photos} />
@@ -32,7 +33,7 @@ export function KaribuHome(props: Props) {
         <Calendar {...props} />
         {latestReport && <Report report={latestReport} healthLabCover={healthLabCover} />}
         <section className={WRAP} aria-labelledby="support-title">
-          <h2 className={styles.heading} id="support-title">Our venue <em>partners</em></h2>
+          <h2 className={styles.heading} id="support-title">Our venue partners</h2>
           <ul className={styles.partners}>
             {SUPPORTERS.filter(partner => !partner.logo).map(partner => <li key={partner.name}>{partner.name}</li>)}
           </ul>
@@ -41,9 +42,9 @@ export function KaribuHome(props: Props) {
           {photos?.masthead.join && <SiteImage filteredPhoto src={photos.masthead.join} alt="" fill sizes="100vw" className="object-cover" />}
           <WaveEdge className="top-[-1px] rotate-180 text-paper" />
           <div className={WRAP}>
-            <h2 className={styles.heading} id="join-title">Come <em>as you are.</em></h2>
+            <h2 className={styles.heading} id="join-title">Come as you are.</h2>
             <p>Say hello on WhatsApp. Pick a meetup near you. Bring a question, a project or just your curiosity.</p>
-            <Button href="/join">Join the community <ArrowRight size={18} aria-hidden="true" /></Button>
+            <Button href="/join">Join the community</Button>
           </div>
           <WaveEdge className="text-paper" />
         </section>
@@ -59,16 +60,21 @@ export function KaribuHome(props: Props) {
   );
 }
 
-function Ticket({ event, upcoming }: { event: Event; upcoming: boolean }) {
+/** One ticket for the hero and for the dates below. The stub carries the date. */
+function Ticket({ event, label, detail, className = "" }: { event: Event; label?: string; detail?: string; className?: string }) {
   const { day, month } = eventDayMonth(event.date);
   return (
-    <Link className={styles.ticket} href={`/events/${event.slug}`}>
-      <time dateTime={event.date}>{day}<span>{month}</span></time>
-      <div>
-        <p className={styles.kicker}>{upcoming ? "Next event" : "Last event"} · {event.city}</p>
-        <p>{splitEventTitle(event.title, event.city)}</p>
-      </div>
-      <ArrowUpRight size={22} aria-hidden="true" />
+    <Link className={`${styles.ticket} ${className}`} href={`/events/${event.slug}`}>
+      <Slab form="ticket" flat>
+        <div className={styles.ticketFace}>
+          <time dateTime={event.date}>{day}<span>{month}</span></time>
+          <div>
+            <p className={styles.kicker}>{[label, event.city].filter(Boolean).join(" · ")}</p>
+            <p>{splitEventTitle(event.title, event.city)}</p>
+            {detail && <p>{detail}</p>}
+          </div>
+        </div>
+      </Slab>
     </Link>
   );
 }
@@ -84,10 +90,10 @@ function Cover({ flagPhotos, numbers, nextEvent, lastEvent }: Props) {
           footer={<Link href="/photos/remove">Photo removal</Link>}
         >
           <div className={styles.intro}>
-            <h1 id="home-title">Learn Claude<br /><em>together.</em></h1>
+            <h1 id="home-title">Learn Claude<br />together.</h1>
             <p>Free, volunteer-run meetups and workshops across Kenya. Beginners welcome.</p>
             <div className={styles.actions}>
-              <Button href="/join">Join <span className="hidden sm:inline">the community</span><ArrowRight size={18} aria-hidden="true" /></Button>
+              <Button href="/join">Join <span className="hidden sm:inline">the community</span></Button>
               <Button variant="onDark" href="/events">See events</Button>
             </div>
           </div>
@@ -103,7 +109,7 @@ function Cover({ flagPhotos, numbers, nextEvent, lastEvent }: Props) {
                 <WaveLines className="text-scrim-text/10" />
               </dl>
             )}
-            {ticket && <Ticket event={ticket} upcoming={!!nextEvent} />}
+            {ticket && <Ticket event={ticket} label={nextEvent ? "Next event" : "Last event"} className={styles.heroTicket} />}
           </div>
         </PhotoFlag>
       </div>
@@ -113,60 +119,81 @@ function Cover({ flagPhotos, numbers, nextEvent, lastEvent }: Props) {
 }
 
 function More({ href, children }: { href: string; children: string }) {
-  return <Link href={href} className={styles.more}>{children}<ArrowRight aria-hidden="true" size={17} /></Link>;
+  return <Link href={href} className={styles.more}>{children}</Link>;
 }
 
 function Reading({ posts, photos, featured }: Props) {
   // Only an event cover that survived the takedown filter can be a photo
-  // on Home. For coverless articles use a general community scene.
-  const scenes = [photos?.masthead.blog, photos?.masthead.faq, photos?.firstMeetup];
+  // on Home. The lead article may borrow a general community scene. The
+  // others show their own cover or their title set large.
+  const scene = photos?.masthead.blog;
   const cleared = new Set(photos ? [
     ...photos.flag,
     ...photos.eventAlbums.flatMap(album => album.photos.map(photo => photo.src)),
   ] : []);
   return (
     <>
-      <section className={WRAP} aria-labelledby="blog-title">
-        <div className={styles.sectionHead}>
-          <h2 className={styles.heading} id="blog-title">From the <em>blog</em></h2>
-          <More href="/blog">All posts</More>
-        </div>
-        {!!posts?.length && (
-          <div className={styles.cards}>
+      {!!posts?.length && (
+        <section className={WRAP} aria-labelledby="blog-title">
+          <div className={styles.sectionHead}>
+            <h2 className={styles.heading} id="blog-title">From the blog</h2>
+            <More href="/blog">All posts</More>
+          </div>
+          <div className={styles.posts}>
             {posts.map((post, i) => {
-              const cover = post.coverImage && cleared.has(post.coverImage) ? post.coverImage : scenes[i];
+              const own = post.coverImage && cleared.has(post.coverImage) ? post.coverImage : undefined;
+              const cover = own ?? (i === 0 ? scene : undefined);
+              const text = (
+                <>
+                  <p className={styles.kicker}>{formatDate(post.date)} · {post.readingTime} min read</p>
+                  <h3>{post.title}</h3>
+                </>
+              );
               return (
-                <Link key={post.slug} className={styles.post} href={`/blog/${post.slug}`}>
-                  {cover && <div className={styles.coverPhoto}>
-                    <SiteImage filteredPhoto src={cover} alt="" fill sizes="(min-width: 768px) 360px, 95vw" className="object-cover" />
-                    <WaveEdge className="text-paper-card" />
-                  </div>}
-                  <div className="p-5">
-                    <p className={styles.kicker}>{formatDate(post.date)} · {post.readingTime} min read</p>
-                    <h3>{post.title}</h3>
-                  </div>
+                <Link key={post.slug} className={styles.post} href={`/blog/${post.slug}`} data-slab-group>
+                  {cover ? (
+                    <>
+                      <Slab form="print" sheets={i === 0 ? 2 : 0}>
+                        <div className={styles.coverPhoto}>
+                          <SiteImage filteredPhoto src={cover} alt="" fill sizes="(min-width: 900px) 640px, 95vw" className="object-cover" />
+                        </div>
+                      </Slab>
+                      <div className={styles.postText}>{text}</div>
+                    </>
+                  ) : (
+                    <Slab form="print" flat><div className={styles.typeFace}>{text}</div></Slab>
+                  )}
                 </Link>
               );
             })}
           </div>
-        )}
-      </section>
-      <section className={`${WRAP} ${styles.split}`} aria-labelledby="work-title">
-        <div>
-          <h2 className={styles.heading} id="work-title">Built by <em>members</em></h2>
-          <More href="/showcase">See all work</More>
-        </div>
-        <div>
-          {featured.map(post => (
-            <Link key={post.slug} href={`/showcase/${post.slug}`} className={styles.work}>
-              <p className={styles.kicker}>{[TYPE_LABELS[post.type], post.authorName].filter(Boolean).join(" · ")}</p>
-              <h3>{post.title}</h3>
-              <ArrowUpRight size={21} aria-hidden="true" />
-            </Link>
-          ))}
-          <Button className="mt-5" variant="outline" href="/showcase/submit">Share your work</Button>
-        </div>
-      </section>
+        </section>
+      )}
+      {featured.length > 0 && (
+        <section className={`${WRAP} ${styles.split}`} aria-labelledby="work-title">
+          <div>
+            <h2 className={styles.heading} id="work-title">Built by members</h2>
+            <More href="/showcase">See all work</More>
+          </div>
+          <div>
+            {featured.map(post => (
+              <Link key={post.slug} href={`/showcase/${post.slug}`} className={styles.work} data-slab-group>
+                <Slab form="print" className={styles.workPrint}>
+                  <div className={styles.initial}>
+                    <SiteImage src={post.coverImageUrl} alt="" fill sizes="112px" className="object-cover"
+                      fallback={<span aria-hidden="true">{[...post.title.trim()][0]?.toUpperCase()}</span>} />
+                  </div>
+                </Slab>
+                <div>
+                  <p className={styles.kicker}>{[TYPE_LABELS[post.type], post.authorName].filter(Boolean).join(" · ")}</p>
+                  <h3>{post.title}</h3>
+                </div>
+              </Link>
+            ))}
+            <Button className="mt-5" variant="outline" href="/showcase/submit">Share your work</Button>
+          </div>
+        </section>
+      )}
     </>
   );
 }
@@ -177,7 +204,7 @@ function Calendar({ nextEvent, seasonLive, season, seasonDates, seasonHeld, last
   return (
     <section className={`${WRAP} ${styles.split}`} aria-labelledby="events-title">
       <div>
-        <h2 className={styles.heading} id="events-title">Meet in <em>person</em></h2>
+        <h2 className={styles.heading} id="events-title">Meet in person</h2>
         <p className="mt-4 text-ink-soft">Try a tool at a workshop, build in a team at an Impact Lab or bring a question to Claude Conversations.</p>
         <More href="/events">All events</More>
       </div>
@@ -185,13 +212,13 @@ function Calendar({ nextEvent, seasonLive, season, seasonDates, seasonHeld, last
         {!nextEvent && <p className="mb-5 text-body text-ink-soft">{nextEvent === undefined
           ? "We couldn’t load the next date. Check Events for an update."
           : "No event is scheduled right now. The WhatsApp group hears first."}</p>}
-        {dates.map(event => (
-          <div key={event.slug} className="border-t border-sand">
-            {(event === nextEvent || event === past[0]) &&
-              <p className={`${styles.kicker} mt-4`}>{event === nextEvent ? "Next event" : seasonLive ? "So far" : "Last event"}</p>}
-            <EventRow event={event} href={`/events/${event.slug}`} />
-          </div>
-        ))}
+        <div className={styles.dates}>
+          {dates.map(event => (
+            <Ticket key={event.slug} event={event} detail={TYPE_LABEL[event.type]}
+              label={event === nextEvent ? "Next event" : event === past[0] ? seasonLive ? "So far" : "Last event" : undefined}
+              className={event === nextEvent ? styles.nextTicket : ""} />
+          ))}
+        </div>
         <More href={`/season/${season.slug}`}>{season.name}</More>
       </div>
     </section>
@@ -203,16 +230,26 @@ function Report({ report, healthLabCover }: { report: LatestReport; healthLabCov
   const date = new Date(report.date).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "Africa/Nairobi" });
   return (
     <section aria-labelledby="report-title" className={WRAP}>
-      <div className={styles.report}>
+      <div className={styles.report} data-slab-group>
         <div>
           <p className={styles.kicker}>{["Latest report", city, date].filter(Boolean).join(" · ")}</p>
           <h2 className={styles.heading} id="report-title">{title}</h2>
           <div className={styles.actions}>
             <Button href={report.href} external={report.external}>Read the report</Button>
-            <Button variant="onDark" href="/reports">All reports</Button>
+            <Button variant="outline" href="/reports">All reports</Button>
           </div>
         </div>
-        <ReportCover href={report.href} healthLabCover={healthLabCover} />
+        <Slab form="booklet" className={styles.booklet} cover={
+          <>
+            <div className={styles.bookletPhoto}>
+              <ReportCover fill href={report.href} healthLabCover={healthLabCover}
+                fallback={<span className={styles.bookletInitial} aria-hidden="true">{title}</span>} />
+            </div>
+            <p aria-hidden="true"><b>{title}</b>{[city, date].filter(Boolean).join(" · ")}</p>
+          </>
+        }>
+          <span className={styles.page} aria-hidden="true" />
+        </Slab>
       </div>
     </section>
   );
