@@ -15,7 +15,7 @@
  */
 
 import { SiteImage } from "./kit/SiteImage";
-import { BrandPattern } from "./kit/BrandPattern";
+import { InitialTile } from "./objects/InitialTile";
 import Link from "next/link";
 import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/event-results";
 
@@ -56,7 +56,7 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
   );
 }
 
-/** A row of winner cards: three across, a single column at phone width. */
+/** A row of winner cards: three across, a two at phone width. */
 function WinnerRow({ label, cells }: { label: string; cells: EventWinnerCard[] }) {
   if (cells.length === 0) return null;
   return (
@@ -64,7 +64,7 @@ function WinnerRow({ label, cells }: { label: string; cells: EventWinnerCard[] }
       <p className="mb-2.5 font-inter text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
         {label}
       </p>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {cells.map((cell, i) => (
           <li key={`${cell.teamId}-${i}`} className="min-w-0">
             <WinnerCard cell={cell} />
@@ -75,7 +75,7 @@ function WinnerRow({ label, cells }: { label: string; cells: EventWinnerCard[] }
   );
 }
 
-/** One card with its caption ("Champion · Gleam"); a paper tile when no card image can be derived. */
+/** One card with its caption ("Champion · Gleam"); its initial when no card image can be derived. */
 function WinnerCard({ cell }: { cell: EventWinnerCard }) {
   const face = (
     <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-sand">
@@ -86,12 +86,7 @@ function WinnerCard({ cell }: { cell: EventWinnerCard }) {
         unoptimized
         className="object-contain"
         fallback={
-          <div className="flex h-full flex-col bg-panel-dark">
-            <div className="relative h-1/3"><BrandPattern seed={cell.projectName} /></div>
-            <span className="my-auto line-clamp-3 break-words px-4 font-display text-subtitle text-on-panel-dark">
-              {cell.projectName}
-            </span>
-          </div>
+          <InitialTile name={cell.projectName} />
         }
       />
     </div>
@@ -106,7 +101,7 @@ function WinnerCard({ cell }: { cell: EventWinnerCard }) {
       ) : (
         face
       )}
-      <figcaption className="mt-2 truncate font-inter text-[13.5px] text-ink-soft">
+      <figcaption className="mt-2 break-words font-inter text-[13.5px] text-ink-soft">
         <span className="font-semibold text-ink">{cell.caption}</span> · {cell.projectName}
       </figcaption>
     </figure>

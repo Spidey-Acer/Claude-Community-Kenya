@@ -1,0 +1,27 @@
+.top { padding-block: 1.5rem var(--space); }
+.lead { max-width: 60ch; }
+.lead p { text-wrap: pretty; }
+
+/* The ticket lies over the lower edge of the print. A poster is read whole, so
+   nothing covers it: on a phone the ticket comes first, from 1024px the poster. */
+.rail { min-width: 0; max-width: 30rem; }
+.photo { position: relative; overflow: hidden; aspect-ratio: 1.2; background: var(--paper-alt); }
+.photo[data-whole] { aspect-ratio: 1; }
+.over { position: relative; z-index: 1; margin: -2.75rem 0 6px .9rem; }
+.under { display: flex; flex-direction: column-reverse; gap: 2rem; }
+.under .over, .over:first-child { margin: 0 6px 6px 0; }
+.over > [data-slab] { --depth: 6px; }
+.face { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.face > time { align-content: start; padding-top: 1.35rem; }
+.facts { padding: 1.25rem 1.25rem 1.4rem 1.4rem; font-size: 1rem; line-height: 1.45; color: var(--ink); }
+.facts dt { font-size: .875rem; font-weight: 600; color: var(--ink-muted); }
+.facts dd + dt { margin-top: .8rem; }
+.facts dd span { display: block; color: var(--ink-soft); }
+.actions { display: grid; gap: .65rem; margin-top: 1.25rem; }
+.related { display: grid; gap: 1.1rem var(--gutter); }
+
+@media (min-width: 768px) { .related { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .under { flex-direction: column; }
+  .over { margin-left: 1.75rem; }
+}
