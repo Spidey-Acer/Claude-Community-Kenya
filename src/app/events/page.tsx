@@ -8,7 +8,7 @@ import { KaribuEvents } from "@/components/karibu/KaribuEvents";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getEvents } from "@/lib/data";
 import { loadPublicPhotos } from "@/lib/hidden-photos";
-import { withEventCover } from "@/lib/event-photos";
+import { leadWithPhoto, withNamedAlbums } from "./event-albums";
 
 // Always check the current photo takedowns before rendering.
 export const dynamic = "force-dynamic";
@@ -43,15 +43,16 @@ export default function EventsPage() {
 }
 
 async function EventList() {
-  const [events, visible] = await Promise.all([getEvents().catch(() => null), loadPublicPhotos()]);
+  const [events, photos] = await Promise.all([getEvents().catch(() => null), loadPublicPhotos()]);
   if (events === null) {
     // Keep a transient read failure out of the ISR cache.
     await connection();
     return <ListingUnavailable listing="events" />;
   }
+  const visible = withNamedAlbums(photos);
   return (
     <KaribuEvents
-      events={events.map((event) => withEventCover(event, visible))}
+      events={events.map((event) => leadWithPhoto(event, visible))}
       mombasaPhotos={visible.mombasaBuildDay}
     />
   );

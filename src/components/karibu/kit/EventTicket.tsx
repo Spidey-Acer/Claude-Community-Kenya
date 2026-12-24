@@ -1,55 +1,67 @@
 /**
- * EventTicket: the next event as a ticket. A date stub at the left with a
- * dashed divider, then title, "Day, time · Venue, City" and the one primary
- * action. The button is the only link, so the ticket never nests anchors.
+ * EventTicket: an event as a paper ticket. A date stub, a row of holes, then
+ * the event.
+ *
+ * With `actionLabel` it is the large ticket for the next event, and its button
+ * is the only link. Without one it is a small ticket and the whole of it links.
  */
 
+import Link from "next/link";
 import type { Event } from "@/lib/types";
-import { eventImageProps } from "../photos";
-import { SiteImage } from "./SiteImage";
+import styles from "../objects/Objects.module.css";
 import { Button } from "./Button";
+import { Slab } from "./Slab";
 import { eventDayMonth, splitEventTitle } from "./event-title";
-import { formatDate, parseEventDate } from "./event-format";
+import { formatDate, parseEventDate, TYPE_LABEL } from "./event-format";
 
 interface EventTicketProps {
   event: Event;
   href: string;
-  actionLabel: string;
+  actionLabel?: string;
 }
 
-/** "Saturday, 9:00 AM · Venue, City"; parts that are missing are left out. */
-function whenAndWhere(event: Event, weekday: string): string {
-  const when = [weekday, event.time].filter(Boolean).join(", ");
-  const where = [event.venue, event.city].filter(Boolean).join(", ");
-  return [when, where].filter(Boolean).join(" · ");
+export function DateStub({ date }: { date: string }) {
+  const { day, month } = eventDayMonth(date);
+  const parsed = parseEventDate(date);
+  return (
+    <time dateTime={date} className={styles.stub}>
+      <b>{day}</b> <span>{month}</span>{" "}
+      {parsed && <span>{formatDate(parsed, { weekday: "short" })}</span>}
+    </time>
+  );
 }
 
 export function EventTicket({ event, href, actionLabel }: EventTicketProps) {
-  const { day, month } = eventDayMonth(event.date);
-  const parsed = parseEventDate(event.date);
-  const weekday = parsed ? formatDate(parsed, { weekday: "long" }) : "";
-  const shortWeekday = parsed ? formatDate(parsed, { weekday: "short" }) : "";
-  return (
-    <article className="grid min-h-[84px] grid-cols-[68px_minmax(0,1fr)] rounded-card border border-sand-2 bg-paper-card">
-      <div className="flex flex-col items-center justify-center border-r-2 border-dashed border-sand-2 py-3 leading-none">
-        {(event.posterUrl || event.coverPhoto) && (
-          <div className="relative mb-2 size-12 overflow-hidden rounded-ctl">
-            <SiteImage {...eventImageProps(event)} fill sizes="48px" />
+  const title = splitEventTitle(event.title, event.city);
+  if (!actionLabel) {
+    return (
+      <Link href={href} className={styles.ticketLink}>
+        <Slab form="ticket" flat>
+          <div className={styles.face}>
+            <DateStub date={event.date} />
+            <div className={styles.ticketText}>
+              <p className={styles.name}>{title}</p>
+              <p>{event.city} · {TYPE_LABEL[event.type]}</p>
+            </div>
           </div>
-        )}
-        <span className="font-inter text-caption font-semibold text-clay">{month}</span>
-        <span className="my-1 font-display text-title font-medium tabular-nums text-ink">{day}</span>
-        <span className="font-inter text-caption text-ink-muted">{shortWeekday}</span>
-      </div>
-      <div className="flex min-w-0 flex-col gap-1 p-3.5">
-        <h3 className="break-words font-inter text-subtitle font-semibold text-ink">
-          {splitEventTitle(event.title, event.city)}
-        </h3>
-        <p className="break-words font-inter text-small text-ink-soft">{whenAndWhere(event, weekday)}</p>
-        <Button href={href} className="mt-3 w-full">
-          {actionLabel}
-        </Button>
-      </div>
+        </Slab>
+      </Link>
+    );
+  }
+  return (
+    <article>
+      <Slab form="ticket" flat className={styles.lead}>
+        <div className={styles.face}>
+          <DateStub date={event.date} />
+          <div className={styles.ticketText}>
+            <p className={styles.kicker}>{event.city} · {TYPE_LABEL[event.type]}</p>
+            <h3 className={styles.name}>{title}</h3>
+            {event.time && <p>{event.time}</p>}
+            {event.venue && <p>{event.venue}</p>}
+            <div className={styles.action}><Button href={href}>{actionLabel}</Button></div>
+          </div>
+        </div>
+      </Slab>
     </article>
   );
 }

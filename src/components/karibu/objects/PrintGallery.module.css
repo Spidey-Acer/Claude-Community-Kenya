@@ -1,0 +1,8 @@
+.gallery { min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem .9rem; }
+.open { display: block; width: 100%; padding: 0 5px 5px 0; border-radius: 2px; text-align: left; cursor: pointer; }
+.photo { display: block; position: relative; overflow: hidden; aspect-ratio: 1.15; background: var(--paper-alt); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 1.25rem; } }
+/* Two columns: an odd preview would leave one print alone. */
+@media (max-width: 639px) { .grid[data-more] > li:nth-child(9) { display: none; } }
