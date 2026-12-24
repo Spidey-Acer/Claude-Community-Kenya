@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -15,7 +15,9 @@ describe("fonts", () => {
   });
 
   it("no component asks for a face that is not loaded", () => {
-    const files = globSync("src/**/*.{ts,tsx,css}").filter((file) => !file.includes("__tests__"));
+    const files = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.(tsx?|css)$/.test(file) && !file.includes("__tests__"))
+      .map((file) => `src/${file}`);
     expect(files.length).toBeGreaterThan(100);
     expect(files.filter((file) => readFileSync(file, "utf8").includes("font-newsreader"))).toEqual([]);
   });
