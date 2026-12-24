@@ -10,6 +10,8 @@ describe("public redirects", () => {
     ["/community/some-tool/", "/showcase/some-tool"],
     ["/submit-project", "/showcase/submit"],
     ["/submit-project/", "/showcase/submit"],
+    ["/learn", "/resources"],
+    ["/learn/", "/resources"],
     ["/projects", "/showcase"],
     ["/projects/", "/showcase"],
     ["/gallery", "/events"],

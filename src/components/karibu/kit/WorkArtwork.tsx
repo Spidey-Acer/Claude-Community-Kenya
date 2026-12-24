@@ -1,26 +1,11 @@
-import { Braces, Cable, Layers, PanelsTopLeft, Terminal, Workflow } from "lucide-react";
-import type { SubmissionType } from "@/lib/showcase/constants";
-import { BrandPattern } from "./BrandPattern";
+import { TYPE_LABELS, type SubmissionType } from "@/lib/showcase/constants";
+import objects from "../objects/Objects.module.css";
 
-const ICONS = {
-  MCP: Cable,
-  PROMPT: Terminal,
-  WORKFLOW: Workflow,
-  TOOL: Braces,
-  SHOWCASE: PanelsTopLeft,
-  PROJECT: Layers,
-};
-
-/** The same category illustration appears on the card and on its detail page. */
-export function WorkArtwork({ type, slug }: { type: SubmissionType; slug: string }) {
-  const Icon = ICONS[type] ?? Layers;
-  const tone = slug.length % 2 ? "bg-panel-dark text-on-panel-dark" : "bg-band-bg text-on-band";
+/** Stands in on the detail page for work that has no picture: its type, printed. */
+export function WorkArtwork({ type }: { type: SubmissionType }) {
   return (
-    <div aria-hidden="true" className={`absolute inset-0 grid grid-cols-2 ${tone}`}>
-      <div className="grid place-items-center">
-        <Icon className="size-1/2 max-h-24" strokeWidth={1.4} />
-      </div>
-      <div className="relative"><BrandPattern seed={slug} /></div>
+    <div aria-hidden="true" className={objects.initial} data-tone={type === "PROMPT" ? undefined : "dark"}>
+      {TYPE_LABELS[type]}
     </div>
   );
 }

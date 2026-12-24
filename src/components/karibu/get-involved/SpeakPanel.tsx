@@ -140,7 +140,7 @@ export function SpeakPanel() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-xl space-y-5 px-5 pb-16 pt-2 md:px-10">
+    <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-[1180px] px-5 pb-16 pt-2 md:px-10 [&>*]:max-w-2xl space-y-5">
       <h2 className="font-display text-title font-medium tracking-tight text-ink">Your talk</h2>
 
       <Field label="Full name" error={fieldErrors.name}>

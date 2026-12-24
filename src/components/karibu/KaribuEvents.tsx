@@ -2,8 +2,9 @@
 
 /**
  * KaribuEvents: the /events page, built for a phone. Order: title and lead, a
- * sticky filter bar (city chips plus a type select), "Coming up" as tickets
- * (or the empty state), then past events as dated rows grouped by month.
+ * sticky filter bar (city chips plus a type select), the next event as one
+ * large ticket (or the empty state), then past events grouped by month: a
+ * print for an event with a public photo, a small ticket for one without.
  *
  * Filter state lives in the URL (`?city=`, `?type=`) so a filtered view can be
  * shared. The choice is held in React state for an instant response and
@@ -13,7 +14,6 @@
  */
 
 import { useMemo, useState } from "react";
-import { RecapGallery } from "./RecapGallery";
 import type { StaticPhoto } from "./photos";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
@@ -31,14 +31,17 @@ import { CtaBand } from "@/components/karibu/CtaBand";
 import {
   Button,
   Clawd,
-  EventRow,
   EventTicket,
-  H1,
   LEAD,
   SectionHeading,
+  SlabMotion,
   TYPE_PLURAL,
   WRAP,
 } from "@/components/karibu/kit";
+import { EventPrint } from "@/components/karibu/objects/EventPrint";
+import { PrintGallery } from "@/components/karibu/objects/PrintGallery";
+import objects from "@/components/karibu/objects/Objects.module.css";
+import styles from "./KaribuEvents.module.css";
 
 /** Past events shown before "Show earlier events". */
 const PAST_VISIBLE_COUNT = 8;
@@ -104,9 +107,10 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
   }
 
   return (
-    <>
-      <div className={`${WRAP} flex flex-col gap-2 pb-4 pt-6`}>
-        <h1 className={H1}>Events</h1>
+    <div className={objects.page}>
+      <SlabMotion />
+      <div className={`${WRAP} flex flex-col gap-4 pb-6 pt-8 md:pb-8 md:pt-14`}>
+        <h1 className={objects.title}>Events</h1>
         <p className={LEAD}>
           Free, in-person gatherings in Nairobi, Mombasa and Kisumu. Bring a laptop and your curiosity.
         </p>
@@ -168,18 +172,22 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
         </div>
       </div>
 
-      <section className={`${WRAP} pb-2 pt-6`} aria-labelledby="coming-up">
-        <SectionHeading id="coming-up" title="Coming up" />
+      <section className={`${WRAP} ${styles.next}`} aria-labelledby="coming-up">
+        <h2 id="coming-up" className={objects.heading}>Coming up</h2>
         {upcoming.length > 0 ? (
-          <div className="flex flex-col gap-3">
-            {upcoming.map((event) => (
-              <EventTicket
-                key={event.slug}
-                event={event}
-                href={`/events/${event.slug}`}
-                actionLabel={ACTION_LABEL[eventAction(event)]}
-              />
-            ))}
+          <div className="flex flex-col gap-6">
+            <EventTicket
+              event={upcoming[0]}
+              href={`/events/${upcoming[0].slug}`}
+              actionLabel={ACTION_LABEL[eventAction(upcoming[0])]}
+            />
+            {upcoming.length > 1 && (
+              <ul className={styles.tickets}>
+                {upcoming.slice(1).map((event) => (
+                  <li key={event.slug}><EventTicket event={event} href={`/events/${event.slug}`} /></li>
+                ))}
+              </ul>
+            )}
           </div>
         ) : filtersHideUpcoming ? (
           <div className="flex flex-col items-start gap-2">
@@ -208,8 +216,8 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
         {filtersHidePast ? "No past events match these filters." : ""}
       </p>
       {showPastSection && (
-      <section className={`${WRAP} pb-10 pt-6`} aria-labelledby="past-events">
-        <SectionHeading id="past-events" title="Past events" />
+      <section className={`${WRAP} ${styles.past}`} aria-labelledby="past-events">
+        <h2 id="past-events" className={objects.heading}>Past events</h2>
         {filtersHidePast && (
           <div className="flex flex-col items-start gap-2">
             <p className="font-inter text-small text-ink-soft">No past events match these filters.</p>
@@ -218,20 +226,9 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
             </Button>
           </div>
         )}
-        {monthGroups.map((group) => (
-          <div key={group.key} className="mb-6">
-            <h3 className="mb-1 font-inter text-small font-semibold text-ink-muted">{group.label}</h3>
-            <ul className="divide-y divide-sand border-y border-sand lg:grid lg:grid-cols-3 lg:gap-4 lg:divide-y-0 lg:border-y-0">
-              {group.events.map((event) => (
-                <li key={event.slug}>
-                  <EventRow event={event} href={`/events/${event.slug}`} tile />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {monthGroups.map((group) => <Month key={group.key} label={group.label} events={group.events} />)}
         {!showAllPast && past.length > PAST_VISIBLE_COUNT ? (
-          <Button variant="outline" className="w-full" onClick={() => setShowAllPast(true)}>
+          <Button variant="outline" className={styles.earlier} onClick={() => setShowAllPast(true)}>
             Show earlier events
           </Button>
         ) : null}
@@ -250,13 +247,40 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
             </p>
             <SectionHeading id="mombasa-build-day-heading" title="Mombasa Build Day" />
           </div>
-          <RecapGallery href="/events#mombasa-build-day" photos={mombasaPhotos} priority={false} />
+          <PrintGallery photos={mombasaPhotos.map(({ src, alt }) => ({ id: src, url: src, alt }))} limit={6} />
         </section>
       )}
 
       <section className={`${WRAP} pb-16`} aria-label="Join the community">
         <CtaBand />
       </section>
-    </>
+    </div>
+  );
+}
+
+const hasPhoto = (event: Event): event is Event & Required<Pick<Event, "coverPhoto">> => Boolean(event.coverPhoto);
+
+/** One month: its prints together, then its tickets, so each stack holds one kind of object. */
+function Month({ label, events }: { label: string; events: readonly Event[] }) {
+  const prints = events.filter(hasPhoto);
+  const tickets = events.filter((event) => !event.coverPhoto);
+  return (
+    <div className={styles.month} data-only={tickets.length === 0 ? "prints" : prints.length === 0 ? "tickets" : undefined}>
+      <h3 className={styles.label}>{label}</h3>
+      {prints.length > 0 && (
+        <ul className={styles.prints}>
+          {prints.map((event) => (
+            <li key={event.slug}><EventPrint event={event} sizes="(min-width: 1180px) 460px, (min-width: 768px) 45vw, 90vw" /></li>
+          ))}
+        </ul>
+      )}
+      {tickets.length > 0 && (
+        <ul className={styles.tickets}>
+          {tickets.map((event) => (
+            <li key={event.slug}><EventTicket event={event} href={`/events/${event.slug}`} /></li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

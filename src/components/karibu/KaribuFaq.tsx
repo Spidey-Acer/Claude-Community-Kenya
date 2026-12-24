@@ -6,8 +6,8 @@
  * Preserves every question/answer from src/data/faq.ts, grouped by category,
  * plus a search box and a closing
  * still-have-questions panel with Discord + email contact options. Renders
- * each group through the shared FaqAccordion rather than a second inline
- * accordion implementation.
+ * each group through FaqList, so every answer is in the page without
+ * JavaScript.
  */
 
 import { useMemo, useState } from "react";
@@ -16,9 +16,10 @@ import { CONTACT } from "@/lib/constants";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { SiteImage } from "./kit/SiteImage";
-import { Button, EmptyState, INPUT, Masthead, SectionHeading, WRAP } from "@/components/karibu/kit";
+import { Button, EmptyState, INPUT, LEAD, Masthead, SectionHeading, SlabMotion, WRAP } from "@/components/karibu/kit";
 import { CtaBand } from "@/components/karibu/CtaBand";
-import { FaqAccordion } from "@/components/karibu/FaqAccordion";
+import { FaqList } from "@/components/karibu/inner/FaqList";
+import inner from "@/components/karibu/inner/Inner.module.css";
 import type { FAQ } from "@/data/faq";
 
 export interface FaqCategory {
@@ -50,6 +51,7 @@ export function KaribuFaq({
 
   return (
     <>
+      <SlabMotion />
       <Masthead
         title="Questions, answered."
         lead="Everything you need to know about Claude Community Kenya: who we are, how our events work, and getting started with Claude."
@@ -118,7 +120,7 @@ export function KaribuFaq({
                 }
               />
             ) : (
-              <FaqAccordion items={filtered} variant="card" />
+              <FaqList items={filtered} />
             )}
           </Reveal>
         ) : (
@@ -130,7 +132,7 @@ export function KaribuFaq({
                 <Reveal key={category.key} className="scroll-mt-24" >
                   <div id={`faq-${category.key}`}>
                     <SectionHeading id={`faq-${category.key}-heading`} title={`${category.label} (${items.length})`} />
-                    <FaqAccordion items={items} variant="card" />
+                    <FaqList items={items} />
                   </div>
                 </Reveal>
               );
@@ -141,27 +143,19 @@ export function KaribuFaq({
       </div>
 
       {/* Still have questions? */}
-      <section className={`${WRAP} py-14`} aria-label="Still have questions">
-        <Reveal>
-          <div className="rounded-panel bg-panel-dark p-8 text-center text-on-panel-dark sm:p-12">
-            <h2 className="mb-3 font-display text-title font-medium text-on-panel-dark sm:text-title-sm">
-              Still have questions?
-            </h2>
-            <p className="mx-auto mb-8 max-w-lg font-inter text-body text-on-panel-dark-muted">
-              Can&apos;t find what you&apos;re looking for? Reach out to us directly.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              {discord && (
-                <Button href={discord} external>
-                  Ask on Discord
-                </Button>
-              )}
-              <Button href={`mailto:${CONTACT.email}`}>
-                Email us
-              </Button>
-            </div>
-          </div>
-        </Reveal>
+      <section className={`${WRAP} ${inner.section} pb-16`} aria-labelledby="still-heading">
+        <SectionHeading id="still-heading" title="Still have questions?" large />
+        <p className={`${LEAD} mb-6`}>Can&apos;t find what you&apos;re looking for? Reach out to us directly.</p>
+        <div className="flex flex-wrap gap-3">
+          {discord && (
+            <Button href={discord} external>
+              Ask on Discord
+            </Button>
+          )}
+          <Button href={`mailto:${CONTACT.email}`} variant="outline">
+            Email us
+          </Button>
+        </div>
       </section>
 
       <section className={`${WRAP} pb-16`} aria-label="Join CTA">

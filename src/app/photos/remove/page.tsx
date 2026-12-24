@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
-import Link from "next/link";
-import { Masthead, WRAP } from "@/components/karibu/kit";
+import { Button, Masthead, WRAP } from "@/components/karibu/kit";
 import { KaribuPhotoRemovalForm } from "@/components/karibu/KaribuPhotoRemovalForm";
 import { PHOTO_REQUEST_RETENTION_DAYS } from "@/lib/photo-removal";
 
@@ -42,13 +41,8 @@ export default function PhotoRemovalPage() {
             organisers. We delete the saved request {PHOTO_REQUEST_RETENTION_DAYS} days after we have handled it.
             Ask us and we will delete it sooner.
           </p>
-          <p>
-            Prefer to talk to someone? Ask in the{" "}
-            <Link href="/join" className="text-clay underline underline-offset-4 hover:text-clay-dark">
-              community channels
-            </Link>
-            .
-          </p>
+          <p>Prefer to talk to someone? Ask in the community channels.</p>
+          <Button href="/join" variant="outline">Community channels</Button>
         </aside>
       </div>
     </div>

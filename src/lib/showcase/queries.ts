@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { Prisma } from "@/generated/prisma/client"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
+import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { HOT_SCORE_SQL, type ShowcaseSort } from "@/lib/showcase/ranking"
 import type { MediaDescriptor } from "@/lib/showcase/media"
 import { SUBMISSION_TYPES, type NeedKey, type SubmissionType } from "@/lib/showcase/constants"
@@ -73,9 +74,10 @@ function mapRow(row: Row): ShowcasePostView {
     id: row.id,
     slug: row.slug,
     type: row.type,
-    title: row.title,
-    shortDescription: row.shortDescription,
-    fullDescription: row.fullDescription,
+    // Older rows were stored HTML-escaped; React escapes again on output.
+    title: decodeHtmlEntities(row.title),
+    shortDescription: decodeHtmlEntities(row.shortDescription),
+    fullDescription: decodeHtmlEntities(row.fullDescription),
     url: row.url,
     repoUrl: row.repoUrl,
     installInstructions: row.installInstructions,

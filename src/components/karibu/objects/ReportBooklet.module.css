@@ -1,0 +1,32 @@
+.booklet { margin: 0 14px 14px 2px; aspect-ratio: .74; --cover-face: var(--band-bg); --open: 0deg; --depth: 9px; }
+.cover { position: absolute; inset: 0; container-type: inline-size; overflow-wrap: break-word; display: flex; flex-direction: column; background: var(--band-bg); color: var(--on-band); }
+.photo { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.words { padding: .75rem .8rem .85rem; }
+.words p { font: 400 .875rem/1.4 var(--font-inter-stack); }
+.title { display: block; margin-bottom: .35rem; font: 500 clamp(1rem, 9.5cqi, 1.35rem)/1.1 var(--font-display), Georgia, serif; letter-spacing: -.025em; text-wrap: balance; }
+.printed .words { display: flex; flex: 1; flex-direction: column; justify-content: space-between; }
+.printed .title { font-size: clamp(1rem, 11.5cqi, 1.95rem); line-height: 1.04; letter-spacing: -.035em; }
+.page { position: absolute; inset: 9% 7% 9% auto; width: 60%; background: repeating-linear-gradient(color-mix(in srgb, var(--print) 72%, var(--shade)) 0 1px, transparent 1px 1.35rem); }
+
+.booklet.lead { --depth: 14px; aspect-ratio: .82; max-width: 27rem; margin: 0 1.5rem 1.5rem .5rem; }
+.lead .words { padding: 1.1rem 1.4rem 1.25rem; }
+.lead .title { font-size: clamp(1.4rem, 2.4vw, 1.95rem); }
+.lead .printed .words { padding: 1.75rem 1.4rem; }
+.lead .printed .title { font-size: clamp(2.6rem, 5vw, 4.25rem); line-height: .98; letter-spacing: -.04em; }
+
+.feature { display: grid; gap: 2.25rem; align-items: center; grid-template-columns: minmax(0, 1fr); }
+.feature h3 { margin-block: .5rem 1.5rem; }
+.shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem .75rem; }
+.link { display: block; border-radius: 2px; }
+@media (min-width: 740px) {
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: center; }
+  .pair .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .booklet { aspect-ratio: .82; }
+  .feature { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); }
+  .feature .lead { justify-self: center; width: 88%; }
+  .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.25rem 1.25rem; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-still]) .feature:hover .lead { --open: -12deg; }
+}
+.feature:has(a:focus-visible) .lead { --open: -12deg; }

@@ -45,7 +45,9 @@ afterEach(() => {
 
 // Wait for Suspense to resolve before reading the HTML, including the filtered cards.
 async function renderPage(page: ReactNode) {
-  const stream = await renderToReadableStream(page)
+  // A large page makes React stream a finished boundary after its fallback; keep it inline
+  // so the HTML holds only what the reader ends up seeing.
+  const stream = await renderToReadableStream(page, { progressiveChunkSize: Number.POSITIVE_INFINITY })
   await stream.allReady
   return new Response(stream).text()
 }

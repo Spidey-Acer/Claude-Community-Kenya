@@ -11,9 +11,8 @@
  */
 
 import { useState } from "react";
-import Link from "next/link";
 import type { Role } from "@/lib/get-involved";
-import { H1, LEAD, WRAP } from "@/components/karibu/kit";
+import { Button, LEAD, Masthead, WRAP } from "@/components/karibu/kit";
 import { SpeakPanel } from "@/components/karibu/get-involved/SpeakPanel";
 import { VolunteerPanel } from "@/components/karibu/get-involved/VolunteerPanel";
 import { IdeaPanel } from "@/components/karibu/get-involved/IdeaPanel";
@@ -34,15 +33,11 @@ export function KaribuGetInvolved({ initialRole }: { initialRole: Role }) {
 
   return (
     <>
-      <div className={`${WRAP} pb-6 pt-8`}>
-        <div className="mx-auto max-w-xl space-y-6">
-          <div className="space-y-2">
-            <h1 className={H1}>Get involved</h1>
-            <p className={LEAD}>Speak at an event, help run one, or pitch an idea. Pick one to start.</p>
-          </div>
+      <Masthead title="Get involved" lead="Speak at an event, help run one, or pitch an idea. Pick one to start." />
+      <div className={`${WRAP} pb-6`}>
           <fieldset>
             <legend className="mb-2 font-inter text-small font-semibold text-ink-soft">Ways to get involved</legend>
-            <div className="grid gap-3">
+            <div className="grid gap-3 sm:grid-cols-3">
               {OPTIONS.map(({ role: optionRole, label, description }) => (
                 <label
                   key={optionRole}
@@ -64,20 +59,16 @@ export function KaribuGetInvolved({ initialRole }: { initialRole: Role }) {
               ))}
             </div>
           </fieldset>
-        </div>
       </div>
       {role === "speak" && <SpeakPanel />}
       {role === "volunteer" && <VolunteerPanel />}
       {role === "idea" && <IdeaPanel />}
-      <p className={`${WRAP} pb-16 font-inter text-small text-ink-muted`}>
-        <span className="mx-auto block max-w-xl">
-          Does your organisation have a problem the community feels?{" "}
-          <Link href="/impact-lab/partner" className="text-clay underline underline-offset-4 hover:text-clay-dark">
-            Bring it to an Impact Lab
-          </Link>
-          .
-        </span>
-      </p>
+      <section aria-label="Impact Lab" className={`${WRAP} pb-16`}>
+        <div className="flex flex-wrap items-center gap-4 border-t border-sand pt-8">
+          <p className={LEAD}>Does your organisation have a problem the community feels?</p>
+          <Button href="/impact-lab/partner" variant="outline">Bring it to an Impact Lab</Button>
+        </div>
+      </section>
     </>
   );
 }

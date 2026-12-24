@@ -12,7 +12,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { ARTICLE_CODE, ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
 import { CodeBlock } from "@/components/karibu/CodeBlock";
-import { BrandPattern, SiteImage, BTN_OUTLINE, H2, NewTabNote, PostCard, SUBHEAD, WRAP } from "@/components/karibu/kit";
+import { SiteImage, Slab, SlabMotion, BTN_OUTLINE, H2, NewTabNote, PostCard, SUBHEAD, WRAP } from "@/components/karibu/kit";
 import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
 import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
@@ -32,7 +32,7 @@ function ImageBlock({ alt, src }: { alt: string; src: string }) {
         height={800}
         unoptimized
         className="h-auto w-full rounded-card border border-sand"
-        fallback={<span className="relative block h-20 overflow-hidden rounded-card"><BrandPattern seed={alt} /></span>}
+        fallback={<span className="relative block h-20 overflow-hidden rounded-card"><span className="absolute inset-0 bg-paper-alt" /></span>}
       />
       {alt && <span className="mt-2 block font-inter text-caption text-ink-muted">{alt}</span>}
     </span>
@@ -201,26 +201,25 @@ export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinS
   const meta = `${formatDate(post.date)} · ${post.author} · ${post.readingTime} min read`;
   return (
     <>
+      <SlabMotion />
       <ArticleLayout
         title={post.title}
         lead={post.excerpt}
         meta={meta}
         back={{ href: "/blog", label: "Back to the blog" }}
       >
-        {post.coverImage ? (
-          <Image
-            src={post.coverImage}
-            alt={post.title}
-            width={1200}
-            height={675}
-            sizes="(min-width: 768px) 720px, 100vw"
-            loading="eager"
-            className="h-auto w-full rounded-card"
-          />
-        ) : (
-          <div className="relative h-24 overflow-hidden rounded-card sm:h-44">
-            <BrandPattern seed={post.slug} />
-          </div>
+        {post.coverImage && (
+          <Slab form="print" sheets={1} className="mb-3 mr-4">
+            <Image
+              src={post.coverImage}
+              alt={post.title}
+              width={1200}
+              height={675}
+              sizes="(min-width: 768px) 720px, 100vw"
+              loading="eager"
+              className="h-auto w-full"
+            />
+          </Slab>
         )}
         {parseBlocks(post.content).map(renderBlock)}
 

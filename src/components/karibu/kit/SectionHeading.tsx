@@ -5,18 +5,21 @@
  */
 
 import Link from "next/link";
+import styles from "../inner/Inner.module.css";
 import { H2, LINK } from "./tokens";
 
 interface SectionHeadingProps {
   title: string;
   id?: string;
   action?: { label: string; href: string };
+  /** The home page's section size, for full-width public pages. */
+  large?: boolean;
 }
 
-export function SectionHeading({ title, id, action }: SectionHeadingProps) {
+export function SectionHeading({ title, id, action, large = false }: SectionHeadingProps) {
   return (
-    <div className="mb-4 flex items-baseline justify-between gap-4">
-      <h2 id={id} className={`${H2} min-w-0 break-words`}>
+    <div className={`${large ? "mb-6 sm:mb-8" : "mb-4"} flex items-baseline justify-between gap-4`}>
+      <h2 id={id} className={`${large ? `${styles.heading} text-ink` : H2} min-w-0 break-words`}>
         {title}
       </h2>
       {action ? (
