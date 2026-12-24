@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import HomeLoading from "./HomeLoading";
 import { KaribuHome } from "@/components/karibu/KaribuHome";
 import { loadHomeData } from "@/lib/home/home-data";
 import { withEventCover } from "@/lib/event-photos";
 import { loadPublicPhotos } from "@/lib/hidden-photos";
+import type { Event } from "@/lib/types";
 
 export const metadata: Metadata = {
   alternates: { canonical: "https://www.claudekenya.org" },
@@ -31,20 +30,22 @@ export const metadata: Metadata = {
 // Read the current photo takedown list for every request.
 export const dynamic = "force-dynamic";
 
-export default function Home() {
-  return <Suspense fallback={<HomeLoading />}><HomeContent /></Suspense>;
-}
-
-async function HomeContent() {
+// Return the real cover in the first visible HTML. A streamed skeleton
+// delays discovery of the lower photo row and needs JS to swap in the page.
+export default async function Home() {
   const [homeData, photos] = await Promise.all([loadHomeData(), loadPublicPhotos()]);
+  // Uploaded posters bypass the event photo takedown list. On the home
+  // page only show the album photo that passed this request's filter.
+  const withPhoto = (event: Event) => withEventCover({ ...event, posterUrl: undefined }, photos);
   return (
     <KaribuHome
       {...homeData}
-      nextEvent={homeData.nextEvent && withEventCover(homeData.nextEvent, photos)}
-      lastEvent={homeData.lastEvent && withEventCover(homeData.lastEvent, photos)}
-      seasonDates={homeData.seasonDates.map((event) => withEventCover(event, photos))}
-      seasonHeld={homeData.seasonHeld.map((event) => withEventCover(event, photos))}
+      nextEvent={homeData.nextEvent && withPhoto(homeData.nextEvent)}
+      lastEvent={homeData.lastEvent && withPhoto(homeData.lastEvent)}
+      seasonDates={homeData.seasonDates.map(withPhoto)}
+      seasonHeld={homeData.seasonHeld.map(withPhoto)}
       flagPhotos={photos.flag}
+      photos={photos}
       healthLabCover={photos.healthLab[0]}
     />
   );

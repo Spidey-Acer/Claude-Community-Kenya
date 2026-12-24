@@ -4,10 +4,12 @@
  * KaribuHeader: the 56px top bar. Logo, the community name and a compact Join
  * link on phones; from `lg` it also carries the five doors, a sign-in or
  * account link and the theme toggle (the phone menu sheet, which holds
- * Appearance, does not exist on desktop). Sticky, solid, never changes height.
+ * Appearance, does not exist on desktop). Only Home overlays its cover.
  */
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
+import styles from "./Home.module.css";
 import { SiteImage } from "@/components/karibu/kit/SiteImage";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -15,13 +17,23 @@ import { JOIN_NAV, PRIMARY_NAV, isNavActive } from "@/components/karibu/nav-link
 import { KaribuThemeToggle } from "@/components/karibu/KaribuThemeToggle";
 import { WRAP } from "@/components/karibu/kit";
 
+function onScroll(update: () => void) {
+  window.addEventListener("scroll", update, { passive: true });
+  return () => window.removeEventListener("scroll", update);
+}
+
+function idle() { return () => {}; }
+
 export function KaribuHeader() {
   const pathname = usePathname();
+  const home = pathname === "/";
+  const scrolled = useSyncExternalStore(home ? onScroll : idle, () => window.scrollY > 8, () => false);
   const { status } = useSession();
   const isAuthed = status === "authenticated";
 
   return (
-    <header className="sticky top-0 z-50 h-header border-b border-sand bg-paper pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+    <header className={`${home ? styles.header : "sticky"} top-0 z-50 h-header border-b border-sand bg-paper pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
+      data-cover={home && !scrolled || undefined}>
       <div className={`${WRAP} flex h-full items-center gap-3`}>
         <Link
           href="/"

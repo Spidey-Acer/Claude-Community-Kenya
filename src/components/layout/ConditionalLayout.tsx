@@ -67,14 +67,13 @@ export function ConditionalLayout({
               <a href="#main-content" className="skip-nav min-h-11">
                 Skip to main content
               </a>
-              {/* The band sits above the nav on every Karibu page (Peter's
-               * canvas feedback, 2026-09-05); previously home-only and
-               * below the nav. */}
-              {isKaribu && <Marquee {...bandCopy} />}
+              {isKaribu && pathname !== "/" && <Marquee {...bandCopy} />}
               {isKaribu ? <KaribuNav /> : <Navbar />}
               <main id="main-content">
                 <PageTransition>{children}</PageTransition>
               </main>
+              {/* Keep any live results or booking link clear of the home cover. */}
+              {pathname === "/" && bandCopy.href && <Marquee {...bandCopy} />}
               {isKaribu ? <KaribuFooter /> : !isDashboard && <Footer />}
             </div>
             <EasterEggs />
