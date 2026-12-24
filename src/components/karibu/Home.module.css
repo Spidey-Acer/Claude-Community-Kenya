@@ -252,8 +252,10 @@
 .caption .save { position: relative; margin-top: 1rem; }
 
 /* In their words: a folding screen. Panels hinge on shared edges, so each
-   starts where the last one ended. 34.35cqw is a third of the screen divided
-   by cos(14deg); 8.31cqw is how far back that panel reaches. */
+   starts where the last one ended. The screen is laid out 3.96% wider than
+   its container, because its far right edge shrinks by that much in
+   perspective. 35.72cqw is a third of it divided by cos(14deg); 8.64cqw is how
+   far back that panel reaches. */
 .voices { position: relative; padding-block: var(--space) calc(var(--space) + 1.5rem); background: var(--paper-alt); }
 .screen { display: grid; gap: 1.75rem; }
 .voice {
@@ -261,7 +263,7 @@
   position: relative;
   display: block;
   background: var(--panel);
-  box-shadow: inset 1px 1px 0 var(--rim), 0 6px 0 color-mix(in srgb, var(--panel) 48%, var(--edge)), 0 9px 5px color-mix(in srgb, var(--shade) 26%, transparent), var(--shadow-cast);
+  box-shadow: inset 1px 1px 0 var(--rim), 0 6px 0 color-mix(in srgb, var(--panel) 48%, var(--cut-under)), 0 9px 5px color-mix(in srgb, var(--shade) 26%, transparent), var(--shadow-cast);
   transform: perspective(900px) rotateY(4deg);
 }
 .voice:nth-child(even) { transform: perspective(900px) rotateY(-4deg); }
@@ -386,17 +388,28 @@
   .profile .typeFace { min-height: 25rem; }
   .invitation { grid-column: span 3; }
 }
+/* Tablets: the lead takes the full row, the other two share the next one. */
+@media (min-width: 740px) and (max-width: 899.98px) {
+  .post:first-child { grid-column: 1 / -1; grid-row: auto; }
+  .post:first-child:has(.postText) { display: grid; grid-template-columns: 1.5fr 1fr; align-items: end; gap: var(--gutter); }
+  .post:nth-child(2) { grid-column: 1 / 8; grid-row: 2; margin: 0; }
+  .post:nth-child(2):not(:last-child) .typeFace { padding-block-end: 2rem; padding-inline-end: 5rem; }
+  .post:nth-child(3) { grid-column: 7 / -1; grid-row: 2; margin: 3rem 0 0; }
+}
 @media (min-width: 900px) {
   .split { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  /* Clipped sideways: the wider layout would add a few pixels of scroll. */
+  .voices { overflow-x: clip; }
+  .voices > :has(> .screen) { container-type: inline-size; }
   .screen {
-    container-type: inline-size;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, 34.653cqw);
     gap: 3.5rem 0;
-    perspective: 1200px;
+    perspective: 109cqw;
+    perspective-origin: 50cqw 50%;
     margin-top: 3.5rem;
   }
-  .screen > .voice { width: 34.35cqw; transform-origin: 0 50%; transform: rotateY(14deg); --panel: color-mix(in srgb, var(--card-face) 84%, var(--edge)); }
-  .screen > .voice:nth-child(3n + 2) { transform: translateZ(-8.31cqw) rotateY(-14deg); --panel: var(--card-face); }
+  .screen > .voice { width: 35.72cqw; transform-origin: 0 50%; transform: rotateY(14deg); --panel: color-mix(in srgb, var(--card-face) 84%, var(--edge)); }
+  .screen > .voice:nth-child(3n + 2) { transform: translateZ(-8.64cqw) rotateY(-14deg); --panel: var(--card-face); }
   .voice figure { min-height: 23rem; }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {

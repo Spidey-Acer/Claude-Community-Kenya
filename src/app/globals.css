@@ -113,12 +113,16 @@
   /* ─── Depth (kit/Slab) ───
    * One light, upper left. Shadows are mixed from --shade, an ink that stays
    * dark in both themes (--ink itself flips to near-white). Side faces are
-   * mixed from --edge, the warm brown of cut paper.
+   * mixed from --cut-side and --cut-under, the core of cut card. In dark that
+   * core is lighter than the table, or the thickness would vanish. --edge
+   * only darkens: page lines, sheets beneath and panels turned from the light.
    *   contact: tight, where an object meets the table
    *   cast:    medium, down and to the right
    *   far:     wide and faint, only while an object is lifted */
   --shade: #23201B;
   --edge: #76593A;
+  --cut-side: #76593A;
+  --cut-under: #76593A;
   --rim: rgb(255 255 255 / 70%);
   --print: #FFFDF8;
   /* The face of a card that carries text. In dark it sits clear of the page. */
@@ -994,7 +998,9 @@ html:has(.karibu) {
     --error: #E28170;
     --shade: #0D0A07;
     --edge: #0D0A07;
-    --rim: rgb(255 244 224 / 24%);
+    --cut-side: #A5825A;
+    --cut-under: #765A3C;
+    --rim: rgb(255 244 224 / 42%);
     --print: #D6CBB9;
     --card-face: #3a3025;
   }
@@ -1017,7 +1023,9 @@ html:has(.karibu) {
   --error: #E28170;
   --shade: #0D0A07;
   --edge: #0D0A07;
-  --rim: rgb(255 244 224 / 24%);
+  --cut-side: #A5825A;
+  --cut-under: #765A3C;
+  --rim: rgb(255 244 224 / 42%);
   --print: #D6CBB9;
   --card-face: #3a3025;
 }
