@@ -1,0 +1,114 @@
+/* The eye stays still and the table moves. Right and bottom faces are skewed
+   strips, so an object keeps its full edge even while it lies flat. */
+.slab {
+  --depth: 3px;
+  --face: var(--print);
+  --side: color-mix(in srgb, var(--face) 68%, var(--edge));
+  --under: color-mix(in srgb, var(--face) 48%, var(--edge));
+  --pose-x: 0deg;
+  --pose-y: 0deg;
+  --rise: 6px;
+  /* Set by SlabMotion while a fine pointer is over the object. */
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --lift: 0;
+  position: relative;
+  perspective: 2400px;
+}
+.slab[data-slab="posed"] { --pose-x: 4deg; --pose-y: -8deg; --rise: 14px; }
+.body, .ground, .sheet { transition: transform 700ms var(--ease-entrance), opacity 300ms; }
+@supports (transition-timing-function: linear(0, 1)) {
+  .body, .ground, .sheet { transition-timing-function: var(--spring); }
+}
+.body {
+  position: relative;
+  height: 100%;
+}
+[data-slab="posed"] > .body, [data-slab][data-lifted] > .body {
+  transform: translateY(calc(var(--lift) * var(--rise) * -1))
+    rotateX(calc(var(--pose-x) + var(--tilt-x))) rotateY(calc(var(--pose-y) + var(--tilt-y)));
+}
+.front {
+  position: relative;
+  height: 100%;
+  background: var(--face);
+  box-shadow: inset 1px 1px 0 var(--rim);
+}
+.body::before, .body::after { content: ""; position: absolute; }
+.body::before {
+  left: 100%;
+  top: 0;
+  width: var(--depth);
+  height: 100%;
+  background: var(--side);
+  transform: skewY(45deg);
+  transform-origin: 0 0;
+}
+.body::after {
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--depth);
+  background: var(--under);
+  transform: skewX(45deg);
+  transform-origin: 0 0;
+}
+
+/* The shadow belongs to the table: it stays put while the object rises. */
+.ground, .sheet { position: absolute; inset: 0; }
+.ground { inset: var(--depth) calc(var(--depth) * -1) calc(var(--depth) * -1) var(--depth); background: color-mix(in srgb, var(--shade) 30%, transparent); box-shadow: var(--shadow-contact), var(--shadow-cast); }
+.ground::after { content: ""; position: absolute; inset: 0; box-shadow: var(--shadow-far); opacity: var(--lift); transition: opacity 300ms; }
+/* An invisible outline makes the browser smooth the turned edges. */
+[data-slab="posed"] :is(.front, .cover), .sheet { outline: 1px solid transparent; }
+[data-slab="posed"] > .ground { transform: rotateX(var(--pose-x)) rotateY(var(--pose-y)); }
+
+/* Print */
+.print > .body > .front { padding: 8px; }
+.sheet {
+  background: color-mix(in srgb, var(--print) 88%, var(--edge));
+  box-shadow: inset 1px 1px 0 var(--rim), 2px 2px 0 color-mix(in srgb, var(--print) 52%, var(--edge)), var(--shadow-contact);
+  --turn: 1.5deg;
+  transform: rotateX(var(--pose-x)) rotateY(var(--pose-y)) rotate(var(--turn));
+}
+.sheet:has(+ .sheet) { background: color-mix(in srgb, var(--print) 78%, var(--edge)); --turn: -2deg; }
+@media (min-width: 740px) { .print > .body > .front { padding: 10px; } }
+
+/* Ticket */
+.ticket { --depth: 6px; --face: var(--card-face); }
+
+/* Booklet */
+.booklet { --depth: 14px; --face: var(--print); perspective: 1600px; }
+.booklet > .body { transform-style: preserve-3d; }
+.booklet > .body::before {
+  background: repeating-linear-gradient(90deg, var(--side) 0 2px, color-mix(in srgb, var(--face) 40%, var(--edge)) 2px 3px);
+}
+.booklet > .body::after {
+  background: repeating-linear-gradient(180deg, var(--under) 0 2px, color-mix(in srgb, var(--face) 26%, var(--edge)) 2px 3px);
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: translateZ(1px) rotateY(var(--open, 0deg));
+  transition: transform 700ms var(--ease-entrance);
+  box-shadow: inset 1px 1px 0 var(--rim), 2px 2px 0 color-mix(in srgb, var(--cover-face, var(--face)) 60%, var(--edge));
+  background: var(--cover-face, var(--face));
+}
+
+/* Without a fine pointer the page's own scroll turns the picture slabs. */
+@media (prefers-reduced-motion: no-preference) and (hover: none) {
+  @supports (animation-timeline: view()) {
+    :root:not([data-still]) .slab[data-slab="posed"] > .body {
+      animation: pass linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes pass {
+  0% { transform: rotateX(10deg) rotateY(var(--pose-y)); }
+  50% { transform: rotateX(2deg) rotateY(var(--pose-y)); }
+  100% { transform: rotateX(-4deg) rotateY(var(--pose-y)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .body, .ground, .sheet, .cover { transition: none; }
+}

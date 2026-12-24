@@ -110,6 +110,24 @@
   --on-band-soft: #F1E6D8;
   --on-band-light: #E6906F;
 
+  /* ─── Depth (kit/Slab) ───
+   * One light, upper left. Shadows are mixed from --shade, an ink that stays
+   * dark in both themes (--ink itself flips to near-white). Side faces are
+   * mixed from --edge, the warm brown of cut paper.
+   *   contact: tight, where an object meets the table
+   *   cast:    medium, down and to the right
+   *   far:     wide and faint, only while an object is lifted */
+  --shade: #23201B;
+  --edge: #76593A;
+  --rim: rgb(255 255 255 / 70%);
+  --print: #FFFDF8;
+  /* The face of a card that carries text. In dark it sits clear of the page. */
+  --card-face: #FBF7F0;
+  --shadow-contact: 1px 2px 4px color-mix(in srgb, var(--shade) 34%, transparent);
+  --shadow-cast: 10px 16px 28px color-mix(in srgb, var(--shade) 20%, transparent);
+  --shadow-far: 26px 42px 64px color-mix(in srgb, var(--shade) 20%, transparent);
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067 22.6%, 1.077 25.4%, 1.061 29.5%, 1.007 39.7%, 0.995 47.1%, 1);
+
   --font-newsreader-stack: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-inter-stack: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
@@ -974,6 +992,11 @@ html:has(.karibu) {
     --sand-2: #473d31;
     --success: #8FBF7C;
     --error: #E28170;
+    --shade: #0D0A07;
+    --edge: #0D0A07;
+    --rim: rgb(255 244 224 / 24%);
+    --print: #D6CBB9;
+    --card-face: #3a3025;
   }
 }
 
@@ -992,6 +1015,11 @@ html:has(.karibu) {
   --sand-2: #473d31;
   --success: #8FBF7C;
   --error: #E28170;
+  --shade: #0D0A07;
+  --edge: #0D0A07;
+  --rim: rgb(255 244 224 / 24%);
+  --print: #D6CBB9;
+  --card-face: #3a3025;
 }
 
 /* ─── Anthropic wordmark: dark-theme legibility ───────────────────────────
