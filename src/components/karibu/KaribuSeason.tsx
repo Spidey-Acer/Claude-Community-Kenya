@@ -17,7 +17,7 @@ import { CtaBand } from "@/components/karibu/CtaBand"
 import { Print } from "@/components/karibu/inner/Print"
 import { Ticket } from "@/components/karibu/inner/Ticket"
 import inner from "@/components/karibu/inner/Inner.module.css"
-import { BrandPattern, Button, Clawd, eventDayMonth, LEAD, PostCard, SectionHeading, SlabMotion, splitEventTitle, TYPE_LABEL, WRAP } from "@/components/karibu/kit"
+import { BrandPattern, Button, Clawd, eventDayMonth, LEAD, PostCard, SectionHeading, SlabMotion, splitEventTitle, splitTitleCity, TYPE_LABEL, WRAP } from "@/components/karibu/kit"
 import type { Event } from "@/lib/types"
 
 /** Most photos shown; the site has no gallery page to send the rest to. */
@@ -160,11 +160,12 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
           <SectionHeading title="Recaps and reports" large />
           <div className={LIST_CLASS}>
             {outputs.map((output) => {
+              const { title, city } = splitTitleCity(output.title)
               const content = (
                 <>
-                  <span className="break-words font-inter text-subtitle font-semibold text-ink">{output.title}</span>
+                  <span className="break-words font-inter text-subtitle font-semibold text-ink">{title}</span>
                   <span className="font-inter text-small text-ink-soft">
-                    {output.kind} · {formatDate(output.date)}
+                    {[output.kind, city, formatDate(output.date)].filter(Boolean).join(" · ")}
                   </span>
                 </>
               )

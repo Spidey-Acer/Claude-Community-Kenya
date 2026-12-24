@@ -24,6 +24,8 @@ const TIMELINE_NEWEST = 6;
 interface TimelineEntry {
   date: string;
   title: string;
+  /** The place the event title carried, printed under the date. */
+  city?: string | null;
   description: string;
   hash: string;
 }
@@ -211,7 +213,10 @@ function TimelineList({ entries }: { entries: TimelineEntry[] }) {
     <ol className="divide-y divide-sand border-y border-sand">
       {entries.map((t) => (
         <li key={t.hash} className="grid gap-x-10 gap-y-1 py-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-          <p className={`${inner.kicker} tabular-nums sm:pt-1`}>{t.date}</p>
+          <p className={`${inner.kicker} tabular-nums sm:pt-1`}>
+            {t.date}
+            {t.city && <span className="block">{t.city}</span>}
+          </p>
           <div>
             <h3 className={SUBHEAD}>{t.title}</h3>
             {t.description && <p className="mt-1 max-w-[65ch] font-inter text-small text-ink-soft">{t.description}</p>}

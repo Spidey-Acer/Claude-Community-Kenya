@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema"
-import { Button, LEAD, SectionHeading, Slab, SlabMotion, WRAP } from "@/components/karibu/kit"
+import { Button, LEAD, SectionHeading, Slab, SlabMotion, splitTitleCity, WRAP } from "@/components/karibu/kit"
 import { Ticket } from "@/components/karibu/inner/Ticket"
 import inner from "@/components/karibu/inner/Inner.module.css"
 import { RecapGallery } from "@/components/karibu/RecapGallery"
@@ -95,6 +95,10 @@ export default async function ImpactLabRecapPage({ params }: Params) {
 
   const photos = recap.cohort === HEALTH_LAB_COHORT ? (await loadPublicPhotos()).healthLab : []
   const checkedIn = checkedInLabel(recap.numbers)
+  // The city prints under the heading, so it comes off the title; a recap
+  // whose event records no city keeps the one the title carried.
+  const { title, city: titleCity } = splitTitleCity(recap.event.name)
+  const city = recap.event.city || titleCity
   const winnerByTrack = new Map(recap.trackWinners.map((w) => [w.track, w]))
 
   return (
@@ -111,14 +115,10 @@ export default async function ImpactLabRecapPage({ params }: Params) {
       <div className={`${WRAP} pb-16 pt-10 sm:pt-16`}>
           <header className="mb-10">
             <p className={`${inner.kicker} mb-3`}>Impact Lab</p>
-            <h1 className={`${inner.title} mb-5 max-w-[900px] text-ink`}>{recap.event.name}</h1>
+            <h1 className={`${inner.title} mb-5 max-w-[900px] text-ink`}>{title}</h1>
             <p className={LEAD}>
               {recap.event.dates}
-              {recap.event.venue && recap.event.city
-                ? ` · ${recap.event.venue}, ${recap.event.city}`
-                : recap.event.city
-                  ? ` · ${recap.event.city}`
-                  : ""}
+              {recap.event.venue && city ? ` · ${recap.event.venue}, ${city}` : city ? ` · ${city}` : ""}
             </p>
           </header>
 

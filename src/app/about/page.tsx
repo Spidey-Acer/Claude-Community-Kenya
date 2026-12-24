@@ -4,6 +4,7 @@ import { getTeamMembers, getEvents, getGalleryPhotos } from "@/lib/data";
 import { COMMUNITY_SHARE_IMAGE, SITE_SELF_DESCRIPTION } from "@/lib/constants";
 import { KaribuAbout } from "@/components/karibu/KaribuAbout";
 import { loadPublicPhotos } from "@/lib/hidden-photos";
+import { splitTitleCity } from "@/components/karibu/kit";
 
 function formatTimelineDate(iso: string): string {
   // iso comes in as YYYY-MM-DD (already mapped by getEvents)
@@ -60,7 +61,7 @@ export default async function AboutPage() {
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((e) => ({
       date: formatTimelineDate(e.date),
-      title: e.title,
+      ...splitTitleCity(e.title),
       description: e.description,
       hash: shortHash(e.slug),
     }));
