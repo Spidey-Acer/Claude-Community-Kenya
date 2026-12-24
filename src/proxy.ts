@@ -77,11 +77,12 @@ export const proxy = auth(async (req) => {
 })
 
 export const config = {
+  // `api/mcp` and `api/search-index` are public data endpoints: no visitor cookie.
   // `api/auth` stays excluded so NextAuth's own session/csrf/provider endpoints
   // never round-trip through this proxy — with one deliberate exception, the
   // credentials callback, which needs the login throttle above. The negative
   // lookahead exempts that single path from the exclusion.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|images|api/auth(?!/callback/credentials)).*)",
+    "/((?!_next/static|_next/image|favicon.ico|images|api/mcp(?:/|$)|api/search-index(?:/|$)|api/auth(?!/callback/credentials)).*)",
   ],
 }

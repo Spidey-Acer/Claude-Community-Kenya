@@ -1,10 +1,10 @@
 import { z } from "zod"
 import { faqs } from "@/data/faq"
 import { resources } from "@/data/resources"
-import { getBlogPosts, getEvents, getPublishedGuides } from "@/lib/data"
 import { eventSummary } from "./events"
 import { resourceItem } from "./list-resources"
 import { showcaseProjects } from "./projects"
+import { MAX_PROJECTS, readArticles, readCancelledSlugs, readEvents, readGuides } from "./readers"
 import { articleSummary, guideSummary } from "./reading"
 import { clean, defineTool, limitInput, page } from "./shared"
 
@@ -19,19 +19,22 @@ interface Match {
 }
 
 const SOURCES: Record<Kind, () => Promise<Match[]>> = {
-  event: async () =>
-    (await getEvents()).map((e) => {
-      const item = eventSummary(e)
-      return { kind: "event", title: item.title, summary: `${item.date}, ${item.venue}, ${item.city}. ${e.description}`, page: item.page }
-    }),
+  event: async () => {
+    const [events, cancelled] = await Promise.all([readEvents(), readCancelledSlugs()])
+    return events.map((e) => {
+      const item = eventSummary(e, cancelled)
+      const note = item.status === "cancelled" ? "Cancelled. " : ""
+      return { kind: "event", title: item.title, summary: `${note}${item.date}, ${item.venue}, ${item.city}. ${e.description}`, page: item.page }
+    })
+  },
   article: async () =>
-    (await getBlogPosts()).map(articleSummary).map((a) => ({ kind: "article", title: a.title, summary: a.summary, page: a.page })),
+    (await readArticles()).map(articleSummary).map((a) => ({ kind: "article", title: a.title, summary: a.summary, page: a.page })),
   guide: async () =>
-    (await getPublishedGuides()).map(guideSummary).map((g) => ({ kind: "guide", title: g.title, summary: g.summary, page: g.page })),
+    (await readGuides()).map(guideSummary).map((g) => ({ kind: "guide", title: g.title, summary: g.summary, page: g.page })),
   resource: async () =>
     resources.map(resourceItem).map((r) => ({ kind: "resource", title: r.title, summary: r.about, page: r.link })),
   project: async () =>
-    (await showcaseProjects(200)).map((p) => ({ kind: "project", title: p.title, summary: p.summary, page: p.page })),
+    (await showcaseProjects(MAX_PROJECTS)).map((p) => ({ kind: "project", title: p.title, summary: p.summary, page: p.page })),
   question: async () => faqs.map((f) => ({ kind: "question", title: f.question, summary: f.answer, page: page("/faq") })),
 }
 

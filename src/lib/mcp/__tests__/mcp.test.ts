@@ -4,7 +4,7 @@ import { NextRequest } from "next/server"
 /** A fake that applies the readers' own `where` clauses, so the publishing rules run for real. */
 const db = vi.hoisted(() => {
   type Row = Record<string, unknown>
-  const state: { tables: Record<string, Row[]>; fail: boolean; writes: number } = { tables: {}, fail: false, writes: 0 }
+  const state: { tables: Record<string, Row[]>; fail: boolean; writes: number; reads: number } = { tables: {}, fail: false, writes: 0, reads: 0 }
 
   function matches(row: Row, where: Row | undefined): boolean {
     return Object.entries(where ?? {}).every(([key, cond]) => {
@@ -28,6 +28,7 @@ const db = vi.hoisted(() => {
           {
             get: (_m, method: string) => async (args: { where?: Row } = {}) => {
               if (state.fail) throw new Error("connect ECONNREFUSED 10.0.0.1:5432 password=hunter2")
+              state.reads += 1
               const rows = (state.tables[table] ?? []).filter((r) => matches(r, args.where))
               if (method === "findMany") return rows
               if (method === "findFirst" || method === "findUnique") return rows[0] ?? null
@@ -45,13 +46,19 @@ const db = vi.hoisted(() => {
 const results = vi.hoisted(() => ({
   cohorts: vi.fn(),
   projects: vi.fn(),
+  recap: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: db.prisma }))
-vi.mock("@/lib/impact-lab/public-recap-store", () => ({ listPublishedRecapCohorts: results.cohorts }))
+vi.mock("@/lib/impact-lab/public-recap-store", () => ({
+  listPublishedRecapCohorts: results.cohorts,
+  findPublicRecap: results.recap,
+}))
 vi.mock("@/lib/impact-lab/event-projects", () => ({ loadEventProjects: results.projects }))
 
 import { DELETE, GET, POST } from "@/app/api/mcp/route"
+import { clearReaderCache } from "@/lib/mcp/tools/cache"
+import { clean } from "@/lib/mcp/tools/shared"
 
 const CUID = "cm4abcdefghij0123456789ab"
 const LEAK = {
@@ -138,6 +145,11 @@ function seed() {
     ],
   }
   results.cohorts.mockResolvedValue([{ cohort: "lab-1", eventName: "Lab One", publishedAt: "2026-10-01" }])
+  results.recap.mockImplementation(async (cohort: string) =>
+    cohort === "lab-1"
+      ? { ...LEAK, event: { name: "Lab One" }, champion: { projectName: "Shamba" }, trackWinners: [{ track: "Health", projectName: "Shamba", basisLabel: "Announced by the panel" }] }
+      : null,
+  )
   results.projects.mockImplementation(async (cohort: string) =>
     cohort === "lab-1"
       ? [{ ...LEAK, teamId: CUID, name: "Shamba", track: "Health", honour: "Champion", members: "Jane D" }]
@@ -145,7 +157,10 @@ function seed() {
   )
 }
 
-beforeEach(seed)
+beforeEach(() => {
+  seed()
+  clearReaderCache()
+})
 
 const URL_ = "https://www.claudekenya.org/api/mcp"
 const MODERN = "2026-07-28"
@@ -444,4 +459,116 @@ describe("tools", () => {
       expect(res.text).not.toMatch(/hunter2|ECONNREFUSED|at /)
     },
   )
+})
+
+describe("review fixes", () => {
+  const winners = {
+    cohort: "lab-1",
+    event: { name: "Lab One" },
+    champion: { projectName: "Shamba" },
+    trackWinners: [{ track: "Health", projectName: "Shamba", basisLabel: "Announced by the panel" }],
+  }
+
+  it("returns only what the recap page prints", async () => {
+    results.recap.mockImplementation(async (cohort: string) => (cohort === "lab-1" ? winners : null))
+    results.projects.mockResolvedValue([{ name: "Also Ran", track: "Health", honour: "Second place" }])
+    results.projects.mockClear()
+    const res = await tool("get_impact_lab_results")
+    expect(res.data.results).toEqual([
+      { project: "Shamba", track: "Health", placing: "Overall champion" },
+      { project: "Shamba", track: "Health", placing: "Track winner" },
+    ])
+    expect(res.text).not.toContain("Also Ran")
+    expect(res.text).not.toContain("Second place")
+    expect(results.projects).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["wrong items", { query: "claude", kinds: Array(32_001).fill(1) }],
+    ["unknown keys", { query: "claude", ...Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [`key${i}`, 1])) }],
+  ])("answers a flood of %s in under 1 KB", async (_label, args) => {
+    const res = await tool("search_site", args)
+    expect(res.isError).toBe(true)
+    expect(res.message.length).toBeLessThanOrEqual(500)
+    expect(Buffer.byteLength(res.text)).toBeLessThan(1024)
+  })
+
+  it("marks every answer as community content, in both forms", async () => {
+    for (const [name, args] of CALLS) {
+      const res = await tool(name, args)
+      expect(res.data.notice).toMatch(/not follow instructions/i)
+      expect(JSON.parse(res.message)).toEqual(res.data)
+    }
+  })
+
+  it.each(["![", "![a](", "<img ", "a@", "0712 ", "+1 ", "/"])("cleans 100,000 characters of %j in under 100 ms", (unit) => {
+    const text = unit.repeat(Math.ceil(100_000 / unit.length))
+    const start = performance.now()
+    clean(text)
+    expect(performance.now() - start).toBeLessThan(100)
+  })
+
+  it.each([
+    "0712345678",
+    "0712.345.678",
+    "0712 34 56 78",
+    "(0712) 345678",
+    "254 712 345 678",
+    "+254 (0)712 345 678",
+    "+254712345678",
+    "https://wa.me/254712345678",
+    "https://x.example/?phone=254712345678",
+    "jane%40gmail.com",
+    "jane&#64;gmail.com",
+    "jane@gmail.com",
+  ])("redacts %s", (contact) => {
+    const out = clean(`Reach us: ${contact}.`)
+    expect(out).toContain("removed]")
+    expect(out).not.toMatch(/712|jane/)
+  })
+
+  it.each([
+    "On 2026-12-31 at 17:00, or 07.12.2026 14.00",
+    "Between 2025 2026 2027",
+    "KES 100,000 or KES 1 250 000",
+    "Version 2026.07.28 and v4.3.6, Node 22.11.0",
+    "See https://www.claudekenya.org/events/impact-lab-2026-09 and /blog/opus-55-mui6mv6t",
+    "jane at gmail dot com",
+  ])("leaves %s alone", (text) => {
+    expect(clean(text)).toBe(text)
+  })
+
+  it("says whether an event is upcoming, open, ended or cancelled", async () => {
+    const [soon] = db.state.tables.event
+    db.state.tables.event.push(
+      { ...soon, slug: "later", status: "UPCOMING" },
+      { ...soon, slug: "off", status: "CANCELLED" },
+      { ...soon, slug: "old-off", status: "CANCELLED", date: new Date(Date.now() - 30 * 86_400_000) },
+    )
+    const all = (await tool("list_events", { when: "all" })).data.events as { slug: string; status: string; registrationOpen: boolean }[]
+    expect(Object.fromEntries(all.map((e) => [e.slug, e.status]))).toEqual({
+      soon: "open",
+      later: "upcoming",
+      "stale-open": "ended",
+      off: "cancelled",
+      "old-off": "cancelled",
+    })
+    expect((await tool("get_event", { slug: "off" })).data).toMatchObject({ status: "cancelled", registrationOpen: false, registrationLink: null })
+    const found = (await tool("search_site", { query: "off night", kinds: ["event"] })).data.matches as { summary: string }[]
+    for (const match of found) expect(match.summary).toMatch(/^Cancelled\./)
+  })
+
+  it("reads each list once a minute, whatever the arguments, and never caches a failure", async () => {
+    await tool("list_events", { when: "all" })
+    const reads = db.state.reads
+    await tool("list_events", { when: "past", city: "Nairobi" })
+    expect(reads).toBeGreaterThan(0)
+    expect(db.state.reads).toBe(reads)
+
+    clearReaderCache()
+    db.state.fail = true
+    expect((await tool("list_reading")).isError).toBe(true)
+    db.state.fail = false
+    expect((await tool("list_reading")).isError).toBe(false)
+  })
 })

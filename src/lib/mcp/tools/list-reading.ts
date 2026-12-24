@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { getBlogPosts, getPublishedGuides } from "@/lib/data"
+import { readArticles, readGuides } from "./readers"
 import { articleSummary, guideSummary } from "./reading"
 import { defineTool, limitInput } from "./shared"
 
@@ -12,8 +12,8 @@ export const listReading = defineTool({
     limit: limitInput(50).default(20),
   }),
   async run({ kind, limit }) {
-    const articles = kind === "guide" ? [] : (await getBlogPosts()).map(articleSummary)
-    const guides = kind === "article" ? [] : (await getPublishedGuides()).map(guideSummary)
+    const articles = kind === "guide" ? [] : (await readArticles()).map(articleSummary)
+    const guides = kind === "article" ? [] : (await readGuides()).map(guideSummary)
     const items = [...articles, ...guides].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit)
     return { items }
   },

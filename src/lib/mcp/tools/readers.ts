@@ -1,0 +1,29 @@
+/** The list readers behind the tools, each read at most once a minute. */
+import { getBlogPosts, getEvents, getPublishedGuides, getUpcomingEvents } from "@/lib/data"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
+import { findPublicRecap, listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
+import { prisma } from "@/lib/prisma"
+import { getShowcasePosts } from "@/lib/showcase/queries"
+import { cached } from "./cache"
+
+export const MAX_PROJECTS = 200
+
+export const readEvents = cached(() => getEvents())
+export const readUpcomingEvents = cached(() => getUpcomingEvents())
+export const readArticles = cached(() => getBlogPosts())
+export const readGuides = cached(() => getPublishedGuides())
+export const readShowcase = cached(async () => (await getShowcasePosts({ sort: "recent", limit: MAX_PROJECTS })).items)
+
+/** The event reader folds "cancelled" into "ended", so ask which ones were called off. */
+export const readCancelledSlugs = cached(async () => {
+  const rows = await prisma.event.findMany({ where: { status: "CANCELLED" }, select: { slug: true } })
+  return new Set(rows.map((row) => row.slug))
+})
+
+/** Exactly what each public recap page prints, newest first. Private nights are not offered. */
+export const readRecaps = cached(async () => {
+  const published = await listPublishedRecapCohorts()
+  const cohorts = [...new Set(published.map((c) => c.cohort))].filter((c) => !formatForCohort(c).privateEntries)
+  const recaps = await Promise.all(cohorts.map(async (cohort) => ({ cohort, recap: await findPublicRecap(cohort) })))
+  return recaps.flatMap(({ cohort, recap }) => (recap ? [{ cohort, recap }] : []))
+})
