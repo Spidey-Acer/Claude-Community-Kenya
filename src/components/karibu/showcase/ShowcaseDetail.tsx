@@ -10,7 +10,7 @@ import { ReactionRow } from "@/components/karibu/showcase/ReactionRow"
 import { ReportButton } from "@/components/karibu/showcase/ReportButton"
 import { CodeBlock } from "@/components/karibu/CodeBlock"
 import { TYPE_LABELS } from "@/lib/showcase/constants"
-import { formatDate } from "@/lib/utils"
+import { formatDay } from "@/lib/dates"
 import { BADGE_CLAY, BADGE_SAND, Button, EMPTY_TITLE, H1, LEAD, LINK, META, SectionHeading } from "@/components/karibu/kit"
 import { CommentForm } from "@/components/community/CommentForm"
 import { CommentList } from "@/components/community/CommentList"
@@ -58,7 +58,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
         <p className={`${LEAD} min-w-0 max-w-full wrap-anywhere`}>{post.shortDescription}</p>
         <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${META}`}>
           {post.authorName && <span className="min-w-0 wrap-anywhere">by {post.authorName}</span>}
-          <span>{formatDate(post.createdAt)}</span>
+          <span>{formatDay(post.createdAt)}</span>
           {post.eventName &&
             (post.eventSlug ? (
               <Link

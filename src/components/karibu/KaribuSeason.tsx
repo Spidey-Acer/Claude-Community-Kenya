@@ -12,7 +12,7 @@ import type { Season } from "@/data/seasons"
 import { splitEvents, eventAction } from "@/lib/events/event-list"
 import { signupUrl } from "@/lib/seasons/calendar"
 import type { SeasonData } from "@/lib/seasons/queries"
-import { formatDate } from "@/lib/utils"
+import { formatDay } from "@/lib/dates"
 import { CtaBand } from "@/components/karibu/CtaBand"
 import { Print } from "@/components/karibu/inner/Print"
 import { Ticket } from "@/components/karibu/inner/Ticket"
@@ -47,15 +47,9 @@ interface KaribuSeasonProps {
 
 /** "16 October to 5 December 2026" from the season's inclusive `YYYY-MM-DD` bounds. */
 function seasonDateRange(season: Season): string {
-  const format = (day: string, withYear: boolean) =>
-    new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "long",
-      ...(withYear ? { year: "numeric" } : {}),
-      timeZone: "UTC",
-    })
+  const start = formatDay(season.start)
   const sameYear = season.start.slice(0, 4) === season.end.slice(0, 4)
-  return `${format(season.start, !sameYear)} to ${format(season.end, true)}`
+  return `${sameYear ? start.slice(0, -5) : start} to ${formatDay(season.end)}`
 }
 
 /** Epoch ms for sorting; an unparseable date ranks last (oldest). */
@@ -165,7 +159,7 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
                 <>
                   <span className="break-words font-inter text-subtitle font-semibold text-ink">{title}</span>
                   <span className="font-inter text-small text-ink-soft">
-                    {[output.kind, city, formatDate(output.date)].filter(Boolean).join(" · ")}
+                    {[output.kind, city, formatDay(output.date)].filter(Boolean).join(" · ")}
                   </span>
                 </>
               )

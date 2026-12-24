@@ -36,11 +36,10 @@ import {
   SlabMotion,
   TYPE_LABEL,
   WRAP,
-  formatDate as fmt,
-  parseEventDate as parseDate,
   splitTitleCity,
 } from "@/components/karibu/kit";
 import { eventAction, type EventAction } from "@/lib/events/event-list";
+import { formatDay, timeNamesDay } from "@/lib/dates";
 import { isEventPast } from "@/lib/event-dates";
 import { EventQaBlock } from "@/components/karibu/conversations/EventQaBlock";
 import { KaribuWinnersSection } from "@/components/karibu/KaribuWinnersSection";
@@ -98,13 +97,12 @@ export function KaribuEventDetail({
   projects,
 }: KaribuEventDetailProps) {
   const { whatsapp } = useSocialLinks();
-  const dt = parseDate(event.date);
   const registerUrl = event.registrationUrl || event.lumaUrl;
   // Status alone is not enough: it is set by hand in admin. `eventAction` decides by date first.
   const action = eventAction(event);
   const isPast = action === "ended" || event.status === "completed" || isEventPast(event.date);
   const headline = splitTitleCity(event.title).title;
-  const shortDate = dt ? fmt(dt, { weekday: "short", day: "numeric", month: "short" }) : event.date;
+  const shortDate = formatDay(event.date, "weekday-short");
   const canMakeAttendingCard =
     !isPast && (event.status === "upcoming" || event.status === "registration-open");
 
@@ -342,8 +340,9 @@ export function KaribuEventDetail({
                   <dl>
                     <dt>When</dt>
                     <dd>
-                      {dt ? fmt(dt, { weekday: "short", day: "numeric", month: "long", year: "numeric" }) : event.date}
-                      {event.time && <span>{event.time}</span>}
+                      {timeNamesDay(event.time, event.date) ? event.time : (
+                        <>{formatDay(event.date, "weekday")}{event.time && <span>{event.time}</span>}</>
+                      )}
                     </dd>
                     <dt>Where</dt>
                     <dd>{event.venue}<span>{event.city}</span></dd>

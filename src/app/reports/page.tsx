@@ -4,6 +4,7 @@ import { HEALTH_LAB_COHORT, type StaticPhoto } from "@/components/karibu/photos"
 import objects from "@/components/karibu/objects/Objects.module.css"
 import { ReportBooklet } from "@/components/karibu/objects/ReportBooklet"
 import booklets from "@/components/karibu/objects/ReportBooklet.module.css"
+import { formatDay } from "@/lib/dates"
 import { loadPublicPhotos, type PublicPhotos } from "@/lib/hidden-photos"
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
@@ -82,21 +83,9 @@ function isPdf(href: string): boolean {
   return /\.pdf(\?|#|$)/i.test(href)
 }
 
-/** "12 November 2026" for a report's ISO timestamp; the raw string when it is not a date. */
-function reportDate(iso: string): string {
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return iso
-  return parsed.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Africa/Nairobi",
-  })
-}
-
 /** "Nairobi, 12 November 2026, PDF": the place when the title carries one, the date, and the file type. */
 function reportDetail(entry: ReportEntry, city: string | null): string {
-  return [city, reportDate(entry.date), isPdf(entry.href) && "PDF"].filter(Boolean).join(", ")
+  return [city, formatDay(entry.date), isPdf(entry.href) && "PDF"].filter(Boolean).join(", ")
 }
 
 /** The newest recap by date; entries with an unreadable date never win. */

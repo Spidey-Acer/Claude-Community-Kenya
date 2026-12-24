@@ -9,7 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { BlogSummary } from "@/lib/data";
 import { tagLabel } from "@/lib/blog-tags";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
 import { Piece } from "../objects/Piece";
 import { BADGE_CLAY, BADGE_SAND, META } from "./tokens";
 
@@ -29,7 +29,7 @@ function Tags({ tags }: { tags: readonly string[] }) {
 }
 
 export function PostCard({ post, piece }: { post: BlogSummary; piece?: "lead" | "medium" }) {
-  const when = `${formatDate(post.date)} · ${post.readingTime} min read`;
+  const when = `${formatDay(post.date)} · ${post.readingTime} min read`;
   const lead = piece === "lead";
   if (piece) {
     return (

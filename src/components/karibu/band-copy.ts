@@ -8,7 +8,7 @@
  * Three states, in priority order:
  *   1. An event finished within the last 14 days: "<N> teams shipped" with a
  *      link to its results, or "<Event> is done" when no team count exists.
- *   2. An upcoming event: "Next: <Event>, <Weekday D Month>. Save your seat".
+ *   2. An upcoming event: "Next: <Event>, <Thu 31 Dec>. Save your seat".
  *   3. Nothing live: the community line with the active cities, no link.
  *
  * Never attendance numbers. Sentence case. No em dashes. The trailing arrow
@@ -16,6 +16,7 @@
  */
 
 import type { Event } from "@/lib/types";
+import { formatDay } from "@/lib/dates";
 
 /** What the band renders. `href` and `linkText` travel together. */
 export interface BandCopy {
@@ -96,18 +97,6 @@ function capitalise(word: string): string {
 function parseEventDay(date: string): Date | null {
   const day = new Date(`${date}T00:00:00Z`);
   return Number.isNaN(day.getTime()) ? null : day;
-}
-
-/** "Saturday 4 October" for the "Next:" sentence. Falls back to the raw date. */
-export function weekdayDayMonth(date: string): string {
-  const day = parseEventDay(date);
-  if (!day) return date;
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(day);
 }
 
 /**
@@ -215,7 +204,7 @@ function recentEventCopy(
 /** Every DB event has a slug, so the link is always its own page, never Luma. */
 function nextEventCopy(event: Pick<Event, "slug" | "title" | "date">): BandCopy {
   return {
-    text: `Next: ${shortEventLabel(event.title)}, ${weekdayDayMonth(event.date)}. `,
+    text: `Next: ${shortEventLabel(event.title)}, ${formatDay(event.date, "weekday-short")}. `,
     href: `/events/${event.slug}`,
     linkText: "Save your seat →",
   };

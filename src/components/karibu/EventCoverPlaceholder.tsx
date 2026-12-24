@@ -17,6 +17,8 @@
 
 import type { Event } from "@/lib/types";
 import { BrandPattern } from "./kit/BrandPattern";
+import { eventDayMonth } from "./kit/event-title";
+import { formatMonth } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 /**
@@ -84,11 +86,7 @@ function coverTitle(title: string, city?: string | null): string {
  * callers (the home "Last event" strip) don't print a caption at all.
  */
 function eyebrowLabel(event: Pick<Event, "city" | "date">): string {
-  const dt = new Date(`${event.date}T00:00:00`);
-  const monthYear = Number.isNaN(dt.getTime())
-    ? ""
-    : dt.toLocaleString("en-US", { month: "short", year: "numeric" });
-  return [event.city, monthYear].filter(Boolean).join(" · ");
+  return [event.city, formatMonth(event.date, "short")].filter(Boolean).join(" · ");
 }
 
 /** Used only by the `lg` variant, which pairs type with city (see below) —
@@ -104,12 +102,8 @@ const TYPE_EYEBROW: Record<Event["type"], string> = {
 
 /** Day numeral + month, for the large variant. */
 function splitDate(date: string): { day: string; month: string } | null {
-  const dt = new Date(`${date}T00:00:00`);
-  if (Number.isNaN(dt.getTime())) return null;
-  return {
-    day: dt.toLocaleString("en-US", { day: "numeric" }),
-    month: dt.toLocaleString("en-US", { month: "long", year: "numeric" }),
-  };
+  const { day } = eventDayMonth(date);
+  return day ? { day, month: formatMonth(date) } : null;
 }
 
 /**

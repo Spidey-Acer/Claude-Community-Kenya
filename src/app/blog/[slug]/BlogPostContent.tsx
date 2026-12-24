@@ -16,7 +16,7 @@ import { SiteImage, Slab, SlabMotion, BTN_OUTLINE, H2, NewTabNote, PostCard, SUB
 import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
 import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
 import type { BlogPostView, BlogSummary } from "@/lib/data";
 
 // ─── Inline renderer ─────────────────────────────────────────────────────────
@@ -198,7 +198,7 @@ const TAG_CHIP =
   "inline-flex min-h-11 items-center rounded-full border border-sand bg-paper-card px-4 font-inter text-small font-semibold text-ink transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay";
 
 export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinShareUrl, postUrl }: BlogPostContentProps) {
-  const meta = `${formatDate(post.date)} · ${post.author} · ${post.readingTime} min read`;
+  const meta = `${formatDay(post.date)} · ${post.author} · ${post.readingTime} min read`;
   return (
     <>
       <SlabMotion />

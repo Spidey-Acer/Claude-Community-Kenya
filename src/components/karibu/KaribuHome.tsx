@@ -3,7 +3,7 @@ import { ArrowDown } from "lucide-react";
 import type { Event } from "@/lib/types";
 import type { HomeData, LatestReport } from "@/lib/home/home-data";
 import type { PublicPhotos } from "@/lib/hidden-photos";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
 import { FaqAccordion } from "./FaqAccordion";
 import { Button, SiteImage, Slab, SlabMotion, TYPE_LABEL, WRAP, eventDayMonth, splitEventTitle, splitTitleCity } from "./kit";
 import { TYPE_LABELS } from "@/lib/showcase/constants";
@@ -145,7 +145,7 @@ function Reading({ posts, photos, featured }: Props) {
               const cover = own ?? (i === 0 ? scene : undefined);
               const text = (
                 <>
-                  <p className={styles.kicker}>{formatDate(post.date)} · {post.readingTime} min read</p>
+                  <p className={styles.kicker}>{formatDay(post.date)} · {post.readingTime} min read</p>
                   <h3>{post.title}</h3>
                 </>
               );
@@ -227,7 +227,7 @@ function Calendar({ nextEvent, seasonLive, season, seasonDates, seasonHeld, last
 
 function Report({ report, healthLabCover }: { report: LatestReport; healthLabCover?: StaticPhoto }) {
   const { title, city } = splitTitleCity(report.title);
-  const date = new Date(report.date).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "Africa/Nairobi" });
+  const date = formatDay(report.date);
   return (
     <section aria-labelledby="report-title" className={WRAP}>
       <div className={styles.report} data-slab-group>

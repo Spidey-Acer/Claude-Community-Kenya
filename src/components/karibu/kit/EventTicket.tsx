@@ -12,7 +12,8 @@ import styles from "../objects/Objects.module.css";
 import { Button } from "./Button";
 import { Slab } from "./Slab";
 import { eventDayMonth, splitEventTitle } from "./event-title";
-import { formatDate, parseEventDate, TYPE_LABEL } from "./event-format";
+import { formatDay } from "@/lib/dates";
+import { parseEventDate, TYPE_LABEL } from "./event-format";
 
 interface EventTicketProps {
   event: Event;
@@ -22,11 +23,10 @@ interface EventTicketProps {
 
 export function DateStub({ date }: { date: string }) {
   const { day, month } = eventDayMonth(date);
-  const parsed = parseEventDate(date);
   return (
     <time dateTime={date} className={styles.stub}>
       <b>{day}</b> <span>{month}</span>{" "}
-      {parsed && <span>{formatDate(parsed, { weekday: "short" })}</span>}
+      {parseEventDate(date) && <span>{formatDay(date, "weekday-short").slice(0, 3)}</span>}
     </time>
   );
 }

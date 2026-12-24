@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { BlogSummary } from "@/lib/data";
 import { normalizeTag, tagLabel } from "@/lib/blog-tags";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
 import { CtaBand } from "@/components/karibu/CtaBand";
 import { EmptyState, LEAD, PostCard, Slab, SlabMotion, WRAP } from "@/components/karibu/kit";
 import objects from "@/components/karibu/objects/Objects.module.css";
@@ -81,7 +81,7 @@ function OlderPosts({ posts }: { posts: readonly BlogSummary[] }) {
               href={`/blog/${post.slug}`}
               className="grid min-h-16 content-center gap-x-6 gap-y-1 py-4 text-small text-ink-soft transition-colors hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay md:grid-cols-[10rem_minmax(0,1fr)_6rem] md:items-baseline"
             >
-              <span>{formatDate(post.date)}</span>
+              <span>{formatDay(post.date)}</span>
               <h3 className="font-inter text-body font-semibold text-ink [a:hover_&]:text-clay-dark">{post.title}</h3>
               <span className="md:text-right">{post.readingTime} min read</span>
             </Link>

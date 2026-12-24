@@ -4,7 +4,6 @@ import {
   isWithinRecentWindow,
   shortEventLabel,
   spellNumber,
-  weekdayDayMonth,
   type BandCopyInput,
 } from "../band-copy";
 
@@ -70,16 +69,6 @@ describe("shortEventLabel", () => {
   });
 });
 
-describe("weekdayDayMonth", () => {
-  it("reads 'Weekday D Month' with no comma and no year", () => {
-    expect(weekdayDayMonth("2026-10-03")).toBe("Saturday 3 October");
-  });
-
-  it("falls back to the raw string when the date does not parse", () => {
-    expect(weekdayDayMonth("soon")).toBe("soon");
-  });
-});
-
 describe("isWithinRecentWindow", () => {
   it("accepts yesterday, exactly 14 days ago, and today", () => {
     expect(isWithinRecentWindow("2026-09-20", NOW)).toBe(true);
@@ -139,7 +128,7 @@ describe("buildBandCopy", () => {
     const stale = { ...meetup, date: "2026-09-02" };
     const copy = buildBandCopy(input({ latestPastEvent: stale, teamsSubmitted: 12, nextEvent: upcoming }));
     expect(copy).toEqual({
-      text: "Next: Mombasa Meetup, Saturday 3 October. ",
+      text: "Next: Mombasa Meetup, Sat 3 Oct. ",
       href: "/events/mombasa-meetup-october",
       linkText: "Save your seat →",
     });

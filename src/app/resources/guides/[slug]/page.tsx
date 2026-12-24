@@ -7,7 +7,7 @@ import { GUIDE_AUDIENCE_LABELS, guideMetaLine, type GuideAudience } from "@/lib/
 import { withDownload } from "@/lib/download-url";
 import { ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
 import { BTN_PRIMARY, META, SiteImage } from "@/components/karibu/kit";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
 import { SITE_CONFIG } from "@/lib/constants";
 
 export const revalidate = 600;
@@ -58,7 +58,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
   const audienceLabel = GUIDE_AUDIENCE_LABELS[guide.audience as GuideAudience] ?? guide.audience;
   const downloadHref = withDownload(guide.fileUrl, `${guide.slug}.pdf`);
 
-  const metaLine = `Published ${formatDate(guide.publishedAt)} · ${audienceLabel} · ${guideMetaLine(guide.fileSize, guide.pageCount)}`;
+  const metaLine = `Published ${formatDay(guide.publishedAt)} · ${audienceLabel} · ${guideMetaLine(guide.fileSize, guide.pageCount)}`;
 
   return (
     <>
