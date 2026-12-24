@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Masthead, WRAP } from "@/components/karibu/kit";
+import { Button, Masthead, WRAP } from "@/components/karibu/kit";
 import { PartnerApplicationForm } from "@/components/karibu/partner/PartnerApplicationForm";
 import { SITE_CONFIG } from "@/lib/constants";
 import { PARTNER_DECLINED_RETENTION_DAYS } from "@/lib/impact-lab/partner-application";
@@ -58,13 +57,8 @@ export default function ImpactLabPartnerPage() {
             We delete a problem we decline after {PARTNER_DECLINED_RETENTION_DAYS} days, and every submission within 12
             months. Ask us and we will delete it sooner.
           </p>
-          <p>
-            Questions first? Ask in the{" "}
-            <Link href="/join" className="text-clay underline underline-offset-4 hover:text-clay-dark">
-              community channels
-            </Link>
-            .
-          </p>
+          <p>Questions first? Ask in the community channels.</p>
+          <Button href="/join" variant="outline">Community channels</Button>
         </aside>
       </div>
     </div>
