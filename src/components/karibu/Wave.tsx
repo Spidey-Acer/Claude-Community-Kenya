@@ -23,3 +23,21 @@ export function WaveLines({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/** The folds that travel along the hero cloth: turns across the width and
+ * down the height, seconds per turn, start in turns, and share of the lift.
+ * The shares add up to one, so the sum never leaves -1 to 1. */
+export const CLOTH_FOLDS = [
+  { across: 1.2, down: 0.45, period: 10, start: 0.1, share: 0.5 },
+  { across: 2.7, down: 0.8, period: 7.3, start: 0.45, share: 0.33 },
+  { across: 4.6, down: -0.5, period: 5.9, start: 0.8, share: 0.17 },
+] as const;
+
+/** How far a point may move: nothing at the pinned left edge, all at the right. */
+export const clothReach = (u: number) => u * (0.55 + 0.45 * u);
+
+/** Height of the cloth at (u, v) of its width and height, from -1 to 1. */
+export function clothHeight(u: number, v: number, seconds: number): number {
+  return clothReach(u) * CLOTH_FOLDS.reduce((sum, fold) => sum + fold.share *
+    Math.sin(2 * Math.PI * (fold.across * u + fold.down * v - seconds / fold.period + fold.start)), 0);
+}
