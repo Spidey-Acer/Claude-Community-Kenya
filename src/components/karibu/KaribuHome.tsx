@@ -133,12 +133,12 @@ function Reading({ posts, photos, featured }: Props) {
   ] : []);
   return (
     <>
-      <section className={WRAP} aria-labelledby="blog-title">
-        <div className={styles.sectionHead}>
-          <h2 className={styles.heading} id="blog-title">From the blog</h2>
-          <More href="/blog">All posts</More>
-        </div>
-        {!!posts?.length && (
+      {!!posts?.length && (
+        <section className={WRAP} aria-labelledby="blog-title">
+          <div className={styles.sectionHead}>
+            <h2 className={styles.heading} id="blog-title">From the blog</h2>
+            <More href="/blog">All posts</More>
+          </div>
           <div className={styles.posts}>
             {posts.map((post, i) => {
               const own = post.coverImage && cleared.has(post.coverImage) ? post.coverImage : undefined;
@@ -167,31 +167,33 @@ function Reading({ posts, photos, featured }: Props) {
               );
             })}
           </div>
-        )}
-      </section>
-      <section className={`${WRAP} ${styles.split}`} aria-labelledby="work-title">
-        <div>
-          <h2 className={styles.heading} id="work-title">Built by members</h2>
-          <More href="/showcase">See all work</More>
-        </div>
-        <div>
-          {featured.map(post => (
-            <Link key={post.slug} href={`/showcase/${post.slug}`} className={styles.work} data-slab-group>
-              <Slab form="print" className={styles.workPrint}>
-                <div className={styles.initial}>
-                  <SiteImage src={post.coverImageUrl} alt="" fill sizes="112px" className="object-cover"
-                    fallback={<span aria-hidden="true">{[...post.title.trim()][0]?.toUpperCase()}</span>} />
+        </section>
+      )}
+      {featured.length > 0 && (
+        <section className={`${WRAP} ${styles.split}`} aria-labelledby="work-title">
+          <div>
+            <h2 className={styles.heading} id="work-title">Built by members</h2>
+            <More href="/showcase">See all work</More>
+          </div>
+          <div>
+            {featured.map(post => (
+              <Link key={post.slug} href={`/showcase/${post.slug}`} className={styles.work} data-slab-group>
+                <Slab form="print" className={styles.workPrint}>
+                  <div className={styles.initial}>
+                    <SiteImage src={post.coverImageUrl} alt="" fill sizes="112px" className="object-cover"
+                      fallback={<span aria-hidden="true">{[...post.title.trim()][0]?.toUpperCase()}</span>} />
+                  </div>
+                </Slab>
+                <div>
+                  <p className={styles.kicker}>{[TYPE_LABELS[post.type], post.authorName].filter(Boolean).join(" · ")}</p>
+                  <h3>{post.title}</h3>
                 </div>
-              </Slab>
-              <div>
-                <p className={styles.kicker}>{[TYPE_LABELS[post.type], post.authorName].filter(Boolean).join(" · ")}</p>
-                <h3>{post.title}</h3>
-              </div>
-            </Link>
-          ))}
-          <Button className="mt-5" variant="outline" href="/showcase/submit">Share your work</Button>
-        </div>
-      </section>
+              </Link>
+            ))}
+            <Button className="mt-5" variant="outline" href="/showcase/submit">Share your work</Button>
+          </div>
+        </section>
+      )}
     </>
   );
 }
