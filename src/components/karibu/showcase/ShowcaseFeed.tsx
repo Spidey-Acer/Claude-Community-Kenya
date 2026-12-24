@@ -3,8 +3,9 @@
 /**
  * ShowcaseFeed: the public `/showcase` listing, built for a phone. Order:
  * title, lead and one "Share your work" button; a sticky row of scrolling
- * chips (type, then sort once there are enough posts); the posts, one column
- * on a phone and three from `lg`; then the join band.
+ * chips (type, then sort once there are enough posts); the first post that has
+ * a picture, large; the rest, one column on a phone and three from `lg`; then
+ * the join band.
  *
  * Filter state is URL-driven (`useSearchParams` + `router.push`) because the
  * server page does the filtering and paging. Three empty states, since
@@ -20,8 +21,9 @@ import type { ShowcaseSort } from "@/lib/showcase/ranking"
 import { NEED_LABELS, type NeedKey } from "@/lib/showcase/constants"
 import { ShowcaseCard } from "@/components/karibu/showcase/ShowcaseCard"
 import { FeedPagination, FeedErrorPanel } from "@/components/karibu/FeedPagination"
-import { Button, Clawd, H1, LEAD, WRAP } from "@/components/karibu/kit"
+import { Button, Clawd, LEAD, SlabMotion, WRAP } from "@/components/karibu/kit"
 import { CtaBand } from "@/components/karibu/CtaBand"
+import objects from "@/components/karibu/objects/Objects.module.css"
 
 /** Below this count, sort chips read as decorative rather than useful. */
 const MIN_ITEMS_FOR_SORT_PILLS = 8
@@ -88,12 +90,15 @@ export function ShowcaseFeed({
   // one's name is the filter's name. When the filter matches zero posts there
   // is no row to read it from, and "selected event" still names the chip to clear.
   const eventLabel = activeEvent ? (items[0]?.eventName ?? "selected event") : null
+  const lead = items.find((post) => post.coverImageUrl)
+  const rest = items.filter((post) => post !== lead)
   const showSort = total >= MIN_ITEMS_FOR_SORT_PILLS
 
   return (
-    <>
-      <div className={`${WRAP} flex flex-col items-start gap-3 pb-4 pt-6`}>
-        <h1 className={H1}>What the community is building.</h1>
+    <div className={objects.page}>
+      <SlabMotion />
+      <div className={`${WRAP} flex flex-col items-start gap-4 pb-6 pt-8 sm:pt-12`}>
+        <h1 className={objects.title}>What the community is building.</h1>
         <p className={`${LEAD} max-w-[620px]`}>
           Projects, demos, tools, prompts and workflows from members across the country. React, comment, and help
           each other ship.
@@ -152,7 +157,7 @@ export function ShowcaseFeed({
         </div>
       )}
 
-      <section className={`${WRAP} pb-12 pt-6`} aria-labelledby="showcase-posts-heading">
+      <section className={`${WRAP} pb-16 pt-8 sm:pt-12`} aria-labelledby="showcase-posts-heading">
         <h2 id="showcase-posts-heading" className="sr-only">
           Showcase posts
         </h2>
@@ -161,11 +166,16 @@ export function ShowcaseFeed({
         ) : total > 0 ? (
           <>
             {items.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {items.map((post) => (
-                  <ShowcaseCard key={post.slug} post={post} />
-                ))}
-              </div>
+              <>
+                {lead && <ShowcaseCard post={lead} lead />}
+                {rest.length > 0 && (
+                  <div className={`grid grid-cols-1 gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3 ${lead ? "mt-14 sm:mt-20" : ""}`}>
+                    {rest.map((post) => (
+                      <ShowcaseCard key={post.slug} post={post} />
+                    ))}
+                  </div>
+                )}
+              </>
             ) : (
               // An out-of-range ?page (stale bookmark, removed post): keep the
               // pagination visible so the visitor can get back.
@@ -203,7 +213,7 @@ export function ShowcaseFeed({
       <section className={`${WRAP} pb-16`} aria-label="Join the community">
         <CtaBand />
       </section>
-    </>
+    </div>
   )
 }
 
