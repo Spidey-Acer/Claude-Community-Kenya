@@ -40,7 +40,7 @@ export function PostCard({ post, piece }: { post: BlogSummary; piece?: "lead" | 
         tone={lead ? "clay" : undefined}
         lead={lead}
         picture={post.coverImage && (
-          <Image src={post.coverImage} alt={post.title} fill loading={lead ? "eager" : "lazy"}
+          <Image src={post.coverImage} alt={post.title} fill
             sizes={lead ? "(min-width: 1180px) 640px, (min-width: 740px) 58vw, 92vw" : "(min-width: 1180px) 540px, (min-width: 768px) 46vw, 92vw"}
             className="object-cover" />
         )}
