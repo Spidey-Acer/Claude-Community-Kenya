@@ -133,6 +133,11 @@
   --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067 22.6%, 1.077 25.4%, 1.061 29.5%, 1.007 39.7%, 0.995 47.1%, 1);
 
   --font-inter-stack: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Heading steps that grow with the screen. With the fixed text-* steps in
+   * @theme these are the whole scale; module styles use no other phone size. */
+  --size-page: clamp(2.7rem, 6.2vw, 5rem);
+  --size-section: clamp(2rem, 3.8vw, 3.25rem);
+  --size-story: clamp(1.45rem, 2vw, 1.82rem);
   /* The face for a number that is itself the thing being read: the day on a
    * ticket, a statistic, a countdown. Change this one line to change them all. */
   --font-figure: var(--font-display), Georgia, serif;
@@ -886,6 +891,20 @@ html:has(.karibu) {
   font-family: var(--font-inter-stack);
   font-synthesis-style: none;
   min-height: 100vh;
+}
+/* Even lines in headings, and no lone last word where the browser can help. */
+.karibu :is(h1, h2, h3, h4, blockquote) {
+  text-wrap: balance;
+}
+.karibu :is(p, li, dd) {
+  text-wrap: pretty;
+}
+/* A long page title steps down on a phone (kit/title-step.ts). */
+@media (max-width: 639px) {
+  .karibu h1[data-title] { letter-spacing: -.03em; line-height: 1.1; }
+  .karibu h1[data-title="long"] { font-size: var(--text-display, 34px); }
+  .karibu h1[data-title="longer"] { font-size: 28px; }
+  .karibu h1[data-title="longest"] { font-size: 24px; line-height: 1.15; }
 }
 /* A number set to be read. Module styles use --font-figure directly. */
 .figures {

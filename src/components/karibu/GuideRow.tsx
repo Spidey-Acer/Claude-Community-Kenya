@@ -29,7 +29,7 @@ export function GuideRow({ guide }: { guide: GuideView }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block break-words font-inter text-subtitle font-semibold text-ink">{guide.title}</span>
-          <span className="block font-inter text-small text-ink-soft">
+          <span className="block font-inter text-body sm:text-small text-ink-soft">
             {audienceLabel}
             {meta ? ` · ${meta}` : ""}
           </span>

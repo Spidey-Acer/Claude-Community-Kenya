@@ -56,7 +56,7 @@ export function FeedErrorPanel({ surface }: { surface: string }) {
       <p className="mb-2 font-display text-subtitle font-medium text-ink">
         Couldn&apos;t load the {surface} right now.
       </p>
-      <p className="font-inter text-small text-ink-soft">
+      <p className="font-inter text-body sm:text-small text-ink-soft">
         Something went wrong on our side — please refresh in a moment.
       </p>
     </div>

@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { H1, H2, LEAD, META, SUBHEAD, WRAP } from "./kit/tokens";
+import { titleStep } from "@/components/karibu/kit/title-step";
 
 export interface JumpLink {
   /** The id of an `ArticleSection` on the same page. */
@@ -52,7 +53,7 @@ export function ArticleLayout({ title, lead, meta, jumpLinks = [], back = DEFAUL
           {back.label}
         </Link>
         <header className="mt-2 max-w-prose space-y-3">
-          <h1 className={H1}>{title}</h1>
+          <h1 data-title={titleStep(title)} className={H1}>{title}</h1>
           {lead ? <p className={LEAD}>{lead}</p> : null}
           {meta ? <p className={META}>{meta}</p> : null}
         </header>
@@ -103,7 +104,7 @@ export function ArticleSection({ id, title, children }: ArticleSectionProps) {
 }
 
 export function ArticleTip({ children }: { children: ReactNode }) {
-  return <aside className="border-l-4 border-clay bg-paper-card py-3 pl-4 pr-3 text-small text-ink-soft">{children}</aside>;
+  return <aside className="border-l-4 border-clay bg-paper-card py-3 pl-4 pr-3 text-body sm:text-small text-ink-soft">{children}</aside>;
 }
 
 export interface ArticleLinkCard {
@@ -123,7 +124,7 @@ export function ArticleLinkCards({ items }: { items: ArticleLinkCard[] }) {
             className="group block space-y-1 rounded-card border border-sand bg-paper-card p-5 transition-colors hover:border-clay"
           >
             <span className={`${SUBHEAD} block text-clay group-hover:underline`}>{item.title}</span>
-            <span className="block text-small text-ink-soft">{item.description}</span>
+            <span className="block text-body sm:text-small text-ink-soft">{item.description}</span>
           </Link>
         </li>
       ))}

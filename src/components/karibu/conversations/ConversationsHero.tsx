@@ -6,6 +6,7 @@
 
 import { Button, H1, LEAD } from "@/components/karibu/kit";
 import { formatDay, timeNamesDay } from "@/lib/dates";
+import { titleStep } from "@/components/karibu/kit/title-step";
 
 interface ConversationsHeroProps {
   heroHeadline: string;
@@ -31,7 +32,7 @@ export function ConversationsHero({
   return (
     <header className="space-y-3">
       <p className="font-inter text-small font-semibold text-clay">Claude Conversations</p>
-      <h1 className={H1}>{heroHeadline}</h1>
+      <h1 data-title={titleStep(heroHeadline)} className={H1}>{heroHeadline}</h1>
       <p className={LEAD}>{heroSubline}</p>
       <p className="font-inter text-small font-semibold tabular-nums text-ink-soft">
         {dateLine} · {venue}, {city}

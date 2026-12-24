@@ -65,7 +65,7 @@ export function PostCard({ post, piece }: { post: BlogSummary; piece?: "lead" | 
         {post.featured ? <span className={BADGE_CLAY}>Featured</span> : null}
       </p>
       <h3 className="break-words font-display text-subtitle font-medium text-ink">{post.title}</h3>
-      <p className="mt-1 line-clamp-2 font-inter text-small text-ink-soft">{post.excerpt}</p>
+      <p className="mt-1 line-clamp-2 font-inter text-body sm:text-small text-ink-soft">{post.excerpt}</p>
       <Tags tags={post.tags} />
     </Link>
   );

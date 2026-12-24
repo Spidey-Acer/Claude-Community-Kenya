@@ -19,6 +19,7 @@ import { Ticket } from "@/components/karibu/inner/Ticket"
 import inner from "@/components/karibu/inner/Inner.module.css"
 import { BrandPattern, Button, Clawd, eventDayMonth, LEAD, PostCard, SectionHeading, SlabMotion, splitEventTitle, splitTitleCity, TYPE_LABEL, WRAP } from "@/components/karibu/kit"
 import type { Event } from "@/lib/types"
+import { titleStep } from "@/components/karibu/kit/title-step"
 
 /** Most photos shown; the site has no gallery page to send the rest to. */
 const PHOTO_MAX = 6
@@ -120,7 +121,7 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
             <BrandPattern seed={season.slug} />
           </div>
         )}
-        <h1 className={`${inner.title} mb-4 text-ink`}>{season.name}</h1>
+        <h1 data-title={titleStep(season.name)} className={`${inner.title} mb-4 text-ink`}>{season.name}</h1>
         <p className={`${inner.kicker} mb-3`}>{seasonDateRange(season)}</p>
         <p className={`${LEAD} max-w-[62ch]`}>{season.intro}</p>
       </header>

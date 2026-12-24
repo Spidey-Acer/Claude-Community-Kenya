@@ -164,7 +164,7 @@ export default function CoursesPage() {
           </dl>
           <div>
             <h3 className="mb-2 font-inter text-body font-semibold text-ink">Topics covered</h3>
-            <ul className="list-disc space-y-1 pl-6 text-small marker:text-clay">
+            <ul className="list-disc space-y-1 pl-6 text-body sm:text-small marker:text-clay">
               {course.topics.map((topic) => (
                 <li key={topic}>{topic}</li>
               ))}

@@ -94,9 +94,9 @@ export function AttendingFlow(props: AttendingFlowProps) {
       <span ref={displayProbe} className={`sr-only ${DISPLAY_FONT_CLASS}`} aria-hidden>.</span>
       <span ref={bodyProbe} className="sr-only font-inter" aria-hidden>.</span>
       <div className="space-y-5">
-        <p className="font-inter text-[15px] text-ink">Found you. Make your card.</p>
+        <p className="font-inter text-body text-ink">Found you. Make your card.</p>
         <label className="block space-y-1.5">
-          <span className="font-inter text-[14px] font-semibold text-ink">Name to print on the card</span>
+          <span className="font-inter text-small font-semibold text-ink">Name to print on the card</span>
           <input
             className={INPUT}
             value={name}
@@ -106,7 +106,7 @@ export function AttendingFlow(props: AttendingFlowProps) {
           />
         </label>
         <label className="block space-y-1.5">
-          <span className="font-inter text-[14px] font-semibold text-ink">Your photo</span>
+          <span className="font-inter text-small font-semibold text-ink">Your photo</span>
           <input
             type="file"
             accept="image/*"
@@ -114,7 +114,7 @@ export function AttendingFlow(props: AttendingFlowProps) {
             onChange={(event) => choosePhoto(event.target.files?.[0])}
           />
         </label>
-        {photoError && <p role="alert" className="font-inter text-[14px] text-ink-soft">{photoError}</p>}
+        {photoError && <p role="alert" className="font-inter text-small text-ink-soft">{photoError}</p>}
         {photo && <PhotoControls transform={transform} onChange={setTransform} />}
         <SizePicker size={size} onChange={setSize} />
         <ShareButtons
@@ -135,7 +135,7 @@ export function AttendingFlow(props: AttendingFlowProps) {
 
 function SizePicker({ size, onChange }: { size: CardSize; onChange: (size: CardSize) => void }) {
   return (
-    <fieldset className="flex gap-4 font-inter text-[14px] text-ink">
+    <fieldset className="flex gap-4 font-inter text-small text-ink">
       <legend className="mb-1 font-semibold">Size</legend>
       {(["portrait", "square"] as const).map((option) => (
         <label key={option} className="flex items-center gap-2">
@@ -155,7 +155,7 @@ interface PhotoControlsProps {
 /** Zoom and pan sliders: how the photo sits inside the circle. */
 function PhotoControls({ transform, onChange }: PhotoControlsProps) {
   const slider = (label: string, key: keyof PhotoTransform, min: number, max: number, step: number) => (
-    <label className="flex items-center gap-3 font-inter text-[14px] text-ink">
+    <label className="flex items-center gap-3 font-inter text-small text-ink">
       <span className="w-14">{label}</span>
       <input
         type="range"

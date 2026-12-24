@@ -261,11 +261,11 @@ export default function ApiGuidePage() {
                 <p className="min-w-0 break-words">
                   <code className="font-mono text-small font-semibold text-ink">{model.id}</code>
                 </p>
-                <p className="text-small text-ink-soft">{model.description}</p>
+                <p className="text-body sm:text-small text-ink-soft">{model.description}</p>
               </li>
             ))}
           </ul>
-          <p className="text-small text-ink-muted">
+          <p className="text-body sm:text-small text-ink-muted">
             Check the{" "}
             <a href={CLAUDE_MODELS_SOURCE_URL} target="_blank" rel="noopener noreferrer" className={ARTICLE_LINK}>
               models overview

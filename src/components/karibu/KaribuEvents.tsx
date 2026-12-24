@@ -220,7 +220,7 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
         <h2 id="past-events" className={objects.heading}>Past events</h2>
         {filtersHidePast && (
           <div className="flex flex-col items-start gap-2">
-            <p className="font-inter text-small text-ink-soft">No past events match these filters.</p>
+            <p className="font-inter text-body sm:text-small text-ink-soft">No past events match these filters.</p>
             <Button variant="outline" onClick={() => choose({ city: "all", type: "all" })}>
               Show all events
             </Button>

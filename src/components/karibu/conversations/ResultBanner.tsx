@@ -37,7 +37,7 @@ export function ResultBanner({ result, ctaUrl }: ResultBannerProps) {
         </div>
       )}
 
-      {result.note && <p className="font-inter text-small text-on-panel-dark-muted">{result.note}</p>}
+      {result.note && <p className="font-inter text-body sm:text-small text-on-panel-dark-muted">{result.note}</p>}
 
       {ctaUrl && (
         <Button variant="onDark" href={ctaUrl} external className="w-full sm:w-auto">

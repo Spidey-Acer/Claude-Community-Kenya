@@ -75,16 +75,16 @@ export function JudgesPanel({ judges }: { judges: Judge[] }) {
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="font-display text-subtitle font-medium text-ink">{judge.name}</span>
-                  <span className="font-inter text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  <span className="font-inter text-caption font-semibold uppercase tracking-[0.08em] text-ink-muted">
                     {JUDGE_KIND_LABEL[judge.kind]}
                   </span>
                 </div>
-                <p className="font-inter text-[14px] text-ink-muted">{judge.title}</p>
+                <p className="font-inter text-small text-ink-muted">{judge.title}</p>
                 {judge.organisation && (
-                  <p className="font-inter text-[14px] text-ink-muted">{judge.organisation}</p>
+                  <p className="font-inter text-small text-ink-muted">{judge.organisation}</p>
                 )}
                 {judge.bio && (
-                  <p className="mt-2 font-inter text-[14.5px] leading-[1.55] text-ink-soft">
+                  <p className="mt-2 font-inter text-body text-ink-soft">
                     {judge.bio}
                   </p>
                 )}

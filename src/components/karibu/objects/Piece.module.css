@@ -4,12 +4,12 @@
 .picture, .card { aspect-ratio: var(--piece-ratio, 1.3); }
 .text { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: .85rem .5rem 0 .25rem; }
 .title { overflow-wrap: anywhere; }
-.card .title { font-size: var(--piece-title, clamp(1.45rem, 2vw, 1.82rem)); }
+.card .title { font-size: var(--piece-title, var(--size-story)); }
 .text .title { margin-block: .25rem .35rem; }
 
 .lead .slab { --depth: 10px; margin-right: 1rem; }
-.lead .title { font-size: clamp(2rem, 3.8vw, 3.25rem); }
-.lead .card .title { font-size: clamp(2.1rem, 5vw, 4rem); line-height: 1; letter-spacing: -.045em; }
+.lead .title { font-size: var(--size-section); }
+.lead .card .title { font-size: clamp(2.125rem, 5vw, 4rem); line-height: 1; letter-spacing: -.045em; }
 .lead .text { font-size: clamp(1rem, 1.3vw, 1.125rem); }
 @media (min-width: 740px) {
   .lead { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 3.5rem); align-items: center; }

@@ -10,9 +10,9 @@
 
 .booklet.lead { --depth: 14px; aspect-ratio: .82; max-width: 27rem; margin: 0 1.5rem 1.5rem .5rem; }
 .lead .words { padding: 1.1rem 1.4rem 1.25rem; }
-.lead .title { font-size: clamp(1.4rem, 2.4vw, 1.95rem); }
+.lead .title { font-size: clamp(1.45rem, 2.4vw, 1.95rem); }
 .lead .printed .words { padding: 1.75rem 1.4rem; }
-.lead .printed .title { font-size: clamp(2.6rem, 5vw, 4.25rem); line-height: .98; letter-spacing: -.04em; }
+.lead .printed .title { font-size: clamp(2.7rem, 5vw, 4.25rem); line-height: .98; letter-spacing: -.04em; }
 
 .feature { display: grid; gap: 2.25rem; align-items: center; grid-template-columns: minmax(0, 1fr); }
 .feature h3 { margin-block: .5rem 1.5rem; }

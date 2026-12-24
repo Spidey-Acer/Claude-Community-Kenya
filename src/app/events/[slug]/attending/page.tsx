@@ -38,8 +38,8 @@ export default async function AttendingPage({ params }: { params: Promise<{ slug
     <div className="px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="space-y-2">
-          <h1 className={`${DISPLAY_FONT_CLASS} text-[32px] text-ink`}>I&rsquo;m attending {event.title}</h1>
-          <p className="font-inter text-[15px] leading-[1.6] text-ink-soft">{NOTICE}</p>
+          <h1 className={`${DISPLAY_FONT_CLASS} text-title-sm text-ink`}>I&rsquo;m attending {event.title}</h1>
+          <p className="font-inter text-body text-ink-soft">{NOTICE}</p>
         </header>
         <AttendingFlow
           slug={event.slug}

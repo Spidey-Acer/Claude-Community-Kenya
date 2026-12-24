@@ -15,6 +15,7 @@ import { formatDay } from "@/lib/dates"
 import { BADGE_CLAY, BADGE_SAND, Button, EMPTY_TITLE, H1, LEAD, LINK, META, SectionHeading } from "@/components/karibu/kit"
 import { CommentForm } from "@/components/community/CommentForm"
 import { CommentList } from "@/components/community/CommentList"
+import { titleStep } from "@/components/karibu/kit/title-step"
 
 interface ShowcaseDetailProps {
   post: ShowcasePostView
@@ -55,7 +56,7 @@ export async function ShowcaseDetail({ post, comments, commentsFailed }: Showcas
 
       <header className="mt-2 flex flex-col items-start gap-3">
         <span className={BADGE_CLAY}>{TYPE_LABELS[post.type]}</span>
-        <h1 className={`${H1} min-w-0 max-w-full wrap-anywhere`}>{withArrows(post.title)}</h1>
+        <h1 data-title={titleStep(post.title)} className={`${H1} min-w-0 max-w-full wrap-anywhere`}>{withArrows(post.title)}</h1>
         <p className={`${LEAD} min-w-0 max-w-full wrap-anywhere`}>{post.shortDescription}</p>
         <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${META}`}>
           {post.authorName && <span className="min-w-0 wrap-anywhere">by {post.authorName}</span>}

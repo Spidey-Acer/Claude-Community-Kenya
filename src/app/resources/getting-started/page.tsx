@@ -96,7 +96,7 @@ export default function GettingStartedPage() {
             <li key={product.name} className="space-y-2 rounded-card border border-sand bg-paper-card p-5">
               <h3 className={SUBHEAD}>{product.name}</h3>
               <span className={`${BADGE_SAND} inline-block`}>{product.label}</span>
-              <p className="text-small text-ink-soft">{product.description}</p>
+              <p className="text-body sm:text-small text-ink-soft">{product.description}</p>
             </li>
           ))}
         </ul>
@@ -127,7 +127,7 @@ export default function GettingStartedPage() {
                 <CodeBlock code={install.command} label={`Install command, ${install.label}`} />
               </div>
             ))}
-            <p className="text-small">Homebrew and WinGet work too; the quickstart lists them.</p>
+            <p className="text-body sm:text-small">Homebrew and WinGet work too; the quickstart lists them.</p>
           </li>
           <li>
             See what is coming up on our{" "}
@@ -157,11 +157,11 @@ export default function GettingStartedPage() {
           {pricingTiers.map((tier) => (
             <li key={tier.name} className="space-y-1 rounded-card border border-sand bg-paper-card p-5">
               <h3 className={SUBHEAD}>{tier.name}</h3>
-              <p className="text-small text-ink-soft">{tier.features}</p>
+              <p className="text-body sm:text-small text-ink-soft">{tier.features}</p>
             </li>
           ))}
         </ul>
-        <p className="text-small text-ink-muted">
+        <p className="text-body sm:text-small text-ink-muted">
           See current prices on{" "}
           <a href="https://claude.com/pricing" target="_blank" rel="noopener noreferrer" className={ARTICLE_LINK}>
             claude.com/pricing

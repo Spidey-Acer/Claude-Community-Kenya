@@ -23,7 +23,7 @@ function Feature({ story, photos }: { story: Story; photos: StaticPhoto[] }) {
       <StoryPhotos photos={photos} context={story.context} />
       <div className="min-w-0">
         <p className={styles.kicker}>{story.name} · {story.role}</p>
-        {!photos.length && <p className="text-small text-ink-muted">{story.context}</p>}
+        {!photos.length && <p className="text-body sm:text-small text-ink-muted">{story.context}</p>}
         <h3>{story.title}</h3>
         <p className="text-body text-ink-soft">{story.summary}</p>
         <figure>
