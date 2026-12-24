@@ -1,158 +1,121 @@
-/*
- * PhotoFlag: an endless ribbon of event photos that drifts left and ripples
- * like a flag. Two motions, both compositor-only (transform and opacity):
- *
- *   1. The track drifts left by half its width, then repeats. The track holds
- *      the columns twice, so the loop has no seam.
- *   2. Each column rises and falls, tilts and darkens on a 6 s cycle. Columns
- *      start at staggered points in that cycle (negative delays), so the
- *      ripple travels across the ribbon: one wave every 8 columns.
- *
- * The delays repeat every 16 columns (nth-child(16n+k)) to match the 16
- * photo columns, so the second copy of the track waves in step with the first.
- *
- * Paused (the button, or prefers-reduced-motion with no explicit play), the
- * columns freeze at their staggered points: the ribbon holds a still curve.
- */
-
-.viewport {
-  position: relative;
-  overflow: hidden;
-  /* Room for the ripple to rise and fall without clipping the tiles. */
-  padding-block: 22px;
-  /* The ribbon fades in and out at the edges instead of hitting a hard cut. */
-  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
-}
-
-.track {
-  display: flex;
-  width: max-content;
-  gap: 10px;
-  animation: drift 90s linear infinite;
-}
-
-.column {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  animation: ripple 6s ease-in-out infinite;
-}
-
-/* The fold shading: a dark wash over the column that deepens in the troughs. */
-.column::after {
-  content: "";
+/* Two wide, overlapping pieces of cloth on phones, three elsewhere.
+   Each lower selvedge uses the same curve as the paper below the flag. */
+.frame {
   position: absolute;
   inset: 0;
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgb(20 16 12 / 0.55), rgb(20 16 12 / 0.15));
+  z-index: -3;
+  overflow: hidden;
   pointer-events: none;
-  animation: fold 6s ease-in-out infinite;
-  animation-delay: inherit;
+  background: linear-gradient(130deg, var(--panel-dark), var(--band-bg));
 }
-
+.row {
+  --cycle: 13s;
+  --tint: rgb(12 9 7 / 12%);
+  position: absolute;
+  top: -6%;
+  left: -11%;
+  width: 122%;
+  height: 46%;
+  background: var(--panel-dark);
+  animation: billow var(--cycle) ease-in-out -3s infinite;
+}
+.row:nth-of-type(2) {
+  --cycle: 15s;
+  --tint: rgb(179 23 16 / 14%);
+  top: 26%;
+  animation-delay: -6s;
+}
+.row:nth-of-type(3) {
+  --cycle: 17s;
+  --tint: rgb(0 92 53 / 22%);
+  top: 59%;
+  animation-delay: -10s;
+}
+.track {
+  position: absolute;
+  inset: -6% -3%;
+  display: flex;
+  animation: sway var(--cycle) ease-in-out infinite alternate;
+}
 .tile {
   position: relative;
-  width: 92px;
-  height: 92px;
+  flex: 1;
   overflow: hidden;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.06);
-  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7);
 }
-
-@media (min-width: 1024px) {
-  .viewport {
-    padding-block: 40px;
-    mask-image: linear-gradient(to right, transparent 0, #000 18%, #000 94%, transparent 100%);
-  }
-  .track,
-  .column {
-    gap: 12px;
-  }
-  .tile {
-    width: 148px;
-    height: 148px;
-    border-radius: 14px;
-  }
-  .column::after {
-    border-radius: 14px;
-  }
+.tile img { object-position: 50% 42%; }
+.tile + .tile { border-left: 2px solid rgb(255 248 226 / 33%); }
+.row::before, .row::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  z-index: 1;
 }
-
-@keyframes drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
+.row::before { background: var(--tint); }
+.row::after {
+  inset-inline: -55%;
+  background: linear-gradient(105deg, transparent, rgb(14 9 4 / 46%), rgb(255 244 215 / 13%), transparent, rgb(14 9 4 / 35%), transparent);
+  animation: folds var(--cycle) ease-in-out infinite;
+  animation-delay: inherit;
 }
-
-@keyframes ripple {
-  0%,
-  100% {
-    transform: translate3d(0, -18px, 0) rotate(-2.5deg) scale(1);
-  }
-  50% {
-    transform: translate3d(0, 18px, 0) rotate(2.5deg) scale(0.94);
-  }
+.seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  color: rgb(255 250 235 / 80%);
 }
-
-@keyframes fold {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
+@keyframes billow {
+  0%, 100% { transform: translate3d(-5%, 0, 0) rotate(-0.8deg); }
+  50% { transform: translate3d(5%, 2%, 0) rotate(0.8deg); }
 }
-
-/* One full wave every 8 columns: each column starts 0.75 s further on. */
-.column:nth-child(16n + 1) { animation-delay: 0s; }
-.column:nth-child(16n + 2) { animation-delay: -0.75s; }
-.column:nth-child(16n + 3) { animation-delay: -1.5s; }
-.column:nth-child(16n + 4) { animation-delay: -2.25s; }
-.column:nth-child(16n + 5) { animation-delay: -3s; }
-.column:nth-child(16n + 6) { animation-delay: -3.75s; }
-.column:nth-child(16n + 7) { animation-delay: -4.5s; }
-.column:nth-child(16n + 8) { animation-delay: -5.25s; }
-.column:nth-child(16n + 9) { animation-delay: -6s; }
-.column:nth-child(16n + 10) { animation-delay: -6.75s; }
-.column:nth-child(16n + 11) { animation-delay: -7.5s; }
-.column:nth-child(16n + 12) { animation-delay: -8.25s; }
-.column:nth-child(16n + 13) { animation-delay: -9s; }
-.column:nth-child(16n + 14) { animation-delay: -9.75s; }
-.column:nth-child(16n + 15) { animation-delay: -10.5s; }
-.column:nth-child(16n + 16) { animation-delay: -11.25s; }
-
-.root[data-motion="paused"] .track,
-.root[data-motion="paused"] .column,
-.root[data-motion="paused"] .column::after {
-  animation-play-state: paused;
+@keyframes sway {
+  from { transform: translate3d(1%, -1%, 0) skewX(1deg); }
+  to { transform: translate3d(-1%, 1%, 0) skewX(-1deg); }
 }
+@keyframes folds {
+  0% { transform: translate3d(-25%, 0, 0); opacity: 0.56; }
+  50% { transform: translate3d(0, 0, 0); opacity: 1; }
+  100% { transform: translate3d(25%, 0, 0); opacity: 0.56; }
+}
+.frame:not([data-visible]) :is(.row, .track),
+.frame:not([data-visible]) .row::after,
+.frame[data-motion="paused"] :is(.row, .track),
+.frame[data-motion="paused"] .row::after { animation-play-state: paused; }
 
-/*
- * Reduced motion. globals.css cuts every animation to 0.01ms under this query,
- * which would snap the ribbon flat. Restore the real durations here (a class
- * selector outranks that universal one), then hold them paused: each column
- * freezes at its own point in the ripple, so the ribbon keeps a still curve.
- * Play still works, because the visitor asked for it.
- */
 @media (prefers-reduced-motion: reduce) {
-  .track {
-    animation-duration: 90s !important;
+  /* Keep the chosen frame through the site's universal duration reset. */
+  .row, .track, .row::after {
+    animation-duration: var(--cycle) !important;
     animation-iteration-count: infinite !important;
   }
-  .column,
-  .column::after {
-    animation-duration: 6s !important;
-    animation-iteration-count: infinite !important;
-  }
-  .root:not([data-motion="playing"]) .track,
-  .root:not([data-motion="playing"]) .column,
-  .root:not([data-motion="playing"]) .column::after {
-    animation-play-state: paused;
+  .frame:not([data-motion="playing"]) :is(.row, .track),
+  .frame:not([data-motion="playing"]) .row::after { animation-play-state: paused; }
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  min-width: 92px;
+  border-radius: var(--radius-card);
+  border: 1px solid rgb(255 255 255 / 45%);
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: rgb(20 16 11 / 55%);
+}
+.control:hover { background: var(--panel-dark); }
+
+@media (max-width: 1023px) {
+  .tile:nth-child(4) { display: none; }
+}
+@media (max-width: 639px) {
+  .tile:nth-child(3), .row:nth-of-type(3) { display: none; }
+  .row { height: 64%; }
+  .row:nth-of-type(2) {
+    top: 40%;
+    --tint: linear-gradient(rgb(179 23 16 / 20%) 0 25%, rgb(0 92 53 / 35%) 78%);
   }
 }

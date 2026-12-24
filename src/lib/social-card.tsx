@@ -30,7 +30,7 @@ function shorten(value: string, limit: number) {
 }
 
 /** Social previews never embed a removable photo or fetch member-supplied URLs. */
-export async function socialCard(title: string, section: string) {
+export async function socialCard(title: string, section: string, artwork?: React.ReactNode) {
   const fonts = await cardFonts()
   const heading = shorten(title.replace(/&#x27;/gi, "’"), 125)
   const fontSize = heading.length > 85 ? 50 : heading.length > 54 ? 60 : heading.length > 30 ? 74 : 90
@@ -58,7 +58,7 @@ export async function socialCard(title: string, section: string) {
           claudekenya.org
         </div>
       </div>
-      <svg width="342" height="630" viewBox="0 0 342 630">
+      {artwork ?? <svg width="342" height="630" viewBox="0 0 342 630">
         <rect width="342" height="630" fill={INK} />
         <path d="M0 0h342v180H180A180 180 0 0 1 0 0Z" fill={flip ? CLAY : PAPER} />
         <path d="M0 180h171v171H0Z" fill={PAPER} />
@@ -67,7 +67,7 @@ export async function socialCard(title: string, section: string) {
         <path d="M0 351h342v279H0Z" fill={CLAY} />
         <path d="M0 630V522a171 171 0 0 1 342 0v108h-57V522a114 114 0 0 0-228 0v108Z" fill={INK} />
         <path d="M114 630V522a57 57 0 0 1 114 0v108Z" fill={PAPER} />
-      </svg>
+      </svg>}
     </div>,
     { ...size, fonts: fonts.length ? fonts : undefined },
   )
