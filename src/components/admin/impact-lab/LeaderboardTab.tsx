@@ -1,8 +1,14 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
-import { AlertTriangle, Download, Loader2, Trophy } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { Download, Trophy } from "lucide-react"
+import { DataTable } from "@/components/admin/ui/DataTable"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { FilterBar } from "@/components/admin/ui/FilterBar"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet } from "./api"
+import { Loading, Notice } from "./Notice"
+import { ShowMore, useSteps } from "./ShowMore"
 import {
   trackWinners,
   type JudgingCriterion,
@@ -43,6 +49,7 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
   const [data, setData] = useState<JudgingData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -60,28 +67,24 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
     void load()
   }, [load])
 
-  if (loading) {
-    return (
-      <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
-      </div>
-    )
-  }
+  // Rank is taken before the search narrows the list, so it stays the true rank.
+  const found = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const byId = new Map((data?.teams ?? []).map((t) => [t.teamId, t]))
+    return (data?.standings ?? [])
+      .map((standing, i) => ({ standing, rank: i + 1, team: byId.get(standing.teamId) }))
+      .filter((r) => !q || `${r.team?.teamName} ${r.team?.submission?.projectName} ${r.team?.track}`.toLowerCase().includes(q))
+  }, [data, search])
+  const steps = useSteps(found, search)
+
+  if (loading) return <Loading label="Loading standings" />
 
   if (error || !data) {
-    return (
-      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
-        {error ?? "No data"}
-      </div>
-    )
+    return <EmptyState kind="failed" message={error ?? "No data"} onRetry={() => void load()} />
   }
 
   if (!data.finalRunId) {
-    return (
-      <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-        No final run published yet — mark a run final to start judging.
-      </p>
-    )
+    return <EmptyState message="No final run yet. Mark a run final to start judging." />
   }
 
   // No fallback rubric: this table is what winners get announced off. Guessing
@@ -90,15 +93,14 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
   const rubric = data.rubric
   if (!rubric) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[var(--adm-fail)]" role="alert">
-        The judging rubric for this cohort did not load — the leaderboard is
-        hidden rather than shown against the wrong criteria. Reload before
-        announcing anything.
-      </p>
+      <EmptyState
+        kind="failed"
+        message="The judging rubric for this event did not load, so the leaderboard is hidden rather than shown against the wrong criteria. Reload before announcing anything."
+        onRetry={() => void load()}
+      />
     )
   }
 
-  const nameByTeam = new Map(data.teams.map((t) => [t.teamId, t]))
   const teamNameById = new Map(data.teams.map((t) => [t.teamId, t.teamName]))
   // Tracks come from the server, resolved from how the matcher partitioned
   // each team. Letting trackWinners parse the team name instead collapsed
@@ -110,17 +112,16 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-[13px] font-mono text-[var(--adm-muted)]">
-          <span className="font-semibold text-[var(--adm-go)]">{data.standings.length}</span> /{" "}
-          {data.teams.length} teams have at least one score
+      <div className="lab-actions justify-between">
+        <p className="lab-meta">
+          <span><b>{data.standings.length}</b> of {data.teams.length} teams have at least one score</span>
         </p>
-        <a
-          href={`/api/admin/impact-lab/judging/export?cohort=${cohort}`}
-          className="adm-btn"
-        >
-          <Download className="h-3 w-3" /> Download results CSV
-        </a>
+        <span className="lab-actions">
+          <button type="button" className="adm-btn" onClick={() => void load()}>Refresh</button>
+          <a href={`/api/admin/impact-lab/judging/export?cohort=${cohort}`} className="adm-btn">
+            <Download className="h-4 w-4" aria-hidden /> Download CSV
+          </a>
+        </span>
       </div>
 
       {/* The program promises a per-track winner AND an overall champion — the
@@ -128,140 +129,97 @@ export function LeaderboardTab({ cohort }: { cohort: string }) {
           Kilimo", so both need their own surface rather than making someone
           eyeball it off the full list at 5am. */}
       {champion && (
-        <div className="flex items-center gap-3 rounded-lg border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-4">
-          <Trophy className="h-6 w-6 shrink-0 text-[var(--adm-wait)]" />
-          <div>
-            <p className="text-[13px] font-mono text-[var(--adm-wait)]">
-              Overall champion
-            </p>
-            <p className="text-base font-mono font-bold text-[var(--adm-text)]">{champion.teamName}</p>
-            <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
-              {champion.track} · {champion.average}/{rubric.totalOutOf} · {champion.judgeCount} judge
-              {champion.judgeCount === 1 ? "" : "s"}
-            </p>
+        <Panel title="Overall champion">
+          <div className="flex items-center gap-3">
+            <Trophy className="h-6 w-6 shrink-0 text-[var(--adm-wait)]" aria-hidden />
+            <div className="min-w-0">
+              <p className="font-mono text-base font-bold text-[var(--adm-text)]">{champion.teamName}</p>
+              <p className="text-sm text-[var(--adm-text-2)]">
+                {champion.track} · {champion.average} of {rubric.totalOutOf} · {champion.judgeCount} judge
+                {champion.judgeCount === 1 ? "" : "s"}
+              </p>
+            </div>
           </div>
-        </div>
+        </Panel>
       )}
 
       {winners.length > 0 && (
-        <div>
-          <p className="mb-2 text-[13px] font-mono text-[var(--adm-muted)]">
-            Track winners
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <Panel title="Track winners">
+          <ul>
             {winners.map((w) => (
-              <div
-                key={w.track}
-                className={`rounded-lg border p-3 ${
-                  w.teamId === champion?.teamId
-                    ? "border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_5%,transparent)]"
-                    : "border-[var(--adm-line)] bg-[var(--adm-l1)]"
-                }`}
-              >
-                <p className="truncate text-[13px] font-mono text-[var(--adm-muted)]">
-                  {w.track}
-                </p>
-                <p className="mt-0.5 truncate text-[13px] font-mono font-semibold text-[var(--adm-text)]">
-                  {w.teamName}
-                </p>
-                <p className="text-[13px] font-mono text-[var(--adm-go)]">{w.average}/{rubric.totalOutOf}</p>
-              </div>
+              <li key={w.track} className="lab-person">
+                <div>
+                  <strong>{w.teamName}</strong>
+                  <small>{w.track}</small>
+                </div>
+                <span className="lab-meta"><b>{w.average}</b> of {rubric.totalOutOf}</span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </Panel>
       )}
 
       {unscored.length > 0 && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-fail)]"
-        >
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            Not yet scored by any judge:{" "}
-            {/* Team names were not unique at the Health Lab, so the name alone
-                pointed at the wrong team: say which project, or that there is none. */}
-            {unscored
-              .map((t) =>
-                t.submission ? `${t.submission.projectName} (${t.teamName})` : `${t.teamName} (no submission)`
-              )
-              .join(", ")}
-          </span>
-        </div>
+        <Notice tone="fail">
+          Not yet scored by any judge:{" "}
+          {/* Team names were not unique at the Health Lab, so the name alone
+              pointed at the wrong team: say which project, or that there is none. */}
+          {unscored
+            .map((t) => (t.submission ? `${t.submission.projectName} (${t.teamName})` : `${t.teamName} (no submission)`))
+            .join(", ")}
+        </Notice>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)]">
-        {data.standings.length === 0 ? (
-          <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">No scores recorded yet.</p>
-        ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-[var(--adm-line)]">
-                {[
-                  "Rank",
-                  "Team",
-                  "Project",
-                  "Judges",
-                  "Average",
-                  ...rubric.criteria.map((c: JudgingCriterion) => `${c.label} (judges)`),
-                ].map(
-                  (h) => (
-                    <th
-                      key={h}
-                      className="whitespace-nowrap px-4 py-3 text-left text-[13px] font-mono font-semibold text-[var(--adm-muted)]"
-                    >
-                      {h}
-                    </th>
+      {data.standings.length > 0 && (
+        <FilterBar search={search} onSearch={setSearch} placeholder="Team, project or track" onClear={() => setSearch("")} />
+      )}
+
+      <Panel title="Ranking" flush>
+        <div className="lab-scroll">
+          <DataTable
+            label="Ranking"
+            emptyMessage="No scores recorded yet."
+            filtered={Boolean(search)}
+            columns={[
+              { header: "Team" },
+              { header: "Average", numeric: true },
+              { header: "Judges", numeric: true },
+              ...rubric.criteria.map((c: JudgingCriterion) => ({ header: `${c.label} (judges)`, numeric: true })),
+            ]}
+            rows={steps.visible.map(({ standing: s, rank, team }) => ({
+              id: s.teamId,
+              cells: [
+                <span key="t">
+                  <strong className="block text-[var(--adm-text)]">{rank}. {team?.teamName ?? s.teamId}</strong>
+                  {team?.submission?.projectName ?? "No project"}
+                </span>,
+                <strong key="a" data-tone="go">
+                  <span className="lab-cell-label">Average </span>
+                  {s.average}
+                </strong>,
+                <span key="j">
+                  <span className="lab-cell-label">Judges </span>
+                  {s.judgeCount}
+                </span>,
+                /* Mean, then how many judges reached that criterion. The count
+                   separates "the panel agreed this was weak" from "one judge of
+                   four got that far"; a criterion nobody scored shows a dash,
+                   not a zero that reads as an earned mark. */
+                ...rubric.criteria.map((c: JudgingCriterion) => {
+                  const judges = s.criterionJudgeCounts?.[c.key] ?? 0
+                  return (
+                    <span key={c.key}>
+                      <span className="lab-cell-label">{c.label} </span>
+                      {judges === 0 ? "-" : `${s.criterionAverages[c.key] ?? 0} (${judges})`}
+                    </span>
                   )
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--adm-line)]">
-              {data.standings.map((s, i) => {
-                const team = nameByTeam.get(s.teamId)
-                return (
-                  <tr key={s.teamId} className="hover:bg-[var(--adm-l1)]">
-                    <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-muted)]">{i + 1}</td>
-                    <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-text)]">
-                      {team?.teamName ?? s.teamId}
-                    </td>
-                    <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-text-2)]">
-                      {team?.submission?.projectName ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-text-2)]">
-                      {s.judgeCount}
-                    </td>
-                    <td className="px-4 py-3 text-[13px] font-mono font-semibold text-[var(--adm-go)]">
-                      {s.average}
-                    </td>
-                    {/* Mean, then how many judges reached that criterion.
-                        The count is what distinguishes "the panel agreed this
-                        was weak" from "one judge of four got that far" — the
-                        averages are per-criterion, so a criterion nobody
-                        scored shows an em dash rather than a zero that reads
-                        as an earned mark. */}
-                    {rubric.criteria.map((c: JudgingCriterion) => {
-                      const judges = s.criterionJudgeCounts?.[c.key] ?? 0
-                      return (
-                        <td key={c.key} className="whitespace-nowrap px-4 py-3 text-[13px] font-mono text-[var(--adm-text-2)]">
-                          {judges === 0 ? (
-                            <span className="text-[var(--adm-muted)]">—</span>
-                          ) : (
-                            <>
-                              {s.criterionAverages[c.key] ?? 0}
-                              <span className="ml-1 text-[var(--adm-muted)]">({judges})</span>
-                            </>
-                          )}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+                }),
+              ],
+            }))}
+          />
+        </div>
+      </Panel>
+      <ShowMore {...steps} />
     </div>
   )
 }
