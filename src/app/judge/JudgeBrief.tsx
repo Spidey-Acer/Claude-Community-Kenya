@@ -103,7 +103,7 @@ export function JudgeBrief({
 }) {
   return (
     <div className="space-y-8 pb-4">
-      <Section title="Tonight" eyebrow="// ./run-of-show">
+      <Section title="Tonight">
         <ol className="space-y-3">
           {(copy?.tonight ?? TONIGHT).map((slot) => (
             <li key={slot.time} className="flex flex-col gap-0.5">
@@ -116,7 +116,7 @@ export function JudgeBrief({
         </ol>
       </Section>
 
-      <Section title="How to score" eyebrow="// ./how-to-score">
+      <Section title="How to score">
         {copy ? <Bullets items={copy.howToScore} /> : (
         <>
         <p className={BODY}>
@@ -139,7 +139,7 @@ export function JudgeBrief({
         )}
       </Section>
 
-      <Section title="The rubric" eyebrow="// ./rubric">
+      <Section title="The rubric">
         {criteria.length === 0 ? (
           <p className={BODY}>
             This event&rsquo;s rubric did not load. Reload the page before you
@@ -171,7 +171,7 @@ export function JudgeBrief({
         )}
       </Section>
 
-      <Section title="What high and low look like" eyebrow="// ./bands">
+      <Section title="What high and low look like">
         <ul className="space-y-2.5">
           {(copy?.bands ?? BANDS).map((band) => (
             <li key={band.range} className="flex flex-col gap-0.5">
@@ -185,7 +185,7 @@ export function JudgeBrief({
       </Section>
 
       {tracks.length > 0 && (
-        <Section title="The three tracks" eyebrow="// ./tracks">
+        <Section title="The three tracks">
           <div className="space-y-3">
             {tracks.map((track) => (
               <TrackCard key={track.key} track={track} />
@@ -197,7 +197,7 @@ export function JudgeBrief({
       {!copy && (
       <Section
         title="Guardrail fails, scored under Working demo"
-        eyebrow="// ./guardrails"
+       
       >
         <Bullets items={GUARDRAIL_FAILS} />
         <p className={`${BODY} mt-4 border-l-2 border-clay pl-3`}>
@@ -209,7 +209,7 @@ export function JudgeBrief({
       </Section>
       )}
 
-      <Section title="Panel rules" eyebrow="// ./panel">
+      <Section title="Panel rules">
         <Bullets items={copy?.panelRules ?? PANEL_RULES} />
         {judges.length > 0 && (
           <div className="mt-5">
@@ -228,7 +228,7 @@ export function JudgeBrief({
         )}
       </Section>
 
-      <Section title="Take it with you" eyebrow="// ./downloads">
+      <Section title="Take it with you">
         <div className="flex flex-col gap-3 print:hidden">
           {!copy && (
           <a
@@ -256,17 +256,14 @@ export function JudgeBrief({
 /** One titled block of the brief. */
 function Section({
   title,
-  eyebrow,
   children,
 }: {
   title: string;
   /** Path-style marker above the heading, matching the participant guide. */
-  eyebrow: string;
   children: React.ReactNode;
 }) {
   return (
     <section aria-label={title}>
-      <p className={`${EYEBROW} mb-2`}>{eyebrow}</p>
       <h2 className="font-display text-subtitle font-medium text-ink break-words">
         {title}
       </h2>
