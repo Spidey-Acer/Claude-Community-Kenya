@@ -29,7 +29,6 @@ export function AdminSidebar({ groups, actions, counts }: Props) {
   const pushed = useRef(false)
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
     setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1")
   }, [])
 
