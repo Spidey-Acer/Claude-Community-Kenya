@@ -1,17 +1,21 @@
 /** The one thing to do next. First match wins; `now` is passed in. */
+import { soloCopy } from "@/components/member/solo-event-copy";
 import { countdownLabel } from "./countdown";
+import type { SoloNight } from "./solo";
 
 /** How long published results stay the headline before the next event takes over. */
 export const RESULTS_HEADLINE_DAYS = 14;
 
 export interface StepFacts {
   needsConfirm: boolean;
+  /** The solo event this member is in or coming to, if any. */
+  solo: SoloNight | null;
   results: { eventName: string; cohort: string; publishedAt: Date } | null;
   submission: { teamName: string; cohort: string; closesAt: Date; submitted: boolean } | null;
   team: { teamName: string; cohort: string; eventName: string } | null;
   matchingProfile: { eventName: string; cohort: string } | null;
   /** The coming event, when we hold no registration for this member. */
-  unregistered: { title: string; eventHref: string; registerUrl: string | null } | null;
+  unregistered: { title: string; eventHref: string; registerUrl: string | null; full: boolean } | null;
   missingProfile: string[];
 }
 
@@ -22,7 +26,7 @@ export interface StepAction {
 }
 
 export interface NextStep {
-  kind: "confirm" | "results" | "submit" | "team" | "matching" | "register" | "profile" | "share";
+  kind: "confirm" | "results" | "solo" | "submit" | "team" | "matching" | "register" | "profile" | "share";
   title: string;
   body: string;
   action: StepAction | null;
@@ -31,18 +35,49 @@ export interface NextStep {
   deadline?: string;
 }
 
+const recent = (published: Date, now: Date) => {
+  const age = now.getTime() - published.getTime();
+  return age >= 0 && age < RESULTS_HEADLINE_DAYS * 24 * 60 * 60 * 1000;
+};
+
+/** The solo night's own steps: card and what to bring, then the entry on the night, then results. */
+function soloStep(solo: SoloNight, now: Date): NextStep | null {
+  const copy = soloCopy(solo.state);
+  const step = (action: StepAction | null, extra?: Partial<NextStep>): NextStep => ({ kind: "solo", title: copy.title, body: copy.description, action, ...extra });
+  const { stage, entered } = solo.state;
+  const deadline = solo.closesAt && solo.closesAt > now ? solo.closesAt.toISOString() : undefined;
+
+  if (stage === "published") {
+    return solo.publishedAt && recent(solo.publishedAt, now) && (solo.registered || entered) ? step(copy.action) : null;
+  }
+  if (stage === "closed") return solo.registered || entered ? step(null) : null;
+  if (entered) return step(copy.action, { deadline });
+  // On the night anyone in the room may enter, registered with us or not.
+  if (stage === "open" && solo.night) {
+    return step(copy.action && { label: "Send in your entry", href: copy.action.href }, { deadline });
+  }
+  if (!solo.registered || !solo.eventHref) return null;
+  const before = soloCopy({ ...solo.state, stage: "before" });
+  return {
+    kind: "solo",
+    title: before.title,
+    body: before.description,
+    action: { label: "Make my card", href: `${solo.eventHref}/attending` },
+    secondary: { label: "Event page", href: solo.eventHref },
+  };
+}
+
 const lab = (cohort: string) => `/dashboard/impact-lab?cohort=${encodeURIComponent(cohort)}`;
 
 export function nextStep(f: StepFacts, now: Date): NextStep {
   if (f.needsConfirm) {
     return { kind: "confirm", title: "Confirm your email address", body: "We sent you a link. It opens your team, your results and your registrations.", action: null };
   }
-  if (f.results) {
-    const age = now.getTime() - f.results.publishedAt.getTime();
-    if (age >= 0 && age < RESULTS_HEADLINE_DAYS * 24 * 60 * 60 * 1000) {
-      return { kind: "results", title: "Results are out", body: `See how your team did at ${f.results.eventName}.`, action: { label: "See your results", href: lab(f.results.cohort) } };
-    }
+  if (f.results && recent(f.results.publishedAt, now)) {
+    return { kind: "results", title: "Results are out", body: `See how your team did at ${f.results.eventName}.`, action: { label: "See your results", href: lab(f.results.cohort) } };
   }
+  const own = f.solo ? soloStep(f.solo, now) : null;
+  if (own) return own;
   if (f.submission && f.submission.closesAt.getTime() > now.getTime()) {
     const { teamName, submitted, closesAt, cohort } = f.submission;
     return {
@@ -62,12 +97,12 @@ export function nextStep(f: StepFacts, now: Date): NextStep {
     return { kind: "matching", title: "Fill in your matching profile", body: `Two minutes. It is how we place you on a team for ${f.matchingProfile.eventName}.`, action: { label: "Fill it in", href: lab(f.matchingProfile.cohort) } };
   }
   if (f.unregistered) {
-    const { title, eventHref, registerUrl } = f.unregistered;
+    const { title, eventHref, registerUrl, full } = f.unregistered;
     return {
       kind: "register",
-      title: `Register for ${title}`,
+      title: full ? `${title} is full` : `Register for ${title}`,
       body: "We do not hold a registration for your account. If you registered with another address, you are all set.",
-      action: registerUrl ? { label: "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
+      action: registerUrl ? { label: full ? "Join the waitlist" : "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
       secondary: registerUrl ? { label: "See the event", href: eventHref } : undefined,
     };
   }

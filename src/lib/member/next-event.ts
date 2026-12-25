@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hmacEmail } from "@/lib/attending/hmac-email";
 import { APPROVED_STATUS } from "@/lib/attending/parse-guest-csv";
 import { isEventOnNow, isEventToday } from "@/lib/event-dates";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
 import { linkedCohortForPublicEvent, openRegistrationEvent } from "@/lib/impact-lab/event-store";
 import { needsConfirm, type Account } from "./account";
 import { eventStart } from "./countdown";
@@ -19,6 +20,10 @@ export interface NextEvent {
   startsAt: string;
   onNow: boolean;
   soldOut: boolean;
+  /** Today, or running past midnight. */
+  onDay: boolean;
+  /** The Impact Lab held at this event, when one is linked. */
+  cohort: string | null;
   /** "unknown" is not "not registered": the guest list only holds what was imported. */
   mine: "checked-in" | "registered" | "unknown";
   registerUrl: string | null;
@@ -43,6 +48,13 @@ async function onGuestList(eventId: string, account: Account): Promise<boolean> 
   return guest?.approvalStatus === APPROVED_STATUS;
 }
 
+/** A full event still takes a waitlist on Luma; the public event shape drops the link. */
+async function waitlistUrl(eventId: string | undefined): Promise<string | null> {
+  if (!eventId) return null;
+  const row = await prisma.event.findUnique({ where: { id: eventId }, select: { lumaUrl: true, registrationUrl: true } });
+  return row?.registrationUrl ?? row?.lumaUrl ?? null;
+}
+
 export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise<NextEvent | null> {
   const [event] = await getUpcomingEvents();
   if (!event) return null;
@@ -63,9 +75,11 @@ export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise
     startsAt: eventStart(event.date, event.time).toISOString(),
     onNow: isEventOnNow(event.date, event.time),
     soldOut: event.status === "sold-out",
+    onDay,
+    cohort,
     mine: myLab?.checkedIn ? "checked-in" : registered ? "registered" : "unknown",
-    registerUrl: registered || event.status === "sold-out" ? null : (event.registrationUrl ?? event.lumaUrl ?? null),
+    registerUrl: registered ? null : event.status === "sold-out" ? await waitlistUrl(event.id) : (event.registrationUrl ?? event.lumaUrl ?? null),
     checkInCohort: myLab && myLab.live && !myLab.checkedIn && onDay ? myLab.cohort : null,
-    lab: open && open.cohort === cohort ? { cohort: open.cohort, eventName: open.name } : null,
+    lab: open && open.cohort === cohort && !formatForCohort(open.cohort).shortEntry ? { cohort: open.cohort, eventName: open.name } : null,
   };
 }

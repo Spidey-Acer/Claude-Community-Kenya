@@ -60,7 +60,9 @@ export function LabsPanel({ labs, unconfirmed }: { labs: LabEntry[]; unconfirmed
             {l.result && <span className={`${BADGE} shrink-0 bg-paper-alt text-clay`}>{l.result}</span>}
           </div>
           <p className="mt-1 font-inter text-small text-ink-soft">
-            {l.teamName ? `${l.teamName}${l.projectName ? `, ${l.projectName}` : ""}` : "Not on a team yet"}
+            {l.solo
+              ? (l.projectName ? `Your entry: ${l.projectName}` : "Solo build, no entry from you")
+              : l.teamName ? `${l.teamName}${l.projectName ? `, ${l.projectName}` : ""}` : "Not on a team yet"}
           </p>
           <p className="flex flex-wrap gap-x-5">
             <Link href={`/dashboard/impact-lab?cohort=${encodeURIComponent(l.cohort)}`} className={`${LINK} !text-small`}>Open</Link>

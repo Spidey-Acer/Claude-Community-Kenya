@@ -17,6 +17,8 @@ import { loadLabs } from "@/lib/member/labs";
 import { loadNextEvent } from "@/lib/member/next-event";
 import { nextStep } from "@/lib/member/next-step";
 import { section } from "@/lib/member/section";
+import { loadSoloNight } from "@/lib/member/solo";
+import { soloCopy } from "@/components/member/solo-event-copy";
 import { loadApplications, loadProjects } from "@/lib/member/yours";
 import { SignOutButton } from "./SignOutButton";
 import { VerifyEmailBanner } from "./VerifyEmailBanner";
@@ -45,10 +47,15 @@ export default async function DashboardPage() {
   ]);
   const event = await section("next event", () => loadNextEvent(account, labs.ok ? labs.data : []));
 
+  const solo = await section("solo night", () => loadSoloNight(account, labs.ok ? labs.data : [], event.ok ? event.data : null));
+
   const now = new Date();
-  const facts = stepFacts(account, labs.ok ? labs.data : [], event.ok ? event.data : null, now);
+  const facts = stepFacts(account, labs.ok ? labs.data : [], event.ok ? event.data : null, now, solo.ok ? solo.data : null);
   // With the labs unread we cannot say anyone is not registered.
   const step = nextStep(labs.ok ? facts : { ...facts, unregistered: null }, now);
+
+  // An unconfirmed address on a solo night keeps the entry page within reach.
+  const unconfirmedSolo = step.kind === "confirm" && solo.ok && solo.data ? soloCopy(solo.data.state) : null;
 
   const question = community.ok ? community.data.find((i) => i.kind === "question") : undefined;
   const missing = missingFromProfile(account);
@@ -68,7 +75,16 @@ export default async function DashboardPage() {
           )}
         </header>
 
-        {step.kind === "confirm" ? <div className="[&>div]:mb-0"><VerifyEmailBanner /></div> : <NextStepCard step={step} />}
+        {step.kind === "confirm" ? (
+          <div className="[&>div]:mb-0">
+            <VerifyEmailBanner title={unconfirmedSolo?.title} body={unconfirmedSolo?.description} />
+            {unconfirmedSolo?.action && (
+              <Link href={unconfirmedSolo.action.href} className={`mt-3 w-full sm:w-auto ${BTN_OUTLINE}`}>{unconfirmedSolo.action.label}</Link>
+            )}
+          </div>
+        ) : (
+          <NextStepCard step={step} />
+        )}
 
         {/* On a phone the two columns dissolve and `order` sets the reading order. */}
         <div className="mt-8 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start lg:gap-12">

@@ -3,14 +3,15 @@ import { countdownLabel, eventStart } from "../countdown";
 import { nextStep, type StepFacts } from "../next-step";
 
 const at = (local: string) => new Date(`${local}:00+03:00`);
-const none: StepFacts = { needsConfirm: false, results: null, submission: null, team: null, matchingProfile: null, unregistered: null, missingProfile: [] };
+const none: StepFacts = { solo: null, needsConfirm: false, results: null, submission: null, team: null, matchingProfile: null, unregistered: null, missingProfile: [] };
 const all: StepFacts = {
+  solo: null,
   needsConfirm: true,
   results: { eventName: "Finale", cohort: "f", publishedAt: at("2027-01-01T08:00") },
   submission: { teamName: "Ndovu", cohort: "f", closesAt: at("2027-01-02T07:00"), submitted: false },
   team: { teamName: "Ndovu", cohort: "f", eventName: "Finale" },
   matchingProfile: { eventName: "Finale", cohort: "f" },
-  unregistered: { title: "Finale", eventHref: "/events/finale", registerUrl: "https://lu.ma/x" },
+  unregistered: { title: "Finale", eventHref: "/events/finale", registerUrl: "https://lu.ma/x", full: false },
   missingProfile: ["a photo"],
 };
 

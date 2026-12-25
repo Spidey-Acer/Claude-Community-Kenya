@@ -7,6 +7,7 @@
 import { prisma } from "@/lib/prisma";
 import { resolveMemberEvents } from "@/lib/impact-lab/event-store";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
 import { isResultsSnapshot, placementFor } from "@/lib/impact-lab/results";
 import { placementTitle, resultCardPath, resultCardSecret, resultCardSlug } from "@/lib/impact-lab/result-card";
 import { needsConfirm, type Account } from "./account";
@@ -16,6 +17,9 @@ const MAX_LABS = 5;
 export interface LabEntry {
   cohort: string;
   eventName: string;
+  participantId: string;
+  /** Everyone enters on their own: no team and no matching, whatever the run holds. */
+  solo: boolean;
   live: boolean;
   teamName: string | null;
   projectName: string | null;
@@ -69,6 +73,8 @@ export async function loadLabs(account: Account): Promise<LabEntry[]> {
     return {
       cohort: event.cohort,
       eventName: event.name,
+      participantId: event.participantId,
+      solo: Boolean(formatForCohort(event.cohort).shortEntry),
       live: event.status === "LIVE",
       teamName: team?.name ?? null,
       projectName: submission?.projectName ?? null,
