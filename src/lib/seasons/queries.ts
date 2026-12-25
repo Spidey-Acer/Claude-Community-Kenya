@@ -52,11 +52,14 @@ function seasonEvents(season: Season, allEvents: Event[]): Event[] {
 /** Published recaps whose cohort is linked to a season event. */
 async function seasonRecaps(events: Event[]): Promise<SeasonRecap[]> {
   const cohortToEvent = new Map<string, string>()
-  for (const event of events) {
-    if (!event.id) continue
-    const cohort = await linkedCohortForPublicEvent(event.id, event.slug, event.title)
+  // Together, not in turn: each lookup can take four queries.
+  const cohorts = await Promise.all(
+    events.map((event) => (event.id ? linkedCohortForPublicEvent(event.id, event.slug, event.title) : null)),
+  )
+  events.forEach((event, i) => {
+    const cohort = cohorts[i]
     if (cohort) cohortToEvent.set(cohort, event.slug)
-  }
+  })
   const published = await listPublishedRecapCohorts()
   return published
     .filter((recap) => cohortToEvent.has(recap.cohort))
