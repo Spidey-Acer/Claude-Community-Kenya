@@ -16,6 +16,8 @@ const ALLOWED = [
   "app/api/admin/partners/[id]/route.ts",
   "app/api/cron/purge-partner-applications/route.ts",
   "app/api/impact-lab/partners/route.ts",
+  // Dashboard and menu counts; admin-only by role (partners-waiting.test.ts).
+  "components/admin/ui/partners-waiting.ts",
 ]
 
 function sources(dir: string): string[] {

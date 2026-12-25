@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import type { Can } from "./nav"
+import { countNewPartners } from "./partners-waiting"
 
 /** How many rows wait for someone, for the menu. A role only counts what it may view. */
 export async function waitingCounts(can: Can): Promise<Record<string, number>> {
@@ -11,7 +12,7 @@ export async function waitingCounts(can: Can): Promise<Record<string, number>> {
     ["/admin/volunteers", "volunteers", () => prisma.volunteerApplication.count({ where: { status: "PENDING" } })],
     ["/admin/contact", "contact", () => prisma.contactMessage.count({ where: { status: "UNREAD" } })],
     ["/admin/reports", "reports", () => prisma.contentReport.count({ where: { status: "OPEN" } })],
-    ["/admin/partners", "partners", () => prisma.impactLabPartnerApplication.count({ where: { status: "NEW" } })],
+    ["/admin/partners", "partners", () => countNewPartners(can)],
   ] as const
 
   const entries = await Promise.all(

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import type { AdminResource } from "@/lib/rbac"
 import { age, weeklyCounts } from "./dashboard-format"
 import type { Can } from "./nav"
+import { oldestNewPartners } from "./partners-waiting"
 
 const PER_SOURCE = 12
 const WEEKS = 8
@@ -52,7 +53,7 @@ export async function getWaiting(can: Can, now: Date) {
         id: r.id, kind: "Report", title: `Reported ${r.targetType.replace(/_/g, " ").toLowerCase()}`, detail: r.reason.replace(/_/g, " ").toLowerCase(), href: "/admin/reports", since: r.createdAt,
       }))),
     source("partners", async () =>
-      (await prisma.impactLabPartnerApplication.findMany({ where: { status: "NEW" }, orderBy: oldest, take })).map((r) => ({
+      (await oldestNewPartners(can, take)).map((r) => ({
         id: r.id, kind: "Lab partner", title: r.orgName, detail: r.contactName, href: `/admin/partners/${r.id}`, since: r.createdAt,
       }))),
   ])
