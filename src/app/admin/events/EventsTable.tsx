@@ -21,9 +21,9 @@ export interface EventListItem {
 
 const COLUMNS: Column[] = [
   { header: "Event" },
-  { header: "Status" },
-  { header: "Date" },
-  { header: "City" },
+  { header: "Status", nowrap: true },
+  { header: "Date", nowrap: true },
+  { header: "City", nowrap: true },
   { header: "Type", hideOnPhone: true },
   { header: "Featured", hideOnPhone: true },
 ]
@@ -47,8 +47,10 @@ export function EventsTable({ events }: { events: EventListItem[] }) {
             href: `/admin/events/${event.id}`,
             cells: [
               <span key="event">
-                <Link href={`/admin/events/${event.id}`}>{event.title}</Link>
-                <span className="adm-row-sub block">/events/{event.slug}</span>
+                <Link href={`/admin/events/${event.id}`}>
+                  <span className="block">{event.title}</span>
+                  <span className="adm-row-sub block font-normal">/events/{event.slug}</span>
+                </Link>
               </span>,
               <StatusBadge key="status" status={event.status} />,
               event.date,

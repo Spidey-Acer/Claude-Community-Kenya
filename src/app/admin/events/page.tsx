@@ -14,6 +14,7 @@ const TYPE_LABELS: Record<string, string> = {
   CAREER_TALK: "Career talk",
   HACKATHON: "Hackathon",
   CONFERENCE: "Conference",
+  CONVERSATIONS: "Conversations",
 }
 
 export default async function EventsAdminPage() {

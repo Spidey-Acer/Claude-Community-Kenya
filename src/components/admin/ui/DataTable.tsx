@@ -7,6 +7,8 @@ import { EmptyState } from "./EmptyState"
 export interface Column {
   header: string
   numeric?: boolean
+  /** Keeps a short value such as a date on one line. */
+  nowrap?: boolean
   /** Left out of the stacked row on a phone. */
   hideOnPhone?: boolean
 }
@@ -61,7 +63,7 @@ export function DataTable({ label, columns, rows, emptyMessage, emptyAction, fil
             {row.cells.map((cell, i) => (
               <td
                 key={columns[i].header}
-                className={columns[i].numeric ? "adm-num" : undefined}
+                className={columns[i].numeric ? "adm-num" : columns[i].nowrap ? "adm-nowrap" : undefined}
                 data-phone={columns[i].hideOnPhone ? "hide" : undefined}
               >
                 {cell}
