@@ -56,6 +56,8 @@ const mockTx = {
       return undefined
     }),
   },
+  // No stored rubric: the built-in one is used.
+  impactLabRubric: { findUnique: vi.fn(async () => null) },
   impactLabSubmission: { findMany: vi.fn(async () => SUBMISSIONS) },
   impactLabScore: { findMany: vi.fn(async () => SCORES) },
   // Deliberately no `impactLabResultsEmail` key — see the module doc comment.
@@ -63,6 +65,7 @@ const mockTx = {
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    impactLabRubric: { findUnique: vi.fn(async () => null) },
     impactLabMatchRun: { findFirst: vi.fn(async () => ({ id: "run-1" })) },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(mockTx)),
   },

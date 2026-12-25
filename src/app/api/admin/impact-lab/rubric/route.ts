@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
 
   const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
 
-  const [stored, state] = await Promise.all([loadRubric(cohort), rubricFreezeState(cohort)])
+  const [stored, state] = await Promise.all([loadRubric(cohort).catch(() => null), rubricFreezeState(cohort)])
   const rubric = stored ?? rubricForCohort(cohort)
   const input = toRubricInput(rubric)
 

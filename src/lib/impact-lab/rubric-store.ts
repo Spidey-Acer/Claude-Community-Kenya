@@ -214,6 +214,22 @@ export function toRubricInput(rubric: JudgingRubric): RubricInput {
 
 // ─── Resolution ──────────────────────────────────────────────────────────────
 
+/** The rubric table could not be read, which is not the same as "no rubric". */
+export class RubricReadError extends Error {
+  constructor(cohort: string, cause: unknown) {
+    super(`could not read the rubric for ${cohort}`, { cause })
+    this.name = "RubricReadError"
+  }
+}
+
+/** What a publishing or sending route answers when the rubric cannot be read. */
+export const RUBRIC_UNREADABLE = {
+  ok: false,
+  status: 503,
+  error: "The scoring rubric could not be read, so nothing was changed or sent. Try again.",
+  code: "RUBRIC_UNREADABLE",
+} as const
+
 /**
  * The stored rubric for a cohort, or null when there is none — or when the row
  * on disk does not validate.
@@ -227,7 +243,10 @@ export function toRubricInput(rubric: JudgingRubric): RubricInput {
  * judge mid-event never hits an error page; an unreadable row gets the same
  * treatment as an unknown cohort, for the same reason.
  */
-export async function loadRubric(cohort: string): Promise<JudgingRubric | null> {
+export async function loadRubric(
+  cohort: string,
+  db: Pick<typeof prisma, "impactLabRubric"> = prisma
+): Promise<JudgingRubric | null> {
   let row: {
     label: string
     scoring: string
@@ -236,13 +255,13 @@ export async function loadRubric(cohort: string): Promise<JudgingRubric | null> 
   } | null = null
 
   try {
-    row = await prisma.impactLabRubric.findUnique({
+    row = await db.impactLabRubric.findUnique({
       where: { cohort },
       select: { label: true, scoring: true, criteria: true, scoreLabels: true },
     })
   } catch (error) {
     console.error(`[rubric-store] could not read the rubric for ${cohort}`, error)
-    return null
+    throw new RubricReadError(cohort, error)
   }
 
   if (!row) return null
@@ -274,8 +293,18 @@ export async function loadRubric(cohort: string): Promise<JudgingRubric | null> 
  * asserts on it directly, and making it async would pull Prisma into a module
  * whose whole value is not having it.
  */
-export async function resolveRubric(cohort: string): Promise<JudgingRubric> {
-  return (await loadRubric(cohort)) ?? rubricForCohort(cohort)
+export async function resolveRubric(
+  cohort: string,
+  db?: Pick<typeof prisma, "impactLabRubric">
+): Promise<JudgingRubric> {
+  try {
+    return (await loadRubric(cohort, db)) ?? rubricForCohort(cohort)
+  } catch (error) {
+    // Screens keep working on the built-in rubric. A caller that names its
+    // client is about to publish or send totals, and must be refused.
+    if (db || !(error instanceof RubricReadError)) throw error
+    return rubricForCohort(cohort)
+  }
 }
 
 // ─── The freeze rule ─────────────────────────────────────────────────────────

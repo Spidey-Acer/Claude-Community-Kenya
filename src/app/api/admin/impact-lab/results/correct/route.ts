@@ -17,7 +17,7 @@ import {
   type ResultsSnapshot,
   type ResultsTrackWinner,
 } from "@/lib/impact-lab/results"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+import { resolveRubric, RUBRIC_UNREADABLE, RubricReadError } from "@/lib/impact-lab/rubric-store"
 
 /**
  * Correct an already-published result. The only door back into a run
@@ -149,7 +149,14 @@ export async function GET(request: NextRequest) {
 
   let proposed: AnnouncementView | null = null
   if (proposedTeamIds.length > 0) {
-    const rubric = await resolveRubric(cohort)
+    const rubric = await resolveRubric(cohort, prisma).catch((error: unknown) => {
+      if (error instanceof RubricReadError) return null
+      throw error
+    })
+    if (!rubric) {
+      const { error, code, status } = RUBRIC_UNREADABLE
+      return NextResponse.json({ success: false, error, code }, { status })
+    }
     const event = await getEventByCohort(cohort)
     const { input: inputBase } = await buildResultsInputFromRun(
       prisma,
@@ -236,7 +243,6 @@ export async function POST(request: NextRequest) {
   // inside `$transaction` would open a second connection while this one
   // holds a row lock.
   const event = await getEventByCohort(cohort)
-  const rubric = await resolveRubric(cohort)
 
   const outcome = await prisma.$transaction(async (tx): Promise<CorrectOutcome> => {
     // Lock the run row so two corrections (or a correction racing a stray
@@ -262,6 +268,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const rubric = await resolveRubric(cohort, tx)
     const { input: inputBase, teamIds, submittedTeamIds, scoredTeamIds, displayName } =
       await buildResultsInputFromRun(tx, runId, run.result, rubric, event?.tracks ?? [])
 
@@ -436,6 +443,9 @@ export async function POST(request: NextRequest) {
     })
 
     return { ok: true, publishedAt: run.resultsPublishedAt.toISOString() }
+  }).catch((error: unknown): CorrectOutcome => {
+    if (error instanceof RubricReadError) return RUBRIC_UNREADABLE
+    throw error
   })
 
   if (!outcome.ok) {

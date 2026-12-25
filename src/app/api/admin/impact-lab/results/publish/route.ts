@@ -10,7 +10,7 @@ import { validCohort } from "@/lib/impact-lab/event-lifecycle"
 import { NO_COHORT } from "@/lib/impact-lab/require-cohort"
 import { buildResultsInputFromRun, looksLikePerTrackWinners } from "@/lib/impact-lab/results-input"
 import { buildSnapshot, type ResultsInput } from "@/lib/impact-lab/results"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+import { resolveRubric, RUBRIC_UNREADABLE, RubricReadError } from "@/lib/impact-lab/rubric-store"
 import { checkPublishReadiness, type ReadinessReport } from "@/lib/impact-lab/publish-readiness"
 import { buildRecipientList } from "@/lib/impact-lab/results-recipients"
 
@@ -196,12 +196,6 @@ export async function POST(request: NextRequest) {
   // Prisma client, and calling it from inside the `$transaction` callback
   // would take a second connection while this one holds a row lock.
   const event = await getEventByCohort(cohort)
-  // The rubric this run's totals are scored against — an organiser-authored
-  // one for this cohort if there is one, else the code constant. Every total
-  // and standing buildResultsInputFromRun computes below is in these units.
-  // Read here for the same reason as the event.
-  const rubric = await resolveRubric(cohort)
-
   const outcome = await prisma.$transaction(async (tx): Promise<PublishOutcome> => {
     // 1. Lock the run row so a second click cannot race this one.
     await tx.$queryRaw`SELECT id FROM impact_lab_match_runs WHERE id = ${runId} FOR UPDATE`
@@ -221,6 +215,13 @@ export async function POST(request: NextRequest) {
         code: "ALREADY_PUBLISHED",
       }
     }
+
+    // The rubric this run's totals are scored against — an organiser-authored
+    // one for this cohort if there is one, else the code constant. Every
+    // total and standing buildResultsInputFromRun computes below is in these
+    // units. Read on this transaction's connection, never a second one; a
+    // failed read refuses the publish.
+    const rubric = await resolveRubric(cohort, tx)
 
     // What an organiser actually recognises a team by — the run-JSON team
     // name is an internal id like "Table 12 — Kilimo (Agriculture)" — and
@@ -488,6 +489,9 @@ export async function POST(request: NextRequest) {
       recipients: recipientRows.length,
       unranked: unrankedTeamIds.length,
     }
+  }).catch((error: unknown): PublishOutcome => {
+    if (error instanceof RubricReadError) return RUBRIC_UNREADABLE
+    throw error
   })
 
   if (!outcome.ok) {
