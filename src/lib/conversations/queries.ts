@@ -11,6 +11,7 @@
  * See docs/superpowers/specs/2026-08-28-conversations-live-design.md.
  */
 
+import { isConversationOver } from "@/lib/conversations/closing"
 import { prisma } from "@/lib/prisma"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { eventDayEAT, isEventOnNow, isEventPast, isEventToday, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
@@ -96,6 +97,8 @@ export interface ConversationsPageView {
   tableQuestions: ConversationsTableQuestion[]
   seedProblems: ConversationsSeedProblem[]
   contributionsOpen: boolean
+  /** The event ended more than 14 days ago: unanswered questions are hidden. */
+  over: boolean
   result: ConversationsResult | null
   reportSummary: string | null
   reportUrl: string | null
@@ -326,7 +329,8 @@ export async function getConversationsPageBySlug(
     framingStats: parseFramingStats(page.framingStats),
     tableQuestions: parseTableQuestions(page.tableQuestions),
     seedProblems: parseSeedProblems(page.seedProblems),
-    contributionsOpen: page.contributionsOpen,
+    contributionsOpen: page.contributionsOpen && !isConversationOver(event.date, event.time),
+    over: isConversationOver(event.date, event.time),
     result,
     reportSummary: page.reportSummary ? decodeHtmlEntities(page.reportSummary) : null,
     reportUrl: page.reportUrl,

@@ -44,10 +44,10 @@ describe("nav-links", () => {
     expect(isNavActive("/events", TAB_NAV[0])).toBe(false);
   });
 
-  it("gives phones four tabs and five sheet links, with no route in both", () => {
+  it("gives phones four tabs and six sheet links, with no route in both", () => {
     expect(TAB_NAV.map((i) => i.label)).toEqual(["Home", "Events", "Learn", "Showcase"]);
     expect(SHEET_NAV.map((i) => i.label)).toEqual([
-      "Reports", "About", "Get involved", "Questions", "Code of conduct",
+      "Reports", "Blog", "About", "Get involved", "Questions", "Code of conduct",
     ]);
     const tabs = new Set(TAB_NAV.map((i) => i.href));
     expect(SHEET_NAV.some((i) => tabs.has(i.href))).toBe(false);

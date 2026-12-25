@@ -34,7 +34,8 @@ export function DateStub({ date }: { date: string }) {
 
 export function EventTicket({ event, href, actionLabel }: EventTicketProps) {
   const title = splitEventTitle(event.title, event.city);
-  const meta = [isOnNow(event) && "On now", event.city, TYPE_LABEL[event.type]].filter(Boolean).join(" · ");
+  // The large ticket says "Sold out" on its button.
+  const meta = [isOnNow(event) && "On now", !actionLabel && event.status === "sold-out" && "Sold out", event.city, TYPE_LABEL[event.type]].filter(Boolean).join(" · ");
   if (!actionLabel) {
     return (
       <Link href={href} className={styles.ticketLink}>

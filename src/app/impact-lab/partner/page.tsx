@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Button, Masthead, WRAP } from "@/components/karibu/kit";
 import { PartnerApplicationForm } from "@/components/karibu/partner/PartnerApplicationForm";
-import { SITE_CONFIG } from "@/lib/constants";
+import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants";
 import { PARTNER_DECLINED_RETENTION_DAYS } from "@/lib/impact-lab/partner-application";
 
 // A static segment, so it wins over /impact-lab/[cohort]: "partner" can never
@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     url: URL,
     siteName: SITE_CONFIG.name,
     type: "website",
+    images: [COMMUNITY_SHARE_IMAGE],
   },
 };
 

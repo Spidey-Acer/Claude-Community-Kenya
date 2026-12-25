@@ -77,3 +77,8 @@ export function tieTime(time: string): string {
     .replace(new RegExp(`(\\d) (?=(?:${MONTH_WORD}))`, "g"), "$1\u00a0")
     .replace(/ (?=EAT\b)/g, "\u00a0")
 }
+
+/** A report is dated by its event. A publish date is only ever shown with the word. */
+export function recapDate(eventDate: string | undefined, publishedAt: string): string {
+  return eventDate ? formatDay(eventDate) : `Published ${formatDay(publishedAt)}`
+}

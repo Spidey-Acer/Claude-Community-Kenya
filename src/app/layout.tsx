@@ -135,10 +135,6 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: SITE_CONFIG.twitterHandle,
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
 };
 
 const jsonLd = {

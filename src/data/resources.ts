@@ -180,18 +180,18 @@ export const resources: Resource[] = [
 
   // ─── Community & Social ───
   {
-    id: "cck-discord",
-    title: "CCK Discord Server",
-    url: "https://discord.gg/CkD9QWjsHm",
-    category: "Community & Social",
-    description: "Our home base — join the conversation.",
-  },
-  {
     id: "cck-whatsapp",
     title: "CCK WhatsApp Group",
     url: SOCIAL_LINKS.whatsapp,
     category: "Community & Social",
     description: "Join the community WhatsApp group for quick updates and discussion.",
+  },
+  {
+    id: "cck-discord",
+    title: "CCK Discord Server",
+    url: "https://discord.gg/CkD9QWjsHm",
+    category: "Community & Social",
+    description: "Longer help and project chat, alongside the WhatsApp group.",
   },
   {
     id: "cck-luma-nairobi",
