@@ -31,7 +31,6 @@ vi.mock("@/lib/gallery/r2", async (load) => ({
   r2Client: () => ({ send: async () => ({ Body: { transformToByteArray: async () => new Uint8Array([1]) } }) }),
 }))
 vi.mock("@/lib/gallery/derivatives", () => ({
-  extensionOf: () => "jpg",
   generateAndUploadDerivatives: vi.fn(),
 }))
 vi.mock("@/lib/supabase", () => ({ uploadImage: vi.fn(async () => "https://storage.invalid/events/p.jpg") }))

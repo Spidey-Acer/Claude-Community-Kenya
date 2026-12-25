@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
-import { PutObjectCommand } from "@aws-sdk/client-s3"
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { z } from "zod"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
-import { buildStorageKey, r2Bucket, r2Client, variantKey } from "@/lib/gallery/r2"
-import { GALLERY_CONTENT_TYPES } from "@/lib/gallery/content-types"
-import { extensionOf } from "@/lib/gallery/derivatives"
+import { buildStorageKey, variantKey } from "@/lib/gallery/r2"
+import { GALLERY_CONTENT_TYPES, GALLERY_EXTENSIONS } from "@/lib/gallery/content-types"
+import { signedPutUrl } from "@/lib/gallery/signed-put"
 
 /**
  * POST /api/admin/photos/presign — mint direct-to-R2 upload URLs.
@@ -83,9 +81,6 @@ export async function POST(request: NextRequest) {
   }
   const eventSlug = event.slug
 
-  const client = r2Client()
-  const Bucket = r2Bucket()
-
   const uploads = await Promise.all(
     files.map(async (f) => {
       const photo = await prisma.meetupPhoto.create({
@@ -101,17 +96,16 @@ export async function POST(request: NextRequest) {
       })
 
       const storageKey = buildStorageKey(eventSlug, photo.id)
-      const ext = extensionOf(f.fileName)
+      const ext = GALLERY_EXTENSIONS[f.contentType]
       const originalKey = variantKey(storageKey, "original", ext)
 
-      // Signed against the exact content type the browser will send; a
-      // mismatch makes R2 reject the PUT rather than store something
-      // mislabelled.
-      const uploadUrl = await getSignedUrl(
-        client,
-        new PutObjectCommand({ Bucket, Key: originalKey, ContentType: f.contentType }),
-        { expiresIn: URL_TTL_SECONDS },
-      )
+      // The type and length are signed: storage rejects a PUT that sends others.
+      const uploadUrl = await signedPutUrl({
+        key: originalKey,
+        contentType: f.contentType,
+        contentLength: f.size,
+        expiresIn: URL_TTL_SECONDS,
+      })
 
       return {
         photoId: photo.id,
