@@ -10,7 +10,7 @@
  *
  * A request that is not application/json (415) or carries a foreign Origin
  * header (403) is refused before any budget is spent. Abuse limits, each spent atomically by ONE consume call before any guest
- * lookup, on every request hit or miss: 20 per hour per client (IPv4 address or IPv6 /64) and 600 per hour per
+ * lookup, on every request hit or miss: 150 per hour per client (IPv4 address or IPv6 /64) and 600 per hour per
  * event slug (so unknown and non-upcoming events are charged too). If either is
  * spent the answer is the same 429 whatever the email is, and no lookup runs.
  * Nothing reads a counter and acts on it later. In production the shared Redis
@@ -30,7 +30,8 @@ import { ipBucketKey, UNKNOWN_BUCKET } from "@/lib/attending/ip-bucket"
 import { APPROVED_STATUS } from "@/lib/attending/parse-guest-csv"
 
 // analytics:false keeps client addresses out of Upstash analytics storage.
-const IP_LIMIT = { name: "ATTENDING_LOOKUP_IP", maxRequests: 20, windowInSeconds: 3600, analytics: false } as const
+// 150/hr: a room of 100 makes its cards from one address.
+const IP_LIMIT = { name: "ATTENDING_LOOKUP_IP", maxRequests: 150, windowInSeconds: 3600, analytics: false } as const
 const EVENT_LIMIT = { name: "ATTENDING_LOOKUP_EVENT", maxRequests: 600, windowInSeconds: 3600, analytics: false } as const
 const RETRY_AFTER_SECONDS = "3600"
 const UPCOMING_STATUSES = ["UPCOMING", "REGISTRATION_OPEN"]

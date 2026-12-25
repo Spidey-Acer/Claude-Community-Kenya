@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
-  const rateLimitResult = await rateLimit(request, RateLimits.STRICT)
+  const rateLimitResult = await rateLimit(request, RateLimits.REPORT)
   if (!rateLimitResult.success) {
     return NextResponse.json(
       { success: false, error: "Too many reports. Please try again later." },

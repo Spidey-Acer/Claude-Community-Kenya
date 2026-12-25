@@ -184,9 +184,9 @@ describe("lookup limits and fail-closed rules", () => {
     expect(hit.headers.get("retry-after")).toBe("3600")
   })
 
-  it("IP limit spent (20 per hour): registered and unregistered emails get the identical 429", async () => {
+  it("IP limit spent (150 per hour): registered and unregistered emails get the identical 429", async () => {
     const ip = "203.0.113.7"
-    for (let i = 0; i < 20; i++) expect((await lookup("b4", { email: "nobody@example.com" }, ip)).status).toBe(200)
+    for (let i = 0; i < 150; i++) expect((await lookup("b4", { email: "nobody@example.com" }, ip)).status).toBe(200)
     const hit = await lookup("b4", { email: "ada@example.com" }, ip)
     const miss = await lookup("b4", { email: "stranger@example.com" }, ip)
     expect([hit.status, miss.status]).toEqual([429, 429])
@@ -199,7 +199,7 @@ describe("lookup limits and fail-closed rules", () => {
     await exhaustEventLimit("b5")
     const eventSpent = await lookup("b5", { email: "ada@example.com" })
     const ip = "203.0.113.9"
-    for (let i = 0; i < 20; i++) await lookup("b6", { email: "nobody@example.com" }, ip)
+    for (let i = 0; i < 150; i++) await lookup("b6", { email: "nobody@example.com" }, ip)
     const ipSpent = await lookup("b6", { email: "ada@example.com" }, ip)
     expect(await eventSpent.text()).toBe(await ipSpent.text())
     expect(Object.fromEntries(eventSpent.headers)).toEqual(Object.fromEntries(ipSpent.headers))
@@ -210,7 +210,7 @@ describe("lookup limits and fail-closed rules", () => {
     await lookup("b7", { email: "ada@example.com" })
     expect(prisma.eventGuest.findUnique).not.toHaveBeenCalled()
     const ip = "203.0.113.10"
-    for (let i = 0; i < 20; i++) await lookup("open", { email: "nobody@example.com" }, ip)
+    for (let i = 0; i < 150; i++) await lookup("open", { email: "nobody@example.com" }, ip)
     vi.mocked(prisma.event.findUnique).mockClear()
     vi.mocked(prisma.eventGuest.findUnique).mockClear()
     await lookup("open", { email: "ada@example.com" }, ip)

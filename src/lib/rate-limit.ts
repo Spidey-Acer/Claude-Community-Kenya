@@ -228,7 +228,12 @@ export function withRateLimit(
 type RateLimitPreset = Omit<RateLimitConfig, "name" | "identifier">
 
 const PRESETS = {
-  CONTACT: { maxRequests: 5, windowInSeconds: 3600 },
+  // 30/hr: a room sends a few messages at once; still stops a flood.
+  CONTACT: { maxRequests: 30, windowInSeconds: 3600 },
+  // 60/min: 100 people can subscribe within two minutes.
+  NEWSLETTER: { maxRequests: 60, windowInSeconds: 60 },
+  // 20/hr: several people in one room can report; more is a flood.
+  REPORT: { maxRequests: 20, windowInSeconds: 3600 },
   // Per-IP, and venue WiFi / Kenyan carrier CGNAT put a whole room behind one
   // IP: 5/15min locked a workshop out of sign-in (incident 2026-09-02). 60/15min
   // still caps a brute-force at 4/min per IP; bcrypt does the rest.
@@ -253,10 +258,9 @@ const PRESETS = {
   // spent by ~40 people in a room (incident 2026-11-28); 1000/hr fits ~140.
   SIGNUP: { maxRequests: 1000, windowInSeconds: 3600 },
   FORM: { maxRequests: 10, windowInSeconds: 60 },
-  // Signed-in member actions during a live event (team search, roster, profile,
-  // submission): per-IP, and the room shares one IP, so size it for the room.
-  // ~4/min per person at 140 people; the session is the real identity gate.
-  MEMBER_ACTION: { maxRequests: 600, windowInSeconds: 60 },
+  // Signed-in member actions and event polling, counted per address.
+  // 1200/min: 100 phones polling plus judge timers came near 600.
+  MEMBER_ACTION: { maxRequests: 1200, windowInSeconds: 60 },
   READ: { maxRequests: 100, windowInSeconds: 60 },
   // Judges get their own counters: the Upstash prefix is built from
   // max + window, so sharing a pair with the room's presets shares one per-IP
@@ -264,6 +268,8 @@ const PRESETS = {
   // so it stays below FORM's 10 a minute. 9/60 and 300/60 match no other preset.
   JUDGE_ACCESS: { maxRequests: 9, windowInSeconds: 60 },
   JUDGE_READ: { maxRequests: 300, windowInSeconds: 60 },
+  // 10/min, the size judging help had on FORM: each call spends on the model.
+  JUDGE_ASSIST: { maxRequests: 10, windowInSeconds: 60 },
   // Published results get their own counter as well. When results go out the
   // whole room reloads at once: on READ (100 a minute) that burst ran out, and
   // on MEMBER_ACTION it would spend the budget that profile, submissions and
@@ -273,13 +279,15 @@ const PRESETS = {
   // small limit would lock everybody out.
   MCP: { maxRequests: 600, windowInSeconds: 60 },
   // CCK-specific
-  SPEAKER_APPLY: { maxRequests: 3, windowInSeconds: 86400 },  // 3/day
-  DEMO_REQUEST: { maxRequests: 3, windowInSeconds: 86400 },   // 3/day
-  IDEA_SUBMIT: { maxRequests: 3, windowInSeconds: 86400 },    // 3/day
-  JOIN: { maxRequests: 5, windowInSeconds: 86400 },           // 5/day
-  VOLUNTEER_APPLY: { maxRequests: 3, windowInSeconds: 86400 }, // 3/day
+  // 30/day on the next three, IDEA and COMMUNITY_SUBMIT: a few from one room.
+  SPEAKER_APPLY: { maxRequests: 30, windowInSeconds: 86400 },
+  DEMO_REQUEST: { maxRequests: 30, windowInSeconds: 86400 },
+  IDEA_SUBMIT: { maxRequests: 30, windowInSeconds: 86400 },
+  // 150/day: a whole room can apply to join on one night.
+  JOIN: { maxRequests: 150, windowInSeconds: 86400 },
+  VOLUNTEER_APPLY: { maxRequests: 30, windowInSeconds: 86400 }, // 30/day, as above
   PROJECT_SUBMIT: { maxRequests: 3, windowInSeconds: 86400 },    // 3/day
-  COMMUNITY_SUBMIT: { maxRequests: 3, windowInSeconds: 86400 },  // 3/day
+  COMMUNITY_SUBMIT: { maxRequests: 30, windowInSeconds: 86400 }, // 30/day, as above
   BLOG_DRAFT: { maxRequests: 3, windowInSeconds: 86400 },        // 3/day
   // Showcase posting is signed-in, so these are keyed per member (identifier
   // = user), never per IP: 3/day per IP blocked a whole Impact Lab room from
@@ -291,11 +299,10 @@ const PRESETS = {
   COMMUNITY_COMMENT: { maxRequests: 5, windowInSeconds: 3600 },  // 5/hr
   COMMUNITY_UPVOTE: { maxRequests: 20, windowInSeconds: 3600 },  // 20/hr
   // Conversations Live — public event participation (no account required).
-  // 100/day, not 5: the venue WiFi and Kenyan carrier CGNAT put whole rooms
-  // behind one IP; moderation-before-display is the abuse gate, this only
-  // stops floods (sec-review finding 1, 2026-08-28).
-  QUESTION_SUBMIT: { maxRequests: 100, windowInSeconds: 86400 },
-  CONTRIBUTION_SUBMIT: { maxRequests: 100, windowInSeconds: 86400 },
+  // 400/day: 100 people sharing one address, a few each. Moderation before
+  // display is the abuse gate, this only stops floods.
+  QUESTION_SUBMIT: { maxRequests: 400, windowInSeconds: 86400 },
+  CONTRIBUTION_SUBMIT: { maxRequests: 400, windowInSeconds: 86400 },
   // Impact Lab partner form: sent from an organisation's office, not a venue
   // room, so a tight per-IP cap fits. Analytics off keeps client IPs out of
   // Upstash storage; this form stores no IP anywhere.
