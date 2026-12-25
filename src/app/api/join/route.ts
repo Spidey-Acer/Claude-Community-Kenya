@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, allowPublicFormMail } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { sendJoinApplicationNotification } from "@/lib/email"
 import { getSessionUserId } from "@/lib/auth-helpers"
@@ -105,11 +105,13 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    await sendJoinApplicationNotification({
-      name: data.name,
-      email: data.email,
-      audience: karibuData?.karibuAudience ?? null,
-    }).catch(console.error)
+    if (await allowPublicFormMail(request, 2)) {
+      await sendJoinApplicationNotification({
+        name: data.name,
+        email: data.email,
+        audience: karibuData?.karibuAudience ?? null,
+      }).catch(console.error)
+    }
 
     return NextResponse.json(
       {

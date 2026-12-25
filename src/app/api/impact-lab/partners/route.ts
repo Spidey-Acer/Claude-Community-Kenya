@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, allowPublicFormMail } from "@/lib/rate-limit"
 import { sendPartnerApplicationNotice } from "@/lib/email"
 import {
   PARTNER_BODY_MAX_BYTES,
@@ -111,13 +111,15 @@ export async function POST(request: NextRequest) {
 
   // The row is saved: a mail outage must not become a failure the applicant
   // would retry.
-  await sendPartnerApplicationNotice({
-    id,
-    orgName: fields.orgName,
-    sectorLabel: PARTNER_SECTOR_LABELS[fields.sector],
-  }).catch((error: unknown) => {
-    console.error(`${LOG} Team notice failed:`, errorTag(error))
-  })
+  if (await allowPublicFormMail(request, 1)) {
+    await sendPartnerApplicationNotice({
+      id,
+      orgName: fields.orgName,
+      sectorLabel: PARTNER_SECTOR_LABELS[fields.sector],
+    }).catch((error: unknown) => {
+      console.error(`${LOG} Team notice failed:`, errorTag(error))
+    })
+  }
 
   return received()
 }

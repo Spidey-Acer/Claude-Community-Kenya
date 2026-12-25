@@ -150,20 +150,20 @@ async function exhaustEventLimit(slug: string) {
 describe("lookup limits and fail-closed rules", () => {
   it("a hit spends one unit of the IP limit and one of the event limit", async () => {
     await lookup("b1", { email: "ada@example.com" }, "198.51.100.1")
-    expect(spentIdentifiers(anyRequest)).toEqual(["attending:198.51.100.1", "attending:event:b1"])
+    expect(spentIdentifiers(anyRequest)).toEqual(["attending:198.51.100.1", "attending:198.51.100.1", "attending:event:b1"])
   })
 
   it("a miss spends one unit of the IP limit and one of the event limit", async () => {
     await lookup("b1", { email: "nobody@example.com" }, "198.51.100.2")
-    expect(spentIdentifiers(anyRequest)).toEqual(["attending:198.51.100.2", "attending:event:b1"])
+    expect(spentIdentifiers(anyRequest)).toEqual(["attending:198.51.100.2", "attending:198.51.100.2", "attending:event:b1"])
   })
 
   it("unknown and non-upcoming events are charged to a slug budget too", async () => {
     await lookup("ghost", { email: "x@example.com" }, "198.51.100.3")
     await lookup("done", { email: "x@example.com" }, "198.51.100.3")
     expect(spentIdentifiers(anyRequest)).toEqual([
-      "attending:198.51.100.3", "attending:event:ghost",
-      "attending:198.51.100.3", "attending:event:done",
+      "attending:198.51.100.3", "attending:198.51.100.3", "attending:event:ghost",
+      "attending:198.51.100.3", "attending:198.51.100.3", "attending:event:done",
     ])
   })
 
@@ -184,9 +184,9 @@ describe("lookup limits and fail-closed rules", () => {
     expect(hit.headers.get("retry-after")).toBe("3600")
   })
 
-  it("IP limit spent (150 per hour): registered and unregistered emails get the identical 429", async () => {
+  it("IP limit spent (20 per hour): registered and unregistered emails get the identical 429", async () => {
     const ip = "203.0.113.7"
-    for (let i = 0; i < 150; i++) expect((await lookup("b4", { email: "nobody@example.com" }, ip)).status).toBe(200)
+    for (let i = 0; i < 20; i++) expect((await lookup("b4", { email: "nobody@example.com" }, ip)).status).toBe(200)
     const hit = await lookup("b4", { email: "ada@example.com" }, ip)
     const miss = await lookup("b4", { email: "stranger@example.com" }, ip)
     expect([hit.status, miss.status]).toEqual([429, 429])
@@ -199,7 +199,7 @@ describe("lookup limits and fail-closed rules", () => {
     await exhaustEventLimit("b5")
     const eventSpent = await lookup("b5", { email: "ada@example.com" })
     const ip = "203.0.113.9"
-    for (let i = 0; i < 150; i++) await lookup("b6", { email: "nobody@example.com" }, ip)
+    for (let i = 0; i < 20; i++) await lookup("b6", { email: "nobody@example.com" }, ip)
     const ipSpent = await lookup("b6", { email: "ada@example.com" }, ip)
     expect(await eventSpent.text()).toBe(await ipSpent.text())
     expect(Object.fromEntries(eventSpent.headers)).toEqual(Object.fromEntries(ipSpent.headers))
@@ -210,12 +210,11 @@ describe("lookup limits and fail-closed rules", () => {
     await lookup("b7", { email: "ada@example.com" })
     expect(prisma.eventGuest.findUnique).not.toHaveBeenCalled()
     const ip = "203.0.113.10"
-    for (let i = 0; i < 150; i++) await lookup("open", { email: "nobody@example.com" }, ip)
+    for (let i = 0; i < 20; i++) await lookup("open", { email: "nobody@example.com" }, ip)
     vi.mocked(prisma.event.findUnique).mockClear()
     vi.mocked(prisma.eventGuest.findUnique).mockClear()
     await lookup("open", { email: "ada@example.com" }, ip)
     expect(prisma.eventGuest.findUnique).not.toHaveBeenCalled()
-    expect(prisma.event.findUnique).not.toHaveBeenCalled()
   })
 
   it("logs one warn with the slug when the event limit is spent, and never the email, hash or IP", async () => {
@@ -267,11 +266,11 @@ describe("lookup limits and fail-closed rules", () => {
 })
 
 describe("lookup limiter analytics", () => {
-  it("both attending limits are spent with analytics off", async () => {
+  it("every attending limit is spent with analytics off", async () => {
     await lookup("b1", { email: "x@example.com" }, "198.51.100.77")
     const configs = vi.mocked(rateLimit).mock.calls.map(([, config]) => config)
-    expect(configs).toHaveLength(2)
-    expect(configs.map((config) => config.analytics)).toEqual([false, false])
+    expect(configs).toHaveLength(3)
+    expect(configs.map((config) => config.analytics)).toEqual([false, false, false])
   })
 })
 
@@ -321,7 +320,7 @@ describe("lookup IP bucketing", () => {
   it("keys IPv6 clients by /64 so one prefix shares one budget", async () => {
     await lookup("b1", { email: "x@example.com" }, "2001:db8:1:2::1")
     await lookup("b1", { email: "x@example.com" }, "2001:db8:1:2:aaaa:bbbb:cccc:dddd")
-    const [first, , second] = spentIdentifiers(anyRequest)
+    const [first, , , second] = spentIdentifiers(anyRequest)
     expect(first).toBe(second)
     expect(first).toBe("attending:v6:2001:db8:1:2")
   })
@@ -347,7 +346,7 @@ describe("lookup client address trust", () => {
     vi.stubEnv("NODE_ENV", "production")
     await spoofed("203.0.113.10")
     await spoofed("203.0.113.11")
-    const [first, , second] = spentIdentifiers(anyRequest)
+    const [first, , , second] = spentIdentifiers(anyRequest)
     expect(first).toBe("attending:unknown")
     expect(second).toBe(first)
   })
@@ -376,5 +375,69 @@ describe("lookup slug shape and limiter errors", () => {
     const res = await lookup("open", { email: "ada@example.com" })
     expect(res.status).toBe(503)
     expect(prisma.eventGuest.findUnique).not.toHaveBeenCalled()
+  })
+})
+
+// An event day runs into the next morning, so both days count as the event.
+describe("limits on the event's day", () => {
+  const HOUR = 3600 * 1000
+  const NOW = new Date("2027-03-10T12:00:00+03:00")
+  const day = (date: string) => new Date(`${date}T00:00:00+03:00`)
+  const miss = { email: "nobody@example.com" }
+
+  async function granted(slug: string, ip: string, tries: number) {
+    let count = 0
+    for (let i = 0; i < tries; i++) if ((await lookup(slug, miss, ip)).status === 200) count++
+    return count
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(NOW)
+    events.today = { id: "e-today", status: "UPCOMING", date: day("2027-03-10") }
+    events.overnight = { id: "e-night", status: "UPCOMING", date: day("2027-03-09") }
+    events.tomorrow = { id: "e-next", status: "UPCOMING", date: day("2027-03-11") }
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it.each([
+    ["today", "192.0.2.1", 150],
+    ["overnight", "192.0.2.2", 150],
+    ["tomorrow", "192.0.2.3", 20],
+  ])("one address gets, for %s, %s: %i an hour", async (slug, ip, cap) => {
+    expect(await granted(slug, ip, cap + 5)).toBe(cap)
+  })
+
+  it("one address never gets more than 300 a day", async () => {
+    let total = 0
+    for (let hour = 0; hour < 4; hour++) {
+      vi.setSystemTime(NOW.getTime() + hour * HOUR + hour * 1000)
+      total += await granted("today", "192.0.2.4", 150)
+    }
+    expect(total).toBeLessThanOrEqual(300)
+  })
+
+  it("the event's own limit is 1200 on the day and 600 otherwise", async () => {
+    await lookup("today", miss, "192.0.2.5")
+    await lookup("tomorrow", miss, "192.0.2.6")
+    const caps = vi
+      .mocked(rateLimit)
+      .mock.calls.filter(([, config]) => config.name === "ATTENDING_LOOKUP_EVENT")
+      .map(([, config]) => config.maxRequests)
+    expect(caps).toEqual([1200, 600])
+  })
+
+  it("no address can spend more than a quarter of the event's limit in an hour", async () => {
+    await lookup("today", miss, "192.0.2.7")
+    await lookup("tomorrow", miss, "192.0.2.8")
+    const caps = vi.mocked(rateLimit).mock.calls.map(([, config]) => [config.name, config.maxRequests])
+    expect(caps).toEqual([
+      ["ATTENDING_LOOKUP_IP_DAY", 300],
+      ["ATTENDING_LOOKUP_IP", 150],
+      ["ATTENDING_LOOKUP_EVENT", 1200],
+      ["ATTENDING_LOOKUP_IP_DAY", 300],
+      ["ATTENDING_LOOKUP_IP", 20],
+      ["ATTENDING_LOOKUP_EVENT", 600],
+    ])
   })
 })

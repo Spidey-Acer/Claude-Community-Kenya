@@ -25,8 +25,7 @@ export const maxDuration = 30;
 
 const anthropic = createAnthropic();
 
-// 30/hr per address: about a US cent a message, and checkBudget caps the site at $50 a day.
-const KARIBU_RATE_LIMIT = { name: "KARIBU_CHAT", maxRequests: 30, windowInSeconds: 3600 };
+const KARIBU_RATE_LIMIT = { name: "KARIBU_CHAT", maxRequests: 5, windowInSeconds: 3600 };
 
 const MAX_MESSAGES = 8;
 const MAX_MESSAGE_CHARS = 300;

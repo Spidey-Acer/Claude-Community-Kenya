@@ -46,6 +46,8 @@ export interface RateLimitConfig {
   identifier?: (request: NextRequest) => string
   /** Upstash analytics (keeps identifiers, e.g. IPs). Defaults to true; set false for privacy-sensitive limits. */
   analytics?: boolean
+  /** Upstash lets a request pass when Redis is slow to answer. Set to treat that as unreadable instead. */
+  failOnTimeout?: boolean
 }
 
 /**
@@ -134,8 +136,9 @@ async function redisRateLimit(
       prefix: `cck:rl:${counterKey(config)}`,
     })
 
-    const { success, remaining, limit, reset } =
+    const { success, remaining, limit, reset, reason } =
       await customRateLimit.limit(identifier)
+    if (config.failOnTimeout && reason === "timeout") throw new Error("Redis timed out")
 
     const now = Math.floor(Date.now() / 1000)
     const resetTime =
@@ -183,6 +186,49 @@ export async function rateLimit(
   }
 
   return { ...result, headers }
+}
+
+/** All mail caused by public forms, a day. Reset and verification mail do not pass through here. */
+const PUBLIC_FORM_MAIL: RateLimitConfig = {
+  name: "PUBLIC_FORM_MAIL",
+  maxRequests: 200,
+  windowInSeconds: 86400,
+  analytics: false,
+  failOnTimeout: true,
+  identifier: () => "site",
+}
+
+/** One log line and one audit entry a day once the total is spent. */
+async function reportMailSpent(request: NextRequest): Promise<void> {
+  const first = await rateLimit(request, { ...PUBLIC_FORM_MAIL, name: "PUBLIC_FORM_MAIL_ALERT", maxRequests: 1 })
+  if (!first.success) return
+  console.warn(JSON.stringify({ kind: "public-form-mail-spent", limit: PUBLIC_FORM_MAIL.maxRequests }))
+  const { logAudit, SYSTEM_USER_ID } = await import("@/lib/audit-log")
+  await logAudit({
+    userId: SYSTEM_USER_ID,
+    action: "REJECT",
+    entity: "PublicFormMail",
+    changes: { limit: PUBLIC_FORM_MAIL.maxRequests },
+  })
+}
+
+/**
+ * Takes `mails` from the daily total. False means send nothing: the total is
+ * spent, or it cannot be read. The caller has already saved the form.
+ */
+export async function allowPublicFormMail(request: NextRequest, mails: number): Promise<boolean> {
+  try {
+    for (let i = 0; i < mails; i++) {
+      if (!(await rateLimit(request, PUBLIC_FORM_MAIL)).success) {
+        await reportMailSpent(request)
+        return false
+      }
+    }
+    return true
+  } catch (error) {
+    console.error("[public-form-mail] Counter unreadable, no mail sent:", error)
+    return false
+  }
 }
 
 /**
