@@ -129,3 +129,33 @@ export async function deleteEvent(
   )
   return { ok: true, record: existing }
 }
+
+export interface EventDeleteImpact {
+  guests: number
+  questionSessions: number
+  questions: number
+  contributions: number
+  conversationsPages: number
+  /** Kept on delete, but no longer tied to an event, so no album shows them. */
+  photos: number
+}
+
+/** The linked rows deleteEvent takes with it. */
+export async function eventDeleteImpact(id: string, db: Db): Promise<Saved<EventDeleteImpact> | NotFound> {
+  const existing = await db.event.findUnique({ where: { id }, select: { id: true } })
+  if (!existing) return { ok: false, reason: "not_found" }
+
+  // One at a time: inside a transaction there is only one connection.
+  const where = { eventId: id }
+  const guests = await db.eventGuest.count({ where })
+  const questionSessions = await db.eventQuestionSession.count({ where })
+  const questions = await db.eventQuestion.count({ where: { session: where } })
+  const contributions = await db.eventContribution.count({ where })
+  const conversationsPages = await db.conversationsPage.count({ where })
+  const photos = await db.meetupPhoto.count({ where })
+
+  return {
+    ok: true,
+    record: { guests, questionSessions, questions, contributions, conversationsPages, photos },
+  }
+}
