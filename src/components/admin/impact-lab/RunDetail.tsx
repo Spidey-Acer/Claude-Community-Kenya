@@ -238,7 +238,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
     )
   }
 
-  if (!detail) return null
+  if (!detail) return <p role="alert" className="lab-alert m-3">{error ?? "This run could not be loaded."}</p>
 
   const { result } = detail
   const summaryByTeam = new Map(
