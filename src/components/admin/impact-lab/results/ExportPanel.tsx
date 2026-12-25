@@ -191,8 +191,7 @@ export function ExportPanel({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">Export the record</h2>
-        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
+        <p className="mt-1 text-sm text-[var(--adm-text-2)]">
           The complete results of the event in one file — what every team built, how it was
           judged, and who won. Generated fresh on each download; nothing is stored.
         </p>
@@ -209,7 +208,7 @@ export function ExportPanel({ cohort }: { cohort: string }) {
               type="button"
               onClick={() => void download(format)}
               disabled={building !== null}
-              className="group flex items-start gap-3 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4 text-left transition-colors hover:border-[var(--adm-line-strong)] hover:bg-[var(--adm-l1)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="lab-box"
             >
               {isBuilding ? (
                 <Loader2 className={`mt-0.5 h-5 w-5 shrink-0 animate-spin ${accentClass}`} aria-hidden />
@@ -220,10 +219,10 @@ export function ExportPanel({ cohort }: { cohort: string }) {
                 />
               )}
               <span>
-                <span className="block text-[13px] font-mono font-semibold text-[var(--adm-text)]">
+                <span className="block text-sm font-semibold text-[var(--adm-text)]">
                   {isBuilding ? `Building ${format === "xlsx" ? "Excel" : "PDF"}…` : label}
                 </span>
-                <span className="mt-1 block text-[13px] font-mono leading-relaxed text-[var(--adm-text-2)]">
+                <span className="mt-1 block text-sm leading-relaxed text-[var(--adm-text-2)]">
                   {description}
                 </span>
               </span>
@@ -233,8 +232,8 @@ export function ExportPanel({ cohort }: { cohort: string }) {
       </div>
 
       {state.status === "building" && (
-        <div className="space-y-2 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4" role="status">
-          <div className="flex items-center justify-between gap-3 text-[13px] font-mono text-[var(--adm-text)]">
+        <div className="lab-box space-y-2" role="status">
+          <div className="flex items-center justify-between gap-3 text-sm text-[var(--adm-text)]">
             <span className="truncate">{state.label}</span>
             <span className="shrink-0 text-[var(--adm-text-2)]">{state.percent}%</span>
           </div>
@@ -244,7 +243,7 @@ export function ExportPanel({ cohort }: { cohort: string }) {
               style={{ width: `${state.percent}%` }}
             />
           </div>
-          <div className="flex items-center justify-between gap-3 text-[13px] font-mono text-[var(--adm-muted)]">
+          <div className="flex items-center justify-between gap-3 text-sm text-[var(--adm-muted)]">
             <span>Elapsed {Math.max(0, Math.round((now - state.startedAt) / 1000))}s</span>
             {now - state.lastEventAt > STALL_THRESHOLD_MS && (
               <span className="flex items-center gap-1 text-[var(--adm-wait)]">
@@ -257,12 +256,12 @@ export function ExportPanel({ cohort }: { cohort: string }) {
       )}
 
       {state.status === "failed" && (
-        <p role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+        <p role="alert" className="text-sm text-[var(--adm-fail)]">
           {state.message}
         </p>
       )}
 
-      <div className="space-y-2 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-wait)]">
+      <div className="lab-warn space-y-2">
         <p>
           {published
             ? "Ranks in both files show the announced placing (the panel's deliberated podium) and the raw score order side by side, each labelled — the two disagree by design."
@@ -274,7 +273,7 @@ export function ExportPanel({ cohort }: { cohort: string }) {
         </p>
       </div>
 
-      <p className="flex items-start gap-2 text-[13px] font-mono text-[var(--adm-text-2)]">
+      <p className="flex items-start gap-2 text-sm text-[var(--adm-text-2)]">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--adm-fail)]" aria-hidden />
         <span>
           Both files contain every participant&apos;s name and email. Share them deliberately.

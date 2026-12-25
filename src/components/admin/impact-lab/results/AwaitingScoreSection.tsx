@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Loader2, Save, Sparkles } from "lucide-react"
 import { apiGet, apiSend } from "../api"
 import type { SerializedRubric } from "@/lib/impact-lab/judging"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
 
 interface AwaitingTeam {
   teamId: string
@@ -145,7 +146,7 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
 
   if (loading) {
     return (
-      <div className="p-8 text-center">
+      <div className="p-8 text-center" role="status" aria-label="Loading">
         <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
@@ -153,7 +154,7 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
 
   if (loadError || !teams || !rubric) {
     return (
-      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
+      <div className="lab-alert">
         {loadError ?? "No data"}
       </div>
     )
@@ -162,10 +163,7 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">
-          Teams awaiting a score
-        </h2>
-        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
+        <p className="mt-1 text-sm text-[var(--adm-text-2)]">
           These teams submitted work but no judge ever reached their table. Without a
           score they would be published with no result at all.
         </p>
@@ -174,16 +172,14 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
       {savedTeams.length > 0 && (
         <div
           role="status"
-          className="rounded border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-go)]"
+          className="rounded border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] p-3 text-sm text-[var(--adm-go)]"
         >
           Saved as organiser review: {savedTeams.map((t) => t.teamName).join(", ")}
         </div>
       )}
 
       {teams.length === 0 ? (
-        <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-          Every submitted team has a score.
-        </p>
+        <EmptyState message="Every submitted team has a score." />
       ) : (
         teams.map((team) => {
           const state = stateFor(team.teamId)
@@ -200,14 +196,14 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
           return (
             <div
               key={team.teamId}
-              className="space-y-4 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4"
+              className="lab-box space-y-4"
             >
               <div>
-                <p className="text-[13px] font-mono font-semibold text-[var(--adm-text)]">
+                <p className="text-sm font-semibold text-[var(--adm-text)]">
                   {team.teamName}
                 </p>
-                <p className="text-[13px] font-mono text-[var(--adm-text-2)]">{team.projectName}</p>
-                <div className="mt-1 flex flex-wrap gap-3 text-[13px] font-mono">
+                <p className="text-sm text-[var(--adm-text-2)]">{team.projectName}</p>
+                <div className="mt-1 flex flex-wrap gap-3 text-sm">
                   <a
                     href={team.repoUrl}
                     target="_blank"
@@ -232,10 +228,10 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
               <div className="grid gap-2 sm:grid-cols-2">
                 {Object.entries(team.submission).map(([label, value]) => (
                   <div key={label} className="rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3">
-                    <p className="text-[13px] font-mono text-[var(--adm-muted)]">
+                    <p className="text-sm text-[var(--adm-muted)]">
                       {label}
                     </p>
-                    <p className="mt-1 whitespace-pre-wrap text-[13px] font-mono text-[var(--adm-text)]">
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--adm-text)]">
                       {value}
                     </p>
                   </div>
@@ -252,7 +248,7 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                 {state.drafting ? "Drafting…" : "Draft with Claude"}
               </button>
 
-              <p className="text-[13px] font-mono text-[var(--adm-wait)]">
+              <p className="text-sm text-[var(--adm-wait)]">
                 Claude drafts. You decide. Nothing is saved until you press Save.
               </p>
 
@@ -264,7 +260,7 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                   >
                     <label
                       htmlFor={`${team.teamId}-${criterion.key}`}
-                      className="text-[13px] font-mono text-[var(--adm-text)]"
+                      className="text-sm text-[var(--adm-text)]"
                     >
                       {criterion.label}
                       <span className="ml-1 text-[var(--adm-muted)]">· {criterion.weight}pts</span>
@@ -279,7 +275,7 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                       onChange={(e) => setScore(team.teamId, criterion.key, e.target.value)}
                       className="adm-input"
                     />
-                    <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
+                    <p className="text-sm text-[var(--adm-text-2)]">
                       {state.reasoning[criterion.key] ?? ""}
                     </p>
                   </div>
@@ -297,7 +293,7 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                   {state.saving ? "Saving…" : "Save"}
                 </button>
                 {state.error && (
-                  <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+                  <span role="alert" className="text-sm text-[var(--adm-fail)]">
                     {state.error}
                   </span>
                 )}

@@ -9,14 +9,18 @@ import { JudgingData, PublishStatus, PublishResponse, EMPTY_RESULTS_INPUT_EXTRAS
 import { AnnouncementSelector } from "./AnnouncementSelector"
 import { AnnouncementHeadlines } from "./AnnouncementHeadlines"
 import { ReadinessView, ReadinessPanel } from "./ReadinessPanel"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
 
 export function PublishPanel({
   cohort,
   onAnnouncementChange,
+  onStatus,
 }: {
   cohort: string
   /** Lifted so `PreviewEmailPanel` can preview exactly this selection. */
   onAnnouncementChange: (selection: AnnouncementSelection) => void
+  /** Told whether results are out, so the tab can open the step that comes next. */
+  onStatus?: (published: boolean) => void
 }) {
   const [judging, setJudging] = useState<JudgingData | null>(null)
   const [tracks, setTracks] = useState<EventTrack[]>([])
@@ -70,6 +74,11 @@ export function PublishPanel({
   useEffect(() => {
     void load()
   }, [load])
+
+  const published = publishStatus?.published
+  useEffect(() => {
+    if (published !== undefined) onStatus?.(published)
+  }, [published, onStatus])
 
   const submittedTeams = useMemo(
     () => judging?.teams.filter((t) => t.submission !== null) ?? [],
@@ -200,7 +209,7 @@ export function PublishPanel({
 
   if (loading) {
     return (
-      <div className="p-8 text-center">
+      <div className="p-8 text-center" role="status" aria-label="Loading">
         <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
@@ -208,7 +217,7 @@ export function PublishPanel({
 
   if (loadError || !judging) {
     return (
-      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
+      <div className="lab-alert">
         {loadError ?? "No data"}
       </div>
     )
@@ -216,25 +225,22 @@ export function PublishPanel({
 
   if (!judging.finalRunId) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-        No final run to publish yet — mark a run final to start judging.
-      </p>
+      <EmptyState message="No final run to publish yet — mark a run final to start judging." />
     )
   }
 
   if (publishStatus?.published) {
     return (
       <div className="space-y-4">
-        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">Publish results</h2>
         <div className="flex items-start gap-3 rounded-lg border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] p-4">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--adm-go)]" />
           <div>
-            <p className="text-[13px] font-mono font-semibold text-[var(--adm-go)]">
+            <p className="text-sm font-semibold text-[var(--adm-go)]">
               Results published
               {publishStatus.publishedAt &&
                 ` on ${new Date(publishStatus.publishedAt).toLocaleString()}`}
             </p>
-            <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
+            <p className="mt-1 text-sm text-[var(--adm-text-2)]">
               {publishStatus.recipients} recipient{publishStatus.recipients === 1 ? "" : "s"}{" "}
               queued for the results email. Announced the wrong winners? Use the correction
               panel below the send section — it never sends a second email.
@@ -264,8 +270,7 @@ export function PublishPanel({
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">Publish results</h2>
-          <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
+          <p className="mt-1 text-sm text-[var(--adm-text-2)]">
             A one-way door. This closes submissions and judging, freezes the result, and
             queues one email per recipient. It cannot be undone or run twice.
           </p>
@@ -285,7 +290,7 @@ export function PublishPanel({
       {unscoredSubmitted.length > 0 && (
         <div
           role="alert"
-          className={`flex items-start gap-2 rounded border p-3 text-[13px] font-mono ${
+          className={`flex items-start gap-2 rounded border p-3 text-sm ${
             allowUnscored
               ? "border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] text-[var(--adm-wait)]"
               : "border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] text-[var(--adm-fail)]"
@@ -303,12 +308,12 @@ export function PublishPanel({
       )}
 
       {unscoredSubmitted.length > 0 && (
-        <label className="flex items-start gap-2 text-[13px] font-mono text-[var(--adm-text-2)]">
+        <label className="flex items-start gap-2 text-sm text-[var(--adm-text-2)]">
           <input
             type="checkbox"
             checked={allowUnscored}
             onChange={(e) => setAllowUnscored(e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--adm-wait)]"
+            className="mt-0.5 lab-check"
           />
           <span>
             Publish with unscored teams as participants ({unscoredSubmitted.length}{" "}
@@ -326,8 +331,8 @@ export function PublishPanel({
       />
 
       {preview && (
-        <div className="space-y-4 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4">
-          <p className="text-[13px] font-mono text-[var(--adm-muted)]">
+        <div className="lab-box space-y-4">
+          <p className="text-sm text-[var(--adm-muted)]">
             Preview — exactly what participants will see, by position only
           </p>
 
@@ -337,7 +342,7 @@ export function PublishPanel({
               {preview.overall.map((row) => (
                 <span
                   key={row.teamId}
-                  className="rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-wait)]"
+                  className="rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2 py-1 text-sm text-[var(--adm-wait)]"
                 >
                   #{row.rank} {row.projectName}
                 </span>
@@ -348,36 +353,35 @@ export function PublishPanel({
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {preview.trackWinners.map((w) => (
               <div key={w.track} className="rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] p-2">
-                <p className="truncate text-[13px] font-mono text-[var(--adm-muted)]">
+                <p className="truncate text-sm text-[var(--adm-muted)]">
                   {w.track}
                 </p>
-                <p className="truncate text-[13px] font-mono text-[var(--adm-text)]">{w.projectName}</p>
+                <p className="truncate text-sm text-[var(--adm-text)]">{w.projectName}</p>
               </div>
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded border border-[var(--adm-line)]">
-            <table className="w-full">
+          <div className="rounded border border-[var(--adm-line)]">
+            <table className="adm-table">
               <thead>
-                <tr className="border-b border-[var(--adm-line)]">
+                <tr>
                   {["Position", "Project", "Track"].map((h) => (
                     <th
                       key={h}
-                      className="whitespace-nowrap px-3 py-2 text-left text-[13px] font-mono font-semibold text-[var(--adm-muted)]"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--adm-line)]">
+              <tbody>
                 {preview.ranking.map((row) => (
                   <tr key={row.teamId}>
-                    <td className="px-3 py-2 text-[13px] font-mono text-[var(--adm-muted)]">{row.rank}</td>
-                    <td className="px-3 py-2 text-[13px] font-mono text-[var(--adm-text)]">
+                    <td>{row.rank}</td>
+                    <td>
                       {row.projectName}
                     </td>
-                    <td className="px-3 py-2 text-[13px] font-mono text-[var(--adm-text-2)]">{row.track}</td>
+                    <td>{row.track}</td>
                   </tr>
                 ))}
               </tbody>
@@ -408,7 +412,7 @@ export function PublishPanel({
       </p>
 
       <label className="block max-w-xs">
-        <span className="text-[13px] font-mono text-[var(--adm-muted)]">
+        <span className="text-sm text-[var(--adm-muted)]">
           Type PUBLISH to confirm
         </span>
         <input
@@ -431,10 +435,10 @@ export function PublishPanel({
           {publishing ? "Publishing…" : "Publish results"}
         </button>
         {disabledReason && (
-          <span className="text-[13px] font-mono text-[var(--adm-text-2)]">{disabledReason}</span>
+          <span className="text-sm text-[var(--adm-text-2)]">{disabledReason}</span>
         )}
         {publishError && (
-          <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+          <span role="alert" className="text-sm text-[var(--adm-fail)]">
             {publishError}
           </span>
         )}

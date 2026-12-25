@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useState, type ReactNode } from "react"
+import { ChevronDown, ChevronRight } from "lucide-react"
 import { AwaitingScoreSection } from "./results/AwaitingScoreSection"
 import { AnnouncementSelection } from "./results/shared"
 import { PublishPanel } from "./results/PublishPanel"
@@ -39,32 +40,82 @@ export function ResultsTab({ cohort }: { cohort: string }) {
     confirmPodium: false,
   })
 
+  // Results out or not decides which step is open until the organiser picks one.
+  const [published, setPublished] = useState<boolean | null>(null)
+  const [justPublished, setJustPublished] = useState(false)
+  const [chosen, setChosen] = useState<Record<string, boolean>>({})
+  const onStatus = useCallback((next: boolean) => {
+    setPublished((previous) => {
+      if (previous === false && next) setJustPublished(true)
+      return next
+    })
+  }, [])
+  const nextStep = published === null ? null : published ? "email" : "publish"
+
+  const fold = (id: string, title: string, children: ReactNode) => (
+    <Fold
+      title={title}
+      open={chosen[id] ?? id === nextStep}
+      onToggle={(open) => setChosen((prev) => ({ ...prev, [id]: open }))}
+    >
+      {children}
+    </Fold>
+  )
+  // The panels that depend on publishing read it once, so they read again after it.
+  const stage = justPublished ? "after" : "before"
+
   return (
-    <div className="space-y-6">
-      <AwaitingScoreSection cohort={cohort} />
-      <div className="border-t border-[var(--adm-line)] pt-6">
-        <PublishPanel cohort={cohort} onAnnouncementChange={setAnnouncement} />
-      </div>
-      <div className="border-t border-[var(--adm-line)] pt-6">
-        <ReviewsSection cohort={cohort} />
-      </div>
-      <div className="border-t border-[var(--adm-line)] pt-6">
-        <PreviewEmailPanel
-          cohort={cohort}
-          announcementMode={announcement.mode}
-          announcedTeamIds={announcement.announcedTeamIds}
-          announcedTrackWinnerIds={announcement.announcedTrackWinnerIds}
-        />
-      </div>
-      <div className="border-t border-[var(--adm-line)] pt-6">
-        <NotifyPanel cohort={cohort} />
-      </div>
-      <div className="border-t border-[var(--adm-line)] pt-6">
-        <CorrectionPanel cohort={cohort} />
-      </div>
-      <div className="border-t border-[var(--adm-line)] pt-6">
-        <ExportPanel cohort={cohort} />
-      </div>
+    <div className="space-y-2">
+      {fold("scores", "1. Teams awaiting a score", <AwaitingScoreSection cohort={cohort} />)}
+      {fold(
+        "publish",
+        "2. Winners, checks and publish",
+        <PublishPanel cohort={cohort} onAnnouncementChange={setAnnouncement} onStatus={onStatus} />
+      )}
+      {fold("reviews", "3. Team reviews", <ReviewsSection cohort={cohort} />)}
+      {fold(
+        "email",
+        "4. Preview and send the email",
+        <div className="space-y-6">
+          <PreviewEmailPanel
+            cohort={cohort}
+            announcementMode={announcement.mode}
+            announcedTeamIds={announcement.announcedTeamIds}
+            announcedTrackWinnerIds={announcement.announcedTrackWinnerIds}
+          />
+          <NotifyPanel key={stage} cohort={cohort} />
+        </div>
+      )}
+      {fold("correct", "5. Correct a published result", <CorrectionPanel key={stage} cohort={cohort} />)}
+      {fold("export", "6. Export the record", <ExportPanel cohort={cohort} />)}
     </div>
+  )
+}
+
+/** A folded step. Its content stays mounted, so it loads and keeps state while closed. */
+function Fold({
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string
+  open: boolean
+  onToggle: (open: boolean) => void
+  children: ReactNode
+}) {
+  const Icon = open ? ChevronDown : ChevronRight
+  return (
+    <section className="lab-fold">
+      <h2>
+        <button type="button" aria-expanded={open} onClick={() => onToggle(!open)}>
+          <Icon size={16} aria-hidden="true" />
+          {title}
+        </button>
+      </h2>
+      <div className="lab-fold-body" hidden={!open}>
+        {children}
+      </div>
+    </section>
   )
 }

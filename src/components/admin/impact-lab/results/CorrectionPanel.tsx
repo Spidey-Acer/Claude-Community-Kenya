@@ -6,6 +6,7 @@ import { apiGet, apiSend } from "../api"
 import { JudgingData, EventTrack, loadEventTracks, teamOptionLabel, AnnouncementSelection } from "./shared"
 import { AnnouncementSelector } from "./AnnouncementSelector"
 import { AnnouncementHeadlines } from "./AnnouncementHeadlines"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
 
 /** What `/results/correct`'s GET returns for one side of the current-vs-proposed comparison. */
 interface AnnouncementView {
@@ -174,7 +175,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
 
   if (loading) {
     return (
-      <div className="p-8 text-center">
+      <div className="p-8 text-center" role="status" aria-label="Loading">
         <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
@@ -182,7 +183,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
 
   if (loadError) {
     return (
-      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
+      <div className="lab-alert">
         {loadError}
       </div>
     )
@@ -191,9 +192,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
   // Nothing to correct until something has actually been published.
   if (!published || !current) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-        Publish results above to unlock corrections.
-      </p>
+      <EmptyState message="Publish results above to unlock corrections." />
     )
   }
 
@@ -210,10 +209,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">
-          Correct a published result
-        </h2>
-        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
+        <p className="mt-1 text-sm text-[var(--adm-text-2)]">
           Rewrites the results pages and share cards to say what the panel actually announced.
           It sends no email — the recipients already sent keep their mail exactly as it was,
           and nobody receives a second one. Use this only to fix a wrong announcement, not to
@@ -222,15 +218,15 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
       </div>
 
       <div className="rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3">
-        <p className="text-[13px] font-mono text-[var(--adm-muted)]">
+        <p className="text-sm text-[var(--adm-muted)]">
           Currently announced — {currentSummary.label}
         </p>
         <ul className="mt-1 space-y-0.5">
           {currentSummary.lines.length === 0 ? (
-            <li className="text-[13px] font-mono text-[var(--adm-muted)]">Nothing announced (score order only).</li>
+            <li className="text-sm text-[var(--adm-muted)]">Nothing announced (score order only).</li>
           ) : (
             currentSummary.lines.map((line) => (
-              <li key={line} className="text-[13px] font-mono text-[var(--adm-text)]">
+              <li key={line} className="text-sm text-[var(--adm-text)]">
                 {line}
               </li>
             ))
@@ -241,13 +237,13 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
       <AnnouncementSelector eligibleTeams={eligibleWinners} tracks={tracks} onChange={setSelection} />
 
       {proposedSummary && (
-        <div className="rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3">
-          <p className="text-[13px] font-mono text-[var(--adm-wait)]">
+        <div className="lab-warn">
+          <p className="text-sm text-[var(--adm-wait)]">
             Proposed — {proposedSummary.label}
           </p>
           <ul className="mt-1 space-y-0.5">
             {proposedSummary.lines.map((line) => (
-              <li key={line} className="text-[13px] font-mono text-[var(--adm-text)]">
+              <li key={line} className="text-sm text-[var(--adm-text)]">
                 {line}
               </li>
             ))}
@@ -263,7 +259,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
       />
 
       <label className="block max-w-xs">
-        <span className="text-[13px] font-mono text-[var(--adm-muted)]">
+        <span className="text-sm text-[var(--adm-muted)]">
           Type CORRECT to confirm
         </span>
         <input
@@ -286,15 +282,15 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
           {correcting ? "Correcting…" : "Correct results"}
         </button>
         {disabledReason && (
-          <span className="text-[13px] font-mono text-[var(--adm-text-2)]">{disabledReason}</span>
+          <span className="text-sm text-[var(--adm-text-2)]">{disabledReason}</span>
         )}
         {correctError && (
-          <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+          <span role="alert" className="text-sm text-[var(--adm-fail)]">
             {correctError}
           </span>
         )}
         {correctedAt && !correctError && (
-          <span className="text-[13px] font-mono text-[var(--adm-go)]">
+          <span className="text-sm text-[var(--adm-go)]">
             Corrected — results pages and share cards now reflect this. No email was sent.
           </span>
         )}
