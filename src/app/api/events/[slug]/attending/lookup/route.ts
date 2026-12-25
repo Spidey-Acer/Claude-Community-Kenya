@@ -23,7 +23,7 @@ import { SITE_CONFIG } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 import { getRedisClient, rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
 import { visitorAddress } from "@/lib/visitor-address"
-import { COMING_UP_STATUSES, isEventOnNow, isEventPast, isEventToday } from "@/lib/event-dates"
+import { COMING_UP_STATUSES, isEventDayOpen, isEventOnNow, isEventToday } from "@/lib/event-dates"
 import { hmacEmail, MAX_EMAIL_LENGTH, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { warnBudgetExhaustedOnce } from "@/lib/attending/warn-once"
 import { ipBucketKey, UNKNOWN_BUCKET } from "@/lib/attending/ip-bucket"
@@ -86,7 +86,7 @@ function clientIp(request: NextRequest): string {
 
 /**
  * `openId` is the event's id when it is open for the card (upcoming status, not
- * yet ended). `onDay` picks the larger limits: the event's day, and past
+ * yet over for the day). `onDay` picks the larger limits: the event's day, and past
  * midnight until an overnight event ends.
  */
 async function findEvent(slug: string): Promise<{ openId: string | null; onDay: boolean }> {
@@ -96,7 +96,7 @@ async function findEvent(slug: string): Promise<{ openId: string | null; onDay: 
   })
   if (!event || !COMING_UP_STATUSES.some((status) => status === event.status)) return { openId: null, onDay: false }
   return {
-    openId: isEventPast(event.date, event.time) ? null : event.id,
+    openId: isEventDayOpen(event.date, event.time) ? event.id : null,
     onDay: isEventToday(event.date) || isEventOnNow(event.date, event.time),
   }
 }

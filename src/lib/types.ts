@@ -18,6 +18,8 @@ export interface Event {
   type: "meetup" | "workshop" | "career-talk" | "hackathon" | "conversations";
   /** "ended" closes registration by date without claiming confirmed completion. */
   status: "upcoming" | "registration-open" | "completed" | "sold-out" | "ended";
+  /** Set by the server: the attending card and guest lookup are open. */
+  cardOpen?: boolean;
   description: string;
   fullDescription?: string;
   agenda?: string[];

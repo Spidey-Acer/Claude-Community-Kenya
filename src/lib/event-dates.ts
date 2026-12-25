@@ -59,6 +59,24 @@ const NAMED_START = new RegExp(
   "i",
 )
 
+/** A time that closes a range: after "to", "till", "until" or a dash. */
+const CLOCK_END = new RegExp(
+  [
+    String.raw`(?:\b(?:to|till|until)\b|[-–—])\s*`,
+    String.raw`(?:(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s?m\b\.?|([01]?\d|2[0-3]):([0-5]\d))`,
+  ].join(""),
+  "gi",
+)
+
+/** A date right after that time, as "Sun 20 Dec" or "December 20". */
+const LEADING_DATE = new RegExp(
+  [
+    String.raw`^,?\s*(?:on\s+)?(?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\b\.?,?\s*)?`,
+    String.raw`(?:(\d{1,2})(?:st|nd|rd|th)?\s+(${MONTHS.join("|")})|(${MONTHS.join("|")})[a-z]*\.?\s+(\d{1,2}))`,
+  ].join(""),
+  "i",
+)
+
 /** When the time text says the event starts, or null when it does not say readably. */
 function namedStart(day: number, time: string): number | null {
   const match = NAMED_START.exec(time)
@@ -96,24 +114,58 @@ function namedEnd(day: number, time: string): number | null {
 }
 
 /**
- * The instants the event is on between. Without a readable start it is on only
- * from the Nairobi midnight that closes its day.
+ * The end a same-day text gives ("4 PM to 7 PM"), or null. It must fall after
+ * the start, or after noon when no start is read, and name no other day.
  */
-function eventBounds(date: string | Date, time?: string | null): { from: number; end: number } | null {
-  const day = dayStart(date)
-  if (Number.isNaN(day)) return null
-  const midnight = day + DAY_MS - EAT_OFFSET_MS
-  return { from: (time ? namedStart(day, time) : null) ?? midnight, end: (time ? namedEnd(day, time) : null) ?? midnight }
+function sameDayEnd(day: number, start: number | null, time: string): number | null {
+  const match = [...time.matchAll(CLOCK_END)].at(-1)
+  if (!match) return null
+  const [whole, hour, minute, half, hour24, minute24] = match
+  if (half && (Number(hour) < 1 || Number(hour) > 12)) return null
+  const named = LEADING_DATE.exec(time.slice(match.index + whole.length))
+  if (named) {
+    const own = new Date(day)
+    const dayOfMonth = Number(named[1] ?? named[4])
+    const month = (named[2] ?? named[3]).toLowerCase()
+    if (own.getUTCDate() !== dayOfMonth || MONTHS[own.getUTCMonth()] !== month) return null
+  }
+  const hours = half ? (Number(hour) % 12) + (half.toLowerCase() === "p" ? 12 : 0) : Number(hour24)
+  const end = day + hours * HOUR_MS + Number((half ? minute : minute24) ?? 0) * 60 * 1000 - EAT_OFFSET_MS
+  return end > (start ?? day + 12 * HOUR_MS - EAT_OFFSET_MS) ? end : null
 }
 
 /**
- * When an event ends. A time text naming a later day ("5 PM Thu 31 Dec to
- * 8 AM Fri 1 Jan EAT") ends it at that moment in Nairobi; anything else ends
- * it with its day. Null when the date cannot be read.
+ * `from` to `end` is when the event is on; without a readable start it is on
+ * only from the Nairobi midnight that closes its day. `closes` is when its day
+ * is over: that midnight, or a later day's end the text names.
+ */
+function eventBounds(date: string | Date, time?: string | null): { from: number; end: number; closes: number } | null {
+  const day = dayStart(date)
+  if (Number.isNaN(day)) return null
+  const midnight = day + DAY_MS - EAT_OFFSET_MS
+  const start = time ? namedStart(day, time) : null
+  const later = time ? namedEnd(day, time) : null
+  const end = later ?? (time ? sameDayEnd(day, start, time) : null) ?? midnight
+  return { from: start ?? midnight, end, closes: later ?? midnight }
+}
+
+/**
+ * When an event ends: the end its time text gives, on its own day or a later
+ * one ("to 8 AM Fri 1 Jan"), else the midnight that closes its day. Null when
+ * the date cannot be read.
  */
 export function eventEnd(date: string | Date, time?: string | null): Date | null {
   const bounds = eventBounds(date, time)
   return bounds && new Date(bounds.end)
+}
+
+/**
+ * True while the attending card and the guest lookup are open: all of the
+ * event's day, and on to a later day's end. They outlast a same-day end.
+ */
+export function isEventDayOpen(date: string | Date, time?: string | null): boolean {
+  const bounds = eventBounds(date, time)
+  return bounds === null || Date.now() < bounds.closes
 }
 
 /** A stored Nairobi midnight can still be the previous day in UTC. */

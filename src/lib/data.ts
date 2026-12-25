@@ -11,7 +11,7 @@ import { loadHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { publicUrl, variantKey } from "@/lib/gallery/r2"
-import { COMING_UP_STATUSES, isEventPast, MAX_DAYS_PAST_DATE, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
+import { COMING_UP_STATUSES, isEventDayOpen, isEventPast, MAX_DAYS_PAST_DATE, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
 import type { Event } from "@/lib/types"
 import type {
   Event as PrismaEvent,
@@ -44,6 +44,7 @@ function mapPrismaEvent(e: PrismaEvent): Event {
     title: decodeHtmlEntities(e.title),
     ...publicEventRegistration(e),
     time: e.time,
+    cardOpen: COMING_UP_STATUSES.some((status) => status === e.status) && isEventDayOpen(e.date, e.time),
     venue: decodeHtmlEntities(e.venue),
     city: e.city,
     type: EVENT_TYPE_MAP[e.type] || "meetup",
@@ -290,7 +291,8 @@ export async function getNextEvent(): Promise<Event | null> {
 export async function getLatestPastEvent(): Promise<Event | null> {
   // A few rows, because the newest may still be running past midnight.
   const rows = await prisma.event.findMany({
-    where: { date: { lt: startOfTodayEAT() } },
+    // Today's too: an event that ended this evening is the latest.
+    where: { date: { lt: new Date(startOfTodayEAT().getTime() + 24 * 60 * 60 * 1000) } },
     orderBy: { date: "desc" },
     take: 5,
   })

@@ -222,7 +222,7 @@ export async function getConversationsEvents(): Promise<ConversationsEventSummar
     venue: decodeHtmlEntities(e.venue),
     city: e.city,
     isPast: isEventPast(e.date, e.time),
-    isLiveToday: isEventToday(e.date) || isEventOnNow(e.date, e.time),
+    isLiveToday: !isEventPast(e.date, e.time) && (isEventToday(e.date) || isEventOnNow(e.date, e.time)),
     result: parseResult(e.conversationsPage?.result),
   }))
 
