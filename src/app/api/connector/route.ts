@@ -3,7 +3,7 @@
  * Absent (404) unless both CONNECTOR_PROOF_* variables are set. See `@/lib/connector/proof`.
  */
 import { NextResponse, type NextRequest } from "next/server"
-import { hasKey, knownMethod, logCall, readProof, whoamiServer } from "@/lib/connector/proof"
+import { checkKey, knownMethod, logCall, readProof, whoamiServer, type KeyState } from "@/lib/connector/proof"
 import { ALLOWED_ORIGINS, readCapped, respond } from "@/lib/mcp/http"
 import { ERROR, failure, handleMessage } from "@/lib/mcp/protocol"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
@@ -15,28 +15,36 @@ async function handle(request: NextRequest) {
   if (!proof) return new NextResponse(null, { status: 404 })
 
   const agent = request.headers.get("user-agent")
-  let accepted = false
+  let auth: KeyState = "absent"
   let method = "-"
   const answer = (response: NextResponse) => {
-    logCall(accepted, agent, method)
+    logCall(response.status, auth, agent, method)
     return response
   }
   const bare = (status: number, headers: Record<string, string> = {}) =>
     answer(new NextResponse(null, { status, headers: { ...NO_STORE, ...headers } }))
 
   try {
-    const limit = await rateLimit(request, RateLimits.CONNECTOR)
+    // The key first: it decides which limit the call counts against, so a
+    // stranger's calls can never use up the real caller's.
+    auth = checkKey(request.headers.get("authorization"), proof)
+    const origin = request.headers.get("origin")
+    const originAllowed = origin === null || ALLOWED_ORIGINS.has(origin)
+    const limit = await rateLimit(
+      request,
+      auth === "ok" && originAllowed
+        ? { ...RateLimits.CONNECTOR, identifier: () => "key" } // one key, so one count
+        : RateLimits.CONNECTOR_REFUSED, // per address
+    )
     const headers = { ...limit.headers, ...NO_STORE }
     if (!limit.success) {
       return answer(respond(failure(429, null, ERROR.invalidRequest, "Too many requests. Try again in a minute."), headers))
     }
-    const origin = request.headers.get("origin")
-    if (origin !== null && !ALLOWED_ORIGINS.has(origin)) {
+    if (!originAllowed) {
       return answer(respond(failure(403, null, ERROR.invalidRequest, "Origin not allowed"), NO_STORE))
     }
     // No detail and no WWW-Authenticate: there is no sign-in to discover.
-    if (!hasKey(request.headers.get("authorization"), proof)) return bare(401)
-    accepted = true
+    if (auth !== "ok") return bare(401)
     if (request.method !== "POST") return bare(405, { Allow: "POST" })
 
     const text = await readCapped(request)

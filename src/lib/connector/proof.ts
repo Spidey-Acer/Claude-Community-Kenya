@@ -39,11 +39,15 @@ export function readProof(): Proof | null {
   return { hash: Buffer.from(hash, "hex"), name }
 }
 
-export function hasKey(authorization: string | null, proof: Proof): boolean {
-  const key = authorization?.match(BEARER_KEY)?.[1]
-  if (!key) return false
+/** One word for the log: how the Authorization header fared. Only "ok" gets in. */
+export type KeyState = "ok" | "absent" | "malformed" | "wrong"
+
+export function checkKey(authorization: string | null, proof: Proof): KeyState {
+  if (authorization === null) return "absent"
+  const key = authorization.match(BEARER_KEY)?.[1]
+  if (!key) return "malformed"
   // Both sides are 32 bytes, so the compare takes the same time for any key.
-  return timingSafeEqual(createHash("sha256").update(key).digest(), proof.hash)
+  return timingSafeEqual(createHash("sha256").update(key).digest(), proof.hash) ? "ok" : "wrong"
 }
 
 export function whoamiServer(name: string): McpServer {
@@ -74,12 +78,11 @@ export function knownMethod(body: string): string {
 }
 
 /** The one line that tells web, phone and Claude Code apart. */
-export function logCall(accepted: boolean, userAgent: string | null, method = "-") {
+export function logCall(status: number, auth: KeyState, userAgent: string | null, method: string) {
   const printable = (userAgent ?? "").replace(/[^\x20-\x7e]/g, "")
   // An agent string carrying a key or a hash is dropped whole.
   const agent = /cckc_|[0-9a-f]{64}/i.test(printable) ? "-" : printable.slice(0, MAX_AGENT)
-  const outcome = accepted ? "accepted" : "refused"
   console.info(
-    `[connector-proof] ${new Date().toISOString()} ${outcome} method=${method} ua=${JSON.stringify(agent)}`,
+    `[connector-proof] ${new Date().toISOString()} status=${status} auth=${auth} method=${method} ua=${JSON.stringify(agent)}`,
   )
 }

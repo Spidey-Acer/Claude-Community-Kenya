@@ -278,7 +278,9 @@ const PRESETS = {
   // small limit would lock everybody out.
   MCP: { maxRequests: 600, windowInSeconds: 60 },
   // Keyed connector: one person's Claude, so far below the public endpoint.
+  // Accepted calls count per key, refused ones per address, never together.
   CONNECTOR: { maxRequests: 120, windowInSeconds: 60 },
+  CONNECTOR_REFUSED: { maxRequests: 120, windowInSeconds: 60 },
   // CCK-specific
   SPEAKER_APPLY: { maxRequests: 3, windowInSeconds: 86400 },  // 3/day
   DEMO_REQUEST: { maxRequests: 3, windowInSeconds: 86400 },   // 3/day

@@ -21,8 +21,12 @@ const VERBS = { GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS }
 const MODERN = "2026-07-28"
 
 let lines: string[] = []
+/** Each test starts past every earlier rate-limit window: accepted calls all share one. */
+let clock = Date.parse("2026-12-26T00:00:00Z")
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime((clock += 61_000))
   lines = []
   database.touched = 0
   vi.stubEnv("CONNECTOR_PROOF_HASH", HASH)
@@ -185,11 +189,19 @@ describe("rule 4: one log line per call", () => {
     return lines.pop() as string
   }
 
-  it("records time, outcome, agent and a known method", async () => {
+  it("records time, status, key state, agent and a known method", async () => {
     await call({ headers: { "user-agent": "Claude-User" }, body: rpc("tools/list") })
-    expect(only()).toMatch(/^\[connector-proof\] \d{4}-\d\d-\d\dT[\d:.]+Z accepted method=tools\/list ua="Claude-User"$/)
-    await call({ auth: "Bearer no", headers: { "user-agent": "x" } })
-    expect(only()).toMatch(/Z refused method=- ua="x"$/)
+    expect(only()).toMatch(/^\[connector-proof\] \d{4}-\d\d-\d\dT[\d:.]+Z status=200 auth=ok method=tools\/list ua="Claude-User"$/)
+  })
+
+  it.each([
+    ["absent", ""],
+    ["malformed", "Bearer no"],
+    ["malformed", `Basic ${KEY}`],
+    ["wrong", `Bearer cckc_${"z".repeat(43)}`],
+  ])("says the Authorization header was %s", async (state, auth) => {
+    await call({ auth, headers: { "user-agent": "x" } })
+    expect(only()).toMatch(new RegExp(`Z status=401 auth=${state} method=- ua="x"$`))
   })
 
   it("does not repeat an unknown method", async () => {
@@ -202,11 +214,13 @@ describe("rule 4: one log line per call", () => {
     expect(only()).toContain(` ua="ab${"z".repeat(118)}"`)
   })
 
-  it("logs refusals that happen before or after the key check", async () => {
+  it("logs the status of every other reply", async () => {
     await call({ headers: { origin: "https://evil.example" } })
-    expect(only()).toContain(" refused ")
+    expect(only()).toContain(" status=403 auth=ok ")
     await call({ verb: "GET" })
-    expect(only()).toContain(" accepted ")
+    expect(only()).toContain(" status=405 auth=ok ")
+    await call({ body: "x".repeat(70_000) })
+    expect(only()).toContain(" status=413 auth=ok ")
   })
 })
 
@@ -238,10 +252,23 @@ describe("rule 5: the public endpoint's guards", () => {
     }
   })
 
-  it("limits each address to 120 calls a minute", async () => {
+  it("limits refused calls per address, leaving the real caller's limit alone", async () => {
     const headers = { "x-forwarded-for": "203.0.113.77" }
-    for (let i = 0; i < 120; i += 1) expect((await call({ headers })).status).toBe(200)
-    expect((await call({ headers })).status).toBe(429)
+    for (let i = 0; i < 120; i += 1) expect((await call({ auth: "", headers })).status).toBe(401)
+    lines = []
+    expect((await call({ auth: "", headers })).status).toBe(429)
+    expect(lines.join()).toContain(" status=429 auth=absent ")
+    // The same address with the key, and a bad Origin from it, are counted apart.
+    expect((await call({ headers })).status).toBe(200)
+    expect((await call({ headers: { ...headers, origin: "https://evil.example" } })).status).toBe(429)
+  })
+
+  it("limits accepted calls per key, whatever the address", async () => {
+    for (let i = 0; i < 120; i += 1) expect((await call()).status).toBe(200)
+    lines = []
+    expect((await call()).status).toBe(429)
+    expect(lines.join()).toContain(" status=429 auth=ok ")
+    expect((await call({ auth: "" })).status).toBe(401)
   })
 
   it("stays off the proxy, so it gets no visitor cookie", () => {
@@ -258,6 +285,8 @@ describe("rule 7: the key script", () => {
     const hash = out.match(/^[0-9a-f]{64}$/m)?.[0]
     // Booleans only: a failure must not print the key.
     expect([Boolean(key), Boolean(hash)]).toEqual([true, true])
+    expect(out.includes("Run it in your own terminal, not inside a Claude session")).toBe(true)
+    expect(out.includes("if you ever paste the key into an address bar, make a new one")).toBe(true)
     vi.stubEnv("CONNECTOR_PROOF_HASH", hash as string)
     expect((await call({ auth: `Bearer ${key}` })).status).toBe(200)
   })
@@ -265,7 +294,6 @@ describe("rule 7: the key script", () => {
 
 describe("rule 8: the end date", () => {
   it("works to the last second of 31 January 2027 in Nairobi, then answers 404", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date("2027-01-31T20:59:59Z"))
     expect((await call()).status).toBe(200)
     vi.setSystemTime(new Date("2027-01-31T21:00:00Z"))
