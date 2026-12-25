@@ -28,7 +28,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection }))
-vi.mock("@/lib/rate-limit", () => ({ rateLimit, RateLimits: { COMMUNITY_UPVOTE: {} } }))
+vi.mock("@/lib/rate-limit", () => ({ rateLimit, perMember: (config: object) => config, RateLimits: { COMMUNITY_UPVOTE: {} } }))
 vi.mock("@/lib/auth-helpers", () => ({ getSessionUserId }))
 
 import { POST } from "../[slug]/react/route"

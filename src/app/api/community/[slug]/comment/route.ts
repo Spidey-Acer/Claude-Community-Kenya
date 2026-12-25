@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, perMember } from "@/lib/rate-limit"
 import {
   zodSanitizeString,
   zodSanitizeMultilineText,
@@ -24,7 +24,12 @@ export async function POST(
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
-  const rateLimitResult = await rateLimit(request, RateLimits.COMMUNITY_COMMENT)
+  // Counted per member when signed in: a venue shares one address.
+  const userId = await getSessionUserId()
+  const rateLimitResult = await rateLimit(
+    request,
+    userId ? perMember(RateLimits.COMMUNITY_COMMENT, userId) : RateLimits.COMMUNITY_COMMENT,
+  )
   if (!rateLimitResult.success) {
     return NextResponse.json(
       { success: false, error: "Too many comments. Please try again later." },
@@ -75,7 +80,6 @@ export async function POST(
 
     // The verified flag is read from the database, never from the request —
     // the client has no say in whether its own comment skips moderation.
-    const userId = await getSessionUserId()
     const user = userId
       ? await prisma.user.findUnique({
           where: { id: userId },

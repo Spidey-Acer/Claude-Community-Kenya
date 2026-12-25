@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, allowFormMails } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { sendJoinApplicationNotification } from "@/lib/email"
 import { getSessionUserId } from "@/lib/auth-helpers"
@@ -66,7 +66,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: true,
-          message: "Application received! Check your email for next steps.",
+          message: "We have your application.",
+          data: { confirmationSent: false },
         },
         { status: 200 }
       )
@@ -105,17 +106,20 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const mails = await allowFormMails(request, data.email)
     await sendJoinApplicationNotification({
       name: data.name,
       email: data.email,
       audience: karibuData?.karibuAudience ?? null,
-    }).catch(console.error)
+    }, mails).catch(console.error)
 
     return NextResponse.json(
       {
         success: true,
-        message: "Application received! Check your email for next steps.",
-        data: { id: application.id },
+        message: mails.confirmation
+          ? "We have your application. Check your email for next steps."
+          : "We have your application.",
+        data: { id: application.id, confirmationSent: mails.confirmation },
       },
       { status: 201 }
     )

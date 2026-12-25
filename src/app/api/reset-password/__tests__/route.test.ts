@@ -7,6 +7,7 @@ import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
+vi.mock("@/lib/sign-in-limit", () => ({ clearSignInTries: vi.fn() }))
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection: vi.fn(() => null) }))
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: new Headers() })),
@@ -19,6 +20,7 @@ vi.mock("bcryptjs", () => ({ default: { hash: vi.fn(async () => "bcrypt-hash") }
 
 import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
+import { clearSignInTries } from "@/lib/sign-in-limit"
 import { POST } from "../route"
 
 const RAW_TOKEN = "a".repeat(64)
@@ -27,6 +29,7 @@ const NEW_PASSWORD = "correct horse battery"
 
 type Row = {
   id: string
+  email: string
   active: boolean
   passwordHash: string
   passwordResetToken: string | null
@@ -67,6 +70,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   row = {
     id: "u1",
+    email: "a@example.com",
     active: true,
     passwordHash: "old-hash",
     passwordResetToken: STORED,
@@ -145,6 +149,16 @@ describe("POST /api/reset-password cheap rejection", () => {
 
     expect(res.status).toBe(400)
     expect(bcrypt.hash).not.toHaveBeenCalled()
+  })
+})
+
+describe("POST /api/reset-password sign-in tries", () => {
+  it("clears them for the account on success only", async () => {
+    await POST(reset("c".repeat(64)))
+    expect(clearSignInTries).not.toHaveBeenCalled()
+
+    await POST(reset(RAW_TOKEN))
+    expect(clearSignInTries).toHaveBeenCalledWith("a@example.com", expect.any(Headers))
   })
 })
 
