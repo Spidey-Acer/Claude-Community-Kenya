@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { SerializedRubric } from "@/lib/impact-lab/judging";
 import type {
@@ -136,13 +137,15 @@ function YourTeamCardBlocks({ cards, projectName }: { cards: YourTeamCards; proj
             {index > 0 && (
               <p className="mb-4 text-center font-inter text-small text-ink">Also: {honour.label}</p>
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element -- rendered per request by the card route, never through the optimiser's cache */}
-            <img
+            <CardImage
               src={src.square}
-              width={1080}
-              height={1080}
               alt={`${honour.placingLine}: ${projectName}`}
               className="mx-auto block aspect-square w-full max-w-[480px] rounded-xl border border-sand"
+              fallback={
+                <p className="text-center font-inter text-subtitle font-semibold text-ink">
+                  {honour.label}: {projectName}
+                </p>
+              }
             />
             <div className={`mt-4 grid grid-cols-1 gap-2 ${index === 0 ? "md:grid-cols-5" : "md:grid-cols-3"}`}>
               <a href={src.square} download className={BUTTON_SECONDARY}>
@@ -170,17 +173,44 @@ function YourTeamCardBlocks({ cards, projectName }: { cards: YourTeamCards; proj
   );
 }
 
+/** A card picture that leaves its words, not a broken-image box, when it will not load. */
+function CardImage({
+  src,
+  alt,
+  className,
+  lazy = false,
+  fallback = null,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+  lazy?: boolean;
+  fallback?: ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <>{fallback}</>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- rendered per request by the card route, never through the optimiser's cache
+    <img
+      src={src}
+      width={1080}
+      height={1080}
+      loading={lazy ? "lazy" : undefined}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+}
+
 /** One winner's card with its caption; a caption alone when no image URL could be derived. */
 function WinnerCard({ cell }: { cell: WinnerCardCell }) {
   return (
     <figure className="min-w-0">
       {cell.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- rendered per request by the card route, never through the optimiser's cache
-        <img
+        <CardImage
           src={cell.imageUrl}
-          width={1080}
-          height={1080}
-          loading="lazy"
+          lazy
           alt={`${cell.caption}: ${cell.projectName}`}
           className="block aspect-square w-full rounded-card border border-sand"
         />
