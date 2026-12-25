@@ -4,11 +4,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
+const db = vi.hoisted(() => ({ jobRun: { create: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() } }))
+vi.mock("@/lib/ops/job-run-db", () => ({
+  writeRecord: vi.fn(async (write: (d: typeof db) => unknown) => write(db)),
+  onFreshConnection: vi.fn(async () => 0),
+}))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    $transaction: vi.fn(async (writes: Promise<unknown>[]) => Promise.all(writes)),
-    $executeRaw: vi.fn(async () => 1),
-    jobRun: { create: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
     onboardingSession: { updateMany: vi.fn(async () => ({ count: 1 })) },
     event: { findMany: vi.fn(async () => []) },
     eventGuest: { deleteMany: vi.fn(async () => ({ count: 2 })) },
@@ -18,7 +20,6 @@ vi.mock("@/lib/prisma", () => ({
 }))
 vi.mock("@/lib/gallery/bundle", () => ({ isBundleStale: vi.fn(), buildEventBundle: vi.fn() }))
 
-import { prisma } from "@/lib/prisma"
 import vercel from "../../../../../vercel.json"
 
 beforeEach(() => {
@@ -39,12 +40,12 @@ describe.each(vercel.crons)("$path", ({ path }) => {
 
   it("records its run", async () => {
     expect((await call("Bearer s3cret")).status).toBe(200)
-    expect(vi.mocked(prisma.jobRun.create).mock.calls[0][0].data.job).toBe(name)
-    expect(vi.mocked(prisma.jobRun.upsert).mock.calls[0][0].update).toMatchObject({ outcome: "ok" })
+    expect(vi.mocked(db.jobRun.create).mock.calls[0][0].data.job).toBe(name)
+    expect(vi.mocked(db.jobRun.upsert).mock.calls[0][0].update).toMatchObject({ outcome: "ok" })
   })
 
   it("records nothing for an unauthorised call", async () => {
     expect((await call("Bearer nope")).status).toBe(401)
-    expect(prisma.jobRun.create).not.toHaveBeenCalled()
+    expect(db.jobRun.create).not.toHaveBeenCalled()
   })
 })

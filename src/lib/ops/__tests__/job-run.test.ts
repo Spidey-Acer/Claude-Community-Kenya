@@ -2,20 +2,17 @@
 // never store personal data in the error message.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { readFile } from "node:fs/promises"
 import { NextResponse } from "next/server"
 
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
-    $transaction: vi.fn(async (writes: Promise<unknown>[]) => Promise.all(writes)),
-    $executeRaw: vi.fn(async () => 1),
-    jobRun: { create: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
-  },
-}))
+const db = vi.hoisted(() => ({ jobRun: { create: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() } }))
+vi.mock("../job-run-db", () => ({ writeRecord: vi.fn(async (write: (d: typeof db) => unknown) => write(db)) }))
+// The recorder must not touch the jobs' own client.
+vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 
-import { prisma } from "@/lib/prisma"
 import { cleanError, runRecorded } from "../job-run"
 
-const table = prisma.jobRun
+const table = db.jobRun
 const NOW = new Date("2026-12-25T03:00:00Z")
 const finished = () => vi.mocked(table.upsert).mock.calls[0][0].update as Record<string, unknown>
 
@@ -53,16 +50,6 @@ describe("runRecorded", () => {
     })
   })
 
-  it("asks the database to end a wait, inside each write's own transaction", async () => {
-    await runRecorded("purge-x", async () => NextResponse.json({}))
-    const calls = vi.mocked(prisma.$transaction).mock.calls as unknown as [unknown[]][]
-    expect(calls).toHaveLength(3)
-    for (const [writes] of calls) expect(writes).toHaveLength(2)
-    const sql = vi.mocked(prisma.$executeRaw).mock.calls.map((c) => (c[0] as unknown as string[]).join("?"))
-    expect(sql).toHaveLength(3)
-    expect(sql[0]).toMatch(/set_config\('lock_timeout'[\s\S]*true\)[\s\S]*set_config\('statement_timeout'[\s\S]*true\)/)
-  })
-
   it("records a thrown error and rethrows it", async () => {
     const boom = new TypeError("no route to host")
     await expect(runRecorded("purge-x", async () => { throw boom })).rejects.toBe(boom)
@@ -94,16 +81,29 @@ describe("runRecorded", () => {
     expect(console.error).toHaveBeenCalledTimes(1)
   })
 
-  it("does not wait for a database that never answers", async () => {
+  it("starts the job at once and waits two seconds in all for a silent database", async () => {
     const hang = () => new Promise(() => undefined) as never
-    vi.mocked(table.create).mockImplementation(hang)
-    vi.mocked(table.upsert).mockImplementation(hang)
+    table.create.mockImplementation(hang)
+    table.upsert.mockImplementation(hang)
     const job = vi.fn(async () => NextResponse.json({ ok: true }))
-    const pending = runRecorded("purge-x", job)
-    await vi.advanceTimersByTimeAsync(2000)
+    let answered = false
+    const pending = runRecorded("purge-x", job).then((r) => {
+      answered = true
+      return r
+    })
+    await vi.advanceTimersByTimeAsync(0)
     expect(job).toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(2000)
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(answered).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(answered).toBe(true)
     expect((await pending).status).toBe(200)
+    expect(console.error).toHaveBeenCalledTimes(1)
+  })
+
+  it("has no transaction anywhere", async () => {
+    const source = await readFile(new URL("../job-run.ts", import.meta.url), "utf8")
+    expect(source).not.toContain("$transaction")
   })
 })
 

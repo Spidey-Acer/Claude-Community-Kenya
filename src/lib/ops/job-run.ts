@@ -1,18 +1,17 @@
 /**
  * The history of the scheduled jobs: one row per run in `job_runs`.
  *
- * Recording is best effort. Every write is capped in time and its failure is
- * swallowed with one log line, so a missing table or a slow database never
- * stops a job. Counts are numbers only and error messages are cleaned: no
+ * Recording is best effort and has its own database client (job-run-db.ts). The
+ * job does not wait for the first write, and waits at most two seconds for all
+ * of them once its own work is done. A failure is one log line. Counts are numbers only and error messages are cleaned: no
  * email, name, token, query text or stack is stored.
  */
 import { randomUUID } from "node:crypto"
 import type { NextResponse } from "next/server"
-import { prisma } from "@/lib/prisma"
-import type { Prisma } from "@/generated/prisma/client"
+import { writeRecord } from "@/lib/ops/job-run-db"
 
 export const RETENTION_DAYS = 90
-const WRITE_TIMEOUT_MS = 2000
+const RECORDING_WAIT_MS = 2000
 
 export interface JobRecorder {
   counts(values: Record<string, number>): void
@@ -60,32 +59,6 @@ export function cleanError(error: unknown): { errorClass: string; errorMessage: 
   return { errorClass, errorMessage: cleaned.slice(0, MESSAGE_LENGTH) || "message withheld" }
 }
 
-/**
- * Runs one write in its own transaction, in which the database ends a wait on a
- * lock or a slow statement: an abandoned write would otherwise keep its pooled
- * connection, and the job's own queries would queue behind it. The timer covers
- * a database that does not answer at all. Resolves false when the write did not
- * succeed.
- */
-async function attempt(write: () => Prisma.PrismaPromise<unknown>): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<boolean>((resolve) => {
-    timer = setTimeout(() => resolve(false), WRITE_TIMEOUT_MS)
-  })
-  const written = (async () => {
-    await prisma.$transaction([
-      prisma.$executeRaw`SELECT set_config('lock_timeout', '1500ms', true), set_config('statement_timeout', '1800ms', true)`,
-      write(),
-    ])
-    return true
-  })().catch(() => false)
-  try {
-    return await Promise.race([written, timeout])
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
 export async function runRecorded(
   job: string,
   work: (run: JobRecorder) => Promise<NextResponse>,
@@ -98,28 +71,35 @@ export async function runRecorded(
   let skipped = false
   let logged = false
 
-  const save = async (write: () => Prisma.PrismaPromise<unknown>) => {
-    if ((await attempt(write)) || logged) return
+  const report = () => {
+    if (logged) return
     logged = true
     console.error(`[job-run] could not record the run of ${job}`)
   }
+  const save = (write: Parameters<typeof writeRecord>[0]) => writeRecord(write).catch(report)
 
-  await Promise.all([
-    save(() => prisma.jobRun.create({ data: { id, job, startedAt } })),
-    save(() => prisma.jobRun.deleteMany({ where: { startedAt: { lt: cutoff } } })),
-  ])
+  // Not awaited: the job starts at once. The one connection keeps the writes in order.
+  const started = save((db) => db.jobRun.create({ data: { id, job, startedAt } }))
 
-  const finish = (outcome: "ok" | "failed" | "skipped", error?: unknown) => {
+  const finish = async (outcome: "ok" | "failed" | "skipped", error?: unknown) => {
     const data = {
       finishedAt: new Date(),
       outcome,
       counts,
       ...(outcome === "failed" && error !== undefined ? cleanError(error) : {}),
     }
-    // Upsert: the run is still recorded if only the first write failed.
-    return save(() =>
-      prisma.jobRun.upsert({ where: { id }, create: { id, job, startedAt, ...data }, update: data }),
-    )
+    const writes = Promise.all([
+      started,
+      // Upsert: the run is still recorded if only the first write failed.
+      save((db) => db.jobRun.upsert({ where: { id }, create: { id, job, startedAt, ...data }, update: data })),
+      save((db) => db.jobRun.deleteMany({ where: { startedAt: { lt: cutoff } } })),
+    ])
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const gaveUp = new Promise<void>((resolve) => {
+      timer = setTimeout(() => resolve(report()), RECORDING_WAIT_MS)
+    })
+    await Promise.race([writes, gaveUp])
+    clearTimeout(timer)
   }
 
   const recorder: JobRecorder = {
