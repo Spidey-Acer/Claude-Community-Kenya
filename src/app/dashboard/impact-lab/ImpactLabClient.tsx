@@ -249,7 +249,7 @@ export function ImpactLabClient({
             setPhase("loading");
             setReloadKey((k) => k + 1);
           }}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-clay transition-colors"
+          className="min-h-11 mt-3 inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-clay transition-colors"
         >
           Try again
         </button>
@@ -437,7 +437,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-4 py-1.5 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover"
+                  className="min-h-11 inline-flex items-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-4 py-1.5 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover"
                 >
                   Hear about the next one
                 </a>
@@ -455,8 +455,8 @@ export function ImpactLabClient({
           aria-label="Registration not found"
         >
           <div className="flex flex-wrap items-start gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-band-bg bg-band-bg">
-              <SearchX className="h-5 w-5 text-on-band" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-clay bg-paper-alt">
+              <SearchX className="h-5 w-5 text-clay" />
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="font-inter text-body font-semibold text-ink">
@@ -485,7 +485,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.discord}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-on-band transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-clay transition-colors"
                 >
                   Discord
                 </a>
@@ -493,7 +493,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-on-band transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-clay transition-colors"
                 >
                   WhatsApp
                 </a>
@@ -521,8 +521,8 @@ export function ImpactLabClient({
             aria-label="Team status"
           >
             <div className="flex flex-wrap items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-band-bg bg-band-bg">
-                <Users className="h-5 w-5 text-on-band" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-clay bg-paper-alt">
+                <Users className="h-5 w-5 text-clay" />
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="font-inter text-body font-semibold text-ink">
@@ -536,7 +536,7 @@ export function ImpactLabClient({
                     href={SOCIAL_LINKS.discord}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-on-band font-semibold hover:text-on-band-dark"
+                    className="text-clay font-semibold hover:text-clay-dark"
                   >
                     Discord
                   </a>{" "}
@@ -545,7 +545,7 @@ export function ImpactLabClient({
                     href={SOCIAL_LINKS.whatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-on-band font-semibold hover:text-on-band-dark"
+                    className="text-clay font-semibold hover:text-clay-dark"
                   >
                     WhatsApp
                   </a>{" "}

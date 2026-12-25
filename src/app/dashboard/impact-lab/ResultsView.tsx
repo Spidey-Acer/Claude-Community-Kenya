@@ -105,7 +105,7 @@ const CRITERIA_COUNT_WORDS: Record<number, string> = {
 const SECTION_LABEL = "font-display text-subtitle font-medium text-ink";
 const EYEBROW = "font-inter text-caption font-semibold text-clay";
 const BUTTON =
-  "inline-flex w-full items-center justify-center whitespace-nowrap rounded-ctl border px-3 py-2.5 font-inter text-small transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay motion-reduce:transition-none";
+  "min-h-11 inline-flex w-full items-center justify-center whitespace-nowrap rounded-ctl border px-3 py-2.5 font-inter text-small transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay motion-reduce:transition-none";
 const BUTTON_SECONDARY = `${BUTTON} border-sand text-ink-soft hover:border-clay hover:text-clay`;
 const BUTTON_PRIMARY = `${BUTTON} border-clay bg-paper-alt text-clay hover:bg-paper-alt`;
 
@@ -420,7 +420,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
                 const trackPosition = `${ordinal(row.trackPosition)} of ${row.trackOf}`;
                 return (
                   <tr key={row.teamId} className={isSelf ? "bg-paper-alt" : undefined}>
-                    <td className="whitespace-nowrap px-4 py-2.5 align-top font-inter text-caption text-ink-muted">{row.rank}</td>
+                    <td className="min-h-11 whitespace-nowrap px-4 py-2.5 align-top font-inter text-small text-ink-muted">{row.rank}</td>
                     <td className="px-4 py-2.5 font-inter text-caption text-ink">
                       <span className="inline-flex flex-wrap items-center gap-2">
                         {row.projectName}
@@ -440,13 +440,13 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
                       </span>
                       {commendations[row.teamId] && (
                         <span className="mt-1 block font-inter text-caption text-ink-muted">
-                          <span className=" text-on-band">Judges&apos; commendation:</span>{" "}
+                          <span className=" text-clay">Judges&apos; commendation:</span>{" "}
                           <span className="text-ink-soft">{commendations[row.teamId]}</span>
                         </span>
                       )}
                     </td>
-                    <td className="hidden whitespace-nowrap px-4 py-2.5 font-inter text-caption text-ink-soft sm:table-cell">{row.track}</td>
-                    <td className="hidden whitespace-nowrap px-4 py-2.5 font-inter text-caption text-ink-soft sm:table-cell">{trackPosition}</td>
+                    <td className="min-h-11 hidden whitespace-nowrap px-4 py-2.5 font-inter text-small text-ink-soft sm:table-cell">{row.track}</td>
+                    <td className="min-h-11 hidden whitespace-nowrap px-4 py-2.5 font-inter text-small text-ink-soft sm:table-cell">{trackPosition}</td>
                   </tr>
                 );
               })}
@@ -460,7 +460,6 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
       <motion.section variants={item} aria-label="How these results were decided">
         <h2 className={`mb-3 ${SECTION_LABEL}`}>How these results were decided</h2>
         <div className="space-y-3 rounded-card border border-sand bg-paper-card p-5 text-small leading-relaxed text-ink-soft">
-          <p className="font-inter text-small font-semibold text-ink">How these results were decided</p>
           <p>
             Every project that was submitted has been reviewed against{" "}
             {criteriaPhrase}{results.announcementMode === "champion" ? "" : " and ranked"}. Where the panel saw a live demo, their

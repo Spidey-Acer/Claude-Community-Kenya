@@ -262,7 +262,7 @@ export function SubmitProject({
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft transition-colors hover:border-clay hover:text-clay"
+            className="min-h-11 mt-3 inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft transition-colors hover:border-clay hover:text-clay"
           >
             Try again
           </button>
@@ -270,7 +270,7 @@ export function SubmitProject({
       );
     }
     return (
-      <p className="font-inter text-small text-ink-muted">
+      <p className="font-inter text-caption text-ink-muted">
         <Loader2 className="mr-1.5 inline h-3 w-3 animate-spin" />
         Loading your submission…
       </p>

@@ -165,7 +165,7 @@ export function TeamRoster({
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="rounded-card border border-sand px-3 py-2 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-on-band"
+            className="min-h-11 rounded-card border border-sand px-3 py-2 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay"
             aria-expanded={open}
           >
             {open ? "Done" : "Edit team"}
@@ -176,7 +176,7 @@ export function TeamRoster({
       {rosterLocked && (
         <p
           role="status"
-          className="mt-3 rounded-card border border-band-bg bg-band-bg px-3 py-2 text-small text-on-band"
+          className="mt-3 min-h-11 rounded-card border border-band-bg bg-band-bg px-3 py-2 text-small text-on-band"
         >
           Teams are locked. See the desk to change a team.
         </p>
@@ -201,7 +201,7 @@ export function TeamRoster({
             type="button"
             onClick={() => setLeader()}
             disabled={busyId === "leader"}
-            className="rounded-card border border-sand px-3 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-on-band disabled:opacity-50"
+            className="min-h-11 rounded-card border border-sand px-3 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay disabled:opacity-50"
           >
             {busyId === "leader" ? "Saving…" : "I'll be team leader"}
           </button>
@@ -215,7 +215,7 @@ export function TeamRoster({
               id="leader-handover"
               value={handoverTo}
               onChange={(e) => setHandoverTo(e.target.value)}
-              className="rounded-card border border-sand bg-paper px-2.5 py-1.5 font-inter text-caption text-ink focus:border-clay focus:outline-none"
+              className="min-h-11 rounded-card border border-sand bg-paper px-2.5 py-1.5 font-inter text-caption text-ink focus:border-clay focus:outline-none"
             >
               <option value="">Hand over to…</option>
               {teammates.map((m) => (
@@ -228,7 +228,7 @@ export function TeamRoster({
               type="button"
               onClick={() => setLeader(handoverTo)}
               disabled={!handoverTo || busyId === "leader"}
-              className="rounded-card border border-sand px-3 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-on-band disabled:opacity-50"
+              className="min-h-11 rounded-card border border-sand px-3 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay disabled:opacity-50"
             >
               {busyId === "leader" ? "Saving…" : "Hand over"}
             </button>
@@ -314,7 +314,7 @@ export function TeamRoster({
                             "POST"
                           )
                         }
-                        className="shrink-0 rounded-md border border-band-bg bg-band-bg px-2.5 py-1.5 font-inter text-caption text-on-band transition-colors hover:bg-band-bg-hover disabled:cursor-not-allowed disabled:opacity-40"
+                        className="shrink-0 min-h-11 rounded-md border border-band-bg bg-band-bg px-2.5 py-1.5 font-inter text-caption text-on-band transition-colors hover:bg-band-bg-hover disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {already ? (
                           "on your team"
@@ -370,14 +370,14 @@ export function TeamRoster({
                             type="button"
                             disabled={busyId === m.id}
                             onClick={() => mutate({ participantId: m.id }, "DELETE")}
-                            className="rounded-md border border-error bg-paper-card px-2.5 py-1.5 font-inter text-caption text-error transition-colors hover:bg-paper-card disabled:opacity-40"
+                            className="min-h-11 rounded-md border border-error bg-paper-card px-2.5 py-1.5 font-inter text-caption text-error transition-colors hover:bg-paper-card disabled:opacity-40"
                           >
                             Remove
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmingId(null)}
-                            className="rounded-md border border-sand px-2.5 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay"
+                            className="min-h-11 rounded-md border border-sand px-2.5 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay"
                           >
                             Cancel
                           </button>
@@ -388,7 +388,7 @@ export function TeamRoster({
                         type="button"
                         disabled={busyId === m.id}
                         onClick={() => setConfirmingId(m.id)}
-                        className="shrink-0 rounded-md border border-error bg-paper-card px-2.5 py-1.5 font-inter text-caption text-error transition-colors hover:bg-paper-card disabled:opacity-40"
+                        className="shrink-0 min-h-11 rounded-md border border-error bg-paper-card px-2.5 py-1.5 font-inter text-caption text-error transition-colors hover:bg-paper-card disabled:opacity-40"
                       >
                         <UserMinus className="mr-1 inline h-3 w-3" aria-hidden="true" />
                         remove

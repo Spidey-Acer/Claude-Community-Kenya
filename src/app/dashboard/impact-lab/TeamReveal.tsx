@@ -219,11 +219,11 @@ export function TeamReveal({
             one line, and the check-in control drops to a full row under the
             name so the two never fight over 350px of width. */}
         <div className="relative flex flex-wrap items-start gap-4">
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-ctl border border-band-bg bg-band-bg sm:flex">
-            <PartyPopper className="h-6 w-6 text-on-band" />
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-ctl border border-clay bg-paper-alt sm:flex">
+            <PartyPopper className="h-6 w-6 text-clay" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="mb-1 whitespace-nowrap font-inter text-caption text-on-band">
+            <p className="mb-1 whitespace-nowrap font-inter text-caption text-clay">
               Your team
             </p>
             <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5 font-inter text-xl break-words font-semibold text-ink sm:text-3xl">
@@ -246,7 +246,7 @@ export function TeamReveal({
                 : " · this is your record from the event."}
             </p>
             {cohortActive && trackMismatch && (
-              <p className="mt-2 font-inter text-small text-on-band">
+              <p className="mt-2 font-inter text-caption text-clay">
                 You chose {ownTrackLabel}; your team is in {teamTrackLabel}. If
                 the whole team agreed to switch, change your team&apos;s track
                 above.
@@ -256,13 +256,13 @@ export function TeamReveal({
           <div className="w-full empty:hidden sm:w-auto sm:shrink-0">
             {!cohortActive ? (
               checkedIn ? (
-                <span className="inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-3 py-1.5 font-inter text-small font-semibold text-ink-muted">
+                <span className="min-h-11 inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-3 py-1.5 font-inter text-small font-semibold text-ink-muted">
                   <UserCheck className="h-3.5 w-3.5" />
                   Attended
                 </span>
               ) : null
             ) : checkedIn ? (
-              <span className="inline-flex items-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-3 py-1.5 font-inter text-small font-semibold text-on-band">
+              <span className="min-h-11 inline-flex items-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-3 py-1.5 font-inter text-small font-semibold text-on-band">
                 <UserCheck className="h-3.5 w-3.5" />
                 You&apos;re checked in
               </span>
@@ -280,7 +280,7 @@ export function TeamReveal({
           </div>
         </div>
         {checkInError && (
-          <p role="alert" className="relative mt-3 font-inter text-small text-error">
+          <p role="alert" className="relative mt-3 font-inter text-caption text-error">
             {checkInError}
           </p>
         )}
@@ -321,7 +321,7 @@ export function TeamReveal({
                   </>
       )}
       <motion.section variants={item} aria-label="Teammates">
-        <h3 className="mb-3 font-inter text-small text-ink-muted">
+        <h3 className="mb-3 font-inter text-caption text-ink-muted">
           Your teammates
         </h3>
         <ul className="space-y-3">
@@ -391,7 +391,7 @@ export function TeamReveal({
           <h3 className="mb-3 font-inter text-caption text-ink-muted">
             Why this team
           </h3>
-          <blockquote className="rounded-card border border-band-bg bg-band-bg p-5 text-small leading-relaxed text-ink-soft">
+          <blockquote className="rounded-card border border-clay bg-paper-alt p-5 text-small leading-relaxed text-ink-soft">
             {team.summary}
           </blockquote>
         </motion.section>
@@ -408,7 +408,7 @@ export function TeamReveal({
                 key={strength}
                 className="flex items-start gap-2 text-small text-ink-soft"
               >
-                <span aria-hidden="true" className="font-inter text-on-band">
+                <span aria-hidden="true" className="font-inter text-clay">
                   +
                 </span>
                 {strength}
@@ -423,8 +423,8 @@ export function TeamReveal({
           <h3 className="mb-3 font-inter text-caption text-ink-muted">
             Suggested direction
           </h3>
-          <div className="flex items-start gap-3 rounded-card border border-band-bg bg-band-bg p-5">
-            <Lightbulb className="h-5 w-5 shrink-0 text-on-band" />
+          <div className="flex items-start gap-3 rounded-card border border-clay bg-paper-alt p-5">
+            <Lightbulb className="h-5 w-5 shrink-0 text-clay" />
             <p className="text-small text-ink-soft leading-relaxed">
               {team.projectDirection}
             </p>
@@ -434,23 +434,23 @@ export function TeamReveal({
 
       <motion.section variants={item} aria-label="First 30 minutes">
         <h3 className="mb-3 flex items-center gap-2 font-inter text-caption text-ink-muted">
-          <Users className="h-3.5 w-3.5 text-on-band" />
+          <Users className="h-3.5 w-3.5 text-clay" />
           Your first 30 minutes
         </h3>
         <ol className="space-y-2.5 rounded-card border border-sand bg-paper-card p-5 text-small text-ink-soft">
           <li className="flex items-start gap-2.5">
-            <span className="mt-0.5 font-inter text-caption text-on-band">1.</span>
+            <span className="mt-0.5 font-inter text-caption text-clay">1.</span>
             <span>Find your teammates in the room. Say hi, sit together.</span>
           </li>
           <li className="flex items-start gap-2.5">
-            <span className="mt-0.5 font-inter text-caption text-on-band">2.</span>
+            <span className="mt-0.5 font-inter text-caption text-clay">2.</span>
             <span>
               Agree on your track&apos;s problem. Pick one angle from the
               suggested direction above and commit to it.
             </span>
           </li>
           <li className="flex items-start gap-2.5">
-            <span className="mt-0.5 font-inter text-caption text-on-band">3.</span>
+            <span className="mt-0.5 font-inter text-caption text-clay">3.</span>
             <span>Set up a group chat so you can coordinate for the rest of the build.</span>
           </li>
         </ol>
@@ -479,7 +479,7 @@ function EmailAction({ email }: { email: string }) {
     <span className="inline-flex min-w-0 items-center gap-1">
       <a
         href={`mailto:${email}`}
-        className="inline-flex items-center gap-1.5 break-all font-inter text-caption text-ink-soft hover:text-clay transition-colors"
+        className="inline-flex min-h-11 items-center gap-1.5 break-all font-inter text-caption text-ink-soft hover:text-clay transition-colors"
       >
         <Mail className="h-3 w-3" />
         {email}
