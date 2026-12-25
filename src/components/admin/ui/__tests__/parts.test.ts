@@ -115,3 +115,22 @@ describe("Tabs", () => {
     expect(document.activeElement?.textContent).toBe("B")
   })
 })
+
+describe("Tabs that keep a panel", () => {
+  it("holds typed work across a switch, and drops the others", () => {
+    render(
+      h(Tabs, {
+        label: "Sections",
+        tabs: [
+          { id: "a", label: "Form", keep: true, panel: h("input", { id: "kept" }) },
+          { id: "b", label: "Feed", panel: h("input", { id: "fresh" }) },
+        ],
+      }),
+    )
+    box.querySelector<HTMLInputElement>("#kept")!.value = "typed"
+    click(button("Feed"))
+    click(button("Form"))
+    expect(box.querySelector<HTMLInputElement>("#kept")!.value).toBe("typed")
+    expect(box.querySelector("#fresh")).toBeNull()
+  })
+})

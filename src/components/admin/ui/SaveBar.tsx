@@ -15,9 +15,11 @@ interface Props {
   detail?: string
   onSave: () => void
   onDiscard?: () => void
+  /** The word on the button when saving is not what it does. */
+  saveLabel?: string
 }
 
-export function SaveBar({ state, detail, onSave, onDiscard }: Props) {
+export function SaveBar({ state, detail, onSave, onDiscard, saveLabel = "Save" }: Props) {
   if (state === "clean") return null
   const [tone, label, Icon] = VIEW[state]
   const pending = state === "unsaved" || state === "failed"
@@ -33,7 +35,7 @@ export function SaveBar({ state, detail, onSave, onDiscard }: Props) {
         )}
         {state !== "saved" && (
           <button type="button" className="adm-btn" data-variant="primary" disabled={state === "saving"} onClick={onSave}>
-            {state === "failed" ? "Try again" : "Save"}
+            {state === "failed" ? "Try again" : saveLabel}
           </button>
         )}
       </span>

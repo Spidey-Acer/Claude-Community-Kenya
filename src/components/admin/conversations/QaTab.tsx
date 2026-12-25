@@ -107,13 +107,13 @@ export function QaTab({
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-3">
+      <div className="adm-panel p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">Q&amp;A Sessions</h2>
+          <h2 className="text-[13px] font-mono font-semibold text-[var(--adm-muted)]">Q&amp;A Sessions</h2>
           {!showCreate && (
             <button
               onClick={() => setShowCreate(true)}
-              className="flex items-center gap-1 text-[11px] font-mono text-[#00ff41] hover:underline"
+              className="flex items-center gap-1 text-[13px] font-mono text-[var(--adm-go)] hover:underline"
             >
               <Plus className="w-3 h-3" />
               New session
@@ -122,20 +122,20 @@ export function QaTab({
         </div>
 
         {error && (
-          <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+          <div className="p-2 bg-[var(--adm-fail)]/10 border border-[var(--adm-fail)]/30 rounded text-[13px] font-mono text-[var(--adm-fail)]">
             {error}
           </div>
         )}
 
         {showCreate && (
-          <form onSubmit={createSession} className="space-y-2 bg-[#111] border border-[#1a1a1a] rounded-lg p-3">
+          <form onSubmit={createSession} className="space-y-2 bg-[var(--adm-l2)] border border-[var(--adm-line)] rounded-lg p-3">
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Session title"
               required
               maxLength={150}
-              className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50"
+              className="adm-input"
             />
             <textarea
               value={prompt}
@@ -144,20 +144,20 @@ export function QaTab({
               required
               rows={2}
               maxLength={1000}
-              className="w-full bg-[#0d0d0d] border border-[#1e1e1e] rounded px-3 py-2 text-xs font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 resize-none"
+              className="adm-input resize-none"
             />
             <div className="flex gap-2 justify-end">
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-3 py-1.5 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#888] transition-all"
+                className="adm-btn justify-center"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isPending}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[11px] font-mono font-semibold text-[#00ff41] transition-all disabled:opacity-50"
+                className="adm-btn justify-center"
               >
                 {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
                 Create
@@ -167,7 +167,7 @@ export function QaTab({
         )}
 
         {sessions.length === 0 && !showCreate ? (
-          <p className="text-xs font-mono text-[#333] py-4 text-center">No sessions yet.</p>
+          <p className="text-[13px] font-mono text-[var(--adm-muted)] py-4 text-center">No sessions yet.</p>
         ) : (
           <div className="space-y-3">
             {sessions.map((session) => {
@@ -175,20 +175,16 @@ export function QaTab({
               const copyKey = `copy-${session.id}`
               const urlKey = `url-${session.id}`
               return (
-                <div key={session.id} className="bg-[#111] border border-[#1a1a1a] rounded-lg p-3 space-y-3">
+                <div key={session.id} className="bg-[var(--adm-l2)] border border-[var(--adm-line)] rounded-lg p-3 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-xs font-mono text-[#ccc] font-semibold truncate">{session.title}</div>
-                      <div className="text-[10px] font-mono text-[#555] truncate">{session.prompt}</div>
+                      <div className="text-[13px] font-mono text-[var(--adm-text)] font-semibold break-words">{session.title}</div>
+                      <div className="text-[13px] font-mono text-[var(--adm-muted)] break-words">{session.prompt}</div>
                     </div>
                     <button
                       onClick={() => toggleOpen(session)}
                       disabled={isPending}
-                      className={`flex items-center gap-1.5 shrink-0 px-3 py-2 rounded text-[11px] font-mono font-semibold border transition-all disabled:opacity-50 ${
-                        session.isOpen
-                          ? "bg-[#00ff41]/10 border-[#00ff41]/30 text-[#00ff41]"
-                          : "bg-[#1a1a1a] border-[#222] text-[#666]"
-                      }`}
+                      className="adm-btn" data-variant={session.isOpen ? "primary" : "ghost"}
                     >
                       {session.isOpen ? <CircleDot className="w-3.5 h-3.5" /> : <Circle className="w-3.5 h-3.5" />}
                       {session.isOpen ? "Open" : "Closed"}
@@ -196,42 +192,42 @@ export function QaTab({
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    <CountPill label="Pending" value={session.counts.pending} color="#ffb000" />
-                    <CountPill label="Approved" value={session.counts.approved} color="#00ff41" />
-                    <CountPill label="Rejected" value={session.counts.rejected} color="#ff3333" />
+                    <CountPill label="Pending" value={session.counts.pending} tone="wait" />
+                    <CountPill label="Approved" value={session.counts.approved} tone="go" />
+                    <CountPill label="Rejected" value={session.counts.rejected} tone="fail" />
                   </div>
 
-                  <div className="flex items-center gap-1.5 bg-[#0d0d0d] border border-[#1e1e1e] rounded px-2 py-1.5">
-                    <span className="text-[10px] font-mono text-[#555] shrink-0">Submit at:</span>
-                    <span className="text-[10px] font-mono text-[#00d4ff] truncate flex-1">{publicUrl}</span>
+                  <div className="flex items-center gap-1.5 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded px-2 py-1.5">
+                    <span className="text-[13px] font-mono text-[var(--adm-muted)] shrink-0">Submit at:</span>
+                    <span className="min-w-0 flex-1 break-all text-[13px] text-[var(--adm-info)]">{publicUrl}</span>
                     <button
                       onClick={() => copyToClipboard(urlKey, publicUrl)}
-                      className="shrink-0 text-[#555] hover:text-[#ccc] transition-colors"
+                      className="adm-btn shrink-0" data-variant="ghost"
                       aria-label="Copy public submission URL"
                     >
-                      {copiedKey === urlKey ? <Check className="w-3.5 h-3.5 text-[#00ff41]" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedKey === urlKey ? <Check className="w-3.5 h-3.5 text-[var(--adm-go)]" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
-                  <p className="text-[10px] font-mono text-[#444]">Form is only visible while the session is Open.</p>
+                  <p className="text-[13px] font-mono text-[var(--adm-muted)]">Form is only visible while the session is Open.</p>
 
                   <div className="grid grid-cols-2 gap-2">
                     <a
                       href={`/api/admin/questions/sessions/${session.id}/export?status=approved`}
-                      className="flex items-center justify-center gap-1.5 px-2.5 py-2 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[11px] font-mono font-semibold text-[#00ff41] transition-all"
+                      className="adm-btn justify-center"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Download approved
                     </a>
                     <a
                       href={`/api/admin/questions/sessions/${session.id}/export?status=all`}
-                      className="flex items-center justify-center gap-1.5 px-2.5 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono font-semibold text-[#888] transition-all"
+                      className="adm-btn justify-center"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Download all
                     </a>
                     <button
                       onClick={() => copyApprovedQuestions(session)}
-                      className="flex items-center justify-center gap-1.5 px-2.5 py-2 bg-[#00d4ff]/10 hover:bg-[#00d4ff]/20 border border-[#00d4ff]/30 rounded text-[11px] font-mono font-semibold text-[#00d4ff] transition-all"
+                      className="adm-btn justify-center"
                     >
                       {copiedKey === copyKey ? (
                         <>
@@ -248,7 +244,7 @@ export function QaTab({
                     <Link
                       href={`/admin/conversations/${eventId}/questions/${session.id}`}
                       target="_blank"
-                      className="flex items-center justify-center gap-1.5 px-2.5 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono font-semibold text-[#888] transition-all"
+                      className="adm-btn justify-center"
                     >
                       <BookOpenText className="w-3.5 h-3.5" />
                       Read view
@@ -261,8 +257,8 @@ export function QaTab({
         )}
       </div>
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4">
-        <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-3">
+      <div className="adm-panel p-4">
+        <h2 className="text-[13px] font-mono font-semibold text-[var(--adm-muted)] mb-3">
           Question Moderation
         </h2>
         <ModerationQueue eventId={eventId} kindFilter="question" />
@@ -271,12 +267,9 @@ export function QaTab({
   )
 }
 
-function CountPill({ label, value, color }: { label: string; value: number; color: string }) {
+function CountPill({ label, value, tone }: { label: string; value: number; tone: "wait" | "go" | "fail" }) {
   return (
-    <span
-      className="px-2 py-1 rounded text-[10px] font-mono font-semibold border"
-      style={{ color, borderColor: `${color}4d`, backgroundColor: `${color}1a` }}
-    >
+    <span className="adm-badge" data-tone={tone}>
       {label} {value}
     </span>
   )

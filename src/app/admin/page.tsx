@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { AdminHeader } from "@/components/admin/AdminHeader"
+import { DashboardFailed } from "@/components/admin/ui/DashboardFailed"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { settle } from "@/components/admin/ui/settle"
 import { Panel } from "@/components/admin/ui/Panel"
 import { StatTile } from "@/components/admin/ui/StatTile"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
@@ -13,7 +15,7 @@ import { formatDate } from "@/lib/utils"
 
 export const dynamic = "force-dynamic"
 
-const LOG_TIME = new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "short" })
+const LOG_TIME = new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
 
 const SHOWN = 8
 
@@ -41,11 +43,12 @@ export default async function AdminDashboard() {
   const role = (session?.user as { role?: string }).role as UserRole
   const can: Can = (resource, action) => hasPermission(role, resource, action)
   const now = new Date()
+  // Each panel fails on its own: one bad query must not take the dashboard down.
   const [waiting, next, figures, log] = await Promise.all([
-    getWaiting(can, now),
-    getNextEvent(now),
-    getFigures(can, now),
-    getLog(can),
+    settle(getWaiting(can, now)),
+    settle(getNextEvent(now)),
+    settle(getFigures(can, now)),
+    settle(getLog(can)),
   ])
 
   return (
@@ -54,15 +57,17 @@ export default async function AdminDashboard() {
       <div className="adm-content">
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Panel title="Waiting for you" flush>
-            {waiting.length === 0 ? (
+            {!waiting.ok ? (
+              <DashboardFailed what="The waiting list" />
+            ) : waiting.value.length === 0 ? (
               <EmptyState message="Nothing is waiting for you." />
             ) : (
               <>
-                <WaitingRows items={waiting.slice(0, SHOWN)} />
-                {waiting.length > SHOWN && (
+                <WaitingRows items={waiting.value.slice(0, SHOWN)} />
+                {waiting.value.length > SHOWN && (
                   <details className="adm-more">
-                    <summary>Show all {waiting.length}</summary>
-                    <WaitingRows items={waiting.slice(SHOWN)} />
+                    <summary>Show all {waiting.value.length}</summary>
+                    <WaitingRows items={waiting.value.slice(SHOWN)} />
                   </details>
                 )}
               </>
@@ -71,20 +76,22 @@ export default async function AdminDashboard() {
 
           <div className="grid min-w-0 content-start gap-4">
             <Panel title="Next event">
-              {next ? (
+              {!next.ok ? (
+                <DashboardFailed what="The next event" />
+              ) : next.value ? (
                 <div className="grid gap-3">
                   <div className="flex items-end justify-between gap-3">
-                    <span className="adm-stat-figure" data-tone={next.date.getTime() - now.getTime() < 86_400_000 ? "fail" : "wait"}>{next.days <= 0 ? "Today" : `${next.days} ${next.days === 1 ? "day" : "days"}`}</span>
-                    <StatusBadge status={next.status} />
+                    <span className="adm-stat-figure" data-tone={next.value.date.getTime() - now.getTime() < 86_400_000 ? "fail" : "wait"}>{next.value.days < 0 ? "Now" : next.value.days === 0 ? "Today" : `${next.value.days} ${next.value.days === 1 ? "day" : "days"}`}</span>
+                    <StatusBadge status={next.value.status} />
                   </div>
                   <div>
-                    <p className="adm-row-title">{next.title}</p>
-                    <p className="adm-row-sub">{formatDate(next.date.toISOString())} · {next.venue}, {next.city}</p>
-                    <p className="adm-row-sub">{next._count.guests} guests loaded</p>
+                    <p className="adm-row-title">{next.value.title}</p>
+                    <p className="adm-row-sub">{formatDate(next.value.date.toISOString())} · {next.value.venue}, {next.value.city}</p>
+                    <p className="adm-row-sub">{next.value._count.guests} guests loaded</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Link href={`/admin/events/${next.id}`} className="adm-btn" data-variant="primary">Open event</Link>
-                    {next._count.impactLabCohorts > 0 && can("impact-lab", "view") && (
+                    <Link href={`/admin/events/${next.value.id}`} className="adm-btn" data-variant="primary">Open event</Link>
+                    {next.value._count.impactLabCohorts > 0 && can("impact-lab", "view") && (
                       <Link href="/admin/impact-lab?tab=checkin" className="adm-btn">Check-in</Link>
                     )}
                   </div>
@@ -94,19 +101,27 @@ export default async function AdminDashboard() {
               )}
             </Panel>
 
-            <div className="grid grid-cols-2 gap-3">
-              {figures.map((f) => (
-                <StatTile key={f.label} label={f.label} value={f.value} href={f.href} weeks={f.weeks} series={f.series} note={`${f.recent} in 8 weeks`} />
-              ))}
-            </div>
+            {figures.ok ? (
+              <div className="grid grid-cols-2 gap-3">
+                {figures.value.map((f) => (
+                  <StatTile key={f.label} label={f.label} value={f.value} href={f.href} weeks={f.weeks} series={f.series} note={`${f.recent} in 8 weeks`} />
+                ))}
+              </div>
+            ) : (
+              <Panel title="Figures">
+                <DashboardFailed what="The figures" />
+              </Panel>
+            )}
 
-            {log && (
+            {(!log.ok || log.value) && (
               <Panel title="Log" flush>
-                {log.length === 0 ? (
+                {!log.ok ? (
+                  <DashboardFailed what="The log" />
+                ) : !log.value?.length ? (
                   <EmptyState message="No activity recorded yet." />
                 ) : (
                   <ul className="adm-log">
-                    {log.map((entry) => (
+                    {log.value.map((entry) => (
                       <li key={entry.id}>
                         <time dateTime={entry.createdAt.toISOString()}>{LOG_TIME.format(entry.createdAt)}</time>
                         <span>{entry.userName ?? "system"}: {entry.action.toLowerCase()} {entry.entity.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()}</span>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react"
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react"
 
 interface Shell {
   label: string
@@ -25,6 +25,14 @@ export function Field({ label, help, error, ...input }: Shell & InputHTMLAttribu
   return (
     <FieldShell label={label} help={help} error={error}>
       {(aria) => <input {...input} {...aria} className="adm-input" />}
+    </FieldShell>
+  )
+}
+
+export function TextArea({ label, help, error, ...area }: Shell & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <FieldShell label={label} help={help} error={error}>
+      {(aria) => <textarea {...area} {...aria} className="adm-input" />}
     </FieldShell>
   )
 }
