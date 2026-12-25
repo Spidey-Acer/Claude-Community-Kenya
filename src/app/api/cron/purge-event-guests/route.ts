@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { rejectUnlessCron } from "@/lib/cron-auth"
+import { runRecorded } from "@/lib/ops/job-run"
 import { prisma } from "@/lib/prisma"
 import { guestRetentionCutoff } from "@/lib/attending/retention"
 
@@ -17,9 +18,12 @@ export async function GET(request: NextRequest) {
   const rejected = rejectUnlessCron(request)
   if (rejected) return rejected
 
-  const cutoff = guestRetentionCutoff(new Date())
-  const { count } = await prisma.eventGuest.deleteMany({
-    where: { event: { date: { lt: cutoff } } },
+  return runRecorded("purge-event-guests", async (run) => {
+    const cutoff = guestRetentionCutoff(new Date())
+    const { count } = await prisma.eventGuest.deleteMany({
+      where: { event: { date: { lt: cutoff } } },
+    })
+    run.counts({ deleted: count })
+    return NextResponse.json({ success: true, deleted: count })
   })
-  return NextResponse.json({ success: true, deleted: count })
 }

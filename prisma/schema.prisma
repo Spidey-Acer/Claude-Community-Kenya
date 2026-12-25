@@ -705,6 +705,22 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+// One row per run of a scheduled job (src/lib/ops/job-run.ts). A null outcome
+// means the run has not finished. Rows older than 90 days are deleted.
+model JobRun {
+  id           String    @id @default(cuid())
+  job          String
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+  outcome      String? // ok | failed | skipped
+  counts       Json? // numbers only
+  errorClass   String?
+  errorMessage String?   @db.VarChar(200)
+
+  @@index([job, startedAt])
+  @@map("job_runs")
+}
+
 // ─── Community Hub ──────────────────────────────────────────────────────────
 
 model CommunitySubmission {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { rejectUnlessCron } from "@/lib/cron-auth"
+import { runRecorded } from "@/lib/ops/job-run"
 import { partnerErrorTag, partnerPurgeWhere } from "@/lib/impact-lab/partner-application"
 
 /**
@@ -15,13 +16,17 @@ export async function GET(request: NextRequest) {
   const rejected = rejectUnlessCron(request)
   if (rejected) return rejected
 
-  try {
-    const { count } = await prisma.impactLabPartnerApplication.deleteMany({
-      where: partnerPurgeWhere(new Date()),
-    })
-    return NextResponse.json({ success: true, deleted: count })
-  } catch (error) {
-    console.error("[CRON_PURGE_PARTNERS] Purge failed:", partnerErrorTag(error))
-    return NextResponse.json({ success: false, error: "Purge failed" }, { status: 500 })
-  }
+  return runRecorded("purge-partner-applications", async (run) => {
+    try {
+      const { count } = await prisma.impactLabPartnerApplication.deleteMany({
+        where: partnerPurgeWhere(new Date()),
+      })
+      run.counts({ deleted: count })
+      return NextResponse.json({ success: true, deleted: count })
+    } catch (error) {
+      run.fail(error)
+      console.error("[CRON_PURGE_PARTNERS] Purge failed:", partnerErrorTag(error))
+      return NextResponse.json({ success: false, error: "Purge failed" }, { status: 500 })
+    }
+  })
 }
