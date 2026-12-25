@@ -1,7 +1,7 @@
-/** The member's own posts and applications. Matched by user id, or by the confirmed address. */
+/** The member's own posts and applications, matched by user id only. */
 import { prisma } from "@/lib/prisma";
 import { decodeHtmlEntities } from "@/lib/input-sanitization";
-import { confirmedEmail, type Account } from "./account";
+import type { Account } from "./account";
 
 const MAX = 8;
 
@@ -51,18 +51,16 @@ export async function loadProjects(account: Account): Promise<MyProject[]> {
 }
 
 export async function loadApplications(account: Account): Promise<MyApplication[]> {
-  const email = confirmedEmail(account);
-  const owned = (field: "email" | "contactEmail") => ({
-    OR: [{ userId: account.id }, ...(email ? [{ userId: null, [field]: { equals: email, mode: "insensitive" as const } }] : [])],
-  });
+  // By user id only, as the live page does: an address typed into a form proves nothing.
+  const mine = { userId: account.id };
   const page = { orderBy: { createdAt: "desc" as const }, take: MAX };
   const base = { id: true, status: true, createdAt: true } as const;
   const [joins, talks, demos, ideas, volunteers] = await Promise.all([
-    prisma.joinApplication.findMany({ where: owned("email"), ...page, select: base }),
-    prisma.speakerApplication.findMany({ where: owned("email"), ...page, select: { ...base, topic: true } }),
-    prisma.demoRequest.findMany({ where: owned("email"), ...page, select: { ...base, projectTitle: true } }),
-    prisma.ideaSubmission.findMany({ where: owned("contactEmail"), ...page, select: { ...base, title: true } }),
-    prisma.volunteerApplication.findMany({ where: owned("email"), ...page, select: { ...base, role: true } }),
+    prisma.joinApplication.findMany({ where: mine, ...page, select: base }),
+    prisma.speakerApplication.findMany({ where: mine, ...page, select: { ...base, topic: true } }),
+    prisma.demoRequest.findMany({ where: mine, ...page, select: { ...base, projectTitle: true } }),
+    prisma.ideaSubmission.findMany({ where: mine, ...page, select: { ...base, title: true } }),
+    prisma.volunteerApplication.findMany({ where: mine, ...page, select: { ...base, role: true } }),
   ]);
   const row = (kind: MyApplication["kind"], r: { id: string; status: string; createdAt: Date }, title: string): MyApplication => ({
     id: r.id, kind, title: decodeHtmlEntities(title), status: applicationStatus(r.status), createdAt: r.createdAt.toISOString(),

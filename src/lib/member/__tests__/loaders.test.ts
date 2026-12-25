@@ -64,15 +64,11 @@ beforeEach(() => {
 });
 
 describe("member A never gets member B's rows", () => {
-  it("applications: own id, plus unowned rows at the confirmed address", async () => {
+  it("applications: by user id only, whatever address was typed", async () => {
     const rows = await loadApplications(account("a"));
-    expect(rows.map((r) => r.id).sort()).toEqual(["a-anon", "a-own"]);
+    expect(rows.map((r) => r.id)).toEqual(["a-own"]);
     expect(rows[0].status).toBe("We are reading it");
     expect(JSON.stringify(rows)).not.toMatch(/secret|example\.test|PENDING/);
-  });
-  it("applications: by id only while nothing confirms an address", async () => {
-    flag.on = false;
-    expect((await loadApplications(account("a"))).map((r) => r.id)).toEqual(["a-own"]);
   });
   it("projects and labs", async () => {
     expect((await loadProjects(account("a"))).map((p) => p.slug)).toEqual(["post-a"]);
@@ -85,6 +81,11 @@ describe("member A never gets member B's rows", () => {
     expect((await loadLabs(account("a")))[0].over).toBe(true);
     db.tables.event = [{ id: "e", slug: "c", date: new Date(Date.now() - 86_400_000), time: "" }];
     expect((await loadLabs(account("a")))[0].over).toBe(false);
+  });
+  it("shows the second team its own lab only", async () => {
+    const [lab] = await loadLabs(account("b"));
+    expect([lab.teamName, lab.projectName]).toEqual(["Chui", "B project"]);
+    expect(JSON.stringify(lab)).not.toMatch(/Ndovu|A project/);
   });
   it("shows no lab to an unconfirmed address", async () => {
     expect(await loadLabs({ ...account("a"), emailVerified: false })).toEqual([]);

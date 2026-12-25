@@ -27,14 +27,6 @@ export async function loadAccount(sessionEmail: string): Promise<Account | null>
 /** True when the address still has to be confirmed (never when the site is not asking for it). */
 export const needsConfirm = (a: Account) => REQUIRE_EMAIL_VERIFICATION && !a.emailVerified;
 
-/**
- * The address that may claim rows with no user id on them. With verification
- * off, accounts are marked verified without any mail, so nothing is confirmed
- * and only the user id counts.
- */
-export const confirmedEmail = (a: Account): string | null =>
-  REQUIRE_EMAIL_VERIFICATION && a.emailVerified ? a.email.toLowerCase() : null;
-
 export function missingFromProfile(a: Account): string[] {
   return [!a.imageUrl && "a photo", !a.phone && "a phone number"].filter((v): v is string => Boolean(v));
 }

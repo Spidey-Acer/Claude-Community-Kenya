@@ -54,8 +54,8 @@ function soloStep(solo: SoloNight, now: Date): NextStep | null {
   const ahead = solo.eventHref !== null && !solo.night && solo.publishedAt === null;
   if (stage === "closed" && !(ahead && !entered)) return solo.registered || entered ? step(null) : null;
   if (entered) return step(copy.action, { deadline });
-  // On the night anyone in the room may enter, registered with us or not.
-  if (stage === "open" && solo.night) {
+  // On the night anyone in the room may enter, unless the event is full.
+  if (stage === "open" && solo.night && (solo.registered || !solo.full)) {
     return step(copy.action && { label: "Send in your entry", href: copy.action.href }, { deadline });
   }
   if (!solo.registered) return null;
@@ -78,10 +78,12 @@ export function nextStep(f: StepFacts, now: Date): NextStep {
   if (f.needsConfirm) {
     return { kind: "confirm", title: "Confirm your email address", body: "We sent you a link. It opens your team, your results and your registrations.", action: null };
   }
+  const own = f.solo ? soloStep(f.solo, now) : null;
+  // Tonight's entry cannot wait; another lab's results can.
+  if (own && f.solo?.night) return own;
   if (f.results && recent(f.results.publishedAt, now)) {
     return { kind: "results", title: "Results are out", body: `See how your team did at ${f.results.eventName}.`, action: { label: "See your results", href: lab(f.results.cohort) } };
   }
-  const own = f.solo ? soloStep(f.solo, now) : null;
   if (own) return own;
   if (f.submission && f.submission.closesAt.getTime() > now.getTime()) {
     const { teamName, submitted, closesAt, cohort } = f.submission;

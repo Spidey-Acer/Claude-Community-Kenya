@@ -18,12 +18,12 @@ const lab = (solo: boolean): LabEntry => ({
   cardPath: null, resultsPublishedAt: null, submissionsCloseAt: at("2027-01-01T07:00"), submitted: false, checkedIn: false, profileDone: false, publicEventId: null, over: false,
 });
 const event: NextEvent = {
-  slug: "finale", title: "Season Finale", date: "2026-12-31", time: "", city: "Nairobi", venue: "Hall", startsAt: "", onNow: false, onDay: false,
+  slug: "finale", title: "Season Finale", date: "2026-12-31", time: "", city: "Nairobi", venue: "Hall", startsAt: "", onNow: false,
   soldOut: false, mine: "unknown", registerUrl: "https://lu.ma/x", checkInCohort: null, lab: null, cohort, cardOpen: true,
 };
 const night = (over: Partial<SoloNight> = {}, state: Partial<SoloNight["state"]> = {}): SoloNight => ({
   state: { cohort, stage: "open", registered: true, entered: false, ...state },
-  registered: true, night: false, eventHref: "/events/finale", cardOpen: true, closesAt: at("2027-01-01T07:00"), publishedAt: null, ...over,
+  registered: true, night: false, eventHref: "/events/finale", cardOpen: true, full: false, closesAt: at("2027-01-01T07:00"), publishedAt: null, ...over,
 });
 const step = (now: string, solo: SoloNight | null, ev: NextEvent | null, labs: LabEntry[] = [lab(true)]) =>
   nextStep(stepFacts(account, labs, ev, at(now), solo), at(now));
@@ -40,14 +40,23 @@ describe("solo night", () => {
   });
   it("on the night: send in your entry, with the deadline, through midnight", () => {
     for (const now of ["2026-12-31T17:30", "2027-01-01T06:30"]) {
-      const s = step(now, night({ night: true }), { ...event, mine: "registered", onDay: true });
+      const s = step(now, night({ night: true }), { ...event, mine: "registered" });
       expect(s.action).toEqual({ label: "Send in your entry", href: `/enter/${cohort}` });
       expect(s.deadline).toBe(at("2027-01-01T07:00").toISOString());
     }
   });
   it("a shut window days ahead does not headline the card", () => {
     expect(step("2026-12-26T12:00", night({}, { stage: "closed" }), { ...event, mine: "registered" }).action?.label).toBe("Make my card");
-    expect(step("2027-01-01T07:30", night({ night: true }, { stage: "closed" }), { ...event, mine: "registered", onDay: true }).title).toBe("Entries are closed");
+    expect(step("2027-01-01T07:30", night({ night: true }, { stage: "closed" }), { ...event, mine: "registered" }).title).toBe("Entries are closed");
+  });
+  it("a full night: no entry button without a registration, the waitlist stays", () => {
+    const s = step("2026-12-31T18:00", night({ night: true, full: true, registered: false }, { registered: false }), { ...event, soldOut: true, onNow: true }, []);
+    expect(s.action?.label).toBe("Join the waitlist");
+  });
+  it("on the night the entry comes before another lab's results", () => {
+    const other = { ...lab(false), live: false, resultsPublishedAt: at("2026-12-30T12:00") };
+    const s = step("2026-12-31T18:00", night({ night: true }), { ...event, mine: "registered", onNow: true }, [lab(true), other]);
+    expect(s.action?.label).toBe("Send in your entry");
   });
   it("then results, once published", () => {
     const s = step("2027-01-03T12:00", night({ publishedAt: at("2027-01-02T12:00"), eventHref: null }, { stage: "published", entered: true }), null);

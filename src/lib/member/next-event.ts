@@ -21,8 +21,6 @@ export interface NextEvent {
   onNow: boolean;
   soldOut: boolean;
   cardOpen: boolean;
-  /** Today, or running past midnight. */
-  onDay: boolean;
   /** The Impact Lab held at this event, when one is linked. */
   cohort: string | null;
   /** "unknown" is not "not registered": the guest list only holds what was imported. */
@@ -75,7 +73,10 @@ export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise
   const myLab = cohort ? (labs.find((l) => l.cohort === cohort) ?? null) : null;
   const registered = Boolean(myLab) || (event.id ? await onGuestList(event.id, account) : false);
   const open = cohort && !myLab ? await openRegistrationEvent() : null;
-  const onDay = isEventToday(event.date) || isEventOnNow(event.date, event.time);
+  // The doors open an hour before the start (16:00 for the Finale) and stay open while it runs.
+  const doorsOpen =
+    isEventOnNow(event.date, event.time) ||
+    (isEventToday(event.date) && Date.now() >= eventStart(event.date, event.time).getTime() - 60 * 60 * 1000);
 
   return {
     slug: event.slug,
@@ -88,11 +89,10 @@ export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise
     onNow: isEventOnNow(event.date, event.time),
     soldOut: event.status === "sold-out",
     cardOpen: event.cardOpen !== false,
-    onDay,
     cohort,
     mine: myLab?.checkedIn ? "checked-in" : registered ? "registered" : "unknown",
     registerUrl: registered ? null : event.status === "sold-out" ? await waitlistUrl(event.id) : (event.registrationUrl ?? event.lumaUrl ?? null),
-    checkInCohort: myLab && myLab.live && !myLab.checkedIn && onDay ? myLab.cohort : null,
+    checkInCohort: myLab && myLab.live && !myLab.checkedIn && doorsOpen ? myLab.cohort : null,
     lab: open && open.cohort === cohort && !formatForCohort(open.cohort).shortEntry ? { cohort: open.cohort, eventName: open.name } : null,
   };
 }

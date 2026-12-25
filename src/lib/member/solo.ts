@@ -12,11 +12,13 @@ import type { NextEvent } from "./next-event";
 export interface SoloNight {
   state: SoloState;
   registered: boolean;
-  /** The coming event is this one and it is today or still running. */
+  /** The coming event is this one and it has started. */
   night: boolean;
   /** Null once the event is no longer upcoming. */
   eventHref: string | null;
   cardOpen: boolean;
+  /** The coming event is full: only those registered may be told to enter. */
+  full: boolean;
   closesAt: Date | null;
   publishedAt: Date | null;
 }
@@ -41,9 +43,10 @@ export async function loadSoloNight(account: Account, labs: LabEntry[], event: N
   return {
     state,
     registered: state.registered || (coming !== null && coming.mine !== "unknown"),
-    night: coming?.onDay ?? false,
+    night: coming?.onNow ?? false,
     eventHref: coming ? `/events/${coming.slug}` : null,
     cardOpen: coming?.cardOpen ?? false,
+    full: coming?.soldOut ?? false,
     closesAt: run?.closeAt ?? null,
     publishedAt: published?.resultsPublishedAt ?? null,
   };
