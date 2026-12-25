@@ -40,7 +40,7 @@ import {
 } from "@/components/karibu/kit";
 import { eventAction, type EventAction } from "@/lib/events/event-list";
 import { formatDay, tieTime, timeNamesDay } from "@/lib/dates";
-import { isComingUp, isEventPast } from "@/lib/event-dates";
+import { isEventPast } from "@/lib/event-dates";
 import { EventQaBlock } from "@/components/karibu/conversations/EventQaBlock";
 import { KaribuWinnersSection } from "@/components/karibu/KaribuWinnersSection";
 import { KaribuProjectsSection } from "@/components/karibu/KaribuProjectsSection";
