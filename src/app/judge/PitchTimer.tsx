@@ -243,31 +243,31 @@ export function PitchTimer({
   const isOver = timer !== null && remainingSeconds === 0;
   const colorClass =
     remainingSeconds === null
-      ? "text-text-dim"
+      ? "text-ink-muted"
       : remainingSeconds <= RED_AT_SECONDS
-        ? "text-red"
+        ? "text-error"
         : remainingSeconds <= AMBER_AT_SECONDS
-          ? "text-amber"
-          : "text-green-primary";
+          ? "text-clay"
+          : "text-clay";
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-30 border-t bg-bg-primary/95 px-4 backdrop-blur ${
+      className={`fixed inset-x-0 bottom-0 z-30 border-t bg-paper/95 px-4 backdrop-blur ${
         compact ? `${TIMER_COMPACT_HEIGHT} flex items-center py-0` : "py-2"
-      } ${isOver ? "border-red/50 bg-red/5" : "border-border-default"}`}
+      } ${isOver ? "border-error bg-paper-card" : "border-sand"}`}
     >
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-2">
           {/* Dropped in the slim strip: with a team open, the 48px of height
               belongs to the number, not to a label the judge has already read. */}
           {!compact && (
-            <p className="truncate font-mono text-xs uppercase tracking-wider text-text-dim">
+            <p className="truncate font-inter text-caption text-ink-muted">
               Pitch timer{timer ? ` · started by ${timer.startedBy}` : ""}
             </p>
           )}
           <p
-            className={`font-mono font-bold tabular-nums ${
-              compact ? "text-lg" : "text-2xl"
+            className={`font-inter font-semibold tabular-nums ${
+              compact ? "text-subtitle" : "text-2xl"
             } ${colorClass}`}
           >
             {remainingSeconds === null
@@ -282,7 +282,7 @@ export function PitchTimer({
             type="button"
             onClick={() => void start()}
             disabled={busy}
-            className={`min-h-11 ${FOCUS_RING} rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-mono text-xs uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50`}
+            className={`min-h-11 ${FOCUS_RING} rounded-card border border-clay bg-paper-alt px-3 py-2 font-inter text-caption text-clay transition-colors hover:bg-paper-alt disabled:opacity-50`}
           >
             {timer ? "Restart" : "Start"} {clockLabel(pitchSeconds)}
           </button>
@@ -291,7 +291,7 @@ export function PitchTimer({
               type="button"
               onClick={() => void stop()}
               disabled={busy}
-              className={`min-h-11 ${FOCUS_RING} rounded-lg border border-border-default px-3 py-2 font-mono text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-red/40 hover:text-red disabled:opacity-50`}
+              className={`min-h-11 ${FOCUS_RING} rounded-card border border-sand px-3 py-2 font-inter text-caption text-ink-soft transition-colors hover:border-error hover:text-error disabled:opacity-50`}
             >
               Stop
             </button>
@@ -299,7 +299,7 @@ export function PitchTimer({
         </div>
       </div>
       {error && !compact && (
-        <p role="alert" className="mx-auto mt-1 max-w-6xl text-xs text-red">
+        <p role="alert" className="mx-auto mt-1 max-w-6xl text-caption text-error">
           {error}
         </p>
       )}

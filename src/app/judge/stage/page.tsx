@@ -17,8 +17,8 @@ export default async function StagePage({ searchParams }: { searchParams: Promis
   const cohort = validCohort((await searchParams).cohort);
   if (!cohort) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-bg-primary p-8">
-        <p className="font-mono text-text-secondary">Open this screen from the Finals tab in admin.</p>
+      <main className="karibu flex min-h-screen items-center justify-center bg-paper p-8">
+        <p className="font-inter text-ink-soft">Open this screen from the Finals tab in admin.</p>
       </main>
     );
   }

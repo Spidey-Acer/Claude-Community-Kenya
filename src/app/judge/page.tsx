@@ -22,7 +22,7 @@ export default async function JudgePage() {
     // No padding here on purpose: the signed-in screen has a sticky header
     // that has to sit flush against the top of the viewport, so each state
     // below owns its own gutters.
-    <main className="min-h-screen bg-bg-primary">
+    <main className="karibu min-h-screen bg-paper">
       <JudgeGate initialJudge={session?.displayName ?? null} />
     </main>
   );
