@@ -6,7 +6,7 @@ vi.mock("@/lib/impact-lab/public-recap-store", () => ({ listPublishedRecapCohort
 vi.mock("@/lib/conversations/queries", () => ({ listPublishedConversationsReports: vi.fn() }))
 
 import { currentSeason, findSeason, inSeason, isSeasonLive, SEASONS } from "@/data/seasons"
-import { getSeasonData } from "../queries"
+import { getSeasonData, seasonIndexTarget } from "../queries"
 import { getBlogPosts, getEvents, getGalleryPhotos } from "@/lib/data"
 import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
 import { listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
@@ -18,8 +18,8 @@ const season = SEASONS[0]
 const event = (slug: string, date: string) => ({ id: `id-${slug}`, slug, title: slug, date }) as never
 
 describe("season config", () => {
-  it("first season is Kenya Ships 2026, 16 Oct to 5 Dec", () => {
-    expect(season).toMatchObject({ slug: "kenya-ships-2026", start: "2026-10-16", end: "2026-12-05" })
+  it("first season is Kenya Ships 2026, 16 Oct to 1 Jan", () => {
+    expect(season).toMatchObject({ slug: "kenya-ships-2026", start: "2026-10-16", end: "2027-01-01" })
     expect(findSeason("kenya-ships-2026")).toBe(season)
     expect(findSeason("nope")).toBeUndefined()
   })
@@ -35,9 +35,20 @@ describe("season config", () => {
   })
   it("isSeasonLive is true inside the range and false once the season has ended", () => {
     expect(isSeasonLive(season, new Date("2026-11-24T00:00:00Z"))).toBe(true)
-    expect(isSeasonLive(season, new Date("2026-12-05T23:00:00Z"))).toBe(true)
-    expect(isSeasonLive(season, new Date("2026-12-06T00:00:00Z"))).toBe(false)
     expect(isSeasonLive(season, new Date("2026-10-15T00:00:00Z"))).toBe(false)
+  })
+  it("the season's days are Nairobi days for today", () => {
+    // 1 January 23:59 and 2 January 00:00 in Nairobi (UTC+3).
+    expect(isSeasonLive(season, new Date("2027-01-01T20:59:59Z"))).toBe(true)
+    expect(isSeasonLive(season, new Date("2027-01-01T21:00:00Z"))).toBe(false)
+    expect(isSeasonLive(season, new Date("2026-10-15T21:00:00Z"))).toBe(true)
+  })
+  it("/season still points at this season on 2 January", () => {
+    expect(seasonIndexTarget(new Date("2027-01-02T09:00:00Z"))).toBe("/season/kenya-ships-2026")
+  })
+  it("holds the finale and the 7 December recap date, and nothing outside", () => {
+    for (const day of ["2026-12-07", "2026-12-31"]) expect(inSeason(season, new Date(`${day}T00:00:00Z`))).toBe(true)
+    for (const day of ["2026-10-15", "2027-01-02"]) expect(inSeason(season, new Date(`${day}T00:00:00Z`))).toBe(false)
   })
   it("currentSeason falls back to the latest when none is live", () => {
     expect(currentSeason(new Date("2027-03-01")).slug).toBe("kenya-ships-2026")
@@ -54,7 +65,7 @@ describe("getSeasonData", () => {
     vi.mocked(getEvents).mockResolvedValue([
       event("late", "2026-11-14"),
       event("before", "2026-10-15"),
-      event("after", "2026-12-06"),
+      event("after", "2027-01-02"),
       event("early", "2026-10-24"),
     ])
     vi.mocked(getBlogPosts).mockResolvedValue([
