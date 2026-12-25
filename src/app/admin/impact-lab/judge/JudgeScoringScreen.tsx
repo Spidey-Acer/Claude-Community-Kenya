@@ -1,8 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { ChevronDown, Loader2 } from "lucide-react"
+import { ChevronDown } from "lucide-react"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { FilterBar } from "@/components/admin/ui/FilterBar"
+import { Toast, type ToastMessage } from "@/components/admin/ui/Toast"
 import { apiGet, apiSend } from "@/components/admin/impact-lab/api"
+import { Loading } from "@/components/admin/impact-lab/Notice"
+import { ShowMore, useSteps } from "@/components/admin/impact-lab/ShowMore"
+import { useUnsavedWarning } from "@/components/admin/impact-lab/useUnsavedWarning"
 import {
   isComplete,
   type JudgingRubric,
@@ -41,6 +47,9 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [saveErrors, setSaveErrors] = useState<Record<string, string>>({})
+  const [search, setSearch] = useState("")
+  const [toast, setToast] = useState<ToastMessage | null>(null)
+  const dismiss = useCallback(() => setToast(null), [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -101,6 +110,7 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
         feedback: draft.feedback,
       })
       setSavedSnapshot((prev) => ({ ...prev, [teamId]: draft }))
+      setToast({ tone: "go", text: "Score saved" })
     } catch (e) {
       setSaveErrors((prev) => ({
         ...prev,
@@ -120,29 +130,23 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
     return { done, total: teams.length }
   }, [data, drafts])
 
-  if (loading) {
-    return (
-      <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
-      </div>
-    )
-  }
+  useUnsavedWarning(Object.keys(drafts).some((id) => JSON.stringify(drafts[id]) !== JSON.stringify(savedSnapshot[id] ?? EMPTY_DRAFT)))
+
+  const found = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const teams = data?.teams ?? []
+    return q ? teams.filter((t) => `${t.teamName} ${t.submission?.projectName ?? ""}`.toLowerCase().includes(q)) : teams
+  }, [data, search])
+  const steps = useSteps(found, search)
+
+  if (loading) return <Loading label="Loading teams" />
 
   if (loadError || !data) {
-    return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[12px] font-mono text-[#ff3333]">
-        {loadError ?? "No data"}
-      </div>
-    )
+    return <EmptyState kind="failed" message={loadError ?? "No data"} onRetry={() => void load()} />
   }
 
   if (!data.finalRunId || data.teams.length === 0) {
-    return (
-      <div className="rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-4 text-[12px] font-mono text-[#ffb000]">
-        No final run is published for this cohort yet — there is nothing to judge until an
-        organiser marks a run final.
-      </div>
-    )
+    return <EmptyState message="There is nothing to judge until an organiser marks a run final." />
   }
 
   // Deliberately no fallback — see JudgeScoring.tsx. Defaulting to the Impact
@@ -150,74 +154,60 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
   const rubric = data.rubric
   if (!rubric) {
     return (
-      <p className="text-sm text-red" role="alert">
-        The judging rubric for this cohort did not load. Scoring is disabled
-        rather than risk recording scores against the wrong criteria.
-      </p>
+      <EmptyState
+        kind="failed"
+        message="The judging rubric for this event did not load. Scoring is disabled rather than risk recording scores against the wrong criteria."
+        onRetry={() => void load()}
+      />
     )
   }
 
   return (
     <div className="space-y-3">
-      <div className="sticky top-0 z-10 -mx-4 sm:-mx-0 border-b border-[#1e1e1e] bg-[#0a0a0a]/95 px-4 sm:px-0 py-2 backdrop-blur">
-        <p className="text-[11px] font-mono text-[#888]">
-          <span className="font-semibold text-[#00ff41]">{progress.done}</span> / {progress.total}{" "}
-          teams scored
-        </p>
-      </div>
+      <p className="lab-meta" aria-live="polite">
+        <span className="lab-count">{progress.done}</span>
+        <span>of {progress.total} teams scored</span>
+      </p>
+      <FilterBar search={search} onSearch={setSearch} placeholder="Team or project" onClear={() => setSearch("")} />
+      {found.length === 0 && <EmptyState kind="nomatch" message="No team matches that." />}
 
-      {data.teams.map((team) => {
+      {steps.visible.map((team) => {
         const draft = drafts[team.teamId] ?? EMPTY_DRAFT
         const snapshot = savedSnapshot[team.teamId] ?? EMPTY_DRAFT
         const unsaved = JSON.stringify(draft) !== JSON.stringify(snapshot)
         const complete = isComplete(draft.scores, rubric)
+        const started = Object.keys(draft.scores).length > 0
         const isOpen = expanded === team.teamId
+        const [tone, label] = unsaved
+          ? ["wait", "Unsaved"]
+          : complete
+            ? ["go", "Scored"]
+            : started
+              ? ["wait", "In progress"]
+              : ["done", "Not started"]
 
         return (
-          <div
-            key={team.teamId}
-            className="overflow-hidden rounded-lg border border-[#1e1e1e] bg-[#0d0d0d]"
-          >
+          <div key={team.teamId} className="rounded border border-[var(--adm-line)] bg-[var(--adm-l1)]">
             <button
               type="button"
               onClick={() => setExpanded(isOpen ? null : team.teamId)}
               aria-expanded={isOpen}
-              className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
+              className="flex min-h-16 w-full items-center justify-between gap-3 px-3 py-2 text-left"
             >
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-mono font-semibold text-[#e0e0e0]">
-                  {team.teamName}
-                </p>
-                <p className="truncate text-[11px] font-mono text-[#666]">
-                  {team.submission?.projectName ?? "no submission"}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${
-                    complete
-                      ? "bg-[#00ff41]/10 text-[#00ff41]"
-                      : Object.keys(draft.scores).length > 0
-                        ? "bg-[#ffb000]/10 text-[#ffb000]"
-                        : "bg-[#1e1e1e] text-[#666]"
-                  }`}
-                >
-                  {complete
-                    ? unsaved
-                      ? "unsaved"
-                      : "scored"
-                    : Object.keys(draft.scores).length > 0
-                      ? "in progress"
-                      : "not started"}
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="block text-base font-semibold text-[var(--adm-text)]">{team.teamName}</span>
+                <span className="block text-[13px] text-[var(--adm-muted)]">
+                  {team.submission?.projectName ?? "No submission"}
                 </span>
-                <ChevronDown
-                  className={`h-4 w-4 text-[#555] transition-transform ${isOpen ? "rotate-180" : ""}`}
-                />
-              </div>
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="adm-badge" data-tone={tone}>{label}</span>
+                <ChevronDown className={`h-4 w-4 text-[var(--adm-muted)] ${isOpen ? "rotate-180" : ""}`} aria-hidden />
+              </span>
             </button>
 
             {isOpen && (
-              <div className="border-t border-[#1e1e1e]">
+              <div className="border-t border-[var(--adm-line)]">
                 <TeamScoreCard
                   team={team}
                   rubric={rubric}
@@ -225,9 +215,7 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
                   saving={savingId === team.teamId}
                   unsaved={unsaved}
                   saveError={saveErrors[team.teamId] ?? ""}
-                  onScore={(key, value) =>
-                    updateDraft(team.teamId, { scores: { ...draft.scores, [key]: value } })
-                  }
+                  onScore={(key, value) => updateDraft(team.teamId, { scores: { ...draft.scores, [key]: value } })}
                   onFeedback={(value) => updateDraft(team.teamId, { feedback: value })}
                   onSave={() => save(team.teamId)}
                 />
@@ -236,6 +224,8 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
           </div>
         )
       })}
+      <ShowMore {...steps} />
+      <Toast message={toast} onDismiss={dismiss} />
     </div>
   )
 }

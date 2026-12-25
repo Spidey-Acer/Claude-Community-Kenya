@@ -17,9 +17,12 @@
  * that refusal as the write error rather than trying to predict it.
  */
 
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { Panel } from "@/components/admin/ui/Panel"
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, Lock, Unlock } from "lucide-react"
 import { apiGet, apiSend } from "./api"
+import { Notice } from "./Notice"
 
 /** The slice of the run payload this panel reads. */
 interface RunPayload {
@@ -31,6 +34,7 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -51,6 +55,7 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
 
   async function toggle() {
     const closed = closedAt !== null
+    setAsking(false)
     setBusy(true)
     setError(null)
     try {
@@ -66,47 +71,37 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
   const closed = closedAt !== null
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-3">
-      {loading ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#333]" />
-      ) : (
-        <>
-          <span className="text-[11px] font-mono text-[#888]">
-            {closed ? (
-              <>
-                Judging closed{" "}
-                <span className="text-[#555]">— no new scores are accepted</span>
-              </>
-            ) : (
-              "Judging is open"
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={() => void toggle()}
-            disabled={busy}
-            className={
-              closed
-                ? "flex items-center gap-1.5 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-2.5 py-1 text-[11px] font-mono text-[#aaa] hover:bg-[#222] disabled:opacity-40"
-                : "flex items-center gap-1.5 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 px-2.5 py-1 text-[11px] font-mono text-[#ffb000] hover:bg-[#ffb000]/20 disabled:opacity-40"
-            }
-          >
-            {busy ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : closed ? (
-              <Unlock className="h-3 w-3" />
-            ) : (
-              <Lock className="h-3 w-3" />
-            )}
-            {closed ? "Reopen judging" : "Close judging"}
-          </button>
-        </>
-      )}
-      {error && (
-        <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
-          {error}
-        </span>
-      )}
-    </div>
+    <Panel title="Judging">
+      <div className="space-y-3">
+        {loading ? (
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--adm-muted)]" aria-label="Loading judging state" />
+        ) : (
+          <div className="lab-actions justify-between">
+            <span data-tone={closed ? "done" : "go"} className="text-sm">
+              {closed ? "Judging closed. No new scores are accepted." : "Judging is open"}
+            </span>
+            <button type="button" onClick={() => (closed ? void toggle() : setAsking(true))} disabled={busy} className="adm-btn">
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : closed ? (
+                <Unlock className="h-4 w-4" />
+              ) : (
+                <Lock className="h-4 w-4" />
+              )}
+              {closed ? "Reopen judging" : "Close judging"}
+            </button>
+          </div>
+        )}
+        {error && <Notice tone="fail">{error}</Notice>}
+      </div>
+      <ConfirmDialog
+        open={asking}
+        title="Close judging?"
+        description="No judge can add or change a score until judging is reopened. Nobody is emailed or told. Judging cannot be reopened once results are published."
+        confirmLabel="Close judging"
+        onCancel={() => setAsking(false)}
+        onConfirm={() => void toggle()}
+      />
+    </Panel>
   )
 }

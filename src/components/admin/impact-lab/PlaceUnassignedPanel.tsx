@@ -3,12 +3,14 @@
 /**
  * Admin panel: preview and apply placement of people who are on no team.
  * Wraps POST /api/admin/impact-lab/rematch (mode "place-unassigned"). The first
- * call is always a dry run; "Apply" repeats it with write: true. Terminal Noir.
+ * call is always a dry run; "Apply" repeats it with write: true.
  */
 
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiSend, ApiError } from "./api"
+import { Notice } from "./Notice"
 
 const MAX_TEAM_SIZE = 5
 const REMATCH_URL = "/api/admin/impact-lab/rematch"
@@ -101,90 +103,81 @@ export function PlaceUnassignedPanel({ cohort, onApplied }: PlaceUnassignedPanel
   const newTeamIds = new Set(preview?.newTeams.map((t) => t.id))
   const placedCount = preview?.moves.length ?? 0
   const intoExisting = preview ? preview.moves.filter((m) => !newTeamIds.has(m.toTeamId)).length : 0
-  const buttonClass =
-    "px-3 py-1.5 rounded border border-[#00ff41]/30 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/10 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
 
   return (
-    <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-4 space-y-3">
-      <div>
-        <h3 className="text-sm font-mono font-semibold text-[#00ff41]">Place people without a team</h3>
-        <p className="mt-1 text-[11px] font-mono text-[#555]">
+    <Panel title="Place people without a team">
+      <div className="space-y-3">
+        <p className="text-sm text-[var(--adm-text-2)]">
           Fills free seats first, then makes new teams of 3-5 by track. Nobody already on a team moves. Max 5. People placed once are never placed again.
         </p>
-      </div>
 
-      <label className="flex items-center gap-2 text-[11px] font-mono text-[#aaa]">
-        <input
-          type="checkbox"
-          checked={onlyCheckedIn}
-          disabled={busy}
-          onChange={(e) => {
-            setOnlyCheckedIn(e.target.checked)
-            setPreview(null)
-          }}
-        />
-        Only people checked in on the site
-      </label>
+        <label className="lab-check">
+          <input
+            type="checkbox"
+            checked={onlyCheckedIn}
+            disabled={busy}
+            onChange={(e) => {
+              setOnlyCheckedIn(e.target.checked)
+              setPreview(null)
+            }}
+          />
+          Only people checked in on the site
+        </label>
 
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => void runPreview()} disabled={busy} className={buttonClass}>
-          {busy && <Loader2 className="w-3 h-3 animate-spin" />}
-          Preview placement
-        </button>
-        {preview && placedCount > 0 && (
-          <button type="button" onClick={() => void apply()} disabled={busy} className={buttonClass}>
-            Apply placement ({placedCount} people)
+        <div className="lab-actions">
+          <button type="button" onClick={() => void runPreview()} disabled={busy} className="adm-btn">
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            Preview placement
           </button>
-        )}
-      </div>
+          {preview && placedCount > 0 && (
+            <button type="button" onClick={() => void apply()} disabled={busy} className="adm-btn" data-variant="primary">
+              Apply placement ({placedCount} people)
+            </button>
+          )}
+        </div>
 
-      <div aria-live="polite" className="space-y-2">
-        {error && (
-          <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
-            {error}
-          </div>
-        )}
-        {success && <div className="text-[11px] font-mono text-[#00ff41]">{success}</div>}
-        {preview && (
-          <div className="text-[11px] font-mono text-[#aaa] space-y-2">
-            <ul className="space-y-0.5">
-              <li><strong className="text-[#00ff41]">{placedCount}</strong> to place</li>
-              <li><strong className="text-[#00ff41]">{intoExisting}</strong> into existing teams</li>
-              <li><strong className="text-[#00ff41]">{preview.newTeams.length}</strong> new teams</li>
-              <li><strong className="text-[#00ff41]">{preview.stillUnassigned}</strong> still without a team</li>
-              {preview.skipped.notCheckedIn > 0 && (
-                <li><strong className="text-[#ffb000]">{preview.skipped.notCheckedIn}</strong> skipped: not checked in</li>
+        <div aria-live="polite" className="space-y-2">
+          {error && <Notice tone="fail">{error}</Notice>}
+          {success && <Notice tone="go">{success}</Notice>}
+          {preview && (
+            <div className="space-y-2 text-sm text-[var(--adm-text-2)]">
+              <ul className="space-y-0.5">
+                <li><strong data-tone="go">{placedCount}</strong> to place</li>
+                <li><strong data-tone="go">{intoExisting}</strong> into existing teams</li>
+                <li><strong data-tone="go">{preview.newTeams.length}</strong> new teams</li>
+                <li><strong data-tone="go">{preview.stillUnassigned}</strong> still without a team</li>
+                {preview.skipped.notCheckedIn > 0 && (
+                  <li><strong data-tone="wait">{preview.skipped.notCheckedIn}</strong> skipped: not checked in</li>
+                )}
+                {preview.skipped.placedBefore > 0 && (
+                  <li>
+                    <strong data-tone="wait">{preview.skipped.placedBefore}</strong> skipped: placed before, then came off a team (seat by hand)
+                  </li>
+                )}
+              </ul>
+              {preview.newTeams.length > 0 && (
+                <ul>
+                  {preview.newTeams.map((t) => (
+                    <li key={t.id}>New: {t.name} ({t.size})</li>
+                  ))}
+                </ul>
               )}
-              {preview.skipped.placedBefore > 0 && (
-                <li>
-                  <strong className="text-[#ffb000]">{preview.skipped.placedBefore}</strong> skipped: placed before, then came off a team (seat by hand)
-                </li>
+              {preview.moves.length > 0 && (
+                <ul className="text-[var(--adm-muted)]">
+                  {countByTeam(preview.moves).map(([teamName, count]) => (
+                    <li key={teamName}>{teamName} +{count}</li>
+                  ))}
+                </ul>
               )}
-            </ul>
-            {preview.newTeams.length > 0 && (
-              <ul className="text-[#777]">
-                {preview.newTeams.map((t) => (
-                  <li key={t.id}>New: {t.name} ({t.size})</li>
-                ))}
-              </ul>
-            )}
-            {preview.moves.length > 0 && (
-              <ul className="text-[#777]">
-                {countByTeam(preview.moves).map(([teamName, count]) => (
-                  <li key={teamName}>{teamName} +{count}</li>
-                ))}
-              </ul>
-            )}
-            {preview.warnings.length > 0 && (
-              <ul className="list-disc pl-4 text-[10px] text-[#ffb000]">
-                {preview.warnings.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+              {preview.warnings.length > 0 && (
+                <Notice tone="wait">
+                  {preview.warnings.map((w) => <div key={w}>{w}</div>)}
+                </Notice>
+              )}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </Panel>
   )
 }
