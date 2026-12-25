@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
+import { COMING_UP_STATUSES } from "@/lib/event-dates"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
@@ -37,7 +38,7 @@ export async function POST(
   if (!event) {
     return NextResponse.json({ success: false, error: "Event not found" }, { status: 404 })
   }
-  if (!["UPCOMING", "REGISTRATION_OPEN"].includes(event.status)) {
+  if (!COMING_UP_STATUSES.some((status) => status === event.status)) {
     return NextResponse.json(
       { success: false, error: "Demo requests are only accepted for upcoming events." },
       { status: 400 }

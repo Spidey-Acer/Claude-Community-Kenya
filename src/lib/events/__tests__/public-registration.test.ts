@@ -71,7 +71,7 @@ describe("public event registration in Nairobi", () => {
       title: "Walk",
       venue: "Park",
       city: "Nairobi",
-      time: "2 PM",
+      time: "Evening",
       type: "conversations" as const,
       description: "",
     }

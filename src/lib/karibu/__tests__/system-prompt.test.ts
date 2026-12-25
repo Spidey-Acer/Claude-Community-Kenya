@@ -45,3 +45,10 @@ describe("the onboarding prompt", () => {
     expect(await prompt("2027-01-01T02:00")).toMatch(/"Season Finale".*on now/)
   })
 })
+
+describe("a sold-out event in the onboarding prompt", () => {
+  it("is said to be sold out", async () => {
+    db.events.mockResolvedValue([{ ...finale, status: "SOLD_OUT" }])
+    expect(await prompt("2026-12-20T12:00")).toMatch(/"Season Finale".*sold out/)
+  })
+})

@@ -53,14 +53,19 @@ describe("eventEnd", () => {
 
   it.each([
     ["no text", undefined],
-    ["same day", "5 PM to 8 PM EAT"],
-    ["same day named", "5 PM Thu 31 Dec to 11 PM Thu 31 Dec EAT"],
     ["unreadable", "All night, bring snacks"],
     ["no such hour", "5 PM to 18 AM Fri 1 Jan"],
     ["three days later", "5 PM Thu 31 Dec to 8 AM Sun 3 Jan EAT"],
     ["an earlier day", "5 PM to 8 AM Wed 30 Dec"],
   ])("ends with its day for %s", (_name, time) => {
     expect(eventEnd("2026-12-31", time)).toEqual(nairobi("2027-01-01T00:00"))
+  })
+
+  it.each([
+    ["5 PM to 8 PM EAT", "2026-12-31T20:00"],
+    ["5 PM Thu 31 Dec to 11 PM Thu 31 Dec EAT", "2026-12-31T23:00"],
+  ])("ends %s on its own day", (time, end) => {
+    expect(eventEnd("2026-12-31", time)).toEqual(nairobi(end))
   })
 
   it("is null for a date that cannot be read", () => {
@@ -73,7 +78,7 @@ describe.each([
   ["the Finale, across the year", "2026-12-31", FINALE, night("2026-12-31", "2027-01-01", "2027-01-02")],
   ["the Health Lab", "2026-11-28", HEALTH_LAB, night("2026-11-28", "2026-11-29", "2026-11-30")],
 ])("%s", (_name, date, time, moments) => {
-  it.each(moments.map((moment, i) => [moment, i === 1 || i === 2, i >= 3] as const))("at %s", (moment, onNow, over) => {
+  it.each(moments.map((moment, i) => [moment, i <= 2, i >= 3] as const))("at %s", (moment, onNow, over) => {
     at(moment)
     expect(isEventOnNow(date, time)).toBe(onNow)
     expect(isEventPast(date, time)).toBe(over)
@@ -89,10 +94,10 @@ describe.each([
 })
 
 describe.each([
-  ["a same-day text", "5 PM to 8 PM EAT"],
-  ["unreadable text", "All night, bring snacks"],
-])("%s keeps the old rule", (_name, time) => {
-  it.each(night("2026-12-31", "2027-01-01", "2027-01-02").map((moment, i) => [moment, i >= 1] as const))("at %s", (moment, over) => {
+  ["a same-day text", "5 PM to 8 PM EAT", 0],
+  ["unreadable text", "All night, bring snacks", 1],
+])("%s ends on its own day", (_name, time, firstOver) => {
+  it.each(night("2026-12-31", "2027-01-01", "2027-01-02").map((moment, i) => [moment, i >= firstOver] as const))("at %s", (moment, over) => {
     at(moment)
     expect(isEventPast("2026-12-31", time)).toBe(over)
     expect(isEventOnNow("2026-12-31", time)).toBe(false)
@@ -163,8 +168,8 @@ describe("the band", () => {
     expect(copy.text).toMatch(/^On now: /)
     expect(copy.linkText).not.toBe("Save your seat")
   })
-  it("is unchanged before midnight", () => {
-    at("2026-12-31T23:59")
+  it("is unchanged before the start", () => {
+    at("2026-12-31T16:59")
     expect(buildBandCopy({ ...input, nextEvent: event("2026-12-31", FINALE) }).linkText).toBe("Save your seat")
   })
 })
