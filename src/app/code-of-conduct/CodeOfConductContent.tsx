@@ -34,7 +34,8 @@ const enforcementSteps = [
 const H2_CLASS = `${H2} mb-3 mt-12`;
 const BODY_CLASS = "font-inter text-body text-ink-soft";
 const LIST_CLASS = `list-inside list-disc space-y-2 marker:text-clay ${BODY_CLASS}`;
-const LINK_CLASS = "font-semibold text-clay hover:text-clay-dark wrap-anywhere";
+// The padding makes a 44 px target; the negative margin keeps the line where it was.
+const LINK_CLASS = "-my-3 inline-block py-3 font-semibold text-clay hover:text-clay-dark wrap-anywhere";
 
 export function CodeOfConductContent() {
   return (
