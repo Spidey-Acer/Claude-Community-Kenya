@@ -111,3 +111,19 @@ describe("the pitch timer", () => {
     expect(tones[1]).toContain("bg-band-bg");
   });
 });
+
+describe("a member whose address is not confirmed", () => {
+  const read = (stage: SoloStage) => soloCopy({ cohort: FINALE, stage, registered: false, entered: false, unverified: true });
+
+  it("is asked to confirm it, never told there is no entry", () => {
+    for (const stage of ["before", "open", "closed", "published"] as SoloStage[]) {
+      expect(read(stage).title).toBe("Confirm your email first");
+      expect(JSON.stringify(read(stage))).not.toMatch(/no entry/i);
+    }
+  });
+  it("is offered the entry page while it is open, and no link back to results", () => {
+    expect(read("open").action?.href).toBe(`/enter/${FINALE}`);
+    expect(read("closed").action).toBeNull();
+    expect(read("published").action).toBeNull();
+  });
+});

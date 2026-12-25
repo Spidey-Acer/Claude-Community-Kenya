@@ -117,7 +117,8 @@ export default async function ImpactLabPage({
     activeEvent && formatForCohort(activeEvent.cohort).shortEntry
       ? await loadSoloState(
           activeEvent,
-          picked && (!REQUIRE_EMAIL_VERIFICATION || user.emailVerified) ? picked.participantId : null,
+          picked?.participantId ?? null,
+          REQUIRE_EMAIL_VERIFICATION && !user.emailVerified,
         )
       : null;
 

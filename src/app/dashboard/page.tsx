@@ -119,7 +119,7 @@ export default async function DashboardPage() {
   if (soloEvent && formatForCohort(soloEvent.cohort).shortEntry) {
     const verified = !REQUIRE_EMAIL_VERIFICATION || Boolean(user.emailVerified);
     // An unverified address learns nothing about who registered with it.
-    solo = await loadSoloState(soloEvent, verified && memberEvent ? memberEvent.participantId : null);
+    solo = await loadSoloState(soloEvent, memberEvent?.participantId ?? null, !verified);
   } else if (memberEvent) {
     if (memberEvent.status !== "LIVE") {
       // Closed event: the card is a link to the record.
@@ -182,7 +182,7 @@ export default async function DashboardPage() {
           </div>
         </header>
 
-        {REQUIRE_EMAIL_VERIFICATION && !user.emailVerified && <VerifyEmailBanner />}
+        {REQUIRE_EMAIL_VERIFICATION && !user.emailVerified && !solo && <VerifyEmailBanner />}
 
         <div className="space-y-4">
           {solo && (
@@ -359,6 +359,20 @@ function ImpactLabCard({ status }: { status: ImpactLabStatus }) {
 function SoloCard({ state }: { state: SoloState }) {
   const copy = soloCopy(state);
   const href = copy.action?.href ?? `/dashboard/impact-lab?cohort=${encodeURIComponent(state.cohort)}`;
+
+  // The banner holds the send-again button, so this card cannot be one big link.
+  if (state.unverified) {
+    return (
+      <>
+        <VerifyEmailBanner title={copy.title} body={copy.description} />
+        {copy.action && (
+          <Link href={copy.action.href} className={`w-full sm:w-auto ${BTN_OUTLINE}`}>
+            {copy.action.label}
+          </Link>
+        )}
+      </>
+    );
+  }
 
   return (
     <Link href={href} className={`${CARD} p-4 sm:p-6 !border-clay`}>

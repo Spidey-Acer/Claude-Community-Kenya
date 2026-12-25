@@ -9,6 +9,7 @@ import { findTeamFor } from "@/lib/impact-lab/submission-state";
 export async function loadSoloState(
   event: Pick<EventRecord, "cohort" | "status">,
   participantId: string | null,
+  unverified = false,
 ): Promise<SoloState> {
   const run = await loadEntryRun(event.cohort);
   const published = run
@@ -18,7 +19,7 @@ export async function loadSoloState(
       })
     : null;
   // An entry is stored as a team of one; being on it is not having sent it.
-  const place = run && participantId ? findTeamFor(run.teams, participantId) : null;
+  const place = run && participantId && !unverified ? findTeamFor(run.teams, participantId) : null;
   const entry =
     run && place
       ? await prisma.impactLabSubmission.findUnique({
@@ -36,7 +37,8 @@ export async function loadSoloState(
         : window === "not_open"
           ? "before"
           : window,
-    registered: participantId !== null,
+    unverified,
+    registered: participantId !== null && !unverified,
     entered: entry !== null,
   };
 }

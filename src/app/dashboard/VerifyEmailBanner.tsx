@@ -3,7 +3,13 @@
 import { useEffect, useState, useTransition } from "react";
 import { Mail, AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 
-export function VerifyEmailBanner() {
+export function VerifyEmailBanner({
+  title = "Verify your email",
+  body,
+}: {
+  title?: string;
+  body?: string;
+} = {}) {
   const [csrfToken, setCsrfToken] = useState("");
   const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
   const [msg, setMsg] = useState("");
@@ -45,10 +51,10 @@ export function VerifyEmailBanner() {
         <Mail className="h-5 w-5 text-clay shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="font-inter text-small font-semibold text-clay">
-            Verify your email
+            {title}
           </p>
           <p className="mt-1 text-caption text-ink-soft">
-            We sent a verification link to your inbox. If you don&apos;t see it, check spam or resend.
+            {body ?? "We sent a verification link to your inbox. If you don't see it, check spam or resend."}
           </p>
           {status === "sent" && (
             <p className="mt-2 inline-flex items-center gap-1.5 text-caption font-inter text-clay">

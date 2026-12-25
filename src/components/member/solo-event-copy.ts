@@ -14,6 +14,8 @@ export interface SoloState {
   registered: boolean;
   /** This account's entry has been saved. */
   entered: boolean;
+  /** Address not confirmed: nothing about this account is looked up or claimed. */
+  unverified?: boolean;
 }
 
 export interface SoloCopy {
@@ -25,10 +27,18 @@ export interface SoloCopy {
 
 const BRING = "Bring a charged laptop and charger, your phone, and one real problem from your own life or work.";
 
-export function soloCopy({ cohort, stage, registered, entered }: SoloState): SoloCopy {
+export function soloCopy({ cohort, stage, registered, entered, unverified }: SoloState): SoloCopy {
   const eyebrow = "Impact Lab solo build";
   const slug = encodeURIComponent(cohort);
 
+  if (unverified) {
+    return {
+      eyebrow,
+      title: "Confirm your email first",
+      description: "We sent you a link. Once you confirm, your entry and results show here.",
+      action: stage === "open" ? { label: "Open the entry page", href: `/enter/${slug}` } : null,
+    };
+  }
   if (stage === "published") {
     return {
       eyebrow,
