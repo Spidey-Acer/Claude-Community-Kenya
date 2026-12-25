@@ -150,13 +150,13 @@ export function TeamRoster({
   }
 
   return (
-    <section className="mt-8 rounded-xl border border-border-default bg-bg-card p-5">
+    <section className="mt-8 rounded-xl border border-sand bg-paper-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-mono text-sm uppercase tracking-wider text-text-primary">
+          <h3 className="font-inter text-small text-ink">
             Fix your team
           </h3>
-          <p className="mt-1 text-sm text-text-dim">
+          <p className="mt-1 text-small text-ink-muted">
             Add whoever is actually sitting with you, or drop someone who never
             showed up.
           </p>
@@ -165,7 +165,7 @@ export function TeamRoster({
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="rounded-lg border border-border-default px-3 py-2 font-mono text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary"
+            className="min-h-11 rounded-card border border-sand px-3 py-2 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay"
             aria-expanded={open}
           >
             {open ? "Done" : "Edit team"}
@@ -176,22 +176,22 @@ export function TeamRoster({
       {rosterLocked && (
         <p
           role="status"
-          className="mt-3 rounded-lg border border-amber/30 bg-amber/10 px-3 py-2 text-sm text-amber"
+          className="mt-3 min-h-11 rounded-card border border-band-bg bg-band-bg px-3 py-2 text-small text-on-band"
         >
           Teams are locked. See the desk to change a team.
         </p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border-default pt-4">
-        <span className="font-mono text-xs uppercase tracking-wider text-text-dim">
+      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-sand pt-4">
+        <span className="font-inter text-caption text-ink-muted">
           Team leader
         </span>
         {leader ? (
-          <span className="rounded border border-green-primary/30 bg-green-primary/10 px-2.5 py-1 font-mono text-xs text-green-primary">
+          <span className="rounded-ctl border border-band-bg bg-band-bg px-2.5 py-1 font-inter text-caption text-on-band">
             {leader.isSelf ? "You" : leader.fullName}
           </span>
         ) : (
-          <span className="text-sm text-text-dim">Nobody yet</span>
+          <span className="text-small text-ink-muted">Nobody yet</span>
         )}
         {/* Unclaimed: anyone may take it. Claimed by somebody else: no
             control at all — the role only moves when its holder hands it
@@ -201,7 +201,7 @@ export function TeamRoster({
             type="button"
             onClick={() => setLeader()}
             disabled={busyId === "leader"}
-            className="rounded-lg border border-border-default px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary disabled:opacity-50"
+            className="min-h-11 rounded-card border border-sand px-3 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay disabled:opacity-50"
           >
             {busyId === "leader" ? "Saving…" : "I'll be team leader"}
           </button>
@@ -215,7 +215,7 @@ export function TeamRoster({
               id="leader-handover"
               value={handoverTo}
               onChange={(e) => setHandoverTo(e.target.value)}
-              className="rounded-lg border border-border-default bg-bg-primary px-2.5 py-1.5 font-mono text-xs text-text-primary focus:border-green-primary focus:outline-none"
+              className="min-h-11 rounded-card border border-sand bg-paper px-2.5 py-1.5 font-inter text-caption text-ink focus:border-clay focus:outline-none"
             >
               <option value="">Hand over to…</option>
               {teammates.map((m) => (
@@ -228,7 +228,7 @@ export function TeamRoster({
               type="button"
               onClick={() => setLeader(handoverTo)}
               disabled={!handoverTo || busyId === "leader"}
-              className="rounded-lg border border-border-default px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary disabled:opacity-50"
+              className="min-h-11 rounded-card border border-sand px-3 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay disabled:opacity-50"
             >
               {busyId === "leader" ? "Saving…" : "Hand over"}
             </button>
@@ -241,13 +241,13 @@ export function TeamRoster({
           <div>
             <label
               htmlFor="roster-search"
-              className="font-mono text-xs uppercase tracking-wider text-text-dim"
+              className="font-inter text-caption text-ink-muted"
             >
               Search everyone registered
             </label>
             <div className="relative mt-2">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-dim"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
                 aria-hidden="true"
               />
               <input
@@ -257,11 +257,11 @@ export function TeamRoster({
                 onChange={(e) => runSearch(e.target.value)}
                 placeholder="Type at least two letters of their name"
                 autoComplete="off"
-                className="w-full rounded-lg border border-border-default bg-bg-primary py-2.5 pl-9 pr-3 text-base sm:text-sm text-text-primary placeholder:text-text-dim focus:border-green-primary focus:outline-none"
+                className="w-full rounded-card border border-sand bg-paper py-2.5 pl-9 pr-3 text-body sm:text-small text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none"
               />
               {searching && (
                 <Loader2
-                  className={`absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-dim ${
+                  className={`absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted ${
                     reduceMotion ? "" : "animate-spin"
                   }`}
                   aria-hidden="true"
@@ -270,35 +270,35 @@ export function TeamRoster({
             </div>
 
             {hits.length > 0 && (
-              <ul className="mt-3 divide-y divide-border-default overflow-hidden rounded-lg border border-border-default">
+              <ul className="mt-3 divide-y divide-sand overflow-hidden rounded-card border border-sand">
                 {hits.map((hit) => {
                   const key = hit.kind === "participant" ? hit.id : hit.userId;
                   const already = hit.kind === "participant" && memberIds.has(hit.id);
                   return (
                     <li
                       key={key}
-                      className="flex items-center justify-between gap-3 bg-bg-primary px-3 py-2.5"
+                      className="flex items-center justify-between gap-3 bg-paper px-3 py-2.5"
                     >
                       <span className="min-w-0">
-                        <span className="flex items-center gap-1.5 truncate text-sm text-text-primary">
+                        <span className="flex items-center gap-1.5 truncate text-small text-ink">
                           {hit.fullName}
                           <span
-                            className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider ${
+                            className={`shrink-0 rounded-ctl px-1.5 py-0.5 font-inter text-[9px] ${
                               hit.checkedIn
-                                ? "bg-green-primary/10 text-green-primary"
-                                : "bg-bg-primary text-text-dim"
+                                ? "bg-paper-alt text-clay"
+                                : "bg-paper text-ink-muted"
                             }`}
                           >
                             {hit.checkedIn ? "in the room" : "not checked in"}
                           </span>
                         </span>
                         {hit.kind === "participant" && hit.onTeam && !already && (
-                          <span className="block text-xs text-amber">
+                          <span className="block text-caption text-clay">
                             Currently on {hit.onTeam}. Adding moves them here
                           </span>
                         )}
                         {hit.kind === "account" && (
-                          <span className="block text-xs text-text-dim">
+                          <span className="block text-caption text-ink-muted">
                             Has an account, not on the roster yet
                           </span>
                         )}
@@ -314,7 +314,7 @@ export function TeamRoster({
                             "POST"
                           )
                         }
-                        className="shrink-0 rounded-md border border-green-primary/30 bg-green-primary/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="shrink-0 min-h-11 rounded-md border border-band-bg bg-band-bg px-2.5 py-1.5 font-inter text-caption text-on-band transition-colors hover:bg-band-bg-hover disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {already ? (
                           "on your team"
@@ -332,17 +332,17 @@ export function TeamRoster({
             )}
 
             {query.trim().length >= 2 && !searching && hits.length === 0 && (
-              <p className="mt-3 text-sm text-text-dim">
+              <p className="mt-3 text-small text-ink-muted">
                 Nobody registered matches that name.
               </p>
             )}
-            <p className="mt-2 text-xs text-text-dim">
+            <p className="mt-2 text-caption text-ink-muted">
               Adding someone who has not checked in keeps their seat for them.
             </p>
           </div>
 
           <div>
-            <p className="font-mono text-xs uppercase tracking-wider text-text-dim">
+            <p className="font-inter text-caption text-ink-muted">
               Remove a no-show
             </p>
             <ul className="mt-2 space-y-2">
@@ -351,17 +351,17 @@ export function TeamRoster({
                 .map((m) => (
                   <li
                     key={m.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border-default bg-bg-primary px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-card border border-sand bg-paper px-3 py-2.5"
                   >
-                    <span className="min-w-0 truncate text-sm text-text-primary">
+                    <span className="min-w-0 truncate text-small text-ink">
                       {m.fullName}
                       {!m.checkedIn && (
-                        <span className="ml-2 text-xs text-amber">not checked in</span>
+                        <span className="ml-2 text-caption text-clay">not checked in</span>
                       )}
                     </span>
                     {m.checkedIn ? null : confirmingId === m.id ? (
                       <div className="flex min-w-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
-                        <span className="text-xs text-text-secondary">
+                        <span className="text-caption text-ink-soft">
                           Remove {m.fullName.trim().split(/\s+/)[0]}? They lose this team and
                           its submission.
                         </span>
@@ -370,14 +370,14 @@ export function TeamRoster({
                             type="button"
                             disabled={busyId === m.id}
                             onClick={() => mutate({ participantId: m.id }, "DELETE")}
-                            className="rounded-md border border-red/30 bg-red/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red transition-colors hover:bg-red/20 disabled:opacity-40"
+                            className="min-h-11 rounded-md border border-error bg-paper-card px-2.5 py-1.5 font-inter text-caption text-error transition-colors hover:bg-paper-card disabled:opacity-40"
                           >
                             Remove
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmingId(null)}
-                            className="rounded-md border border-border-default px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary"
+                            className="min-h-11 rounded-md border border-sand px-2.5 py-1.5 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay"
                           >
                             Cancel
                           </button>
@@ -388,7 +388,7 @@ export function TeamRoster({
                         type="button"
                         disabled={busyId === m.id}
                         onClick={() => setConfirmingId(m.id)}
-                        className="shrink-0 rounded-md border border-red/30 bg-red/10 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red transition-colors hover:bg-red/20 disabled:opacity-40"
+                        className="shrink-0 min-h-11 rounded-md border border-error bg-paper-card px-2.5 py-1.5 font-inter text-caption text-error transition-colors hover:bg-paper-card disabled:opacity-40"
                       >
                         <UserMinus className="mr-1 inline h-3 w-3" aria-hidden="true" />
                         remove
@@ -397,7 +397,7 @@ export function TeamRoster({
                   </li>
                 ))}
             </ul>
-            <p className="mt-2 text-xs text-text-dim">
+            <p className="mt-2 text-caption text-ink-muted">
               You can only remove someone who has not checked in. You cannot
               remove yourself. If you have moved tables, ask your new team to add
               you. That moves you across.
@@ -405,17 +405,17 @@ export function TeamRoster({
           </div>
 
           {notice && (
-            <p role="status" className="text-sm text-green-primary">
+            <p role="status" className="text-small text-clay">
               {notice}
             </p>
           )}
           {warning && (
-            <p role="status" className="text-sm text-amber">
+            <p role="status" className="text-small text-clay">
               {warning}
             </p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-red">
+            <p role="alert" className="text-small text-error">
               {error}
             </p>
           )}

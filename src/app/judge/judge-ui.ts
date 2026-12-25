@@ -1,25 +1,21 @@
 /**
- * Shared class strings for the judge screens.
- *
- * The brief, the scorecard and the timer are read on the same phone, in the
- * same minute, by someone standing up — so they have to look like one product
- * rather than three screens that agree by coincidence. Declared once here so a
- * change to the body size or the card treatment cannot land on two of the
- * three.
+ * Shared class strings for the judge screens, built on the public site's kit
+ * tokens so the brief, the scorecard and the timer look like one product.
  *
  * Two rules are encoded rather than remembered:
- *  - nothing smaller than `text-xs` (12px) appears on these screens;
+ *  - nothing smaller than the kit's 13px caption appears on these screens;
  *  - anything tappable clears 44px.
  */
+import { BTN_OUTLINE, BTN_PRIMARY } from "@/components/karibu/kit/tokens"
 
-/** Mono label above a block. 12px is the floor, not a suggestion. */
-export const EYEBROW = "font-mono text-xs uppercase tracking-wider text-text-dim"
+/** Label above a block. */
+export const EYEBROW = "block font-inter text-caption font-semibold text-ink-muted"
 
-/** Body copy. 15px because this is read at arm's length on a phone. */
-export const BODY = "text-[15px] leading-relaxed text-text-secondary break-words"
+/** Body copy, read at arm's length on a phone. */
+export const BODY = "font-inter text-body text-ink-soft break-words"
 
 /** The standard surface: one card, one team or one section. */
-export const CARD = "rounded-lg border border-border-default bg-bg-secondary"
+export const CARD = "rounded-card border border-sand bg-paper-card"
 
 /** Card padding, tighter on a phone. */
 export const CARD_PAD = "p-4 sm:p-5"
@@ -29,22 +25,22 @@ export const TAP = "min-h-11"
 
 /** Visible keyboard focus without a permanent ring for mouse users. */
 export const FOCUS_RING =
-  "focus:outline-none focus-visible:ring-2 focus-visible:ring-green-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary"
+  "focus:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
 
 /** A pill chip: filters, tracks, states. Tappable, so it clears 44px. */
-export const CHIP = `${TAP} ${FOCUS_RING} shrink-0 rounded-lg border px-3 py-2 font-mono text-xs uppercase tracking-wider transition-colors`
+export const CHIP = `${TAP} ${FOCUS_RING} shrink-0 rounded-full border px-4 py-2 font-inter text-small font-semibold transition-colors`
 
 /** Chip in its selected state. */
-export const CHIP_ON = "border-green-primary bg-green-primary/15 text-green-primary"
+export const CHIP_ON = "border-band-bg bg-band-bg text-on-band"
 
 /** Chip at rest. */
-export const CHIP_OFF = "border-border-default bg-bg-card text-text-secondary"
+export const CHIP_OFF = "border-sand-2 bg-paper-card text-ink-soft"
 
 /** The primary action: save, start, enter. Full width by default. */
-export const PRIMARY_BUTTON = `w-full min-h-12 ${FOCUS_RING} rounded-lg border border-green-primary/40 bg-green-primary/10 px-4 font-mono text-sm uppercase tracking-wider text-green-primary transition-colors hover:bg-green-primary/20 disabled:opacity-50`
+export const PRIMARY_BUTTON = `w-full ${BTN_PRIMARY} disabled:opacity-60`
 
 /** A quiet secondary action beside the primary one. */
-export const GHOST_BUTTON = `${TAP} ${FOCUS_RING} rounded-lg border border-border-default px-3 py-2 font-mono text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary`
+export const GHOST_BUTTON = `${BTN_OUTLINE} !min-h-11 !px-4 !text-small`
 
 /**
  * Height of the pitch timer when a team is open, in Tailwind's scale.
@@ -56,20 +52,11 @@ export const GHOST_BUTTON = `${TAP} ${FOCUS_RING} rounded-lg border border-borde
 export const TIMER_COMPACT_HEIGHT = "h-12"
 
 /**
- * The "ON STAGE" pill. Solid green on the page background rather than the
- * usual tinted outline: every other chip on this screen is an outline, so a
- * filled one is the only treatment that reads as "this one, right now" from
- * across a room without adding a colour to the palette.
+ * The "ON STAGE" pill. Filled where every other chip is an outline, so it reads
+ * as "this one, right now" from across a room.
  */
 export const ON_STAGE_PILL =
-  "bg-green-primary text-bg-primary font-mono text-[11px] px-2 py-0.5 rounded"
+  "rounded-full bg-band-bg px-2.5 py-0.5 font-inter text-caption font-semibold text-on-band"
 
-/**
- * The glow on the on-stage team's card.
- *
- * The shadow's colour is `--green-primary`'s default (#00ff41) written out,
- * because a Tailwind arbitrary shadow cannot take an alpha off a CSS variable.
- * If that token ever moves, this literal has to move with it.
- */
-export const ON_STAGE_GLOW =
-  "ring-2 ring-green-primary/70 shadow-[0_0_24px_rgba(0,255,65,0.25)]"
+/** The ring around the on-stage team's card. */
+export const ON_STAGE_GLOW = "ring-2 ring-clay"

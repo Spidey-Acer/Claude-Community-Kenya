@@ -82,14 +82,14 @@ export function StageScreen({
   const steps = total === pitchSeconds ? segments : [];
   const active = timer && !isOver ? segmentAt(steps, elapsed) : null;
 
-  const tone = isOver || (timer && remaining <= RED_AT_SECONDS) ? "text-red" : "text-green-primary";
+  const tone = isOver || (timer && remaining <= RED_AT_SECONDS) ? "text-error" : "text-clay";
 
   return (
-    <main className="flex min-h-screen flex-col justify-between gap-8 bg-bg-primary p-8 lg:p-14">
-      <header className="flex items-baseline justify-between gap-6 font-mono text-xl uppercase tracking-wider text-text-secondary">
+    <main className="karibu flex min-h-screen flex-col justify-between gap-8 bg-paper p-8 lg:p-14">
+      <header className="flex items-baseline justify-between gap-6 font-inter text-2xl lg:text-3xl text-ink-soft">
         <p>{stage?.position ? `Pitch ${stage.position} of ${stage.total}` : "Finals"}</p>
         {problem && (
-          <p role="status" className="text-amber">
+          <p role="status" className="text-clay">
             {problem}
           </p>
         )}
@@ -98,18 +98,18 @@ export function StageScreen({
       <section aria-live="polite">
         {stage?.current ? (
           <>
-            <h1 className="break-words font-mono text-5xl font-bold text-text-primary lg:text-7xl">{stage.current.name}</h1>
+            <h1 className="break-words font-display text-6xl font-medium tracking-tight text-ink lg:text-8xl">{stage.current.name}</h1>
             {stage.current.projectName && (
-              <p className="mt-3 break-words text-3xl text-text-secondary lg:text-4xl">{stage.current.projectName}</p>
+              <p className="mt-3 break-words text-3xl text-ink-soft lg:text-4xl">{stage.current.projectName}</p>
             )}
           </>
         ) : (
-          <h1 className="font-mono text-5xl font-bold text-text-primary lg:text-7xl">Finals are next</h1>
+          <h1 className="font-display text-6xl font-medium tracking-tight text-ink lg:text-8xl">Finals are next</h1>
         )}
       </section>
 
       <section>
-        <p role="timer" className={`font-mono text-[9rem] font-bold leading-none tabular-nums lg:text-[16rem] ${tone}`}>
+        <p role="timer" className={`font-inter text-[9rem] font-semibold leading-none tabular-nums lg:text-[16rem] ${tone}`}>
           {isOver ? "TIME" : clockLabel(timer ? remaining : pitchSeconds)}
         </p>
         {steps.length > 0 && (
@@ -121,12 +121,12 @@ export function StageScreen({
                 <li
                   key={step.label}
                   aria-current={isActive ? "step" : undefined}
-                  className={`flex-1 border-t-4 pt-3 font-mono text-lg lg:text-2xl ${
+                  className={`flex-1 border-t-4 pt-3 font-inter text-subtitle lg:text-2xl ${
                     isActive
-                      ? "border-green-primary text-text-primary"
+                      ? "border-clay text-ink"
                       : isDone
-                        ? "border-green-primary/40 text-text-dim"
-                        : "border-border-default text-text-dim"
+                        ? "border-clay text-ink-muted"
+                        : "border-sand text-ink-muted"
                   }`}
                 >
                   <span className="block">{step.label}</span>
@@ -140,7 +140,7 @@ export function StageScreen({
         )}
       </section>
 
-      <footer className="min-h-10 font-mono text-2xl text-text-secondary lg:text-3xl">
+      <footer className="min-h-10 font-inter text-2xl text-ink-soft lg:text-3xl">
         {stage?.next ? <p>Next up: {stage.next.name}</p> : null}
       </footer>
     </main>

@@ -78,10 +78,12 @@ export function resultsSubtitle(input: {
   cohortActive: boolean;
   published: boolean;
   projectName: string | null;
+  solo?: boolean;
 }): string {
   if (input.published) {
     return input.projectName ? `Results are in. Here is how ${input.projectName} did.` : "Results are in.";
   }
+  if (input.cohortActive && input.solo) return "A solo build: you enter on your own.";
   return input.cohortActive
     ? "Complete your matching profile, then check back here for your team."
     : "The event has wrapped. This is your record of it.";
@@ -93,7 +95,8 @@ export function resultsSubtitle(input: {
  * or was not scored); a member with no team is told nothing, since there
  * is nothing to explain.
  */
-export function didNotSubmitLine(hadTeam: boolean): string | null {
+export function didNotSubmitLine(hadTeam: boolean, solo = false): string | null {
+  if (hadTeam && solo) return "You did not send an entry, so it is not ranked.";
   return hadTeam ? "Your team did not submit, so it is not ranked." : null;
 }
 
@@ -111,7 +114,17 @@ export function didNotSubmitLine(hadTeam: boolean): string | null {
 export function decidedByNote(
   hasAnnouncedOverall: boolean,
   hasAnnouncedTrackWinner: boolean,
-  announcementMode: "podium" | "tracks" | "champion" = "podium"
+  announcementMode: "podium" | "tracks" | "champion" = "podium",
+  solo = false
+): string {
+  const note = decidedByTeamNote(hasAnnouncedOverall, hasAnnouncedTrackWinner, announcementMode);
+  return solo ? note.replace("every other team", "every other entry").replace("Every other team", "Every other entry") : note;
+}
+
+function decidedByTeamNote(
+  hasAnnouncedOverall: boolean,
+  hasAnnouncedTrackWinner: boolean,
+  announcementMode: "podium" | "tracks" | "champion"
 ): string {
   if (announcementMode === "champion" && hasAnnouncedOverall) {
     return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { deadlineLabel } from "@/components/member/dates";
 import { ChevronDown } from "lucide-react";
 import {
   criterionDescription,
@@ -13,9 +14,9 @@ import { BODY, CARD, CARD_PAD, EYEBROW, GHOST_BUTTON, TAP } from "./judge-ui";
  * Everything a judge needs that is not the scorecard, on the same screen as
  * the scorecard.
  *
- * Judges take their briefing at 4:45 and start scoring at 5:00 from a phone,
+ * Judges take their briefing and start scoring from a phone,
  * standing up. A briefing sheet that lives in a PDF, a WhatsApp message or the
- * organiser's head is a sheet nobody re-reads at 5:12 when a team says something odd — so
+ * organiser's head is a sheet nobody re-reads mid-demo when a team says something odd — so
  * tonight's flow, the rubric, the fixed track rules, the guardrail fails and
  * the panel rules live here, one tap from the team being scored.
  *
@@ -26,22 +27,33 @@ import { BODY, CARD, CARD_PAD, EYEBROW, GHOST_BUTTON, TAP } from "./judge-ui";
  * show, not a configurable property of the system.
  */
 
-/** Tonight's run of show, from the organiser. */
-const TONIGHT: { time: string; what: string }[] = [
-  {
-    time: "4:45",
-    what: "Judges' call at the judges' table. Briefing, recusals, demo order. Calibration: ten minutes on one July clip.",
-  },
-  {
-    time: "5:00",
-    what: "Submissions lock and presentations start. Every team's written submission is on your scoring screen. Five minutes per team, live demo only. Backup video plays only if the live demo dies in the first minute.",
-  },
-  {
-    time: "After the last demo",
-    what: "Scores lock. The panel settles track winners and the champion.",
-  },
-  { time: "Then", what: "Awards. Track winners, then the champion." },
-];
+/** What the event record says about this night; each part is optional. */
+export interface NightRecord {
+  closeAt: string | null;
+  formatNote: string | null;
+  groundRules: string | null;
+}
+
+/**
+ * The order of the night, with no clock times: those belong to one evening.
+ * A time appears only where the event record gives it.
+ */
+function runOfShow(pitchSeconds: number, closeAt: string | null): { time: string; what: string }[] {
+  const minutes = pitchSeconds / 60;
+  return [
+    { time: "First", what: "Judges' call at the judges' table. Briefing, recusals, demo order and calibration." },
+    {
+      time: closeAt ? deadlineLabel(new Date(closeAt)) : "Then",
+      what: "Submissions close. Every team's written submission is on your scoring screen.",
+    },
+    {
+      time: "Demos",
+      what: `${minutes} ${minutes === 1 ? "minute" : "minutes"} per team, live demo only. Backup video plays only if the live demo dies in the first minute.`,
+    },
+    { time: "After the last demo", what: "Scores lock. The panel settles track winners and the champion." },
+    { time: "Last", what: "Awards. Track winners, then the champion." },
+  ];
+}
 
 /** What a total means, so two judges reading the same demo land in the same band. */
 const BANDS: { range: string; meaning: string }[] = [
@@ -66,7 +78,7 @@ const GUARDRAIL_FAILS: string[] = [
 
 /** How the panel runs itself. */
 const PANEL_RULES: string[] = [
-  "Recusal: if you have a stake in a team, say so at the 4:45 judges' call and skip that team.",
+  "Recusal: if you have a stake in a team, say so at the judges' call and skip that team.",
   "Domain judges score only Impact and Beneficiary clarity.",
   "Anthropic's visiting team, Samari Gilbert, Courtney O'Donnell and Jack Stump, judge alongside the local panel; the same rubric applies to everyone.",
   "The panel's decision is final and the reasons stay in the room.",
@@ -83,6 +95,8 @@ export function JudgeBrief({
   criteria,
   judges,
   copy,
+  pitchSeconds,
+  night,
 }: {
   /** The event's declared tracks. Empty is normal for an event without them. */
   tracks: Track[];
@@ -100,14 +114,17 @@ export function JudgeBrief({
    * whenever an event brings its own.
    */
   copy: JudgeBriefCopy | null;
+  /** The pitch timer's setting for this event. */
+  pitchSeconds: number;
+  night?: NightRecord;
 }) {
   return (
     <div className="space-y-8 pb-4">
-      <Section title="Tonight" eyebrow="// ./run-of-show">
+      <Section title="Tonight">
         <ol className="space-y-3">
-          {(copy?.tonight ?? TONIGHT).map((slot) => (
+          {(copy?.tonight ?? runOfShow(pitchSeconds, night?.closeAt ?? null)).map((slot) => (
             <li key={slot.time} className="flex flex-col gap-0.5">
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-green-primary">
+              <span className="font-inter text-caption font-semibold text-clay">
                 {slot.time}
               </span>
               <span className={BODY}>{slot.what}</span>
@@ -116,7 +133,14 @@ export function JudgeBrief({
         </ol>
       </Section>
 
-      <Section title="How to score" eyebrow="// ./how-to-score">
+      {(night?.formatNote || night?.groundRules) && (
+        <Section title="From the organisers">
+          {night.formatNote && <p className={`${BODY} whitespace-pre-line`}>{night.formatNote}</p>}
+          {night.groundRules && <p className={`${BODY} mt-3 whitespace-pre-line`}>{night.groundRules}</p>}
+        </Section>
+      )}
+
+      <Section title="How to score">
         {copy ? <Bullets items={copy.howToScore} /> : (
         <>
         <p className={BODY}>
@@ -131,7 +155,7 @@ export function JudgeBrief({
           Live demo only. A backup video plays only if the live demo dies in the
           first minute.
         </p>
-        <p className={`${BODY} mt-3 border-l-2 border-green-primary/40 pl-3`}>
+        <p className={`${BODY} mt-3 border-l-2 border-clay pl-3`}>
           The sijui rule: a build that says &ldquo;I don&rsquo;t know&rdquo;
           correctly beats one that guesses.
         </p>
@@ -139,7 +163,7 @@ export function JudgeBrief({
         )}
       </Section>
 
-      <Section title="The rubric" eyebrow="// ./rubric">
+      <Section title="The rubric">
         {criteria.length === 0 ? (
           <p className={BODY}>
             This event&rsquo;s rubric did not load. Reload the page before you
@@ -153,10 +177,10 @@ export function JudgeBrief({
                 className={`${CARD} ${CARD_PAD}`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="font-mono text-sm font-bold text-text-primary break-words">
+                  <span className="font-inter text-small font-semibold text-ink break-words">
                     {criterion.label}
                   </span>
-                  <span className="shrink-0 font-mono text-sm text-green-primary">
+                  <span className="shrink-0 font-inter text-small text-clay">
                     {criterion.weight}
                   </span>
                 </div>
@@ -171,11 +195,11 @@ export function JudgeBrief({
         )}
       </Section>
 
-      <Section title="What high and low look like" eyebrow="// ./bands">
+      <Section title="What high and low look like">
         <ul className="space-y-2.5">
           {(copy?.bands ?? BANDS).map((band) => (
             <li key={band.range} className="flex flex-col gap-0.5">
-              <span className="font-mono text-xs uppercase tracking-wider text-text-primary">
+              <span className="font-inter text-caption text-ink">
                 {band.range}
               </span>
               <span className={BODY}>{band.meaning}</span>
@@ -185,7 +209,7 @@ export function JudgeBrief({
       </Section>
 
       {tracks.length > 0 && (
-        <Section title="The three tracks" eyebrow="// ./tracks">
+        <Section title="The three tracks">
           <div className="space-y-3">
             {tracks.map((track) => (
               <TrackCard key={track.key} track={track} />
@@ -197,10 +221,10 @@ export function JudgeBrief({
       {!copy && (
       <Section
         title="Guardrail fails, scored under Working demo"
-        eyebrow="// ./guardrails"
+       
       >
         <Bullets items={GUARDRAIL_FAILS} />
-        <p className={`${BODY} mt-4 border-l-2 border-amber/50 pl-3`}>
+        <p className={`${BODY} mt-4 border-l-2 border-clay pl-3`}>
           The Kazi reading: the build stores nothing about the patient. The
           clinic&rsquo;s own records are the clinic&rsquo;s business and not
           part of the build. Do not fail a team for a nurse copying the note
@@ -209,15 +233,15 @@ export function JudgeBrief({
       </Section>
       )}
 
-      <Section title="Panel rules" eyebrow="// ./panel">
+      <Section title="Panel rules">
         <Bullets items={copy?.panelRules ?? PANEL_RULES} />
         {judges.length > 0 && (
           <div className="mt-5">
-            <p className={`${EYEBROW} mb-2`}>{"// ./who-else-is-judging"}</p>
+            <p className={`${EYEBROW} mb-2`}>Who else is judging</p>
             <ul className="space-y-2">
               {judges.map((judge) => (
                 <li key={`${judge.name}-${judge.title}`} className="flex flex-col gap-0.5">
-                  <span className="font-mono text-sm text-text-primary break-words">
+                  <span className="font-inter text-small text-ink break-words">
                     {judge.name}
                   </span>
                   <span className={BODY}>{judge.title}</span>
@@ -228,14 +252,14 @@ export function JudgeBrief({
         )}
       </Section>
 
-      <Section title="Take it with you" eyebrow="// ./downloads">
+      <Section title="Take it with you">
         <div className="flex flex-col gap-3 print:hidden">
           {!copy && (
           <a
             href="/judges/impact-lab-02-judges-guide.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex ${TAP} items-center justify-center rounded-lg border border-green-primary/40 bg-green-primary/10 px-4 py-3 text-center font-mono text-sm uppercase tracking-wider text-green-primary hover:bg-green-primary/20`}
+            className={`flex ${TAP} items-center justify-center rounded-card border border-clay bg-paper-alt px-4 py-3 text-center font-inter text-small font-semibold text-clay hover:border-clay-dark`}
           >
             Download the judges&rsquo; guide (PDF)
           </a>
@@ -243,7 +267,7 @@ export function JudgeBrief({
           <button
             type="button"
             onClick={() => window.print()}
-            className={`${GHOST_BUTTON} px-4 py-3 text-sm`}
+            className={`${GHOST_BUTTON} px-4 py-3 text-small`}
           >
             Print this page
           </button>
@@ -256,18 +280,15 @@ export function JudgeBrief({
 /** One titled block of the brief. */
 function Section({
   title,
-  eyebrow,
   children,
 }: {
   title: string;
   /** Path-style marker above the heading, matching the participant guide. */
-  eyebrow: string;
   children: React.ReactNode;
 }) {
   return (
     <section aria-label={title}>
-      <p className={`${EYEBROW} mb-2`}>{eyebrow}</p>
-      <h2 className="font-mono text-base font-bold text-text-primary break-words">
+      <h2 className="font-display text-subtitle font-medium text-ink break-words">
         {title}
       </h2>
       <div className="mt-3">{children}</div>
@@ -283,9 +304,9 @@ function Bullets({ items }: { items: string[] }) {
         <li key={item} className="flex items-start gap-2.5">
           <span
             aria-hidden="true"
-            className="mt-[0.5rem] h-1.5 w-1.5 shrink-0 bg-green-primary"
+            className="mt-[0.5rem] h-1.5 w-1.5 shrink-0 rounded-full bg-clay"
           />
-          <span className={`${BODY} text-text-primary`}>{item}</span>
+          <span className={`${BODY} text-ink`}>{item}</span>
         </li>
       ))}
     </ul>
@@ -308,14 +329,14 @@ function TrackCard({ track }: { track: Track }) {
       <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 p-4 marker:content-none sm:p-5">
         <ChevronDown
           aria-hidden="true"
-          className="mt-1 h-4 w-4 shrink-0 text-text-dim transition-transform group-open:rotate-180"
+          className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180"
         />
         <span className="min-w-0">
-          <span className="block font-mono text-base font-bold text-text-primary break-words">
+          <span className="block font-inter text-body font-semibold text-ink break-words">
             {track.label}
           </span>
           {track.englishName && (
-            <span className="mt-0.5 block text-sm text-text-secondary break-words">
+            <span className="mt-0.5 block text-small text-ink-soft break-words">
               {track.englishName}
             </span>
           )}
@@ -343,7 +364,7 @@ function TrackCard({ track }: { track: Track }) {
 
         {track.judgesAsk?.trim() && (
           <Block label="What you ask">
-            <p className={`${BODY} border-l-2 border-green-primary/40 pl-3 italic`}>
+            <p className={`${BODY} border-l-2 border-clay pl-3 italic`}>
               {track.judgesAsk}
             </p>
           </Block>

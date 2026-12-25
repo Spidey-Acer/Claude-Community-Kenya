@@ -1,7 +1,7 @@
 "use client";
 
 import type { JudgeTeamRow } from "@/lib/impact-lab/judge-team";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import { trackTone } from "@/components/member/track-tone";
 import { FOCUS_RING, ON_STAGE_PILL } from "./judge-ui";
 
 /**
@@ -14,6 +14,7 @@ import { FOCUS_RING, ON_STAGE_PILL } from "./judge-ui";
  */
 export function TeamListRow({
   team,
+  solo = false,
   isSelected,
   isOnStage,
   isDesktop,
@@ -22,6 +23,8 @@ export function TeamListRow({
   onSelect,
 }: {
   team: JudgeTeamRow;
+  /** A solo night: no team name or head count beside the entry. */
+  solo?: boolean;
   isSelected: boolean;
   /** True for the one team the desk has put on stage. */
   isOnStage: boolean;
@@ -41,8 +44,8 @@ export function TeamListRow({
       aria-expanded={isDesktop ? undefined : isSelected}
       aria-current={isDesktop && isSelected ? "true" : undefined}
       className={`flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors ${FOCUS_RING} ${
-        isSelected ? "bg-green-primary/5" : "hover:bg-bg-card"
-      } ${team.submission ? "" : "opacity-50"}`}
+        isSelected ? "bg-paper-alt" : "hover:bg-paper-card"
+      } ${team.submission ? "" : "opacity-70"}`}
     >
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-2">
@@ -54,31 +57,32 @@ export function TeamListRow({
             className={`h-2.5 w-2.5 shrink-0 rounded-full ${tone.dot}`}
           />
           {isOnStage && (
-            <span className={ON_STAGE_PILL}>ON STAGE</span>
+            <span className={ON_STAGE_PILL}>On stage</span>
           )}
           {team.table !== null && (
-            <span className="font-mono text-base font-bold text-text-primary">
+            <span className="font-inter text-body font-semibold text-ink">
               Table {team.table}
             </span>
           )}
-          <span className={`truncate rounded-full border px-2 py-0.5 font-mono text-xs uppercase tracking-wider lg:whitespace-normal ${tone.pill}`}>
+          <span className={`truncate rounded-full border px-2 py-0.5 font-inter text-caption lg:whitespace-normal ${tone.pill}`}>
             {team.trackLabel}
           </span>
         </span>
-        <span className="mt-1 block truncate text-[15px] text-text-primary lg:whitespace-normal">
+        <span className="mt-1 block truncate text-body text-ink lg:whitespace-normal">
           {team.submission?.projectName ?? team.teamName}
         </span>
-        <span className="mt-0.5 block truncate font-mono text-xs text-text-dim lg:whitespace-normal">
-          {team.submission ? `${team.teamName} · ` : "No submission · "}
-          {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
+        <span className="mt-0.5 block truncate font-inter text-caption text-ink-muted lg:whitespace-normal">
+          {solo
+            ? team.submission ? team.teamName : "No written entry"
+            : `${team.submission ? team.teamName : "No submission"} · ${team.memberCount} member${team.memberCount === 1 ? "" : "s"}`}
         </span>
       </span>
 
       <span
-        className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-xs uppercase tracking-wider ${
+        className={`shrink-0 rounded-full border px-2.5 py-1 font-inter text-caption ${
           scoredTotal === null
-            ? "border-border-default text-text-dim"
-            : "border-green-primary/40 bg-green-primary/10 text-green-primary"
+            ? "border-sand text-ink-muted"
+            : "border-clay bg-paper-alt text-clay"
         }`}
       >
         {scoredTotal === null ? "Not scored" : `Scored ${scoredTotal}`}
