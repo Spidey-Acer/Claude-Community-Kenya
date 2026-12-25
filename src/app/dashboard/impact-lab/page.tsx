@@ -15,7 +15,7 @@ import { VerifyEmailBanner } from "../VerifyEmailBanner";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
 import { isResultsSnapshot, type ResultsSnapshot } from "@/lib/impact-lab/results";
 import { formatForCohort } from "@/lib/impact-lab/event-format";
-import { loadSoloState } from "../solo-state";
+import { loadSoloState, requestedSoloEvent } from "../solo-state";
 import { ImpactLabClient } from "./ImpactLabClient";
 import { resultsSubtitle } from "./resultsViewCopy";
 
@@ -49,15 +49,19 @@ export default async function ImpactLabPage({
   // returning member who has not yet joined it lands on its registration
   // (its own tracks), not on their previous event with a banner; their older
   // events stay one click away in the switcher below.
-  const picked = pickMemberEvent(
+  const namedSolo = await requestedSoloEvent(
+    validCohort(requestedCohort),
+    memberEvents.map((e) => e.cohort),
+  );
+  const picked = namedSolo ? null : pickMemberEvent(
     memberEvents,
     validCohort(requestedCohort) ?? openEvent?.cohort ?? null
-  ) ?? (openEvent ? null : pickMemberEvent(memberEvents, null));
+  ) ?? (namedSolo || openEvent ? null : pickMemberEvent(memberEvents, null));
   // No event of the member's own: fall back to whatever is currently open
   // for self-registration, so the page still names something and the
   // registration invitation can appear — same fallback the dashboard card
   // and the profile route use.
-  const activeEvent = picked ?? openEvent;
+  const activeEvent = namedSolo ?? picked ?? openEvent;
   const cohortActive = activeEvent?.status === "LIVE";
   // A returning participant — someone with a membership of their own
   // (`picked`, however old or closed) who is not yet a member of the event
