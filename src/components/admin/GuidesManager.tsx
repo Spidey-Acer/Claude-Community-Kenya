@@ -245,7 +245,7 @@ function GuideForm({ guide, onClose, onSaved }: { guide?: AdminGuide; onClose: (
   )
 
   return (
-    <form className="flex max-w-4xl flex-col flex-nowrap! gap-4" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="grid max-w-4xl grid-cols-1 gap-4" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
       <Panel title={guide ? "Edit guide" : "New guide"}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="col-span-full grid gap-4">
