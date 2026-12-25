@@ -1,0 +1,71 @@
+/** The next event and where this member stands with it. */
+import { getUpcomingEvents } from "@/lib/data";
+import { prisma } from "@/lib/prisma";
+import { hmacEmail } from "@/lib/attending/hmac-email";
+import { APPROVED_STATUS } from "@/lib/attending/parse-guest-csv";
+import { isEventOnNow, isEventToday } from "@/lib/event-dates";
+import { linkedCohortForPublicEvent, openRegistrationEvent } from "@/lib/impact-lab/event-store";
+import { needsConfirm, type Account } from "./account";
+import { eventStart } from "./countdown";
+import type { LabEntry } from "./labs";
+
+export interface NextEvent {
+  slug: string;
+  title: string;
+  date: string;
+  time: string;
+  city: string;
+  venue: string;
+  startsAt: string;
+  onNow: boolean;
+  soldOut: boolean;
+  /** "unknown" is not "not registered": the guest list only holds what was imported. */
+  mine: "checked-in" | "registered" | "unknown";
+  registerUrl: string | null;
+  /** Set on the day for a lab participant who has not checked in yet. */
+  checkInCohort: string | null;
+  /** The open lab at this event that the member has not joined. */
+  lab: { cohort: string; eventName: string } | null;
+}
+
+async function onGuestList(eventId: string, account: Account): Promise<boolean> {
+  if (needsConfirm(account)) return false;
+  let emailHmac: string;
+  try {
+    emailHmac = hmacEmail(account.email);
+  } catch {
+    return false; // no key in this deployment: we cannot tell
+  }
+  const guest = await prisma.eventGuest.findUnique({
+    where: { eventId_emailHmac: { eventId, emailHmac } },
+    select: { approvalStatus: true },
+  });
+  return guest?.approvalStatus === APPROVED_STATUS;
+}
+
+export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise<NextEvent | null> {
+  const [event] = await getUpcomingEvents();
+  if (!event) return null;
+
+  const cohort = event.id ? await linkedCohortForPublicEvent(event.id, event.slug, event.title) : null;
+  const myLab = cohort ? (labs.find((l) => l.cohort === cohort) ?? null) : null;
+  const registered = Boolean(myLab) || (event.id ? await onGuestList(event.id, account) : false);
+  const open = cohort && !myLab ? await openRegistrationEvent() : null;
+  const onDay = isEventToday(event.date) || isEventOnNow(event.date, event.time);
+
+  return {
+    slug: event.slug,
+    title: event.title,
+    date: event.date,
+    time: event.time,
+    city: event.city,
+    venue: event.venue,
+    startsAt: eventStart(event.date, event.time).toISOString(),
+    onNow: isEventOnNow(event.date, event.time),
+    soldOut: event.status === "sold-out",
+    mine: myLab?.checkedIn ? "checked-in" : registered ? "registered" : "unknown",
+    registerUrl: registered || event.status === "sold-out" ? null : (event.registrationUrl ?? event.lumaUrl ?? null),
+    checkInCohort: myLab && myLab.live && !myLab.checkedIn && onDay ? myLab.cohort : null,
+    lab: open && open.cohort === cohort ? { cohort: open.cohort, eventName: open.name } : null,
+  };
+}
