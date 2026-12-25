@@ -5,6 +5,7 @@ import { csrfHeaders } from "@/lib/csrf-client";
 import { clockLabel, formatForCohort } from "@/lib/impact-lab/event-format";
 import type { OnStage } from "@/lib/impact-lab/roster";
 import { FOCUS_RING, TIMER_COMPACT_HEIGHT } from "./judge-ui";
+import { timerTone } from "./timer-tone";
 
 interface TimerState {
   startedAt: string;
@@ -15,8 +16,6 @@ interface TimerState {
 
 const POLL_MS = 2000;
 const TICK_MS = 250;
-const AMBER_AT_SECONDS = 60;
-const RED_AT_SECONDS = 10;
 
 /** Two short beeps, ~150ms each with a small gap — well under a second total.
  *  Web Audio only: no audio files, no asset pipeline for this page. */
@@ -241,14 +240,7 @@ export function PitchTimer({
   }
 
   const isOver = timer !== null && remainingSeconds === 0;
-  const colorClass =
-    remainingSeconds === null
-      ? "text-ink-muted"
-      : remainingSeconds <= RED_AT_SECONDS
-        ? "text-error"
-        : remainingSeconds <= AMBER_AT_SECONDS
-          ? "text-clay"
-          : "text-clay";
+  const colorClass = timerTone(remainingSeconds);
 
   return (
     <div

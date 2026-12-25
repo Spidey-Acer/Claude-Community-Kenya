@@ -14,6 +14,7 @@ import { FOCUS_RING, ON_STAGE_PILL } from "./judge-ui";
  */
 export function TeamListRow({
   team,
+  solo = false,
   isSelected,
   isOnStage,
   isDesktop,
@@ -22,6 +23,8 @@ export function TeamListRow({
   onSelect,
 }: {
   team: JudgeTeamRow;
+  /** A solo night: no team name or head count beside the entry. */
+  solo?: boolean;
   isSelected: boolean;
   /** True for the one team the desk has put on stage. */
   isOnStage: boolean;
@@ -69,8 +72,9 @@ export function TeamListRow({
           {team.submission?.projectName ?? team.teamName}
         </span>
         <span className="mt-0.5 block truncate font-inter text-caption text-ink-muted lg:whitespace-normal">
-          {team.submission ? `${team.teamName} · ` : "No submission · "}
-          {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
+          {solo
+            ? team.submission ? team.teamName : "No written entry"
+            : `${team.submission ? team.teamName : "No submission"} · ${team.memberCount} member${team.memberCount === 1 ? "" : "s"}`}
         </span>
       </span>
 

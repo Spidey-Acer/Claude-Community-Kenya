@@ -24,6 +24,9 @@ import {
   WRAP,
 } from "@/components/karibu/kit/tokens";
 import { dayLabel, eventDateLabel } from "@/components/member/dates";
+import { soloCopy, type SoloState } from "@/components/member/solo-event-copy";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
+import { loadSoloState } from "./solo-state";
 import { SignOutButton } from "./SignOutButton";
 import { VerifyEmailBanner } from "./VerifyEmailBanner";
 import { ProfileEditor } from "./ProfileEditor";
@@ -110,7 +113,14 @@ export default async function DashboardPage() {
   // event is currently open for self-registration, else nothing.
   const memberEvent = await resolveMemberEvent(user.email.toLowerCase());
   let impactLabStatus: ImpactLabStatus | null = null;
-  if (memberEvent) {
+  // A solo night has no teams to be on, so it has a card of its own.
+  let solo: SoloState | null = null;
+  const soloEvent = memberEvent ?? (await openRegistrationEvent());
+  if (soloEvent && formatForCohort(soloEvent.cohort).shortEntry) {
+    const verified = !REQUIRE_EMAIL_VERIFICATION || Boolean(user.emailVerified);
+    // An unverified address learns nothing about who registered with it.
+    solo = await loadSoloState(soloEvent, verified && memberEvent ? memberEvent.participantId : null);
+  } else if (memberEvent) {
     if (memberEvent.status !== "LIVE") {
       // Closed event: the card is a link to the record.
       impactLabStatus = "archived";
@@ -175,6 +185,12 @@ export default async function DashboardPage() {
         {REQUIRE_EMAIL_VERIFICATION && !user.emailVerified && <VerifyEmailBanner />}
 
         <div className="space-y-4">
+          {solo && (
+            <section aria-label="Impact Lab solo build">
+              <SoloCard state={solo} />
+            </section>
+          )}
+
           {impactLabStatus && (
             <section aria-label="Impact Lab hackathon">
               <ImpactLabCard status={impactLabStatus} />
@@ -336,6 +352,20 @@ function ImpactLabCard({ status }: { status: ImpactLabStatus }) {
       ) : (
         <span className={`mt-4 self-stretch sm:self-start ${BTN_PRIMARY}`}>Open Impact Lab</span>
       )}
+    </Link>
+  );
+}
+
+function SoloCard({ state }: { state: SoloState }) {
+  const copy = soloCopy(state);
+  const href = copy.action?.href ?? `/dashboard/impact-lab?cohort=${encodeURIComponent(state.cohort)}`;
+
+  return (
+    <Link href={href} className={`${CARD} p-4 sm:p-6 !border-clay`}>
+      <p className={EYEBROW}>{copy.eyebrow}</p>
+      <h2 className={`mt-1 ${SUBHEAD}`}>{copy.title}</h2>
+      <p className={`mt-1 ${LEAD}`}>{copy.description}</p>
+      <span className={`mt-4 self-stretch sm:self-start ${BTN_PRIMARY}`}>{copy.action?.label ?? "Open Impact Lab"}</span>
     </Link>
   );
 }

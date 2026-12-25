@@ -12,6 +12,7 @@ import type { OnStage } from "@/lib/impact-lab/roster";
 import type { Track } from "@/lib/impact-lab/tracks";
 import { CHIP, CHIP_OFF, CHIP_ON, EYEBROW, GHOST_BUTTON } from "./judge-ui";
 import { JudgeBrief, type JudgePanelMember, type NightRecord } from "./JudgeBrief";
+import { judgeWords } from "./judge-words";
 import { JudgeScoring } from "./JudgeScoring";
 import { PitchTimer } from "./PitchTimer";
 
@@ -214,7 +215,7 @@ export function JudgeEventPicker({
                 {event.runName}
               </span>
               <span className="mt-1 block font-inter text-caption text-ink-muted">
-                {event.teamCount} team{event.teamCount === 1 ? "" : "s"} ·{" "}
+                {judgeWords(event.cohort).count(event.teamCount)} ·{" "}
                 {event.rubricLabel} · out of {event.totalOutOf}
               </span>
             </button>

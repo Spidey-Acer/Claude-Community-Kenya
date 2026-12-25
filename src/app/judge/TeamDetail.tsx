@@ -11,7 +11,8 @@ import {
   type JudgingRubric,
   type ScoreSheet,
 } from "@/lib/impact-lab/judging";
-import type { EventFormat } from "@/lib/impact-lab/event-format";
+import { SEASON_FINALE_COHORT, type EventFormat } from "@/lib/impact-lab/event-format";
+import { judgeWords } from "./judge-words";
 import { trackTone } from "@/components/member/track-tone";
 import { CriterionRadioGroup } from "./CriterionRadioGroup";
 import { saveState, type SaveTone } from "./save-state";
@@ -112,6 +113,7 @@ export function TeamDetail({
   onSave: () => void;
   onAskClaude: () => void;
 }) {
+  const words = judgeWords(format.shortEntry ? SEASON_FINALE_COHORT : "");
   const total = scoreTotal(sheet, rubric);
   const scoredCount = rubric.criteria.filter(
     (criterion) => typeof sheet[criterion.key] === "number"
@@ -168,8 +170,7 @@ export function TeamDetail({
         <div className={`mt-4 ${CARD} ${CARD_PAD}`}>
           <p className={EYEBROW}>No written submission</p>
           <p className={`${BODY} mt-1.5`}>
-            This team did not file the form. Score the live demo on what you see
-            and hear — a missing form is not itself a mark against them.
+            {words.noSubmission}
           </p>
         </div>
       )}
@@ -208,7 +209,7 @@ export function TeamDetail({
 
       <div className="mt-6">
         <label htmlFor={`fb-${team.teamId}`} className={EYEBROW}>
-          What should this team hear? (optional)
+          {format.shortEntry ? "What should this builder hear? (optional)" : "What should this team hear? (optional)"}
         </label>
         <textarea
           id={`fb-${team.teamId}`}

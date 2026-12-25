@@ -28,6 +28,7 @@ import {
   GHOST_BUTTON,
   ON_STAGE_GLOW,
 } from "./judge-ui";
+import { judgeWords } from "./judge-words";
 import { TeamDetail, type AssistResult } from "./TeamDetail";
 import { TeamListRow } from "./TeamListRow";
 import { useIsDesktop } from "./useIsDesktop";
@@ -121,6 +122,7 @@ export function JudgeScoring({
   const handledStageSince = useRef<string | null>(null);
 
   const isDesktop = useIsDesktop();
+  const words = judgeWords(cohort);
 
   const load = useCallback(async () => {
     try {
@@ -129,7 +131,7 @@ export function JudgeScoring({
       );
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setLoadError(json.error || "Could not load the teams.");
+        setLoadError(json.error || words.loadError);
         return;
       }
       const payload = json.data as Payload;
@@ -156,8 +158,9 @@ export function JudgeScoring({
       );
       setDirty({});
     } catch {
-      setLoadError("Could not load the teams. Check your connection.");
+      setLoadError(`${words.loadError} Check your connection.`);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `words` follows `cohort`
   }, [cohort]);
 
   useEffect(() => {
@@ -313,11 +316,11 @@ export function JudgeScoring({
   }
 
   if (!data) {
-    return <p className="text-body text-ink-muted">Loading teams…</p>;
+    return <p className="text-body text-ink-muted">{words.loading}</p>;
   }
 
   if (data.teams.length === 0) {
-    return <p className="text-body text-ink-muted">No teams are published yet.</p>;
+    return <p className="text-body text-ink-muted">{words.none}</p>;
   }
 
   // No fallback rubric on purpose. The server always sends one, and guessing
@@ -422,14 +425,14 @@ export function JudgeScoring({
             </div>
 
             <label htmlFor="judge-team-search" className="sr-only">
-              Search by table, team, project or member
+              Search by {words.search.toLowerCase()}
             </label>
             <input
               id="judge-team-search"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Table, team, project or member"
+              placeholder={words.search}
               autoComplete="off"
               className={`w-full rounded-card border border-sand bg-paper-card px-3 py-3 text-body text-ink placeholder:text-ink-muted ${FOCUS_RING} focus:border-clay`}
             />
@@ -461,7 +464,7 @@ export function JudgeScoring({
 
           {ordered.length === 0 && (
             <p className="py-6 text-center text-body text-ink-muted">
-              No team matches that.
+              {words.noMatch}
             </p>
           )}
 
@@ -478,6 +481,7 @@ export function JudgeScoring({
                 >
                   <TeamListRow
                     team={team}
+                    solo={words.solo}
                     isSelected={isSelected}
                     isOnStage={isOnStage}
                     isDesktop={isDesktop}
@@ -502,7 +506,7 @@ export function JudgeScoring({
               detailFor(openRow)
             ) : (
               <p className="pt-10 text-center text-body text-ink-muted">
-                Pick a team from the list to score it.
+                {words.pick}
               </p>
             )}
           </div>

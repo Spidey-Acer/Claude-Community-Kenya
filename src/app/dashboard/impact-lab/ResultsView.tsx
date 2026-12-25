@@ -15,6 +15,7 @@ import { REVIEW_PROVENANCE } from "@/lib/impact-lab/reviews";
 import type { TeamJudgeNote } from "@/lib/impact-lab/reviews";
 import { CopyLinkButton } from "@/app/impact-lab/results/[slug]/CopyLinkButton";
 import { ShowcaseToggle } from "./ShowcaseToggle";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
 import { decidedByNote, didNotSubmitLine, yourTeamStandingLine } from "./resultsViewCopy";
 
 export interface ResultsViewProps {
@@ -236,6 +237,8 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
         show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" as const } },
       };
 
+  const solo = Boolean(cohort && formatForCohort(cohort).shortEntry);
+  const yours = solo ? "Your entry" : "Your team";
   const ranked = yourTeam?.card ? yourTeam : undefined;
   const yourRow = ranked ? results.ranking.find((r) => r.teamId === ranked.teamId) : undefined;
   const commendations = results.commendations ?? {};
@@ -254,7 +257,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
   const showFullRanking = results.announcementMode !== "champion";
   const hasAnnouncedOverall = results.overall.length > 0;
   const hasAnnouncedTrackWinner = results.trackWinners.some((w) => w.basis === "announced");
-  const notSubmitted = ranked ? null : didNotSubmitLine(viewerHadTeam || yourTeam !== undefined);
+  const notSubmitted = ranked ? null : didNotSubmitLine(viewerHadTeam || yourTeam !== undefined, solo);
 
   // Winners: the podium row and the track row as cards when the route
   // attached them; otherwise the same two rows from the announced names.
@@ -283,8 +286,8 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
     <motion.div className="space-y-10" variants={container} initial="hidden" animate="show">
       {/* ── 1. Your team ───────────────────────────────────────────────── */}
       {ranked && (
-        <motion.section variants={item} aria-label="Your team's results" className="space-y-6">
-          <h2 className={SECTION_LABEL}>Your team</h2>
+        <motion.section variants={item} aria-label={`${yours}: results`} className="space-y-6">
+          <h2 className={SECTION_LABEL}>{yours}</h2>
 
           {ranked.cards ? (
             <YourTeamCardBlocks cards={ranked.cards} projectName={ranked.projectName} />
@@ -355,14 +358,14 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
 
           <Feedback judgeNotes={ranked.judgeNotes} review={ranked.review} />
 
-          {ranked.showcase && (
+          {ranked.showcase && !solo && (
             <ShowcaseToggle cohort={cohort} initialOn={ranked.showcase.on} initialBy={ranked.showcase.by} />
           )}
         </motion.section>
       )}
 
       {notSubmitted && (
-        <motion.section variants={item} aria-label="Your team">
+        <motion.section variants={item} aria-label={yours}>
           <p className="rounded-card border border-sand bg-paper-card p-4 font-inter text-small text-ink-soft">
             {notSubmitted}
           </p>
@@ -370,7 +373,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
               have left a note without completing a sheet, and the review is
               written after publish. Those words are not withheld. */}
           {yourTeam && <div className="mt-6"><Feedback judgeNotes={yourTeam.judgeNotes} review={yourTeam.review} /></div>}
-          {yourTeam?.showcase && (
+          {yourTeam?.showcase && !solo && (
             <div className="mt-6">
               <ShowcaseToggle cohort={cohort} initialOn={yourTeam.showcase.on} initialBy={yourTeam.showcase.by} />
             </div>
@@ -461,13 +464,14 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
         <h2 className={`mb-3 ${SECTION_LABEL}`}>How these results were decided</h2>
         <div className="space-y-3 rounded-card border border-sand bg-paper-card p-5 text-small leading-relaxed text-ink-soft">
           <p>
-            Every project that was submitted has been reviewed against{" "}
+            {solo ? "Every entry that was sent" : "Every project that was submitted"} has been reviewed against{" "}
             {criteriaPhrase}{results.announcementMode === "champion" ? "" : " and ranked"}. Where the panel saw a live demo, their
-            scores are the ones shown. Where a team submitted but the panel did
-            not see it presented, the project was reviewed from the written
-            submission instead.
+            scores are the ones shown.{" "}
+            {solo
+              ? "Where an entry was not shown on stage, it was reviewed from the written entry instead."
+              : "Where a team submitted but the panel did not see it presented, the project was reviewed from the written submission instead."}
           </p>
-          <p>{decidedByNote(hasAnnouncedOverall, hasAnnouncedTrackWinner, results.announcementMode)}</p>
+          <p>{decidedByNote(hasAnnouncedOverall, hasAnnouncedTrackWinner, results.announcementMode, solo)}</p>
           <p>Scores are shown in full because you are entitled to see how your own work was assessed.</p>
         </div>
       </motion.section>
