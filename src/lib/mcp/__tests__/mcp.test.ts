@@ -758,6 +758,15 @@ describe("agrees with the website", () => {
       expect(res.data).not.toHaveProperty("results")
       expect(res.text).not.toContain("Hidden")
       expect(res.text).not.toContain("Shamba")
+      expect(res.text).not.toContain(FINALE)
+    })
+
+    it("still answers when a private night has a broken snapshot", async () => {
+      publish(FINALE, "lab-1")
+      results.eventResults.mockRejectedValue(new Error("malformed snapshot"))
+      const res = await tool("get_impact_lab_results")
+      expect(res.isError).toBe(false)
+      expect(res.data.event).toBe("lab-1")
     })
 
     it("keeps the newer lab as the latest when the private night is the older one", async () => {

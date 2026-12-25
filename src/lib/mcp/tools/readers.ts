@@ -55,7 +55,7 @@ export const readPrivateWinnerPages = cached(async () => {
       const slug = links.find(([, linked]) => linked === cohort)?.[0]
       const title = events.find((e) => e.slug === slug)?.title
       if (!slug || title === undefined) return null
-      const results = await findPublicEventResults(cohort)
+      const results = await findPublicEventResults(cohort).catch(() => null)
       return results && results.podium.length + results.tracks.length > 0 ? { cohort, slug, title } : null
     }),
   )
