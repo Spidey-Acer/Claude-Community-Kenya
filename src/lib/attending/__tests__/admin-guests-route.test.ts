@@ -319,3 +319,28 @@ describe("service token against the guest routes (real rbac and csrf)", () => {
     expect(prisma.eventGuest.createMany).not.toHaveBeenCalled()
   })
 })
+
+// The nightly purge deletes rows for events dated before its cutoff, so a list
+// accepted for one would be gone by morning.
+describe("POST guest list for an event past the purge cutoff", () => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+
+  it("is refused with a plain sentence and nothing is written", async () => {
+    vi.mocked(prisma.event.findUnique).mockResolvedValue({ id: EVENT_ID, date: daysAgo(3) } as never)
+
+    const res = await POST(request("POST", validBody), context)
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe(
+      "This event's date is more than 2 days past, so its guest list would be deleted tonight. Nothing was saved.",
+    )
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+    expect(logAudit).not.toHaveBeenCalled()
+  })
+
+  it("is still accepted the day after the event", async () => {
+    vi.mocked(prisma.event.findUnique).mockResolvedValue({ id: EVENT_ID, date: daysAgo(1) } as never)
+
+    expect((await POST(request("POST", validBody), context)).status).toBe(200)
+  })
+})
