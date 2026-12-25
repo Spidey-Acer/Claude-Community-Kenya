@@ -1,7 +1,7 @@
 import { startOfTodayEAT, eventDayEAT } from "@/lib/event-dates"
 import { prisma } from "@/lib/prisma"
 import type { AdminResource } from "@/lib/rbac"
-import { age, weeklyCounts } from "./dashboard-format"
+import { age, heat, weeklyCounts } from "./dashboard-format"
 import type { Can } from "./nav"
 import { oldestNewPartners } from "./partners-waiting"
 
@@ -62,7 +62,7 @@ export async function getWaiting(can: Can, now: Date) {
     .flat()
     .sort((a, b) => a.since.getTime() - b.since.getTime())
     .slice(0, PER_SOURCE)
-    .map((item) => ({ ...item, age: age(item.since, now) }))
+    .map((item) => ({ ...item, age: age(item.since, now), heat: heat(item.since, now) }))
 }
 
 export async function getNextEvent(now: Date) {
@@ -86,15 +86,15 @@ export async function getFigures(can: Can, now: Date) {
         read: () => Promise.all([prisma.joinApplication.count(), prisma.joinApplication.findMany({ where, select })]) },
       { resource: "speakers" as const, label: "Speakers", href: "/admin/speakers",
         read: () => Promise.all([prisma.speakerApplication.count(), prisma.speakerApplication.findMany({ where, select })]) },
-      { resource: "contact" as const, label: "Messages", href: "/admin/contact",
+      { resource: "contact" as const, label: "Messages", href: "/admin/contact", series: "wait" as const,
         read: () => Promise.all([prisma.contactMessage.count(), prisma.contactMessage.findMany({ where, select })]) },
       { resource: "events" as const, label: "Events", href: "/admin/events",
         read: () => Promise.all([prisma.event.count(), prisma.event.findMany({ where, select })]) },
     ]
       .filter((f) => can(f.resource, "view"))
-      .map(async ({ label, href, read }) => {
+      .map(async ({ label, href, read, ...rest }) => {
         const [value, rows] = await read()
-        return { label, href, value, weeks: weeks(rows), recent: rows.length }
+        return { label, href, series: "series" in rest ? rest.series : undefined, value, weeks: weeks(rows), recent: rows.length }
       }),
   )
   return figures

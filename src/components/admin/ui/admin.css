@@ -15,8 +15,8 @@
   --adm-go: #63e08f;
   --adm-go-fill: #3fcf7a;
   --adm-on-fill: #04130a;
-  --adm-wait: #f2b84b;
-  --adm-fail: #ff8278;
+  --adm-wait: #ff8a4c; /* the brand's clay, lit: what waits */
+  --adm-fail: #ff5c5c;
   --adm-info: #74d2ea;
   --adm-done: #a3b3aa;
   --adm-scrim: rgb(2 6 4 / 76%);
@@ -34,7 +34,7 @@
   --green-dim: var(--adm-go-fill);
   --green-muted: #123320;
   --amber: var(--adm-wait);
-  --amber-dim: #c9932f;
+  --amber-dim: #d97757;
   --red: var(--adm-fail);
   --cyan: var(--adm-info);
   --text-primary: var(--adm-text);
@@ -113,6 +113,7 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-prompt ol { display: flex; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; align-items: center; }
 .adm-prompt a { display: inline-flex; align-items: center; min-height: 44px; min-width: 24px; justify-content: center; padding: 0 2px; color: var(--adm-text-2); }
 .adm-prompt a:hover, .adm-prompt a[aria-current] { color: var(--adm-go); }
+.adm-prompt li:last-child:not(:first-child) a[aria-current] { color: var(--adm-wait); }
 .adm-prompt li { display: flex; align-items: center; color: var(--adm-muted); min-width: 0; }
 .adm-prompt li:last-child a { display: block; line-height: 44px; overflow: hidden; text-overflow: ellipsis; }
 .adm-clock { display: flex; align-items: center; gap: 8px; color: var(--adm-muted); white-space: nowrap; }
@@ -227,6 +228,14 @@ a.adm-stat:hover { border-color: var(--adm-line-strong); background: var(--adm-l
 .adm-stat-figure { font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .adm-stat-note { font-size: 13px; color: var(--adm-muted); }
 .adm-spark { width: 100%; height: 28px; fill: none; stroke: var(--adm-go); stroke-width: 1.5; }
+.adm-spark[data-series="wait"] { stroke: var(--adm-wait); }
+/* Heat by age: grey under a week, orange from 7 days, red from 21. */
+.adm-row[data-heat] { box-shadow: inset 3px 0 0 var(--adm-line-strong); }
+.adm-row[data-heat] .adm-row-end { color: var(--adm-muted); }
+.adm-row[data-heat="wait"] { box-shadow: inset 3px 0 0 var(--adm-wait); }
+.adm-row[data-heat="wait"] .adm-row-end { color: var(--adm-wait); }
+.adm-row[data-heat="fail"] { box-shadow: inset 3px 0 0 var(--adm-fail); }
+.adm-row[data-heat="fail"] .adm-row-end { color: var(--adm-fail); font-weight: 700; }
 
 /* ── Rows and table ── */
 .adm-rows > li + li { border-top: 1px solid var(--adm-line); }

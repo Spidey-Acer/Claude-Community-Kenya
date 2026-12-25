@@ -40,7 +40,7 @@ export default async function AdminDashboard() {
               <ul className="adm-rows">
                 {waiting.map((item) => (
                   <li key={`${item.kind}-${item.id}`}>
-                    <Link href={item.href} className="adm-row">
+                    <Link href={item.href} className="adm-row" data-heat={item.heat}>
                       <span className="adm-row-main">
                         <span className="adm-row-title">{item.title}</span>
                         <span className="adm-row-sub">{item.kind} · {item.detail}</span>
@@ -58,7 +58,7 @@ export default async function AdminDashboard() {
               {next ? (
                 <div className="grid gap-3">
                   <div className="flex items-end justify-between gap-3">
-                    <span className="adm-stat-figure">{next.days <= 0 ? "Today" : `${next.days} ${next.days === 1 ? "day" : "days"}`}</span>
+                    <span className="adm-stat-figure" data-tone={next.date.getTime() - now.getTime() < 86_400_000 ? "fail" : "wait"}>{next.days <= 0 ? "Today" : `${next.days} ${next.days === 1 ? "day" : "days"}`}</span>
                     <StatusBadge status={next.status} />
                   </div>
                   <div>
@@ -80,7 +80,7 @@ export default async function AdminDashboard() {
 
             <div className="grid grid-cols-2 gap-3">
               {figures.map((f) => (
-                <StatTile key={f.label} label={f.label} value={f.value} href={f.href} weeks={f.weeks} note={`${f.recent} in 8 weeks`} />
+                <StatTile key={f.label} label={f.label} value={f.value} href={f.href} weeks={f.weeks} series={f.series} note={`${f.recent} in 8 weeks`} />
               ))}
             </div>
           </div>

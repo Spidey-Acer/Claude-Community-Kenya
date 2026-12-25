@@ -19,3 +19,10 @@ export function weeklyCounts(dates: Date[], now: Date, weeks = 8): number[] {
   }
   return counts
 }
+
+/** How hot a waiting row is: under 7 days calm, from 7 waiting, from 21 failing. */
+export function heat(from: Date, now: Date): "calm" | "wait" | "fail" {
+  const days = (now.getTime() - from.getTime()) / DAY
+  if (days >= 21) return "fail"
+  return days >= 7 ? "wait" : "calm"
+}
