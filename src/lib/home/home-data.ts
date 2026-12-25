@@ -33,6 +33,8 @@ export interface LatestReport {
   external: boolean
   /** ISO date used for ordering and display. */
   date: string
+  /** True when `date` is the day the report was published, not the event's. */
+  published?: boolean
 }
 
 export interface HomeData {
@@ -53,7 +55,7 @@ export interface HomeData {
   faqItems: FAQ[]
 }
 
-type RecapSummary = Pick<SeasonRecap, "cohort" | "eventName" | "publishedAt">
+type RecapSummary = Pick<SeasonRecap, "cohort" | "eventName" | "publishedAt" | "eventDate">
 
 /** The next `limit` events dated `today` (YYYY-MM-DD) or later, soonest first. */
 export function nextSeasonDates(events: Event[], today: string, limit: number): Event[] {
@@ -89,7 +91,8 @@ export function pickLatestReport(
       title: recap.eventName,
       href: `/impact-lab/${recap.cohort}`,
       external: false,
-      date: recap.publishedAt,
+      date: recap.eventDate ?? recap.publishedAt,
+      published: !recap.eventDate,
     })),
     ...reports.map((report) => ({
       title: report.eventTitle,

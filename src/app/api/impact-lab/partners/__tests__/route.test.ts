@@ -11,6 +11,7 @@ vi.mock("@/lib/csrf", () => ({ withCsrfProtection: vi.fn(() => null) }))
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: {} })),
   RateLimits: { PARTNER_APPLY: { name: "PARTNER_APPLY" } },
+  allowPublicFormMail: vi.fn(async () => true),
 }))
 vi.mock("@/lib/email", () => ({ sendPartnerApplicationNotice: vi.fn(async () => true) }))
 

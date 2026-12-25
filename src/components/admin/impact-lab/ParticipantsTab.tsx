@@ -143,16 +143,19 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
   const [notifying, setNotifying] = useState<EmailGroup | null>(null)
   const [notifyResult, setNotifyResult] = useState<NotifyResult | null>(null)
   const [eventTracks, setEventTracks] = useState<Track[]>([])
+  const [eventName, setEventName] = useState("")
   const fileRef = useRef<HTMLInputElement>(null)
 
   // The event's declared tracks, so the edit form can offer a select instead
   // of free-text interests — same source EventsTab's editor writes to.
   useEffect(() => {
     let active = true
-    apiGet<{ events: { cohort: string; tracks?: Track[] }[] }>("/api/admin/impact-lab/events")
+    apiGet<{ events: { cohort: string; name?: string; tracks?: Track[] }[] }>("/api/admin/impact-lab/events")
       .then((data) => {
         if (!active) return
-        setEventTracks(data.events.find((e) => e.cohort === cohort)?.tracks ?? [])
+        const event = data.events.find((e) => e.cohort === cohort)
+        setEventTracks(event?.tracks ?? [])
+        setEventName(event?.name ?? "")
       })
       .catch(() => {
         if (active) setEventTracks([])
@@ -260,12 +263,13 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
     const n = participants.length
     const firstHalf = Math.ceil(n / 2)
     const secondHalf = n - firstHalf
-    const confirmText =
+    const who =
       group === "all"
-        ? `Email account-setup instructions to all ${n} participants? This sends real email.`
+        ? `all ${n} participants`
         : group === "first"
-        ? `Email account-setup instructions to the first half (~${firstHalf} of ${n} participants)? This sends real email.`
-        : `Email account-setup instructions to the second half (~${secondHalf} of ${n} participants)? This sends real email.`
+        ? `the first half (${firstHalf} of ${n} participants)`
+        : `the second half (${secondHalf} of ${n} participants)`
+    const confirmText = `Email account-setup instructions for ${eventName || cohort} to ${who}? This sends real email.`
     if (!window.confirm(confirmText)) return
     setNotifying(group)
     setError(null)
@@ -274,7 +278,7 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
       const result = await apiSend<NotifyResult>(
         "/api/admin/impact-lab/notify",
         "POST",
-        { type: "onboarding", group }
+        { type: "onboarding", group, cohort }
       )
       setNotifyResult(result)
     } catch (e) {

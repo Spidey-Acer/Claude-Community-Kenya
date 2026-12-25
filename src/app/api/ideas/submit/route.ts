@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, allowFormMails } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { sendIdeaSubmissionNotification } from "@/lib/email"
 import { ProjectStage } from "@/generated/prisma/client"
@@ -78,18 +78,19 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const mails = await allowFormMails(request, data.contactEmail)
     await sendIdeaSubmissionNotification({
       name: data.contactName,
       email: data.contactEmail,
       title: data.title,
       stage: data.stage,
-    }).catch(console.error)
+    }, mails).catch(console.error)
 
     return NextResponse.json(
       {
         success: true,
         message: "Idea submitted! We'll review it and reach out if we can help connect you with collaborators.",
-        data: { id: submission.id },
+        data: { id: submission.id, confirmationSent: mails.confirmation },
       },
       { status: 201 }
     )

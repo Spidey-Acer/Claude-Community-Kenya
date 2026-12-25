@@ -268,7 +268,7 @@ export async function getEventBySlug(slug: string): Promise<Event | null> {
 export async function getUpcomingEvents(): Promise<Event[]> {
   const earliest = new Date(startOfTodayEAT().getTime() - MAX_DAYS_PAST_DATE * 24 * 60 * 60 * 1000)
   const rows = await prisma.event.findMany({
-    where: { status: { in: ["UPCOMING", "REGISTRATION_OPEN"] }, date: { gte: earliest } },
+    where: { status: { in: ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT"] }, date: { gte: earliest } },
     orderBy: { date: "asc" },
   })
   return rows.filter((row) => !isEventPast(row.date, row.time)).map(mapPrismaEvent)
@@ -374,13 +374,6 @@ export async function getGuideBySlug(slug: string): Promise<GuideView | null> {
   return row ? mapPrismaGuide(row) : null
 }
 
-export async function getPublishedGuideSlugs(): Promise<string[]> {
-  const rows = await prisma.guide.findMany({
-    where: { publishedAt: { not: null } },
-    select: { slug: true },
-  })
-  return rows.map((r) => r.slug)
-}
 
 export async function getProjects(): Promise<ProjectView[]> {
   const rows = await prisma.project.findMany({

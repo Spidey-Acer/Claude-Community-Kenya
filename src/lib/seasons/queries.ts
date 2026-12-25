@@ -21,6 +21,8 @@ export interface SeasonRecap {
   cohort: string
   eventName: string
   publishedAt: string
+  /** YYYY-MM-DD the event ran; absent when no public event is linked. */
+  eventDate?: string
   eventSlug: string
 }
 

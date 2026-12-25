@@ -1,6 +1,5 @@
-// Proves the per-call analytics switch: off when a caller asks, on by default
-// so every existing caller keeps its behaviour. The Upstash classes are faked
-// so the options passed to the Ratelimit constructor can be read.
+// Upstash analytics keeps identifiers, so it is off unless a caller asks. The
+// Upstash classes are faked so the options passed to the constructor can be read.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
@@ -31,10 +30,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe("rateLimit analytics option", () => {
-  it("keeps analytics on for a caller that does not say (existing callers unchanged)", async () => {
+  it("keeps analytics off for a caller that does not say: the keys hold visitor addresses", async () => {
     const { rateLimit } = await import("../rate-limit")
     await rateLimit(request, { name: "TEST", maxRequests: 5, windowInSeconds: 60 })
-    expect(constructed.options[0].analytics).toBe(true)
+    expect(constructed.options[0].analytics).toBe(false)
   })
 
   it("turns analytics off when the caller passes analytics: false", async () => {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, perMember } from "@/lib/rate-limit"
 import { getSessionUserId } from "@/lib/auth-helpers"
 import { isReactionEmoji, REACTION_EMOJI } from "@/lib/showcase/constants"
 
@@ -30,17 +30,17 @@ export async function POST(
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
-  const rateLimitResult = await rateLimit(request, RateLimits.COMMUNITY_UPVOTE)
+  const userId = await getSessionUserId()
+  if (!userId) {
+    return NextResponse.json({ success: false, error: "Sign in to react." }, { status: 401 })
+  }
+
+  const rateLimitResult = await rateLimit(request, perMember(RateLimits.COMMUNITY_UPVOTE, userId))
   if (!rateLimitResult.success) {
     return NextResponse.json(
       { success: false, error: "Too many reactions. Please slow down." },
       { status: 429, headers: rateLimitResult.headers },
     )
-  }
-
-  const userId = await getSessionUserId()
-  if (!userId) {
-    return NextResponse.json({ success: false, error: "Sign in to react." }, { status: 401 })
   }
 
   const { slug } = await params

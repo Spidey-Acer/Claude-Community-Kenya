@@ -6,6 +6,8 @@ import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { validCohort } from "@/lib/impact-lab/event-lifecycle"
+import { NO_COHORT } from "@/lib/impact-lab/require-cohort"
 import { rubricForCohort } from "@/lib/impact-lab/judging-rubrics"
 import {
   checkRubricDeletable,
@@ -154,7 +156,8 @@ async function handlePut(request: NextRequest) {
     )
   }
 
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+  const cohort = validCohort(request.nextUrl.searchParams.get("cohort"))
+  if (!cohort) return NextResponse.json({ success: false, error: NO_COHORT }, { status: 400 })
   const rubric = parsed.data
 
   const verdict = await checkRubricEditable(cohort, rubric)
@@ -243,7 +246,8 @@ async function handleDelete(request: NextRequest) {
   const check = await checkApiPermission("impact-lab", "edit")
   if (!check.authorized) return check.response
 
-  const cohort = await resolveAdminCohort(request.nextUrl.searchParams.get("cohort"))
+  const cohort = validCohort(request.nextUrl.searchParams.get("cohort"))
+  if (!cohort) return NextResponse.json({ success: false, error: NO_COHORT }, { status: 400 })
 
   const existing = await prisma.impactLabRubric.findUnique({
     where: { cohort },

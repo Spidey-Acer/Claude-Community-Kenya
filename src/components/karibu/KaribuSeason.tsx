@@ -12,12 +12,12 @@ import type { Season } from "@/data/seasons"
 import { splitEvents, eventAction, isOnNow } from "@/lib/events/event-list"
 import { signupUrl } from "@/lib/seasons/calendar"
 import type { SeasonData } from "@/lib/seasons/queries"
-import { formatDay } from "@/lib/dates"
+import { formatDay, recapDate } from "@/lib/dates"
 import { CtaBand } from "@/components/karibu/CtaBand"
 import { Print } from "@/components/karibu/inner/Print"
 import { Ticket } from "@/components/karibu/inner/Ticket"
 import inner from "@/components/karibu/inner/Inner.module.css"
-import { BrandPattern, Button, Clawd, eventDayMonth, LEAD, PostCard, SectionHeading, SlabMotion, splitEventTitle, splitTitleCity, TYPE_LABEL, WRAP } from "@/components/karibu/kit"
+import { BrandPattern, Button, Clawd, eventDayMonth, LEAD, META, PostCard, SectionHeading, SlabMotion, splitEventTitle, splitTitleCity, TYPE_LABEL, WRAP } from "@/components/karibu/kit"
 import type { Event } from "@/lib/types"
 import { titleStep } from "@/components/karibu/kit/title-step"
 
@@ -37,6 +37,8 @@ interface OutputRow {
   kind: string
   date: string
   href: string
+  /** True when `date` is the publish date, which the row then says. */
+  published?: boolean
   /** Recaps are pages on this site; reports are plain files. */
   isPage: boolean
 }
@@ -65,7 +67,8 @@ function outputRows(data: SeasonData): OutputRow[] {
     key: `recap-${recap.cohort}`,
     title: recap.eventName,
     kind: "Recap",
-    date: recap.publishedAt,
+    date: recap.eventDate ?? recap.publishedAt,
+    published: !recap.eventDate,
     href: `/impact-lab/${recap.cohort}`,
     isPage: true,
   }))
@@ -94,7 +97,7 @@ function EventTickets({ events, strongFirst = false }: { events: readonly Event[
                 stub={<time dateTime={event.date}>{day} <small className="block">{month}</small></time>}
               >
                 <p className={inner.name}>{splitEventTitle(event.title, event.city)}</p>
-                <p className="mt-1 font-inter text-small text-ink-soft">{isOnNow(event) && "On now · "}{event.city} · {TYPE_LABEL[event.type]}</p>
+                <p className="mt-1 font-inter text-small text-ink-soft">{isOnNow(event) && "On now · "}{event.status === "sold-out" && "Sold out · "}{event.city} · {TYPE_LABEL[event.type]}</p>
               </Ticket>
             </Link>
           </li>
@@ -111,6 +114,9 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
   const nextSignup = nextEvent && eventAction(nextEvent) === "register" ? signupUrl(nextEvent) : undefined
   const outputs = outputRows(data)
   const photos = data.photos.slice(0, PHOTO_MAX)
+  // One caption for every photo is said once, over the group.
+  const captionOf = (photo: (typeof photos)[number]) => photo.caption ?? photo.event?.title ?? DEFAULT_PHOTO_CAPTION
+  const sharedCaption = photos.length > 1 && new Set(photos.map(captionOf)).size === 1 ? captionOf(photos[0]) : undefined
 
   return (
     <>
@@ -160,7 +166,7 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
                 <>
                   <span className="break-words font-inter text-subtitle font-semibold text-ink">{title}</span>
                   <span className="font-inter text-small tabular-nums text-ink-soft">
-                    {[output.kind, city, formatDay(output.date)].filter(Boolean).join(" · ")}
+                    {[output.kind, city, recapDate(output.published ? undefined : output.date, output.date)].filter(Boolean).join(" · ")}
                   </span>
                 </>
               )
@@ -181,16 +187,17 @@ export function KaribuSeason({ season, data }: KaribuSeasonProps) {
       {photos.length > 0 && (
         <section aria-label="Photos" className={SECTION_CLASS}>
           <SectionHeading title="Photos" large />
+          {sharedCaption && <p className={`${META} mb-4`}>{sharedCaption}</p>}
           <div className="grid grid-cols-2 gap-x-2 gap-y-6 lg:grid-cols-3 lg:gap-x-4">
             {photos.map((photo) => {
-              const caption = photo.caption ?? photo.event?.title ?? DEFAULT_PHOTO_CAPTION
+              const caption = captionOf(photo)
               return (
                 <Print
                   flat
                   key={photo.id}
                   src={photo.thumbnailUrl ?? photo.url}
                   alt={photo.alt ?? caption}
-                  caption={caption}
+                  caption={sharedCaption ? undefined : caption}
                   sizes={PHOTO_SIZES}
                 />
               )
