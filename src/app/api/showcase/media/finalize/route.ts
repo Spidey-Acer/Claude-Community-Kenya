@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { perMember, rateLimit, RateLimits } from "@/lib/rate-limit"
 import { getSessionUserId } from "@/lib/auth-helpers"
-import { publicUrl, r2Bucket, r2Client } from "@/lib/gallery/r2"
+import { deleteObject, publicUrl, r2Bucket, r2Client } from "@/lib/gallery/r2"
 import { sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/showcase/media"
 
 /**
@@ -23,6 +23,8 @@ import { sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/s
 
 /** Enough to cover every signature we check, and cheap to pull. */
 const SNIFF_BYTES = 64
+
+const NOT_ALLOWED = "Unsupported file type, so the file was not kept. Use JPG, PNG, WEBP, GIF or MP4."
 
 /** Content type to store a re-encoded image under, keyed by sharp's format name. */
 const CONTENT_TYPE_BY_FORMAT: Record<string, string> = {
@@ -89,10 +91,8 @@ export async function POST(request: NextRequest) {
 
     const kind = sniffMediaKind(headBytes)
     if (!kind) {
-      return NextResponse.json(
-        { success: false, error: "Unsupported file type. Use JPG, PNG, WEBP, GIF or MP4." },
-        { status: 400 },
-      )
+      await deleteObject(parsed.key)
+      return NextResponse.json({ success: false, error: NOT_ALLOWED }, { status: 400 })
     }
 
     // ContentLength on the ranged GET is the range, not the object, so read
@@ -122,10 +122,8 @@ export async function POST(request: NextRequest) {
 
       const contentType = CONTENT_TYPE_BY_FORMAT[info.format]
       if (!contentType) {
-        return NextResponse.json(
-          { success: false, error: "Unsupported file type. Use JPG, PNG, WEBP, GIF or MP4." },
-          { status: 400 },
-        )
+        await deleteObject(parsed.key)
+        return NextResponse.json({ success: false, error: NOT_ALLOWED }, { status: 400 })
       }
 
       await client.send(

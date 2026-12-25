@@ -210,12 +210,16 @@ export async function sendEmailBatchTracked(
 
 // ─── CCK-specific email templates ───────────────────────────────────────────
 
+/** Which of a form's two mails its daily budgets still allow. */
+type FormMailAllowed = { notice: boolean; confirmation: boolean }
+const BOTH_MAILS: FormMailAllowed = { notice: true, confirmation: true }
+
 export async function sendSpeakerApplicationNotification(data: {
   name: string
   email: string
   topic: string
   category: string
-}): Promise<boolean> {
+}, allowed: FormMailAllowed = BOTH_MAILS): Promise<boolean> {
   const adminHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">New Speaker Application</h2>
@@ -237,12 +241,12 @@ export async function sendSpeakerApplicationNotification(data: {
     </div>
   `
   const [adminSent] = await Promise.all([
-    sendEmail({
+    allowed.notice && sendEmail({
       to: EMAIL_TO_ADMIN,
       subject: `New Speaker Application: ${data.topic.slice(0, 100)} — ${data.name}`,
       html: adminHtml,
     }),
-    sendEmail({
+    allowed.confirmation && sendEmail({
       to: data.email,
       subject: "Your Speaker Application — Claude Community Kenya",
       html: applicantHtml,
@@ -285,7 +289,7 @@ export async function sendIdeaSubmissionNotification(data: {
   email: string
   title: string
   stage: string
-}): Promise<boolean> {
+}, allowed: FormMailAllowed = BOTH_MAILS): Promise<boolean> {
   const adminHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">New Idea/Project Submission</h2>
@@ -306,12 +310,12 @@ export async function sendIdeaSubmissionNotification(data: {
     </div>
   `
   const [adminSent] = await Promise.all([
-    sendEmail({
+    allowed.notice && sendEmail({
       to: EMAIL_TO_ADMIN,
       subject: `New Idea Submission: ${data.title.slice(0, 100)} — ${data.name}`,
       html: adminHtml,
     }),
-    sendEmail({
+    allowed.confirmation && sendEmail({
       to: data.email,
       subject: "Your Idea Submission — Claude Community Kenya",
       html: applicantHtml,
@@ -406,7 +410,7 @@ export async function sendJoinApplicationNotification(data: {
   name: string
   email: string
   audience?: KaribuAudience | null
-}): Promise<boolean> {
+}, allowed: FormMailAllowed = BOTH_MAILS): Promise<boolean> {
   const copy = data.audience ? AUDIENCE_WELCOME_COPY[data.audience] : GENERIC_WELCOME
 
   const adminHtml = `
@@ -431,12 +435,12 @@ export async function sendJoinApplicationNotification(data: {
     </div>
   `
   const [adminSent] = await Promise.all([
-    sendEmail({
+    allowed.notice && sendEmail({
       to: EMAIL_TO_ADMIN,
       subject: `New Join Application: ${data.name}${data.audience ? ` · ${data.audience}` : ""}`,
       html: adminHtml,
     }),
-    sendEmail({
+    allowed.confirmation && sendEmail({
       to: data.email,
       subject: copy.subject,
       html: applicantHtml,
@@ -451,7 +455,7 @@ export async function sendVolunteerApplicationNotification(data: {
   name: string
   email: string
   role: string
-}): Promise<boolean> {
+}, allowed: FormMailAllowed = BOTH_MAILS): Promise<boolean> {
   const roleLabel = VOLUNTEER_ROLE_LABELS[data.role] ?? data.role
   const adminHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
@@ -473,12 +477,12 @@ export async function sendVolunteerApplicationNotification(data: {
     </div>
   `
   const [adminSent] = await Promise.all([
-    sendEmail({
+    allowed.notice && sendEmail({
       to: EMAIL_TO_ADMIN,
       subject: `New Volunteer Application: ${roleLabel} — ${data.name}`,
       html: adminHtml,
     }),
-    sendEmail({
+    allowed.confirmation && sendEmail({
       to: data.email,
       subject: "Volunteer Application Received — Claude Community Kenya",
       html: applicantHtml,

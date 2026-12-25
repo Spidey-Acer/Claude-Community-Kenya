@@ -12,13 +12,16 @@ import { decode, encode } from "@auth/core/jwt"
 import { authConfig } from "../auth.config"
 
 type Captured = {
-  providers: Array<{ authorize: (c: Record<string, unknown>) => Promise<unknown> }>
+  providers: Array<{ authorize: (c: Record<string, unknown>, request: Request) => Promise<unknown> }>
   callbacks: { jwt: (p: { token: JWT; user?: unknown }) => Promise<JWT | null> }
 }
 // vi.mock factories are hoisted above imports, so the capture slot must be too.
 const captured = vi.hoisted(() => ({}) as { config?: Captured })
 
 vi.mock("next-auth", () => ({
+  CredentialsSignin: class extends Error {
+    code = "credentials"
+  },
   default: vi.fn((config: Captured) => {
     captured.config = config
     return { auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), handlers: {} }
@@ -71,8 +74,10 @@ function config(): Captured {
   return captured.config
 }
 
+const signInRequest = () => new Request("http://localhost/api/auth/callback/credentials", { method: "POST" })
+
 async function signIn(): Promise<JWT | null> {
-  const user = await config().providers[0].authorize({ email: row.email, password: "the-password" })
+  const user = await config().providers[0].authorize({ email: row.email, password: "the-password" }, signInRequest())
   return config().callbacks.jwt({ token: { sub: row.id, email: row.email }, user })
 }
 
@@ -80,9 +85,21 @@ describe("src/auth.ts wiring", () => {
   it("authorize() returns pwdAt from the same row as the hash", async () => {
     row.passwordChangedAt = new Date("2026-12-12T10:00:00.000Z")
 
-    const user = await config().providers[0].authorize({ email: row.email, password: "the-password" })
+    const user = await config().providers[0].authorize({ email: row.email, password: "the-password" }, signInRequest())
 
     expect(user).toMatchObject({ id: "u1", pwdAt: row.passwordChangedAt.getTime() })
+  })
+
+  it("authorize() refuses with the wait once the account's tries are spent", async () => {
+    row.email = "locked@example.com"
+    const tryPassword = () =>
+      config().providers[0].authorize({ email: row.email, password: "the-password" }, signInRequest())
+    const bcrypt = (await import("bcryptjs")).default
+    vi.mocked(bcrypt.compare).mockResolvedValue(false as never)
+    for (let i = 0; i < 10; i++) expect(await tryPassword()).toBeNull()
+
+    vi.mocked(bcrypt.compare).mockResolvedValue(true as never)
+    await expect(tryPassword()).rejects.toMatchObject({ code: "locked-15" })
   })
 
   it("the jwt callback revokes a session whose stamp no longer matches", async () => {
@@ -96,7 +113,7 @@ describe("src/auth.ts wiring", () => {
   })
 
   it("rejects a sign-in in flight: authorize read no stamp, a reset committed after", async () => {
-    const user = await config().providers[0].authorize({ email: row.email, password: "the-password" })
+    const user = await config().providers[0].authorize({ email: row.email, password: "the-password" }, signInRequest())
     // The reset commits while bcrypt was running, before the token is minted.
     row.passwordChangedAt = new Date(Date.now() - 1_000)
     const token = await config().callbacks.jwt({ token: { sub: row.id }, user })

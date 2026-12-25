@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { visitorAddress } from "@/lib/visitor-address"
 import type { Prisma } from "@/generated/prisma/client"
 
 export type AuditAction =
@@ -17,6 +18,7 @@ export type AuditAction =
   | "KARIBU_COMPLETED"
   | "KARIBU_SKIPPED"
   | "KARIBU_SKIP_NOOP"
+  | "SIGNIN_UNDER_ATTACK"
 
 export interface AuditLogEntry {
   userId: string
@@ -79,10 +81,7 @@ export function getRequestMetadata(request: Request): {
   userAgent: string | undefined
 } {
   return {
-    ipAddress:
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      undefined,
+    ipAddress: visitorAddress(request.headers),
     userAgent: request.headers.get("user-agent") || undefined,
   }
 }

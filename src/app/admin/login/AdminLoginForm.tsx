@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { signIn, signOut, useSession } from "next-auth/react"
+import { signInErrorMessage } from "@/lib/sign-in-message"
 import { useRouter } from "next/navigation"
 import { Terminal, Lock, Mail, AlertTriangle, Loader2 } from "lucide-react"
 
@@ -40,7 +41,7 @@ export function AdminLoginForm() {
         redirect: false,
       })
       if (result?.error) {
-        setError("Invalid email or password.")
+        setError(signInErrorMessage(result.code))
         return
       }
       // Full reload so the server-rendered layout picks up the new session

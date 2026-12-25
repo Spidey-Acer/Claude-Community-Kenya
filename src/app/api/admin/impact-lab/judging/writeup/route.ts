@@ -371,7 +371,7 @@ async function handlePost(request: NextRequest) {
   }
 
   if (parsed.data.action === "draft") {
-    const rl = await rateLimit(request, RateLimits.FORM)
+    const rl = await rateLimit(request, RateLimits.JUDGE_ASSIST)
     if (!rl.success) {
       return NextResponse.json(
         { success: false, error: "Too many requests. Wait a moment." },

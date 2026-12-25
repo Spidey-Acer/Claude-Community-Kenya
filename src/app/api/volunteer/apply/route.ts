@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, allowFormMails } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { sendVolunteerApplicationNotification } from "@/lib/email"
 import { VolunteerRole } from "@/generated/prisma/client"
@@ -95,17 +95,18 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const mails = await allowFormMails(request, data.email)
     await sendVolunteerApplicationNotification({
       name: data.name,
       email: data.email,
       role: data.role,
-    }).catch(console.error)
+    }, mails).catch(console.error)
 
     return NextResponse.json(
       {
         success: true,
         message: "Volunteer application submitted! We'll review it and get back to you soon.",
-        data: { id: application.id },
+        data: { id: application.id, confirmationSent: mails.confirmation },
       },
       { status: 201 }
     )
