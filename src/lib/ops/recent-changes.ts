@@ -24,25 +24,54 @@ export type ChangedField =
   | { field: string; from: unknown; to: unknown }
   | { field: string; hidden: true }
 
-/** Keys whose text values describe the record, not a person. */
-const SAFE_TEXT_KEYS = new Set([
-  "status", "role", "action", "kind", "mode", "type", "cohort", "visibility",
-  "slug", "title", "eventTitle", "trackKey", "field", "fields",
+/*
+ * The fields whose values are shown, by their full name, taken from what the
+ * audit writes record today. A new field stays hidden until it is added here.
+ */
+/** Numbers, booleans and null only: text in one of these is hidden. */
+const FLAG_FIELDS = new Set([
+  "acknowledgeTies", "acknowledgeUnderJudged", "active", "allowUnscored", "batchSize",
+  "checkedIn", "checkedInRecorded", "closeJudging", "collapsedTeamCount", "confirmNoWinners",
+  "confirmPodium", "count", "created", "deleted", "discordMembers", "dropped",
+  "droppedNoShowCount", "eventsHeld", "failed", "failedAt", "forced", "frozenTeamCount",
+  "generated", "hidden", "imported", "isFinal", "isOpen", "judgeSignIn", "linkedinMembers",
+  "lockRoster", "maxTeamSize", "movedCount", "newTeamCount", "numberTables", "ok",
+  "photoRemoval", "placeUnassigned", "placedCount", "received", "recipients", "rematch",
+  "remaining", "renameTeamsByTable.renamed", "renameTeamsByTable.tableOnly", "resourceCount",
+  "sent", "stillUnassignedCount", "table", "teams", "test", "trimmedTeamCount", "unchanged",
+  "unrankedTeams", "updated", "usedFallback", "whatsappMembers",
 ])
-const ID_KEY = /(^id|Id|Ids)$/
+/** Fixed words, content titles and field names. */
+const TEXT_FIELDS = new Set([
+  "action", "addTeam.trackKey", "announcementMode", "audience", "by", "citiesActive", "cohort",
+  "eventTitle", "experience", "field", "fields", "finals", "folder", "group", "intent", "kind",
+  "mode", "result", "role", "status", "statusFrom", "statusTo", "submissionsCloseAt", "title",
+  "type", "updatedFields", "websiteStatus",
+])
+/** Internal record ids. */
+const ID_FIELDS = new Set([
+  "addTeam.memberIds", "addTeam.teamId", "announcedTeamIds", "announcedTrackWinnerIds",
+  "eventId", "move.fromTeamId", "move.participantId", "move.toTeamId", "onStage.teamId",
+  "organisationId", "teamId", "teamIds",
+])
 const ID_VALUE = /^[A-Za-z0-9_-]{1,64}$/
 const FIELD_NAME = /^[A-Za-z0-9_-]{1,64}$/
+/** A date or date-time: digits and dashes that are not a phone number. */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2}))?$/
 /** An email, a link or a run of digits long enough to be a phone number. */
-const CONTACT = /@|:\/\/|\d[\d\s()-]{6,}\d/
-const SECRET_KEY = /password|token|secret|phone|email|address/i
+const CONTACT = /@|:\/\/|\d[\d\s().-]{6,}\d/
 
-function isSafe(key: string, value: unknown): boolean {
-  if (SECRET_KEY.test(key)) return false
+function isSafe(field: string, value: unknown): boolean {
+  const flag = FLAG_FIELDS.has(field)
+  const text = TEXT_FIELDS.has(field)
+  const id = ID_FIELDS.has(field)
+  if (!flag && !text && !id) return false
   if (value === null || typeof value === "boolean") return true
   if (typeof value === "number") return Math.abs(value) < 1_000_000
-  if (typeof value !== "string") return false
-  if (ID_KEY.test(key)) return ID_VALUE.test(value)
-  return SAFE_TEXT_KEYS.has(key) && value.length <= 200 && !CONTACT.test(value)
+  if (typeof value !== "string" || flag) return false
+  if (field === "submissionsCloseAt") return ISO_DATE.test(value)
+  if (CONTACT.test(value)) return false
+  return id ? ID_VALUE.test(value) : value.length <= 200
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -54,17 +83,21 @@ export function redactChanges(changes: unknown, prefix = "", depth = 0): Changed
     if (!FIELD_NAME.test(key)) return [{ field: `${prefix}(hidden)`, hidden: true }]
     const field = `${prefix}${key}`
     if (isRecord(value) && "from" in value && "to" in value) {
-      return isSafe(key, value.from) && isSafe(key, value.to)
+      return isSafe(field, value.from) && isSafe(field, value.to)
         ? [{ field, from: value.from, to: value.to }]
         : [{ field, hidden: true }]
     }
-    if (isRecord(value) && depth < 2 && !SECRET_KEY.test(key)) {
-      return redactChanges(value, `${field}.`, depth + 1)
-    }
-    const safe = Array.isArray(value) ? value.every((item) => isSafe(key, item)) : isSafe(key, value)
+    if (isRecord(value) && depth < 2) return redactChanges(value, `${field}.`, depth + 1)
+    const safe = Array.isArray(value)
+      ? value.every((item) => isSafe(field, item)) && isSafe(field, null)
+      : isSafe(field, value)
     return safe ? [{ field, value }] : [{ field, hidden: true }]
   })
 }
+
+/** An id column, or null when what it holds looks like contact details. */
+const safeId = (value: string | null, shape: RegExp) =>
+  value && shape.test(value) && !CONTACT.test(value) ? value : null
 
 export async function getRecentChanges({ person, kind, from, to, cursor, limit = DEFAULT_LIMIT }: ChangeFilters) {
   const where: Prisma.AuditLogWhereInput = {
@@ -89,10 +122,10 @@ export async function getRecentChanges({ person, kind, from, to, cursor, limit =
     items: page.map((row) => ({
       id: row.id,
       at: row.createdAt.toISOString(),
-      person: { id: row.userId, name: row.userName && !CONTACT.test(row.userName) ? row.userName : null },
+      person: { id: safeId(row.userId, ID_VALUE), name: row.userName && !CONTACT.test(row.userName) ? row.userName : null },
       action: row.action,
       kind: row.entity,
-      recordId: row.entityId && /^[A-Za-z0-9_.,-]{1,200}$/.test(row.entityId) ? row.entityId : null,
+      recordId: safeId(row.entityId, /^[A-Za-z0-9_.,-]{1,200}$/),
       changes: redactChanges(row.changes),
     })),
     nextCursor: rows.length > limit ? page[page.length - 1].id : null,

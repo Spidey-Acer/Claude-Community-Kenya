@@ -1,22 +1,27 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
-import { PRIVATE_HEADERS, rejectUnlessOpsReader } from "@/lib/ops/admin-guard"
+import { PRIVATE_HEADERS, requireOpsReader } from "@/lib/ops/admin-guard"
 import { getRecentChanges, MAX_LIMIT } from "@/lib/ops/recent-changes"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
+// Postgres takes no NUL byte in text and has no year 0: refuse both here.
+const text = (max: number) =>
+  z.string().min(1).max(max).refine((value) => !value.includes("\0"))
+const day = z.iso.date().refine((value) => value >= "2000")
+
 const querySchema = z.object({
-  person: z.string().min(1).max(100).optional(),
-  kind: z.string().min(1).max(60).optional(),
-  from: z.iso.date().optional(),
-  to: z.iso.date().optional(),
-  cursor: z.string().min(1).max(64).optional(),
+  person: text(100).optional(),
+  kind: text(60).optional(),
+  from: day.optional(),
+  to: day.optional(),
+  cursor: text(64).optional(),
   limit: z.coerce.number().int().min(1).max(MAX_LIMIT).optional(),
 })
 
 export async function GET(request: NextRequest) {
-  const rejected = await rejectUnlessOpsReader(request)
+  const { rejected } = await requireOpsReader(request)
   if (rejected) return rejected
 
   const parsed = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams))

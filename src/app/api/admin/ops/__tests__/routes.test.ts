@@ -10,6 +10,7 @@ vi.mock("@/lib/ops/site-health", () => ({ getSiteHealth: vi.fn(async () => ({ st
 vi.mock("@/lib/ops/recent-changes", () => ({ MAX_LIMIT: 100, getRecentChanges: vi.fn(async () => ({ items: [], nextCursor: null })) }))
 
 import { getRecentChanges } from "@/lib/ops/recent-changes"
+import { getSiteHealth } from "@/lib/ops/site-health"
 import { GET as health } from "../health/route"
 import { GET as changes } from "../changes/route"
 
@@ -54,7 +55,15 @@ describe("GET ops/changes filters", () => {
     })
   })
 
-  it.each(["from=yesterday", "limit=1000"])("refuses %s", async (query) => {
+  it.each(["from=yesterday", "limit=1000", "person=a%00b", "kind=%00", "cursor=%00", "from=2026-02-30", "to=2026-13-01", "from=0000-01-01"])("refuses %s", async (query) => {
     expect((await changes(request(`changes?${query}`))).status).toBe(400)
+  })
+})
+
+describe("GET ops/health migration names", () => {
+  it.each([["SUPER_ADMIN", true], ["ADMIN", false]])("for %s", async (role, migrationNames) => {
+    session.value = signedIn(role)
+    await health(request("health"))
+    expect(getSiteHealth).toHaveBeenCalledWith({ migrationNames })
   })
 })

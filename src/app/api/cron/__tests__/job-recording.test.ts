@@ -6,6 +6,8 @@ import { NextRequest } from "next/server"
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $transaction: vi.fn(async (writes: Promise<unknown>[]) => Promise.all(writes)),
+    $executeRaw: vi.fn(async () => 1),
     jobRun: { create: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
     onboardingSession: { updateMany: vi.fn(async () => ({ count: 1 })) },
     event: { findMany: vi.fn(async () => []) },

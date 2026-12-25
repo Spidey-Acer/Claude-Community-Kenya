@@ -4,7 +4,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextResponse } from "next/server"
 
-vi.mock("@/lib/prisma", () => ({ prisma: { jobRun: { create: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() } } }))
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    $transaction: vi.fn(async (writes: Promise<unknown>[]) => Promise.all(writes)),
+    $executeRaw: vi.fn(async () => 1),
+    jobRun: { create: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
+  },
+}))
 
 import { prisma } from "@/lib/prisma"
 import { cleanError, runRecorded } from "../job-run"
@@ -45,6 +51,16 @@ describe("runRecorded", () => {
     expect(table.deleteMany).toHaveBeenCalledWith({
       where: { startedAt: { lt: new Date("2026-09-26T03:00:00Z") } },
     })
+  })
+
+  it("asks the database to end a wait, inside each write's own transaction", async () => {
+    await runRecorded("purge-x", async () => NextResponse.json({}))
+    const calls = vi.mocked(prisma.$transaction).mock.calls as unknown as [unknown[]][]
+    expect(calls).toHaveLength(3)
+    for (const [writes] of calls) expect(writes).toHaveLength(2)
+    const sql = vi.mocked(prisma.$executeRaw).mock.calls.map((c) => (c[0] as unknown as string[]).join("?"))
+    expect(sql).toHaveLength(3)
+    expect(sql[0]).toMatch(/set_config\('lock_timeout'[\s\S]*true\)[\s\S]*set_config\('statement_timeout'[\s\S]*true\)/)
   })
 
   it("records a thrown error and rethrows it", async () => {
@@ -100,6 +116,20 @@ describe("cleanError", () => {
     )
     expect(errorMessage).not.toMatch(/jane|Jane|example|postgres:|10\.0|192\.168|abcdef|0712/)
     expect(errorMessage!.length).toBeLessThanOrEqual(200)
+  })
+
+  it("hides everything in quotes, closed or not, and dotted phone numbers", () => {
+    const clean = (m: string) => cleanError(new Error(m)).errorMessage
+    expect(clean('name "Jane \\"JD\\" Doe" refused')).not.toMatch(/Jane|JD|Doe/)
+    expect(clean('unterminated "Jane Doe')).not.toMatch(/Jane|Doe/)
+    expect(clean("curly \u201cJane Doe\u201d refused")).not.toMatch(/Jane|Doe/)
+    expect(clean("call 0712.345.678 or +254.712.345678")).not.toMatch(/712/)
+  })
+
+  it("cuts to length before cleaning, leaving no half of a value behind", () => {
+    const message = cleanError(new Error(`${"a ".repeat(96)}jane.doe@example.com`)).errorMessage
+    expect(message).not.toMatch(/jane/)
+    expect(message.length).toBeLessThanOrEqual(200)
   })
 
   it("keeps only the code of a database error", () => {

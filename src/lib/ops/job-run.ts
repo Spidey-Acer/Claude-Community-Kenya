@@ -9,6 +9,7 @@
 import { randomUUID } from "node:crypto"
 import type { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import type { Prisma } from "@/generated/prisma/client"
 
 export const RETENTION_DAYS = 90
 const WRITE_TIMEOUT_MS = 2000
@@ -18,6 +19,16 @@ export interface JobRecorder {
   /** The job caught its own error and answers with a failure. */
   fail(error: unknown): void
   skip(): void
+}
+
+const MESSAGE_LENGTH = 200
+const QUOTES = /["'`\u201c\u201d\u2018\u2019\u00ab\u00bb]/g
+
+/** Hides from the first quote to the last; with one left unpaired, to the end. */
+function hideQuoted(line: string): string {
+  const at = [...line.matchAll(QUOTES)].map((m) => m.index)
+  if (!at.length) return line
+  return `${line.slice(0, at[0])}[value]${at.length % 2 ? "" : line.slice(at[at.length - 1] + 1)}`
 }
 
 export function cleanError(error: unknown): { errorClass: string; errorMessage: string } {
@@ -30,29 +41,42 @@ export function cleanError(error: unknown): { errorClass: string; errorMessage: 
   if (name.startsWith("Prisma")) {
     return { errorClass, errorMessage: code ? `database error ${code}` : "database error" }
   }
-  const line = error.message.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? ""
-  if (/\b(select|insert|update|delete)\b.+\b(from|into|set|where)\b/i.test(line)) {
+  const first = error.message.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? ""
+  if (/\b(select|insert|update|delete)\b.+\b(from|into|set|where)\b/i.test(first.slice(0, 1000))) {
     return { errorClass, errorMessage: "message withheld" }
   }
-  const cleaned = line
+  // Cut before cleaning, and drop the last word of a cut line: half an email
+  // or number would no longer look like one.
+  const line =
+    first.length > MESSAGE_LENGTH ? first.slice(0, MESSAGE_LENGTH).replace(/\S*$/, "") : first
+  const cleaned = hideQuoted(line)
     .replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[url]")
-    .replace(/\S+@\S+/g, "[email]")
-    .replace(/(["'`]).*?\1/g, "[value]")
-    .replace(/\([^)]*\)/g, "(…)")
+    .replace(/\S+@\S*/g, "[email]")
+    .replace(/\([^)]*\)/g, "(\u2026)")
     .replace(/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/g, "[address]")
     .replace(/\b(?=\S*\d)[A-Za-z0-9_\-.=+/]{16,}/g, "[token]")
-    .replace(/\+?\d[\d\s-]{6,}\d/g, "[number]")
-  return { errorClass, errorMessage: cleaned.slice(0, 200) }
+    .replace(/\+?\d[\d\s().-]{6,}\d/g, "[number]")
+    .trim()
+  return { errorClass, errorMessage: cleaned.slice(0, MESSAGE_LENGTH) || "message withheld" }
 }
 
-/** Runs one database write, giving up after the cap. Resolves false when it did not succeed. */
-async function attempt(write: () => Promise<unknown>): Promise<boolean> {
+/**
+ * Runs one write in its own transaction, in which the database ends a wait on a
+ * lock or a slow statement: an abandoned write would otherwise keep its pooled
+ * connection, and the job's own queries would queue behind it. The timer covers
+ * a database that does not answer at all. Resolves false when the write did not
+ * succeed.
+ */
+async function attempt(write: () => Prisma.PrismaPromise<unknown>): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<boolean>((resolve) => {
     timer = setTimeout(() => resolve(false), WRITE_TIMEOUT_MS)
   })
   const written = (async () => {
-    await write()
+    await prisma.$transaction([
+      prisma.$executeRaw`SELECT set_config('lock_timeout', '1500ms', true), set_config('statement_timeout', '1800ms', true)`,
+      write(),
+    ])
     return true
   })().catch(() => false)
   try {
@@ -74,7 +98,7 @@ export async function runRecorded(
   let skipped = false
   let logged = false
 
-  const save = async (write: () => Promise<unknown>) => {
+  const save = async (write: () => Prisma.PrismaPromise<unknown>) => {
     if ((await attempt(write)) || logged) return
     logged = true
     console.error(`[job-run] could not record the run of ${job}`)

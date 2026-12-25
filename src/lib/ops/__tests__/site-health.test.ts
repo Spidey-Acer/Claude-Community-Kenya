@@ -16,6 +16,7 @@ import vercel from "../../../../vercel.json"
 const NOW = new Date("2026-12-25T12:00:00Z")
 const TODAY = new Date("2026-12-25T05:40:00Z")
 const applied = { name: "1_a", checksum: "c", finishedAt: NOW, rolledBackAt: null }
+const jobTable = (finishedAt: Date) => ({ ...applied, name: "20261225070000_job_runs", finishedAt })
 
 type Row = { job: string; startedAt: Date; finishedAt: Date | null; outcome: string | null; counts: unknown; errorClass: string | null; errorMessage: string | null }
 const row = (job: string, over: Partial<Row> = {}): Row => ({
@@ -66,15 +67,15 @@ describe("dueAt", () => {
 
 describe("getSiteHealth", () => {
   it("says well when all is in order", async () => {
-    const health = await getSiteHealth()
-    expect(health).toMatchObject({ status: "well", reasons: [], version: { commit: "abc123" }, database: { reachable: true }, migrations: { waiting: [], failed: [] } })
+    const health = await getSiteHealth({ migrationNames: true })
+    expect(health).toMatchObject({ status: "well", reasons: [], version: { commit: "abc123" }, database: { reachable: true }, migrations: { waitingCount: 0, failedCount: 0, waiting: [], failed: [] } })
     expect(health.jobs.map((j) => j.job)).toEqual(names)
     expect(health.jobs[0]).toMatchObject({ late: false, lastSuccess: TODAY.toISOString(), lastRun: { state: "ok", counts: { deleted: 1 } } })
   })
 
   it("says down when the database does not answer", async () => {
     vi.mocked(prisma.$queryRaw).mockRejectedValue(new Error("secret host"))
-    const health = await getSiteHealth()
+    const health = await getSiteHealth({ migrationNames: true })
     expect(health.status).toBe("down")
     expect(health.reasons).toEqual(["The database cannot be reached."])
     expect(health.jobs).toEqual([])
@@ -83,7 +84,7 @@ describe("getSiteHealth", () => {
 
   it("flags waiting migrations", async () => {
     vi.mocked(readApplied).mockResolvedValue([])
-    const health = await getSiteHealth()
+    const health = await getSiteHealth({ migrationNames: true })
     expect(health.status).toBe("attention")
     expect(health.reasons).toContain("1 database migration is waiting to be applied.")
     expect(health.migrations?.waiting).toEqual(["1_a"])
@@ -98,7 +99,7 @@ describe("getSiteHealth", () => {
       row(names[2], { startedAt: yesterday }),
       row(names[3]),
     ])
-    const health = await getSiteHealth()
+    const health = await getSiteHealth({ migrationNames: true })
     expect(health.status).toBe("attention")
     expect(health.jobs[0]).toMatchObject({ lastRun: { state: "failed" }, lastSuccess: yesterday.toISOString() })
     expect(health.jobs[1].lastRun?.state).toBe("did not finish")
@@ -109,19 +110,36 @@ describe("getSiteHealth", () => {
 
   it("shows a job started a few minutes ago as running", async () => {
     history(names.map((n) => row(n, { startedAt: new Date(NOW.getTime() - 60_000), finishedAt: null, outcome: null })))
-    expect((await getSiteHealth()).jobs[0].lastRun?.state).toBe("running")
+    expect((await getSiteHealth({ migrationNames: true })).jobs[0].lastRun?.state).toBe("running")
   })
 
-  it("says so when no run was ever recorded", async () => {
+  it("gives a count of migrations, and no names, when names are not allowed", async () => {
+    vi.mocked(readApplied).mockResolvedValue([])
+    const health = await getSiteHealth({ migrationNames: false })
+    expect(health.migrations).toEqual({ waitingCount: 1, failedCount: 0 })
+    expect(JSON.stringify(health)).not.toContain("1_a")
+  })
+
+  it("stays well, with jobs not run yet, until the first due time passes", async () => {
     history([])
-    const health = await getSiteHealth()
+    // The table arrived at 11:00: no job has been due since.
+    vi.mocked(readApplied).mockResolvedValue([applied, jobTable(new Date("2026-12-25T11:00:00Z"))])
+    const health = await getSiteHealth({ migrationNames: true })
+    expect(health).toMatchObject({ status: "well", reasons: [] })
+    for (const job of health.jobs) expect(job).toMatchObject({ state: "not run yet", late: false, lastRun: null })
+  })
+
+  it("calls a job late once its first due time has passed without a run", async () => {
+    history([])
+    vi.mocked(readApplied).mockResolvedValue([applied, jobTable(new Date("2026-12-24T12:00:00Z"))])
+    const health = await getSiteHealth({ migrationNames: true })
     expect(health.status).toBe("attention")
-    expect(health.reasons).toEqual(["No scheduled job run has been recorded yet."])
+    expect(health.reasons).toHaveLength(names.length)
   })
 
   it("says so when the job history cannot be read", async () => {
     vi.mocked(prisma.jobRun.findFirst).mockRejectedValue(new Error("no table"))
-    const health = await getSiteHealth()
+    const health = await getSiteHealth({ migrationNames: true })
     expect(health.reasons).toContain("The job history cannot be read.")
   })
 })
