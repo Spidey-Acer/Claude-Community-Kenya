@@ -95,17 +95,18 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const mails = await allowFormMails(request, data.email)
     await sendVolunteerApplicationNotification({
       name: data.name,
       email: data.email,
       role: data.role,
-    }, await allowFormMails(request)).catch(console.error)
+    }, mails).catch(console.error)
 
     return NextResponse.json(
       {
         success: true,
         message: "Volunteer application submitted! We'll review it and get back to you soon.",
-        data: { id: application.id },
+        data: { id: application.id, confirmationSent: mails.confirmation },
       },
       { status: 201 }
     )

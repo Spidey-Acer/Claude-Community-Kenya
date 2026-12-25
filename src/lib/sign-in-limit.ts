@@ -4,8 +4,7 @@
  * cannot all pass, and taken back when the password is right. What stays
  * counted is failures.
  */
-import { createHash } from "node:crypto"
-import { hmacEmail, MissingHmacKeyError } from "@/lib/attending/hmac-email"
+import { emailKey } from "@/lib/email-key"
 import { getRedisClient } from "@/lib/rate-limit"
 import { visitorLimitKey } from "@/lib/visitor-address"
 
@@ -62,21 +61,6 @@ async function forget(key: string): Promise<void> {
   await getRedisClient()?.del(key)
 }
 
-/**
- * The email never reaches the store. Keyed like the attending-card hashes
- * (the `login:` prefix keeps the two apart); plain SHA-256 where that key is
- * not configured, so sign-in does not depend on it.
- */
-function hashEmail(email: string): string {
-  const value = `login:${email}`
-  try {
-    return hmacEmail(value)
-  } catch (error) {
-    if (!(error instanceof MissingHmacKeyError)) throw error
-    return createHash("sha256").update(value.toLowerCase()).digest("hex")
-  }
-}
-
 /** IPv6 by /48 here: one customer is often given that much, so a /64 is cheap. */
 function addressKey(headers: Headers): string {
   const key = visitorLimitKey(headers)
@@ -84,7 +68,7 @@ function addressKey(headers: Headers): string {
 }
 
 function keys(email: string, headers: Headers) {
-  const account = hashEmail(email.trim().toLowerCase())
+  const account = emailKey("login", email)
   return {
     account,
     tight: `cck:signin:tight:${account}:${addressKey(headers)}`,

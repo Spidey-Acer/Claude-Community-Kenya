@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 import { Ratelimit } from "@upstash/ratelimit"
+import { emailKey } from "@/lib/email-key"
 import { visitorLimitKey } from "@/lib/visitor-address"
 
 // The Vercel Marketplace "Upstash for Redis" integration injects KV_REST_API_*
@@ -44,7 +45,7 @@ export interface RateLimitConfig {
   maxRequests: number
   windowInSeconds: number
   identifier?: (request: NextRequest) => string
-  /** Upstash analytics (keeps identifiers, e.g. IPs). Defaults to true; set false for privacy-sensitive limits. */
+  /** Upstash analytics (keeps identifiers, e.g. IPs). Defaults to false. */
   analytics?: boolean
   /** Upstash lets a request pass when Redis is slow to answer. Set to treat that as unreadable instead. */
   failOnTimeout?: boolean
@@ -130,7 +131,8 @@ async function redisRateLimit(
         config.maxRequests,
         `${config.windowInSeconds}s`
       ),
-      analytics: config.analytics ?? true,
+      // Off unless asked: Upstash analytics keeps identifiers, which are visitor addresses.
+      analytics: config.analytics ?? false,
       // Upstash keys by prefix + identifier + window, so the prefix is what
       // keeps one named limit's count apart from every other's.
       prefix: `cck:rl:${counterKey(config)}`,
@@ -236,11 +238,29 @@ export async function allowPublicFormMail(request: NextRequest, budget: FormMail
   }
 }
 
-/** For the forms that send both: each budget is asked on its own. */
-export async function allowFormMails(request: NextRequest): Promise<Record<FormMail, boolean>> {
+/** Confirmations one email address can be sent a day, all forms together. */
+const MAIL_PER_RECIPIENT = 2
+
+async function allowConfirmation(request: NextRequest, recipient: string): Promise<boolean> {
+  try {
+    const theirs = {
+      ...mailCounter("PUBLIC_FORM_MAIL_RECIPIENT", MAIL_PER_RECIPIENT),
+      identifier: () => emailKey("mail", recipient),
+    }
+    // Before the budgets, so a flooded recipient takes nothing from them.
+    if (!(await rateLimit(request, theirs)).success) return false
+  } catch (error) {
+    console.error("[public-form-mail] Recipient counter unreadable, no confirmation sent:", error)
+    return false
+  }
+  return allowPublicFormMail(request, "confirmation")
+}
+
+/** For the forms that send both mails. A refused confirmation never stops the notice. */
+export async function allowFormMails(request: NextRequest, recipient: string): Promise<Record<FormMail, boolean>> {
   return {
     notice: await allowPublicFormMail(request, "notice"),
-    confirmation: await allowPublicFormMail(request, "confirmation"),
+    confirmation: await allowConfirmation(request, recipient),
   }
 }
 

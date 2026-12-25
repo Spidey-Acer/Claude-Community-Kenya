@@ -78,18 +78,19 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const mails = await allowFormMails(request, data.contactEmail)
     await sendIdeaSubmissionNotification({
       name: data.contactName,
       email: data.contactEmail,
       title: data.title,
       stage: data.stage,
-    }, await allowFormMails(request)).catch(console.error)
+    }, mails).catch(console.error)
 
     return NextResponse.json(
       {
         success: true,
         message: "Idea submitted! We'll review it and reach out if we can help connect you with collaborators.",
-        data: { id: submission.id },
+        data: { id: submission.id, confirmationSent: mails.confirmation },
       },
       { status: 201 }
     )

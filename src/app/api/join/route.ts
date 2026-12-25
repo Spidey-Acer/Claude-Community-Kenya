@@ -66,7 +66,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: true,
-          message: "Application received! Check your email for next steps.",
+          message: "We have your application.",
+          data: { confirmationSent: false },
         },
         { status: 200 }
       )
@@ -105,17 +106,20 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const mails = await allowFormMails(request, data.email)
     await sendJoinApplicationNotification({
       name: data.name,
       email: data.email,
       audience: karibuData?.karibuAudience ?? null,
-    }, await allowFormMails(request)).catch(console.error)
+    }, mails).catch(console.error)
 
     return NextResponse.json(
       {
         success: true,
-        message: "Application received! Check your email for next steps.",
-        data: { id: application.id },
+        message: mails.confirmation
+          ? "We have your application. Check your email for next steps."
+          : "We have your application.",
+        data: { id: application.id, confirmationSent: mails.confirmation },
       },
       { status: 201 }
     )

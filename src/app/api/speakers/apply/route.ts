@@ -80,18 +80,19 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    const mails = await allowFormMails(request, data.email)
     await sendSpeakerApplicationNotification({
       name: data.name,
       email: data.email,
       topic: data.topic,
       category: data.category,
-    }, await allowFormMails(request)).catch(console.error)
+    }, mails).catch(console.error)
 
     return NextResponse.json(
       {
         success: true,
         message: "Application submitted successfully! We'll review it and get back to you within 5 business days.",
-        data: { id: application.id },
+        data: { id: application.id, confirmationSent: mails.confirmation },
       },
       { status: 201 }
     )
