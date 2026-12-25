@@ -4,7 +4,7 @@ import { deleteImage } from "@/lib/supabase"
 import { deleteObject, deletePhotoObjects } from "@/lib/gallery/r2"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import type { MeetupPhoto } from "@/generated/prisma/client"
-import { recordAudit, type Actor, type AdminOptions, type Db, type NotFound, type Saved } from "./common"
+import { recordAudit, wellFormed, type Actor, type AdminOptions, type Db, type NotFound, type Saved } from "./common"
 
 const createSchema = z.object({
   url: z.string().url().transform(zodSanitizeUrl),
@@ -18,12 +18,20 @@ const createSchema = z.object({
   takenAt: z.string().datetime().optional().nullable().transform(v => v ? new Date(v) : null),
 })
 
+/** For an edit: left out stays left out (Prisma skips it); null or "" clears. */
+function clearable(schema: z.ZodString, clean: (value: string) => string) {
+  return z
+    .preprocess(v => (v === "" ? null : v), schema.nullable().optional())
+    .transform(v => (v ? clean(v) : v))
+    .optional()
+}
+
 const updateSchema = z.object({
   url: z.string().url().transform(zodSanitizeUrl).optional(),
-  thumbnailUrl: z.string().url().optional().nullable().transform(v => v ? zodSanitizeUrl(v) : null),
-  alt: z.string().max(500).optional().nullable().transform(v => v ? zodSanitizeMultilineText(500)(v) : null),
-  caption: z.string().max(1000).optional().nullable().transform(v => v ? zodSanitizeMultilineText(1000)(v) : null),
-  photographer: z.string().max(100).optional().nullable().transform(v => v ? zodSanitizeString(v) : null),
+  thumbnailUrl: clearable(z.string().url(), zodSanitizeUrl),
+  alt: clearable(z.string().max(500), zodSanitizeMultilineText(500)),
+  caption: clearable(z.string().max(1000), zodSanitizeMultilineText(1000)),
+  photographer: clearable(z.string().max(100), zodSanitizeString),
   // Not nullable: /gallery is purely an index of event albums, so clearing a
   // photo's event via edit would make it invisible on every page — the same
   // silently-swallowed photo the upload form closed off. Optional so
@@ -31,16 +39,19 @@ const updateSchema = z.object({
   eventId: z.string().min(1).optional(),
   featured: z.boolean().optional(),
   order: z.number().int().min(0).optional(),
-  takenAt: z.string().datetime().optional().nullable().transform(v => v ? new Date(v) : null),
+  takenAt: z
+    .preprocess(v => (v === "" ? null : v), z.string().datetime().nullable().optional())
+    .transform(v => (v ? new Date(v) : v))
+    .optional(),
 })
 
 export type PhotoCreateValues = z.output<typeof createSchema>
 export type PhotoUpdateValues = z.output<typeof updateSchema>
 
 /** `data` holds exactly what createPhoto saves. */
-export const cleanPhotoCreate = (body: unknown) => createSchema.safeParse(body)
+export const cleanPhotoCreate = (body: unknown) => createSchema.transform(wellFormed).safeParse(body)
 /** `data` holds exactly what updatePhoto saves. */
-export const cleanPhotoUpdate = (body: unknown) => updateSchema.safeParse(body)
+export const cleanPhotoUpdate = (body: unknown) => updateSchema.transform(wellFormed).safeParse(body)
 
 /** Writes no audit entry. */
 export async function createPhoto(values: PhotoCreateValues, _actor: Actor, db: Db): Promise<Saved<MeetupPhoto>> {

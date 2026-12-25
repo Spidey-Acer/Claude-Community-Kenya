@@ -2,6 +2,8 @@
 
 MCP server (stdio) for administering claudekenya.org: events, blog, images, event galleries. Every request sends `Authorization: Bearer $CCK_SERVICE_TOKEN`; with that header the site skips its CSRF header check, so no CSRF token is sent (except `resource_submit`, which hits a public route).
 
+The key can view, create and edit events and blog posts and upload photos and posters. It cannot delete anything, edit or list gallery photos, read community data or touch guest lists; those need a signed-in admin.
+
 ## Setup
 
 Requires Node 20+.
@@ -46,7 +48,6 @@ Add to `~/.claude.json` (use the absolute path to your checkout):
 - `events_get` - one event with all fields.
 - `events_create` - create an event (slug is generated from the title).
 - `events_update` - partial update by id (slug is not editable; `fullDescription` cannot be cleared; `photosUrl` is not in the update route).
-- `events_delete` - delete by id; refuses unless `confirm: true`.
 - `blog_list` - paginated compact post rows (no body), optional status filter on the page.
 - `blog_get` - one post with full content.
 - `blog_create` - create a post, defaults to DRAFT.
