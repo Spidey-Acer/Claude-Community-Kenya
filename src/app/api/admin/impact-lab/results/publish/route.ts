@@ -193,6 +193,11 @@ export async function POST(request: NextRequest) {
   // Prisma client, and calling it from inside the `$transaction` callback
   // would take a second connection while this one holds a row lock.
   const event = await getEventByCohort(cohort)
+  // The rubric this run's totals are scored against — an organiser-authored
+  // one for this cohort if there is one, else the code constant. Every total
+  // and standing buildResultsInputFromRun computes below is in these units.
+  // Read here for the same reason as the event.
+  const rubric = await resolveRubric(cohort)
 
   const outcome = await prisma.$transaction(async (tx): Promise<PublishOutcome> => {
     // 1. Lock the run row so a second click cannot race this one.
@@ -213,12 +218,6 @@ export async function POST(request: NextRequest) {
         code: "ALREADY_PUBLISHED",
       }
     }
-
-    // The rubric this run's totals are scored against — an organiser-authored
-    // one for this cohort if there is one, else the code constant. Every
-    // total and standing buildResultsInputFromRun computes below is in these
-    // units.
-    const rubric = await resolveRubric(cohort)
 
     // What an organiser actually recognises a team by — the run-JSON team
     // name is an internal id like "Table 12 — Kilimo (Agriculture)" — and

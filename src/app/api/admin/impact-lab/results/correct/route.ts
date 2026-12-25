@@ -236,6 +236,7 @@ export async function POST(request: NextRequest) {
   // inside `$transaction` would open a second connection while this one
   // holds a row lock.
   const event = await getEventByCohort(cohort)
+  const rubric = await resolveRubric(cohort)
 
   const outcome = await prisma.$transaction(async (tx): Promise<CorrectOutcome> => {
     // Lock the run row so two corrections (or a correction racing a stray
@@ -261,7 +262,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const rubric = await resolveRubric(cohort)
     const { input: inputBase, teamIds, submittedTeamIds, scoredTeamIds, displayName } =
       await buildResultsInputFromRun(tx, runId, run.result, rubric, event?.tracks ?? [])
 
