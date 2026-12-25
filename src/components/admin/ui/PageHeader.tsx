@@ -15,11 +15,17 @@ interface Props {
 export function PageHeader({ title, description, action, more }: Props) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!open) return
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false)
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== "Escape") return
+        // Before the menu unmounts, so focus is not left on the page body.
+        trigger.current?.focus()
+      } else if (box.current?.contains(e.target as Node)) return
+      setOpen(false)
     }
     document.addEventListener("keydown", close)
     document.addEventListener("pointerdown", close)
@@ -40,7 +46,7 @@ export function PageHeader({ title, description, action, more }: Props) {
           {action}
           {more && (
             <>
-              <button type="button" className="adm-btn" data-icon aria-label="More actions" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              <button ref={trigger} type="button" className="adm-btn" data-icon aria-label="More actions" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
                 <Ellipsis size={16} aria-hidden="true" />
               </button>
               {open && <div className="adm-menu">{more}</div>}
