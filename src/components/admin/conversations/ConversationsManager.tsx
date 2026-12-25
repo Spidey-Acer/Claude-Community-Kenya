@@ -30,10 +30,11 @@ export function ConversationsManager({
       label="Conversation sections"
       initial={initialPage ? "moderation" : "config"}
       tabs={[
-        { id: "config", label: "Config", panel: <ConfigTab eventId={event.id} page={page} onPageChange={setPage} /> },
+        { id: "config", label: "Config", keep: true, panel: <ConfigTab eventId={event.id} page={page} onPageChange={setPage} /> },
         { id: "moderation", label: "Moderate", panel: <ModerationTab eventId={event.id} /> },
         {
           id: "result",
+          keep: true,
           label: "Result",
           panel: page ? (
             <ResultTab eventId={event.id} initialResult={page.result} />

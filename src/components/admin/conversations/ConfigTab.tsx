@@ -1,7 +1,11 @@
 "use client"
 
-import { useState, useTransition } from "react"
-import { Loader2, Plus, X, Save } from "lucide-react"
+import { useState, useTransition, type ReactNode } from "react"
+import { Loader2, Plus, X } from "lucide-react"
+import { Field, TextArea, Toggle } from "@/components/admin/ui/Field"
+import { Panel } from "@/components/admin/ui/Panel"
+import { SaveBar, type SaveState } from "@/components/admin/ui/SaveBar"
+import { useUnsavedWarning } from "@/components/admin/use-unsaved-warning"
 import { csrfHeaders } from "@/lib/csrf-client"
 import type { FramingStat, TableQuestion, SeedProblem, ConversationsPageData } from "./types"
 
@@ -78,6 +82,22 @@ function ConfigForm({
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const values = { heroHeadline, heroSubline, framingStats, tableQuestions, seedProblems, contributionsOpen, reportSummary, reportUrl }
+  const [stored, setStored] = useState(values)
+  const dirty = JSON.stringify(values) !== JSON.stringify(stored)
+  useUnsavedWarning(dirty)
+
+  function discard() {
+    setHeroHeadline(stored.heroHeadline)
+    setHeroSubline(stored.heroSubline)
+    setFramingStats(stored.framingStats)
+    setTableQuestions(stored.tableQuestions)
+    setSeedProblems(stored.seedProblems)
+    setContributionsOpen(stored.contributionsOpen)
+    setReportSummary(stored.reportSummary)
+    setReportUrl(stored.reportUrl)
+    setError(null)
+  }
 
   function save() {
     setError(null)
@@ -102,6 +122,7 @@ function ConfigForm({
         const data = await res.json()
         if (!res.ok) throw new Error(data.error || "Failed to save config")
         onSaved(data.data)
+        setStored(values)
         setSaved(true)
       } catch (err) {
         setError(err instanceof Error ? err.message : "Something went wrong")
@@ -109,228 +130,93 @@ function ConfigForm({
     })
   }
 
+  const state: SaveState = isPending ? "saving" : error ? "failed" : dirty ? "unsaved" : saved ? "saved" : "clean"
+
   return (
-    <div className="space-y-4">
-      {error && (
-        <div className="p-2 bg-[var(--adm-fail)]/10 border border-[var(--adm-fail)]/30 rounded text-[13px] font-mono text-[var(--adm-fail)]">{error}</div>
-      )}
-      {saved && (
-        <div className="p-2 bg-[var(--adm-go)]/10 border border-[var(--adm-go)]/30 rounded text-[13px] font-mono text-[var(--adm-go)]">Saved.</div>
-      )}
-
-      <div className="adm-panel p-4 space-y-3">
-        <h2 className="text-[13px] font-mono font-semibold text-[var(--adm-muted)]">Hero</h2>
-        <TextField label="Headline" value={heroHeadline} onChange={setHeroHeadline} maxLength={200} />
-        <TextField label="Subline" value={heroSubline} onChange={setHeroSubline} maxLength={300} />
-      </div>
-
-      <div className="adm-panel p-4 space-y-3">
-        <h2 className="text-[13px] font-mono font-semibold text-[var(--adm-muted)]">Framing Stats</h2>
-        <FramingStatsEditor items={framingStats} onChange={setFramingStats} />
-      </div>
-
-      <div className="adm-panel p-4 space-y-3">
-        <h2 className="text-[13px] font-mono font-semibold text-[var(--adm-muted)]">Table Questions</h2>
-        <TableQuestionsEditor items={tableQuestions} onChange={setTableQuestions} />
-      </div>
-
-      <div className="adm-panel p-4 space-y-3">
-        <h2 className="text-[13px] font-mono font-semibold text-[var(--adm-muted)]">Seed Problems</h2>
-        <SeedProblemsEditor items={seedProblems} onChange={setSeedProblems} />
-      </div>
-
-      <div className="adm-panel p-4 space-y-3">
-        <h2 className="text-[13px] font-mono font-semibold text-[var(--adm-muted)]">Report</h2>
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-[13px] font-mono text-[var(--adm-muted)]">Report summary</label>
-            <span className="text-[13px] font-mono text-[var(--adm-muted)]">{reportSummary.length}/1200</span>
-          </div>
-          <textarea
-            value={reportSummary}
-            onChange={(e) => setReportSummary(e.target.value)}
-            placeholder="Short written brief, paragraphs separated by a blank line…"
+    <div className="grid min-w-0 gap-4">
+      <Panel title="Hero">
+        <div className="grid gap-3">
+          <Field label="Headline" maxLength={200} value={heroHeadline} onChange={(e) => setHeroHeadline(e.target.value)} />
+          <Field label="Subline" maxLength={300} value={heroSubline} onChange={(e) => setHeroSubline(e.target.value)} />
+        </div>
+      </Panel>
+      <Panel title="Framing stats">
+        <Rows items={framingStats} onChange={setFramingStats} noun="stat" empty={{ line: "", source: "" }}>
+          {(item, set) => (
+            <>
+              <Field label="Stat line" maxLength={300} value={item.line} onChange={(e) => set({ line: e.target.value })} />
+              <Field label="Source" maxLength={200} value={item.source} onChange={(e) => set({ source: e.target.value })} />
+            </>
+          )}
+        </Rows>
+      </Panel>
+      <Panel title="Table questions">
+        <Rows items={tableQuestions} onChange={setTableQuestions} noun="question" empty={{ key: "", label: "", description: "" }}>
+          {(item, set) => (
+            <>
+              <Field label="Key" maxLength={40} value={item.key} onChange={(e) => set({ key: e.target.value })} />
+              <Field label="Label" maxLength={120} value={item.label} onChange={(e) => set({ label: e.target.value })} />
+              <Field label="Description" maxLength={300} value={item.description} onChange={(e) => set({ description: e.target.value })} />
+            </>
+          )}
+        </Rows>
+      </Panel>
+      <Panel title="Seed problems">
+        <Rows items={seedProblems} onChange={setSeedProblems} noun="seed problem" empty={{ title: "", statement: "", questionKey: "" }}>
+          {(item, set) => (
+            <>
+              <Field label="Title" maxLength={150} value={item.title} onChange={(e) => set({ title: e.target.value })} />
+              <Field label="Question key" maxLength={40} value={item.questionKey} onChange={(e) => set({ questionKey: e.target.value })} />
+              <TextArea label="Statement" rows={2} maxLength={600} value={item.statement} onChange={(e) => set({ statement: e.target.value })} />
+              <Field label="Build wedge (optional)" maxLength={300} value={item.buildWedge ?? ""} onChange={(e) => set({ buildWedge: e.target.value })} />
+            </>
+          )}
+        </Rows>
+      </Panel>
+      <Panel title="Report">
+        <div className="grid gap-3">
+          <TextArea
+            label="Report summary"
+            help={`${reportSummary.length}/1200. Paragraphs are separated by a blank line.`}
             rows={5}
             maxLength={1200}
-            className="adm-input resize-y"
+            value={reportSummary}
+            onChange={(e) => setReportSummary(e.target.value)}
           />
+          <Field label="Report URL (https only)" maxLength={500} inputMode="url" value={reportUrl} onChange={(e) => setReportUrl(e.target.value)} />
         </div>
-        <TextField label="Report URL (https only)" value={reportUrl} onChange={setReportUrl} maxLength={500} />
-      </div>
-
-      <div className="adm-panel p-4 flex items-center justify-between">
-        <div>
-          <h2 className="text-[13px] font-mono font-semibold text-[var(--adm-muted)]">Contributions Open</h2>
-          <p className="text-[13px] font-mono text-[var(--adm-muted)] mt-1">Turn off to stop taking new problem statements.</p>
-        </div>
-        <button
-          onClick={() => setContributionsOpen((v) => !v)}
-          className="adm-btn" data-variant={contributionsOpen ? "primary" : "ghost"}
-        >
-          {contributionsOpen ? "Open" : "Closed"}
-        </button>
-      </div>
-
-      <button
-        onClick={save}
-        disabled={isPending}
-        className="adm-btn justify-center w-full" data-variant="primary"
-      >
-        {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-        Save config
-      </button>
+      </Panel>
+      <Panel title="Contributions">
+        <Toggle label={contributionsOpen ? "Open to new problem statements" : "Closed to new problem statements"} checked={contributionsOpen} onChange={setContributionsOpen} />
+      </Panel>
+      <SaveBar state={state} detail={error ?? undefined} onSave={save} onDiscard={discard} />
     </div>
   )
 }
 
-function TextField({
-  label, value, onChange, maxLength,
-}: { label: string; value: string; onChange: (v: string) => void; maxLength: number }) {
+/** A list of small groups of fields that can be added to and removed from. */
+function Rows<T>({ items, onChange, noun, empty, children }: {
+  items: T[]
+  onChange: (next: T[]) => void
+  noun: string
+  empty: T
+  children: (item: T, set: (patch: Partial<T>) => void) => ReactNode
+}) {
   return (
-    <div>
-      <label className="block text-[13px] font-mono text-[var(--adm-muted)] mb-1.5">{label}</label>
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        maxLength={maxLength}
-        className="adm-input"
-      />
-    </div>
-  )
-}
-
-function FramingStatsEditor({ items, onChange }: { items: FramingStat[]; onChange: (v: FramingStat[]) => void }) {
-  return (
-    <div className="space-y-2">
+    <div className="grid gap-3">
       {items.map((item, i) => (
-        <div key={i} className="flex items-start gap-2 bg-[var(--adm-l2)] border border-[var(--adm-line)] rounded-lg p-2.5">
-          <div className="flex-1 space-y-1.5">
-            <input
-              value={item.line}
-              onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, line: e.target.value } : it)))}
-              placeholder="Stat line"
-              maxLength={300}
-              className="adm-input"
-            />
-            <input
-              value={item.source}
-              onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, source: e.target.value } : it)))}
-              placeholder="Source"
-              maxLength={200}
-              className="adm-input"
-            />
-          </div>
-          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove stat ${i + 1}`} className="adm-btn shrink-0" data-variant="ghost">
-            <X className="w-3.5 h-3.5" />
+        <fieldset key={i} className="m-0 grid min-w-0 gap-3 rounded border border-[var(--adm-line)] p-3">
+          <legend className="adm-row-sub px-1 font-mono">{noun[0].toUpperCase() + noun.slice(1)} {i + 1}</legend>
+          {children(item, (patch) => onChange(items.map((it, j) => (j === i ? { ...it, ...patch } : it))))}
+          <button type="button" className="adm-btn justify-self-start" data-variant="ghost" onClick={() => onChange(items.filter((_, j) => j !== i))}>
+            <X size={16} aria-hidden="true" />
+            Remove {noun} {i + 1}
           </button>
-        </div>
+        </fieldset>
       ))}
-      <button
-        onClick={() => onChange([...items, { line: "", source: "" }])}
-        className="adm-btn justify-self-start self-start" data-variant="ghost"
-      >
-        <Plus className="w-3 h-3" />
-        Add stat
-      </button>
-    </div>
-  )
-}
-
-function TableQuestionsEditor({ items, onChange }: { items: TableQuestion[]; onChange: (v: TableQuestion[]) => void }) {
-  return (
-    <div className="space-y-2">
-      {items.map((item, i) => (
-        <div key={i} className="flex items-start gap-2 bg-[var(--adm-l2)] border border-[var(--adm-line)] rounded-lg p-2.5">
-          <div className="flex-1 space-y-1.5">
-            <div className="flex gap-1.5">
-              <input
-                value={item.key}
-                onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, key: e.target.value } : it)))}
-                placeholder="key"
-                maxLength={40}
-                className="adm-input !w-24 shrink-0"
-              />
-              <input
-                value={item.label}
-                onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, label: e.target.value } : it)))}
-                placeholder="Label"
-                maxLength={120}
-                className="adm-input min-w-0 flex-1"
-              />
-            </div>
-            <input
-              value={item.description}
-              onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, description: e.target.value } : it)))}
-              placeholder="Description"
-              maxLength={300}
-              className="adm-input"
-            />
-          </div>
-          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove question ${i + 1}`} className="adm-btn shrink-0" data-variant="ghost">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      ))}
-      <button
-        onClick={() => onChange([...items, { key: "", label: "", description: "" }])}
-        className="adm-btn justify-self-start self-start" data-variant="ghost"
-      >
-        <Plus className="w-3 h-3" />
-        Add question
-      </button>
-    </div>
-  )
-}
-
-function SeedProblemsEditor({ items, onChange }: { items: SeedProblem[]; onChange: (v: SeedProblem[]) => void }) {
-  return (
-    <div className="space-y-2">
-      {items.map((item, i) => (
-        <div key={i} className="flex items-start gap-2 bg-[var(--adm-l2)] border border-[var(--adm-line)] rounded-lg p-2.5">
-          <div className="flex-1 space-y-1.5">
-            <div className="flex gap-1.5">
-              <input
-                value={item.title}
-                onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, title: e.target.value } : it)))}
-                placeholder="Title"
-                maxLength={150}
-                className="adm-input min-w-0 flex-1"
-              />
-              <input
-                value={item.questionKey}
-                onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, questionKey: e.target.value } : it)))}
-                placeholder="key"
-                maxLength={40}
-                className="adm-input !w-24 shrink-0"
-              />
-            </div>
-            <textarea
-              value={item.statement}
-              onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, statement: e.target.value } : it)))}
-              placeholder="Statement"
-              rows={2}
-              maxLength={600}
-              className="adm-input resize-none"
-            />
-            <input
-              value={item.buildWedge ?? ""}
-              onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, buildWedge: e.target.value } : it)))}
-              placeholder="Build wedge (optional)"
-              maxLength={300}
-              className="adm-input"
-            />
-          </div>
-          <button onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove seed ${i + 1}`} className="adm-btn shrink-0" data-variant="ghost">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      ))}
-      <button
-        onClick={() => onChange([...items, { title: "", statement: "", questionKey: "" }])}
-        className="adm-btn justify-self-start self-start" data-variant="ghost"
-      >
-        <Plus className="w-3 h-3" />
-        Add seed problem
+      <button type="button" className="adm-btn justify-self-start" onClick={() => onChange([...items, { ...empty }])}>
+        <Plus size={16} aria-hidden="true" />
+        Add {noun}
       </button>
     </div>
   )
