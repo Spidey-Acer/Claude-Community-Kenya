@@ -1,3 +1,5 @@
+-- To roll back, revert the code and leave the table where it is: this migration only adds, so older code runs beside it unharmed.
+--
 -- job_runs: one row per run of a scheduled job (src/lib/ops/job-run.ts).
 --
 -- Generated with
