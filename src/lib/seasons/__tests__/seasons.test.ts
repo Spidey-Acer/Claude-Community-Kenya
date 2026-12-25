@@ -84,6 +84,24 @@ describe("getSeasonData", () => {
     expect(data.photos.map((p) => p.id)).toEqual(["early-star", "late-star", "early-plain", "late-plain"])
   })
 
+  it("links a cohort two events share to the later event", async () => {
+    vi.mocked(getEvents).mockResolvedValue([event("day-two", "2026-11-14"), event("day-one", "2026-10-24")])
+    vi.mocked(linkedCohortForPublicEvent).mockResolvedValue("cohort-a")
+    vi.mocked(listPublishedRecapCohorts).mockResolvedValue([{ cohort: "cohort-a", eventName: "A", publishedAt: "2026-11-15" }])
+    vi.mocked(getGalleryPhotos).mockResolvedValue([])
+    expect((await getSeasonData(season)).recaps.map((r) => r.eventSlug)).toEqual(["day-two"])
+  })
+
+  it("drops only the recaps when a cohort lookup is rejected", async () => {
+    vi.mocked(getEvents).mockResolvedValue([event("early", "2026-10-24")])
+    vi.mocked(linkedCohortForPublicEvent).mockRejectedValue(new Error("db down"))
+    vi.mocked(listPublishedRecapCohorts).mockResolvedValue([{ cohort: "cohort-a", eventName: "A", publishedAt: "2026-10-25" }])
+    vi.mocked(getGalleryPhotos).mockResolvedValue([])
+    const data = await getSeasonData(season)
+    expect(data.recaps).toEqual([])
+    expect(data.events.map((e) => e.slug)).toEqual(["early"])
+  })
+
   it("a failing source yields an empty list, not a throw", async () => {
     vi.mocked(getEvents).mockRejectedValue(new Error("db down"))
     vi.mocked(getBlogPosts).mockRejectedValue(new Error("db down"))
