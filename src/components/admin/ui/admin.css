@@ -76,6 +76,17 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm :is([class~="divide-[#141414]"], [class~="divide-[#1a1a1a]"], [class~="divide-[#1e1e1e]"]) > * { border-color: var(--adm-line); }
 .adm :is([class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"], [class~="text-[12px]"], .text-xs) { font-size: 13px; line-height: 1.45; }
 .adm .uppercase { letter-spacing: 0.02em; }
+/* Faded state colours fail contrast on the raised layers: use the full tone. */
+.adm :is([class~="text-[#ff3333]/50"], [class~="text-[#ff3333]/60"], [class~="text-[#ff3333]/70"], [class~="text-[#ff3333]/80"]) { color: var(--adm-fail); }
+.adm :is([class~="text-[#00ff41]/50"], [class~="text-[#00ff41]/60"], [class~="text-[#00ff41]/70"]) { color: var(--adm-go); }
+.adm :is([class~="text-[#00d4ff]/70"], [class~="text-[#00d4ff]/80"]) { color: var(--adm-info); }
+.adm main :is([style*="color:#5865F2" i], [style*="color: rgb(88, 101, 242)"]) { filter: brightness(1.4); }
+/* A long option must not push its page sideways. */
+.adm main :is(select, input, textarea) { max-width: 100%; min-width: 0; }
+/* An absolute cap: a percentage alone still lets a flex parent grow to the longest option. */
+.adm main select { max-width: min(24rem, calc(100vw - 48px)); }
+.adm main .flex > :is(.flex, form) { min-width: 0; }
+.adm main form { min-width: 0; max-width: 100%; flex-wrap: wrap; }
 .adm p[class~="font-mono"] { font-family: var(--font-sans); }
 
 /* ── Shell ── */
@@ -108,10 +119,18 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--adm-signal); box-shadow: var(--adm-glow); }
 
 .adm-rail {
-  display: none; position: sticky; top: 0; height: 100dvh; width: 232px; flex: none;
+  display: none; position: sticky; top: 0; height: 100dvh; width: 248px; flex: none;
   flex-direction: column; background: var(--adm-l1); border-right: 1px solid var(--adm-line);
 }
 .adm-rail[data-collapsed="true"] { width: 64px; }
+/* With a mouse the whole menu fits a laptop screen; touch keeps 44px. */
+@media (min-width: 768px) and (pointer: fine) {
+  .adm .adm-rail .adm-item { min-height: 29px; }
+  .adm .adm-rail .adm-nav { padding: 2px 8px; }
+  .adm .adm-rail .adm-group { margin: 4px 10px 1px; }
+  .adm .adm-rail[data-collapsed="false"] .adm-rail-foot { display: flex; padding: 4px; }
+  .adm .adm-rail[data-collapsed="false"] .adm-rail-foot .adm-item { gap: 6px; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+}
 @media (min-width: 768px) { .adm-rail { display: flex; } }
 .adm-rail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--adm-line); }
 .adm-rail[data-collapsed="true"] .adm-rail-head { flex-direction: column; }
@@ -128,11 +147,11 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-item:active { background: var(--adm-l3); }
 .adm-item[aria-current="page"] { background: var(--adm-l3); color: var(--adm-go); font-weight: 600; }
 .adm-item[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; background: var(--adm-signal); box-shadow: var(--adm-glow); }
-.adm-item > span:first-of-type { flex: 1; min-width: 0; }
-.adm-rail[data-collapsed="true"] .adm-item { justify-content: center; padding: 0; }
+.adm-item > span:first-of-type { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-rail[data-collapsed="true"] .adm-item { justify-content: flex-start; padding: 0 0 0 8px; }
 .adm-rail[data-collapsed="true"] .adm-item > span:not(.adm-count),
 .adm-rail[data-collapsed="true"] .adm-group { display: none; }
-.adm-rail[data-collapsed="true"] .adm-count { position: absolute; top: 2px; right: 2px; }
+.adm-rail[data-collapsed="true"] .adm-count { position: absolute; top: 50%; right: 0; transform: translateY(-50%); padding: 2px 3px; }
 .adm-count { font-family: var(--font-mono); font-size: 13px; line-height: 1; padding: 3px 6px; border-radius: 4px; color: var(--adm-wait); background: var(--adm-l3); font-variant-numeric: tabular-nums; }
 .adm-rail-foot { border-top: 1px solid var(--adm-line); padding: 8px; }
 
@@ -158,7 +177,7 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-modal { margin: auto; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 16px; display: grid; gap: 12px; background: var(--adm-l2); border: 1px solid var(--adm-line-strong); border-radius: 4px; }
 .adm-command { margin: 8vh auto auto; width: min(560px, calc(100% - 16px)); max-height: 76dvh; display: flex; flex-direction: column; background: var(--adm-l2); border: 1px solid var(--adm-line-strong); border-radius: 4px; }
 .adm-command input { border: 0; border-bottom: 1px solid var(--adm-line); border-radius: 0; }
-.adm-command ul { overflow-y: auto; padding: 6px; }
+.adm-command ul { overflow-y: auto; min-height: 0; padding: 6px; }
 .adm-command [role="option"] { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 4px; cursor: pointer; font-family: var(--font-mono); font-size: 14px; color: var(--adm-text-2); }
 .adm-command [role="option"][aria-selected="true"] { background: var(--adm-l3); color: var(--adm-go); }
 .adm-command [role="option"] small { margin-left: auto; font-size: 13px; color: var(--adm-muted); }
@@ -223,7 +242,9 @@ a.adm-row:active { background: var(--adm-l3); }
 .adm-log time { color: var(--adm-muted); }
 .adm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .adm-table th { padding: 10px 12px; text-align: left; font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--adm-muted); border-bottom: 1px solid var(--adm-line); white-space: nowrap; }
-.adm-table td { padding: 10px 12px; vertical-align: middle; color: var(--adm-text-2); border-bottom: 1px solid var(--adm-line); overflow-wrap: anywhere; }
+.adm-table td { padding: 10px 12px; vertical-align: middle; color: var(--adm-text-2); border-bottom: 1px solid var(--adm-line); overflow-wrap: break-word; }
+.adm-table td:first-child { overflow-wrap: anywhere; }
+.adm-table .adm-nowrap { white-space: nowrap; }
 .adm-table tbody tr:last-child td { border-bottom: 0; }
 .adm-table tbody tr[data-href] { cursor: pointer; }
 .adm-table tbody tr[data-href]:hover { background: var(--adm-l2); }
@@ -270,6 +291,24 @@ a.adm-row:active { background: var(--adm-l3); }
 .adm-toasts { position: fixed; z-index: 70; right: 12px; left: 12px; bottom: calc(var(--adm-bar) + env(safe-area-inset-bottom) + 12px); display: grid; gap: 8px; justify-items: end; pointer-events: none; }
 @media (min-width: 768px) { .adm-toasts { bottom: 16px; } }
 .adm-toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; max-width: 420px; background: var(--adm-l3); border: 1px solid var(--adm-line-strong); border-radius: 4px; font-size: 14px; }
+
+/* ── Bridge: unconverted screens on a phone. Goes with the old names. ── */
+@media (max-width: 767px) {
+  .adm main table:not(.adm-table) { display: block; width: 100%; min-width: 0; }
+  .adm main table:not(.adm-table) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .adm main table:not(.adm-table) tbody { display: block; }
+  .adm main table:not(.adm-table) tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--adm-line); }
+  .adm main table:not(.adm-table) tbody td { display: block; width: auto; max-width: none; min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .adm main table:not(.adm-table) tbody td:first-child, .adm main table:not(.adm-table) tbody td[colspan] { grid-column: 1 / -1; }
+  .adm main table:not(.adm-table) tbody td[data-label]:not([data-label=""], :first-child)::before { content: attr(data-label); display: block; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
+  .adm main table:not(.adm-table) tbody td * { max-width: 100%; }
+  .adm main table:not(.adm-table) tbody td a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .adm main .truncate { white-space: normal; overflow-wrap: anywhere; }
+  .adm main .flex:has(> :is(a, button) + :is(a, button)) { flex-wrap: wrap; }
+  .adm main a:is(.flex, .inline-flex), .adm main a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 44px; }
+  .adm main label:has(input:is([type="checkbox"], [type="radio"])) { min-height: 44px; }
+  .adm main button[aria-label] { min-width: 44px; }
+}
 
 @media (max-width: 767px) {
   .adm :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 16px; }

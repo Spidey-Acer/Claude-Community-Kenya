@@ -4,6 +4,7 @@ import { Panel } from "@/components/admin/ui/Panel"
 import { auth, signOut } from "@/auth"
 import { AdminSidebar } from "@/components/admin/AdminSidebar"
 import { AdminProviders } from "@/components/admin/Providers"
+import { BridgeTables } from "@/components/admin/ui/BridgeTables"
 import type { UserRole } from "@/lib/rbac"
 import { hasPermission, ROLE_LABELS } from "@/lib/rbac"
 import "@/components/admin/ui/admin.css"
@@ -75,6 +76,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <AdminSidebar groups={navFor(can)} actions={actionsFor(can)} counts={await waitingCounts(can)} />
         <main className="adm-main">
           <PromptLine />
+          <BridgeTables />
           {children}
         </main>
       </div>
