@@ -51,7 +51,7 @@ export function EventForm({ event }: { event?: EventRecord }) {
   }
 
   return (
-    <form className="adm-content max-w-4xl!" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="adm-content flex! flex-col max-w-4xl!" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
       <PageHeader
         title={event ? "Edit event" : "New event"}
         description={event?.title}

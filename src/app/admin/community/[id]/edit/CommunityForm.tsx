@@ -49,7 +49,7 @@ export function CommunityForm({ id, initial }: { id: string; initial: CommunityV
   }
 
   return (
-    <form className="adm-content max-w-4xl!" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="adm-content flex! flex-col max-w-4xl!" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
       <PageHeader title="Edit submission" description={initial.title} action={<Link href={back} className="adm-btn" data-variant="ghost">Cancel</Link>} />
       <Panel title="Basics">
         <div className="grid gap-4">
