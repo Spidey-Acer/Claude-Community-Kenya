@@ -2,7 +2,7 @@
 
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 import { POST as demoRequest } from "@/app/api/events/[slug]/demo-request/route"
 import { getConversationsPageBySlug } from "@/lib/conversations/queries"

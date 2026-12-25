@@ -11,7 +11,6 @@ import { KaribuHome } from "@/components/karibu/KaribuHome"
 import { EventTicket } from "@/components/karibu/kit/EventTicket"
 import { getUpcomingEvents } from "@/lib/data"
 import { isEventOnNow, publicEventRegistration } from "@/lib/event-dates"
-import { buildKaribuPrompt } from "@/lib/karibu/system-prompt"
 import { currentSeason } from "@/data/seasons"
 import type { Event } from "@/lib/types"
 
