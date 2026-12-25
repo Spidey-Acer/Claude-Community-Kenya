@@ -60,10 +60,6 @@ label:has(> .lab-tick) { min-height: 44px; align-items: center; cursor: pointer;
 .lab-fold > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 44px; cursor: pointer; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
 .lab-fold > summary::before { content: "+"; width: 1ch; }
 .lab-fold[open] > summary::before { content: "-"; }
-@media (max-width: 767px) {
-  .lab-top .lab-phases { display: flex; overflow-x: auto; }
-  .lab-top .lab-phase { flex: 1 0 auto; padding: 0 10px; }
-}
 
 .lab-notice { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid; border-radius: 4px; background: var(--adm-l1); font-size: 14px; overflow-wrap: anywhere; }
 .lab-notice > svg { flex: none; margin-top: 2px; }
