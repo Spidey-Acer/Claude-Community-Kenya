@@ -1,5 +1,6 @@
 "use client"
 
+import { labTime } from "./labDate"
 import { useCallback, useEffect, useState } from "react"
 import { ExternalLink, Eye, EyeOff, Loader2, Mail } from "lucide-react"
 import { Panel } from "@/components/admin/ui/Panel"
@@ -403,7 +404,7 @@ export function CardsView({
   cardSrc?: typeof cardUrl
 }) {
   const publishedOn = status.publishedAt
-    ? new Date(status.publishedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
+    ? labTime(status.publishedAt)
     : null
   const showcasedCount = data.teams.filter((t) => isShowcased({ showcase }, t.teamId)).length
 

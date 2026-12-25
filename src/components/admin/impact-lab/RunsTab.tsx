@@ -204,7 +204,7 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
                       run.notes && <p className="lab-note">{run.notes}</p>
                     )}
 
-                    <div className="lab-actions">
+                    <div className="lab-bar">
                       {!run.isFinal && (
                         <button type="button" onClick={() => setMarking(run)} disabled={busy} className="adm-btn" data-variant="primary">
                           <CheckCircle2 className="h-4 w-4" /> Mark final

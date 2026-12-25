@@ -207,7 +207,7 @@ export function FinalsTab({ cohort }: { cohort: string }) {
             {entered.length} {entered.length === 1 ? "entry" : "entries"} · {data.judgeCount} judges scoring ·{" "}
             {chosen.size} picked
           </p>
-          <div className="lab-actions">
+          <div className="lab-bar">
             <button
               type="button"
               disabled={busy || chosen.size === 0 || (isLocked && !listChanged)}
@@ -294,7 +294,7 @@ export function FinalsTab({ cohort }: { cohort: string }) {
           <p className="lab-note">
             Event code for the screen in the room: <span className="lab-code">{data.eventCode}</span>
           </p>
-          <div className="lab-actions">
+          <div className="lab-bar">
             <a href={`/enter/${cohort}`} target="_blank" rel="noopener noreferrer" className="adm-btn">
               Open the entry form
             </a>

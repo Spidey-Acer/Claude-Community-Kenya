@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Loader2, Plus, Trash2, Upload, Download, Pencil, Save, X, Mail } from "lucide-react"
 import { apiGet, apiSend } from "./api"
+import { ShowMore, useSteps } from "./ShowMore"
 import { isLumaExport, mapLumaRows } from "@/lib/impact-lab/luma"
 import type { ParticipantRow } from "./types"
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
@@ -426,6 +427,8 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
     return participants.filter((p) => direct.has(p.id) || p.interests.some((i) => i.toLowerCase().includes(q)))
   }, [participants, search])
 
+  const steps = useSteps(filteredParticipants, search)
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-[var(--adm-text-2)]">
@@ -565,7 +568,7 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
           <EmptyState kind="nomatch" message="Nobody matches that search." />
         ) : (
           <ul>
-            {filteredParticipants.map((p) => (
+            {steps.visible.map((p) => (
               <Fragment key={p.id}>
                 <li className="lab-door">
                   <div>
@@ -656,6 +659,8 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
           </ul>
         )}
       </div>
+
+      <ShowMore {...steps} />
 
       <ConfirmDialog
         open={removing !== null}

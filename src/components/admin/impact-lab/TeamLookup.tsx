@@ -1,8 +1,11 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Loader2, Search } from "lucide-react"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet } from "./api"
+import { Loading, Notice } from "./Notice"
+import { ShowMore, useSteps } from "./ShowMore"
 import { findTeamMatches, type TeamLookupMatch } from "@/lib/impact-lab/team-lookup"
 import type { MatchResult, ParticipantRow, RunSummary } from "./types"
 
@@ -82,77 +85,48 @@ export function TeamLookup({ cohort }: TeamLookupProps) {
     () => findTeamMatches(teams, participants, search),
     [teams, participants, search]
   )
+  const steps = useSteps(matches, search)
 
   return (
-    <div className="bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg p-3 space-y-2">
-      <div className="relative">
-        <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-[var(--adm-muted)] pointer-events-none" />
-        <label htmlFor="team-lookup-search" className="sr-only">
-          Find a person&apos;s team by name or email
-        </label>
+    <Panel title="Find a person's team">
+      <div className="space-y-2">
         <input
-          id="team-lookup-search"
           type="search"
+          aria-label="Find a person's team by name or email"
           value={rawSearch}
           onChange={(e) => setRawSearch(e.target.value)}
-          placeholder="Find a person's team — name or email…"
+          placeholder="Name or email"
           className="adm-input"
         />
-      </div>
-
-      {loading && (
-        <div className="flex items-center gap-2 text-[13px] font-mono text-[var(--adm-muted)]">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading teams…
-        </div>
-      )}
-
-      {error && (
-        <div className="p-2 bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] rounded text-[13px] font-mono text-[var(--adm-fail)]">
-          {error}
-        </div>
-      )}
-
-      {!loading && !error && sourceNote && (
-        <div className="text-[13px] font-mono text-[var(--adm-wait)]">{sourceNote}</div>
-      )}
-
-      {!loading && !error && search.trim() && (
-        matches.length === 0 ? (
-          <div className="text-[13px] font-mono text-[var(--adm-muted)]">No one matches &quot;{search}&quot;.</div>
-        ) : (
-          <ul className="divide-y divide-[var(--adm-line)]">
-            {matches.map((m) => (
-              <li key={m.participantId} className="py-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-mono text-[var(--adm-text)]">{m.fullName}</span>
-                  <span className="text-[13px] font-mono text-[var(--adm-muted)]">{m.email}</span>
-                  {m.onTeam ? (
-                    <>
-                      <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] text-[var(--adm-go)]">
-                        {m.table != null ? `Table ${m.table} · ${m.teamName}` : m.teamName}
-                      </span>
-                      {m.trackKey && (
-                        <span className="rounded border border-[color-mix(in_srgb,var(--adm-info)_30%,transparent)] px-1.5 py-0.5 text-[13px] font-mono text-[var(--adm-info)]">
-                          {m.trackKey}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] text-[var(--adm-wait)]">
-                      Not on a team yet, place at the desk
-                    </span>
-                  )}
+        {loading && <Loading label="Loading teams" />}
+        {error && <Notice tone="fail">{error}</Notice>}
+        {!loading && !error && sourceNote && <Notice tone="wait">{sourceNote}</Notice>}
+        {!loading && !error && search.trim() && matches.length === 0 && (
+          <EmptyState kind="nomatch" message={`No one matches "${search}".`} />
+        )}
+        {!loading && !error && search.trim() && matches.length > 0 && (
+          <ul>
+            {steps.visible.map((m) => (
+              <li key={m.participantId} className="lab-person">
+                <div>
+                  <strong>{m.fullName}</strong>
+                  <small>{m.email}</small>
+                  {m.onTeam && m.teammates.length > 0 && <small>With: {m.teammates.join(", ")}</small>}
                 </div>
-                {m.onTeam && m.teammates.length > 0 && (
-                  <div className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
-                    With: {m.teammates.join(", ")}
-                  </div>
+                {m.onTeam ? (
+                  <span className="lab-meta">
+                    <span data-tone="go">{m.table != null ? `Table ${m.table} · ${m.teamName}` : m.teamName}</span>
+                    {m.trackKey && <span data-tone="info">{m.trackKey}</span>}
+                  </span>
+                ) : (
+                  <span data-tone="wait" className="text-[13px]">Not on a team yet, place at the desk</span>
                 )}
               </li>
             ))}
           </ul>
-        )
-      )}
-    </div>
+        )}
+        {!loading && !error && search.trim() && <ShowMore {...steps} />}
+      </div>
+    </Panel>
   )
 }

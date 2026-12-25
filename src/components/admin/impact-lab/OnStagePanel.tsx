@@ -184,7 +184,7 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
               {busy && <Loader2 className="h-4 w-4 animate-spin text-[var(--adm-muted)]" />}
             </div>
 
-            <div className="lab-actions items-end">
+            <div className="lab-bar items-end">
               <div className="min-w-0 flex-[1_1_220px]">
                 <Select
                   label="Team to put on stage"

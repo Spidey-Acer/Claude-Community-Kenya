@@ -10,8 +10,12 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Loader2, Lock } from "lucide-react"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { FilterBar } from "@/components/admin/ui/FilterBar"
+import { Toast, type ToastMessage } from "@/components/admin/ui/Toast"
 import { apiGet, apiSend } from "./api"
+import { Loading, Notice } from "./Notice"
+import { ShowMore, useSteps } from "./ShowMore"
 import type { NewPersonDraft } from "./AddPersonForm"
 import { TeamTile, UnassignedTile } from "./TeamTile"
 import {
@@ -56,13 +60,7 @@ async function loadState(cohort: string): Promise<LoadedState | null> {
   }
 }
 
-/** Banner styles shared by the error / warning / info strips. */
-const BANNER = {
-  error: "border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] text-[var(--adm-fail)]",
-  warning: "border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] text-[var(--adm-wait)]",
-} as const
-
-/** Terminal Noir admin view of the cohort's final-run teams. */
+/** Admin view of the cohort's final-run teams. */
 export function TeamsTab({ cohort }: { cohort: string }) {
   const [state, setState] = useState<LoadedState | null>(null)
   const [loading, setLoading] = useState(true)
@@ -70,6 +68,8 @@ export function TeamsTab({ cohort }: { cohort: string }) {
   const [error, setError] = useState<string | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
   const [filter, setFilter] = useState("")
+  const [toast, setToast] = useState<ToastMessage | null>(null)
+  const dismiss = useCallback(() => setToast(null), [])
 
   const refresh = useCallback(async () => {
     try {
@@ -91,6 +91,7 @@ export function TeamsTab({ cohort }: { cohort: string }) {
     setWarning(null)
     try {
       await write()
+      setToast({ tone: "go", text: "Teams updated" })
     } finally {
       await refresh()
       setBusy(false)
@@ -140,48 +141,30 @@ export function TeamsTab({ cohort }: { cohort: string }) {
     })
   }
 
-  if (loading) {
-    return (
-      <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" aria-label="Loading teams" />
-      </div>
-    )
-  }
+  if (loading) return <Loading label="Loading teams" />
   if (!state) {
-    return (
-      <div className="space-y-3">
-        {error && <Banner tone="error">{error}</Banner>}
-        {!error && (
-          <div className="rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-            No final run yet — mark a run as final in the Runs tab to manage its teams here.
-          </div>
-        )}
-      </div>
+    return error ? (
+      <EmptyState kind="failed" message={error} onRetry={() => { setError(null); setLoading(true); void refresh().finally(() => setLoading(false)) }} />
+    ) : (
+      <EmptyState message="No final run yet. Mark a run as final under Runs to manage its teams here." />
     )
   }
 
   return (
-    <TeamsBoard
-      state={state}
-      filter={filter}
-      onFilter={setFilter}
-      busy={busy}
-      error={error}
-      warning={warning}
-      onMove={movePerson}
-      onCreateAndPlace={createAndPlace}
-    />
-  )
-}
-
-function Banner({ tone, children }: { tone: keyof typeof BANNER; children: React.ReactNode }) {
-  return (
-    <div
-      role={tone === "error" ? "alert" : "status"}
-      className={`rounded border p-2 text-[13px] font-mono ${BANNER[tone]}`}
-    >
-      {children}
-    </div>
+    <>
+      <TeamsBoard
+        state={state}
+        filter={filter}
+        onFilter={setFilter}
+        busy={busy}
+        error={error}
+        warning={warning}
+        onMove={movePerson}
+        onCreateAndPlace={createAndPlace}
+      />
+      {/* A half-success is an error on the page, not a passing "done". */}
+      <Toast message={error || warning ? null : toast} onDismiss={dismiss} />
+    </>
   )
 }
 
@@ -196,7 +179,7 @@ interface TeamsBoardProps {
   onCreateAndPlace: (teamId: string, draft: NewPersonDraft) => Promise<void>
 }
 
-/** Header, banners and the tile grid for a loaded final run. */
+/** Search, messages and the tile grid for a loaded final run. */
 function TeamsBoard({ state, filter, onFilter, busy, error, warning, onMove, onCreateAndPlace }: TeamsBoardProps) {
   const { result, people, published } = state
   const teams: TeamView[] = result.teams
@@ -213,46 +196,34 @@ function TeamsBoard({ state, filter, onFilter, busy, error, warning, onMove, onC
   const unassignedPeople = unassignedIds.flatMap((id) => (people.has(id) ? [people.get(id) as PersonView] : []))
   const showUnassigned = filter.trim() === "" || visibleUnassigned.length > 0
 
+  const teamSteps = useSteps(visibleTeams, filter)
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] font-mono text-[var(--adm-text-2)]" aria-live="polite">
-          <span className="text-[var(--adm-go)]">{teams.length}</span> teams ·{" "}
-          <span className="text-[var(--adm-go)]">{assignedCount}</span> assigned ·{" "}
-          <span className={unassignedIds.length > 0 ? "text-[var(--adm-wait)]" : "text-[var(--adm-go)]"}>
-            {unassignedIds.length}
-          </span>{" "}
-          unassigned
-        </p>
-        <div>
-          <label htmlFor="teams-filter" className="sr-only">
-            Filter teams and people by name
-          </label>
-          <input
-            id="teams-filter"
-            type="search"
-            value={filter}
-            onChange={(e) => onFilter(e.target.value)}
-            placeholder="Filter by name…"
-            className="adm-input w-56"
+      <FilterBar search={filter} onSearch={onFilter} placeholder="Team or person name" onClear={() => onFilter("")} />
+      <p className="lab-meta" aria-live="polite">
+        <span><b>{teams.length}</b> teams</span>
+        <span><b>{assignedCount}</b> assigned</span>
+        <span data-tone={unassignedIds.length > 0 ? "wait" : "go"}>{unassignedIds.length} unassigned</span>
+      </p>
+
+      {published && <Notice tone="wait">Results published. Teams are read-only.</Notice>}
+      {error && <Notice tone="fail">{error}</Notice>}
+      {warning && <Notice tone="wait">{warning}</Notice>}
+
+      <div className="lab-grid" data-cols="3" aria-busy={busy}>
+        {showUnassigned && (
+          <UnassignedTile
+            visibleIds={visibleUnassigned}
+            resetKey={filter}
+            people={peopleView}
+            allTeams={teams}
+            readOnly={published}
+            disabled={busy}
+            onMove={onMove}
           />
-        </div>
-      </div>
-
-      {published && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-wait)]"
-        >
-          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          Results published — teams are read-only
-        </div>
-      )}
-      {error && <Banner tone="error">{error}</Banner>}
-      {warning && <Banner tone="warning">⚠ {warning}</Banner>}
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy={busy}>
-        {visibleTeams.map(({ team, memberIds }) => (
+        )}
+        {teamSteps.visible.map(({ team, memberIds }) => (
           <TeamTile
             key={team.id}
             team={team}
@@ -267,19 +238,10 @@ function TeamsBoard({ state, filter, onFilter, busy, error, warning, onMove, onC
             onCreateAndPlace={onCreateAndPlace}
           />
         ))}
-        {showUnassigned && (
-          <UnassignedTile
-            visibleIds={visibleUnassigned}
-            people={peopleView}
-            allTeams={teams}
-            readOnly={published}
-            disabled={busy}
-            onMove={onMove}
-          />
-        )}
       </div>
+      <ShowMore {...teamSteps} />
       {filter.trim() !== "" && visibleTeams.length === 0 && visibleUnassigned.length === 0 && (
-        <p className="text-center text-[13px] font-mono text-[var(--adm-muted)]">Nobody matches “{filter.trim()}”.</p>
+        <EmptyState kind="nomatch" message="No team or person matches that." />
       )}
     </div>
   )

@@ -1,5 +1,6 @@
 "use client"
 
+import { labTime } from "../labDate"
 import { AlertTriangle, CheckCircle2, ChevronRight, Save, Sparkles } from "lucide-react"
 import { reviewExcerpt } from "../reviewCollapse"
 import { cn } from "@/lib/utils"
@@ -199,7 +200,7 @@ export function ReviewCard({
               <p className="text-sm text-[var(--adm-muted)]">
                 Drafted by {team.review.generatedBy}
                 {edited ? " · edited by organiser" : ""}
-                {" · "}last updated {new Date(team.review.updatedAt).toLocaleString()}
+                {" · "}last updated {labTime(team.review.updatedAt)}
               </p>
             )}
 

@@ -152,7 +152,7 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("tracks")
             }}
-            className="lab-check"
+            className="lab-tick"
           />
           One winner per track
         </label>
@@ -165,7 +165,7 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("podium")
             }}
-            className="lab-check"
+            className="lab-tick"
           />
           An overall podium (1st, 2nd, 3rd)
         </label>
@@ -179,7 +179,7 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("champion")
             }}
-            className="lab-check"
+            className="lab-tick"
           />
           A champion, plus a winner per track
         </label>

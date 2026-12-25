@@ -5,6 +5,7 @@ import { Loader2, UserCheck, UserX } from "lucide-react"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
 import { findAtDoor, type DoorFilter } from "./checkinSearch"
 import { apiGet, apiSend } from "./api"
+import { ShowMore, useSteps } from "./ShowMore"
 import { TeamLookup } from "./TeamLookup"
 import type { ParticipantRow } from "./types"
 
@@ -67,6 +68,7 @@ export function CheckInTab({ cohort }: CheckInTabProps) {
   )
 
   const filtered = useMemo(() => findAtDoor(participants, search, filter), [participants, search, filter])
+  const steps = useSteps(filtered, `${filter} ${search}`)
 
   const chips: { key: DoorFilter; label: string }[] = [
     { key: "all", label: "Everyone" },
@@ -115,7 +117,7 @@ export function CheckInTab({ cohort }: CheckInTabProps) {
           <EmptyState kind="nomatch" message="Nobody matches. Try part of a name, or add them under Build, Teams." />
         ) : (
           <ul>
-            {filtered.map((p) => {
+            {steps.visible.map((p) => {
               const checkedIn = Boolean(p.checkedInAt)
               const busy = toggling.has(p.id)
               return (
@@ -147,6 +149,8 @@ export function CheckInTab({ cohort }: CheckInTabProps) {
           </ul>
         )}
       </div>
+
+      <ShowMore {...steps} />
 
       <TeamLookup cohort={cohort} />
     </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import { labTime } from "../labDate"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { AlertTriangle, CheckCircle2, Loader2, Send, Trophy } from "lucide-react"
 import { apiGet, apiSend } from "../api"
@@ -238,7 +239,7 @@ export function PublishPanel({
             <p className="text-sm font-semibold text-[var(--adm-go)]">
               Results published
               {publishStatus.publishedAt &&
-                ` on ${new Date(publishStatus.publishedAt).toLocaleString()}`}
+                ` on ${labTime(publishStatus.publishedAt)}`}
             </p>
             <p className="mt-1 text-sm text-[var(--adm-text-2)]">
               {publishStatus.recipients} recipient{publishStatus.recipients === 1 ? "" : "s"}{" "}
@@ -313,7 +314,7 @@ export function PublishPanel({
             type="checkbox"
             checked={allowUnscored}
             onChange={(e) => setAllowUnscored(e.target.checked)}
-            className="mt-0.5 lab-check"
+            className="mt-0.5 lab-tick"
           />
           <span>
             Publish with unscored teams as participants ({unscoredSubmitted.length}{" "}

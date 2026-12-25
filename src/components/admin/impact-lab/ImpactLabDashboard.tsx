@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Info } from "lucide-react"
 import { PageHeader } from "@/components/admin/ui/PageHeader"
-import { CohortSelector } from "./CohortSelector"
+import { CohortDetails, CohortSelector } from "./CohortSelector"
 import { useCohorts } from "./useCohorts"
 import { ParticipantsTab } from "./ParticipantsTab"
 import { MatchingTab } from "./MatchingTab"
@@ -23,6 +22,12 @@ import { type Tab, tabFromQuery } from "./tabUrl"
 import { LAST_TAB_KEY, openingTab, PHASES, phaseOf } from "./phases"
 import { useWaiting } from "./useWaiting"
 import "./lab.css"
+
+/** On a phone the phases scroll sideways: the open one must not be cut off. */
+function keepInView(button: HTMLButtonElement | null) {
+  const strip = button?.parentElement
+  if (button && strip) strip.scrollLeft = button.offsetLeft - strip.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2
+}
 
 /**
  * `initialCohort` seeds the selector — the server passes the admin default
@@ -85,58 +90,43 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Only trust "not live" once the list has actually loaded — before that,
-  // `cohorts` is empty and every cohort would look inactive.
-  const selectedSummary = cohorts.find((c) => c.cohort === cohort)
-  const isArchiveView = !cohortsLoading && !cohortsError && selectedSummary != null && !selectedSummary.isActive
-
   const waiting = useWaiting(cohort, tab)
   const phase = phaseOf(tab)
   const current = PHASES.find((p) => p.key === phase) ?? PHASES[0]
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Impact Lab" />
+    <div className="adm-content">
+      <div className="lab-top space-y-2">
+        <PageHeader
+          title="Impact Lab"
+          action={
+            <CohortSelector cohorts={cohorts} loading={cohortsLoading} error={cohortsError} selected={cohort} onChange={setCohort} />
+          }
+        />
+        <CohortDetails cohorts={cohorts} loading={cohortsLoading} error={cohortsError} selected={cohort} />
 
-      <CohortSelector
-        cohorts={cohorts}
-        loading={cohortsLoading}
-        error={cohortsError}
-        selected={cohort}
-        onChange={setCohort}
-      />
-
-      {isArchiveView && (
-        <div role="status" className="flex items-start gap-2 rounded border border-[var(--adm-wait)] p-3 text-sm text-[var(--adm-wait)]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Viewing <span className="font-semibold">{cohort}</span>, not the live event. Admin actions here still
-            write to it; participants aren&apos;t interacting with it any more.
-          </span>
-        </div>
-      )}
-
-      <nav className="space-y-2" aria-label="Phase of the night">
-        <div className="lab-phases">
-          {PHASES.map((p) => (
-            <button key={p.key} type="button" className="lab-phase" aria-pressed={p.key === phase} onClick={() => p.key !== phase && setTab(p.tabs[0].key)}>
-              {p.label}
-              {waiting[p.key] ? (
-                <span className="adm-count" title={`${waiting[p.key]} waiting`}>{waiting[p.key]}</span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-        {current.tabs.length > 1 && (
-          <div className="lab-subtabs">
-            {current.tabs.map((t) => (
-              <button key={t.key} type="button" aria-current={t.key === tab ? "page" : undefined} onClick={() => setTab(t.key)}>
-                {t.label}
+        <nav aria-label="Phase of the night">
+          <div className="lab-phases">
+            {PHASES.map((p) => (
+              <button key={p.key} type="button" className="lab-phase" ref={p.key === phase ? keepInView : undefined} aria-pressed={p.key === phase} onClick={() => p.key !== phase && setTab(p.tabs[0].key)}>
+                {p.label}
+                {waiting[p.key] ? (
+                  <span className="adm-count" title={`${waiting[p.key]} waiting`}>{waiting[p.key]}</span>
+                ) : null}
               </button>
             ))}
           </div>
-        )}
-      </nav>
+          {current.tabs.length > 1 && (
+            <div className="lab-subtabs">
+              {current.tabs.map((t) => (
+                <button key={t.key} type="button" aria-current={t.key === tab ? "page" : undefined} onClick={() => setTab(t.key)}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </nav>
+      </div>
 
       {/*
        * Keyed on `cohort` so every tab's fetched rows, form drafts, and

@@ -106,14 +106,14 @@ function Fold({
 }) {
   const Icon = open ? ChevronDown : ChevronRight
   return (
-    <section className="lab-fold">
+    <section className="lab-step">
       <h2>
         <button type="button" aria-expanded={open} onClick={() => onToggle(!open)}>
           <Icon size={16} aria-hidden="true" />
           {title}
         </button>
       </h2>
-      <div className="lab-fold-body" hidden={!open}>
+      <div className="lab-step-body" hidden={!open}>
         {children}
       </div>
     </section>

@@ -281,7 +281,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
 
   return (
     <div className="space-y-3 border-t border-[var(--adm-line)] bg-[var(--adm-ground)] p-3">
-      <div className="lab-actions">
+      <div className="lab-bar">
         {rosterLocked ? (
           <button
             onClick={() => setRosterLock(false)}
@@ -334,7 +334,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
         </div>
       )}
 
-      <div className="lab-actions">
+      <div className="lab-bar">
         <button
           onClick={numberTables}
           disabled={numberingTables}
@@ -535,7 +535,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
               <label key={id} className="flex gap-2 text-[var(--adm-text)]">
                 <input
                   type="checkbox"
-                  className="lab-check"
+                  className="lab-tick"
                   checked={newTeamMembers.includes(id)}
                   onChange={(e) =>
                     setNewTeamMembers((ids) => (e.target.checked ? [...ids, id] : ids.filter((x) => x !== id)))
@@ -580,7 +580,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
         </div>
       )}
 
-      <section className="lab-fold">
+      <section className="lab-step">
         <button
           type="button"
           onClick={() => setFinalListOpen(!finalListIsOpen)}

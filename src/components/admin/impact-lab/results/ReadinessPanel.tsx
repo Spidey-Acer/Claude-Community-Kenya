@@ -98,7 +98,7 @@ export function ReadinessPanel({
                 type="checkbox"
                 checked={acks[issue.ack]}
                 onChange={(e) => onAck(issue.ack as ReadinessAck, e.target.checked)}
-                className="mt-0.5 lab-check"
+                className="mt-0.5 lab-tick"
               />
               <span>{ACK_LABELS[issue.ack]}</span>
             </label>

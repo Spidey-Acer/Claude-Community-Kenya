@@ -594,7 +594,7 @@ export function EventsTab() {
                     </label>
               </div>
 
-              <div className="lab-actions">
+              <div className="lab-bar">
                 <button
                   type="button"
                   aria-expanded={editingTracksCohort === event.cohort}

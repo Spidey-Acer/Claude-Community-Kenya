@@ -13,8 +13,13 @@
  */
 
 import { useState } from "react"
-import { ChevronDown, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
+import { Field, Select, Toggle } from "@/components/admin/ui/Field"
+import { Panel } from "@/components/admin/ui/Panel"
+import { SaveBar, type SaveState } from "@/components/admin/ui/SaveBar"
 import { apiSend } from "./api"
+import { Notice } from "./Notice"
+import { useUnsavedWarning } from "./useUnsavedWarning"
 import {
   JUDGE_BIO_MAX,
   JUDGE_KIND_LABEL,
@@ -28,12 +33,6 @@ import {
 } from "@/lib/impact-lab/roster"
 
 const KINDS: JudgeKind[] = ["panel", "domain", "guest"]
-
-const INPUT =
-  "w-full px-2 py-1.5 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded text-[13px] font-mono text-[var(--adm-text)] placeholder:text-[var(--adm-muted)] focus:border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] focus:outline-none"
-const LABEL = "block text-[13px] font-mono text-[var(--adm-muted)] mb-1"
-const MOVE_BUTTON =
-  "px-2.5 py-1 bg-[var(--adm-l2)] hover:bg-[var(--adm-l3)] border border-[var(--adm-line)] rounded text-[13px] font-mono text-[var(--adm-text-2)] disabled:opacity-30"
 
 interface RunJudgesPanelProps {
   runId: string
@@ -86,7 +85,7 @@ export function RunJudgesPanel({
   onSaved,
   onSignInSaved,
 }: RunJudgesPanelProps) {
-  const [open, setOpen] = useState(false)
+  const [stored, setStored] = useState<Judge[]>(initialJudges)
   const [draft, setDraft] = useState<Judge[]>(initialJudges)
   const [signIn, setSignIn] = useState<JudgeSignInMode>(initialSignIn)
   const [saving, setSaving] = useState(false)
@@ -137,6 +136,10 @@ export function RunJudgesPanel({
     setDraft((rows) => rows.filter((_, i) => i !== index))
   }
 
+  const unsaved = JSON.stringify(draft) !== JSON.stringify(stored)
+  useUnsavedWarning(unsaved)
+  const saveState: SaveState = saving ? "saving" : unsaved ? (error ? "failed" : "unsaved") : saved ? "saved" : "clean"
+
   async function save() {
     setSaving(true)
     setError(null)
@@ -153,6 +156,7 @@ export function RunJudgesPanel({
     try {
       await apiSend(`/api/admin/impact-lab/runs/${runId}`, "PATCH", { judges })
       setDraft(judges)
+      setStored(judges)
       onSaved(judges)
       setSaved(true)
     } catch (e) {
@@ -163,192 +167,93 @@ export function RunJudgesPanel({
   }
 
   return (
-    <section className="bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between px-3 py-2 text-left"
-      >
-        <span className="font-mono text-[13px] text-[var(--adm-text-2)]">
-          Judges ({draft.length})
-        </span>
-        {open ? (
-          <ChevronDown className="w-3.5 h-3.5 text-[var(--adm-muted)]" />
-        ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-[var(--adm-muted)]" />
-        )}
-      </button>
-
-      {open && (
-        <div className="border-t border-[var(--adm-line)] p-3 space-y-3">
-          <p className="text-[13px] font-mono text-[var(--adm-muted)]">
-            Shown to participants on their dashboard, on the public event page, and
-            in the judges&rsquo; brief. Save writes the whole list.
+    <Panel title={`Judges (${draft.length})`}>
+      <details className="lab-fold">
+        <summary>Edit who is on the panel</summary>
+        <div className="space-y-3 pt-2">
+          <p className="text-sm text-[var(--adm-muted)]">
+            Shown to participants on their dashboard, on the public event page, and in the judges&rsquo; brief. Save
+            writes the whole list.
           </p>
 
-          <label className="flex items-start gap-2 p-2.5 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded cursor-pointer">
-            <input
-              type="checkbox"
+          <div>
+            <Toggle
+              label="Judges pick themselves from this list; no free-text names"
               checked={signIn === "roster"}
-              onChange={(e) => void saveSignIn(e.target.checked ? "roster" : "open")}
-              className="mt-0.5 accent-[var(--adm-go)]"
+              onChange={(on) => void saveSignIn(on ? "roster" : "open")}
             />
-            <span className="text-[13px] font-mono text-[var(--adm-text-2)]">
-              Judges pick themselves from this list; no free-text names
-              <span className="block text-[13px] text-[var(--adm-muted)]">
-                Off: judges type their own name at the door, as before.
-              </span>
-            </span>
-          </label>
+            <p className="text-[13px] text-[var(--adm-muted)]">Off: judges type their own name at the door, as before.</p>
+          </div>
 
           {draft.map((judge, index) => (
-            <div key={judge.id} className="p-3 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-mono text-[var(--adm-muted)]">
-                  Judge {index + 1}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => reorder(index, -1)}
-                    disabled={index === 0}
-                    aria-label={`Move judge ${index + 1} up`}
-                    className={MOVE_BUTTON}
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => reorder(index, 1)}
-                    disabled={index === draft.length - 1}
-                    aria-label={`Move judge ${index + 1} down`}
-                    className={MOVE_BUTTON}
-                  >
-                    Down
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => remove(index)}
-                    aria-label={`Remove judge ${index + 1}`}
-                    className="adm-btn" data-variant="danger"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <div>
-                  <label className={LABEL} htmlFor={`judge-name-${judge.id}`}>
-                    Name
-                  </label>
-                  <input
-                    id={`judge-name-${judge.id}`}
-                    className={INPUT}
-                    maxLength={JUDGE_NAME_MAX}
-                    value={judge.name}
-                    onChange={(e) => update(index, { name: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL} htmlFor={`judge-title-${judge.id}`}>
-                    Title
-                  </label>
-                  <input
-                    id={`judge-title-${judge.id}`}
-                    className={INPUT}
-                    maxLength={JUDGE_TITLE_MAX}
-                    value={judge.title}
-                    onChange={(e) => update(index, { title: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL} htmlFor={`judge-org-${judge.id}`}>
-                    Organisation
-                  </label>
-                  <input
-                    id={`judge-org-${judge.id}`}
-                    className={INPUT}
-                    maxLength={JUDGE_ORGANISATION_MAX}
-                    value={judge.organisation ?? ""}
-                    onChange={(e) => update(index, { organisation: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL} htmlFor={`judge-kind-${judge.id}`}>
-                    Kind
-                  </label>
-                  <select
-                    id={`judge-kind-${judge.id}`}
-                    className={INPUT}
-                    value={judge.kind}
-                    onChange={(e) => update(index, { kind: e.target.value as JudgeKind })}
-                  >
-                    {KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {JUDGE_KIND_LABEL[kind]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className={LABEL} htmlFor={`judge-bio-${judge.id}`}>
-                  Bio ({judge.bio.length}/{JUDGE_BIO_MAX})
-                </label>
-                <textarea
-                  id={`judge-bio-${judge.id}`}
-                  className={`${INPUT} min-h-[72px]`}
-                  maxLength={JUDGE_BIO_MAX}
-                  value={judge.bio}
-                  onChange={(e) => update(index, { bio: e.target.value })}
+            <fieldset key={judge.id} className="min-w-0 space-y-3 rounded border border-[var(--adm-line)] p-3">
+              <legend className="px-1 font-mono text-[13px] text-[var(--adm-muted)]">Judge {index + 1}</legend>
+              <div className="lab-form">
+                <Field label="Name" maxLength={JUDGE_NAME_MAX} value={judge.name} onChange={(e) => update(index, { name: e.target.value })} />
+                <Field label="Title" maxLength={JUDGE_TITLE_MAX} value={judge.title} onChange={(e) => update(index, { title: e.target.value })} />
+                <Field
+                  label="Organisation"
+                  maxLength={JUDGE_ORGANISATION_MAX}
+                  value={judge.organisation ?? ""}
+                  onChange={(e) => update(index, { organisation: e.target.value })}
                 />
-              </div>
-
-              <div>
-                <label className={LABEL} htmlFor={`judge-photo-${judge.id}`}>
-                  Photo URL (https, optional)
-                </label>
-                <input
-                  id={`judge-photo-${judge.id}`}
-                  className={INPUT}
-                  placeholder="https://"
-                  value={judge.photoUrl ?? ""}
-                  onChange={(e) => update(index, { photoUrl: e.target.value })}
+                <Select
+                  label="Kind"
+                  value={judge.kind}
+                  onChange={(e) => update(index, { kind: e.target.value as JudgeKind })}
+                  options={KINDS.map((kind) => ({ value: kind, label: JUDGE_KIND_LABEL[kind] }))}
                 />
+                <label className="adm-field lab-wide">
+                  <span className="font-mono text-[13px] text-[var(--adm-text-2)]">
+                    Bio ({judge.bio.length}/{JUDGE_BIO_MAX})
+                  </span>
+                  <textarea className="adm-input" rows={3} maxLength={JUDGE_BIO_MAX} value={judge.bio} onChange={(e) => update(index, { bio: e.target.value })} />
+                </label>
+                <div className="lab-wide">
+                  <Field
+                    label="Photo URL (https, optional)"
+                    placeholder="https://"
+                    value={judge.photoUrl ?? ""}
+                    onChange={(e) => update(index, { photoUrl: e.target.value })}
+                  />
+                </div>
               </div>
-            </div>
+              <div className="lab-actions">
+                <button type="button" className="adm-btn" data-icon onClick={() => reorder(index, -1)} disabled={index === 0} aria-label={`Move judge ${index + 1} up`}>
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+                <button type="button" className="adm-btn" data-icon onClick={() => reorder(index, 1)} disabled={index === draft.length - 1} aria-label={`Move judge ${index + 1} down`}>
+                  <ArrowDown className="h-4 w-4" />
+                </button>
+                <button type="button" className="adm-btn ml-auto" data-variant="danger" onClick={() => remove(index)} aria-label={`Remove judge ${index + 1}`}>
+                  <Trash2 className="h-4 w-4" /> Remove
+                </button>
+              </div>
+            </fieldset>
           ))}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSaved(false)
-                setDraft((rows) => [...rows, blankJudge(rows.length + 1)])
-              }}
-              disabled={draft.length >= JUDGE_LIST_MAX}
-              className="adm-btn"
-            >
-              <Plus className="w-3 h-3" />
-              Add judge
-            </button>
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving}
-              className="adm-btn" data-variant="primary"
-            >
-              {saving && <Loader2 className="w-3 h-3 animate-spin" />}
-              Save judges
-            </button>
-            {saved && <span className="text-[13px] font-mono text-[var(--adm-go)]">Saved</span>}
-            {error && <span className="text-[13px] font-mono text-[var(--adm-fail)]">{error}</span>}
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSaved(false)
+              setDraft((rows) => [...rows, blankJudge(rows.length + 1)])
+            }}
+            disabled={draft.length >= JUDGE_LIST_MAX}
+            className="adm-btn"
+          >
+            <Plus className="h-4 w-4" aria-hidden /> Add judge
+          </button>
+          {error && <Notice tone="fail">{error}</Notice>}
+          <SaveBar
+            state={saveState}
+            onSave={save}
+            onDiscard={() => {
+              setDraft(stored)
+              setError(null)
+            }}
+          />
         </div>
-      )}
-    </section>
+      </details>
+    </Panel>
   )
 }
