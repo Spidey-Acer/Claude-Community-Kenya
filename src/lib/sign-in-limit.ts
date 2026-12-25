@@ -115,13 +115,19 @@ const locked = (secondsLeft: number): SignInTry => ({ ok: false, minutes: Math.m
 
 export async function reserveSignInTry(email: string, headers: Headers): Promise<SignInTry> {
   const { account, tight, loose, alert } = keys(email, headers)
-  const failures = (await add(loose, 0, LOOSE.seconds)).count
-  const underAttack = failures >= LOOSE.attackAt
-  if (underAttack) await reportAttack(account, alert, failures)
   const own = await add(tight, 1, TIGHT.seconds)
   // A refused try was never checked, so it is not a failure on the account.
-  if (own.count > (underAttack ? TIGHT.maxUnderAttack : TIGHT.max)) return locked(own.secondsLeft)
-  await add(loose, 1, LOOSE.seconds)
+  if (own.count > TIGHT.max) return locked(own.secondsLeft)
+  // Decided on what this increment returns: a count read beforehand is stale
+  // for tries sent together.
+  const failuresBefore = (await add(loose, 1, LOOSE.seconds)).count - 1
+  if (failuresBefore >= LOOSE.attackAt) {
+    await reportAttack(account, alert, failuresBefore)
+    if (own.count > TIGHT.maxUnderAttack) {
+      await add(loose, -1, LOOSE.seconds)
+      return locked(own.secondsLeft)
+    }
+  }
   return {
     ok: true,
     // Never fails a correct password: a count left behind expires on its own.

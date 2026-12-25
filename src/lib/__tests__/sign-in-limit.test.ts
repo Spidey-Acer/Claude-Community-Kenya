@@ -66,6 +66,14 @@ describe("sign-in limit per account", () => {
     expect(tries.filter((one) => one.ok)).toHaveLength(10)
   })
 
+  it("decides on the count each try gets back, so parallel tries cannot all pass", async () => {
+    // Ten addresses, ten tries each, all at once: the 10-a-time allowance holds for 60 only.
+    const tries = await Promise.all(
+      Array.from({ length: 100 }, (_, i) => reserveSignInTry(email, from(`203.0.113.${i % 10}`))),
+    )
+    expect(tries.filter((one) => one.ok)).toHaveLength(60)
+  })
+
   it("treats an unknown email the same, with the same password check", async () => {
     findUnique.mockResolvedValue(null)
     await wrong(10)
