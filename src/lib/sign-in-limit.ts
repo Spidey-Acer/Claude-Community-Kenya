@@ -10,9 +10,13 @@ import { getRedisClient } from "@/lib/rate-limit"
 import { visitorLimitKey } from "@/lib/visitor-address"
 
 /** One account from one address: room for typos, too few to guess with. */
-const TIGHT = { max: 10, seconds: 15 * 60 }
-/** One account from anywhere: stops many-address guessing, needs 6 addresses to fill. */
-const LOOSE = { max: 60, seconds: 60 * 60 }
+const TIGHT = { max: 10, maxUnderAttack: 3, seconds: 15 * 60 }
+/**
+ * Failures on one account from anywhere. This count never refuses, or a
+ * stranger could lock the owner out: past `attackAt` it only lowers what each
+ * address gets.
+ */
+const LOOSE = { attackAt: 60, seconds: 60 * 60 }
 
 interface Counted {
   count: number
@@ -73,12 +77,34 @@ function hashEmail(email: string): string {
   }
 }
 
+/** IPv6 by /48 here: one customer is often given that much, so a /64 is cheap. */
+function addressKey(headers: Headers): string {
+  const key = visitorLimitKey(headers)
+  return key.startsWith("v6:") ? key.split(":").slice(0, 4).join(":") : key
+}
+
 function keys(email: string, headers: Headers) {
   const account = hashEmail(email.trim().toLowerCase())
   return {
-    tight: `cck:signin:tight:${account}:${visitorLimitKey(headers)}`,
+    account,
+    tight: `cck:signin:tight:${account}:${addressKey(headers)}`,
     loose: `cck:signin:account:${account}`,
+    alert: `cck:signin:alert:${account}`,
   }
+}
+
+/** One log line and one audit entry an hour, with the keyed hash only. */
+async function reportAttack(account: string, alertKey: string, failures: number): Promise<void> {
+  if ((await add(alertKey, 1, LOOSE.seconds)).count !== 1) return
+  console.warn(JSON.stringify({ kind: "signin-under-attack", account, failures }))
+  const { logAudit, SYSTEM_USER_ID } = await import("@/lib/audit-log")
+  await logAudit({
+    userId: SYSTEM_USER_ID,
+    action: "SIGNIN_UNDER_ATTACK",
+    entity: "SignIn",
+    entityId: account,
+    changes: { failures },
+  })
 }
 
 export type SignInTry =
@@ -88,15 +114,14 @@ export type SignInTry =
 const locked = (secondsLeft: number): SignInTry => ({ ok: false, minutes: Math.max(1, Math.ceil(secondsLeft / 60)) })
 
 export async function reserveSignInTry(email: string, headers: Headers): Promise<SignInTry> {
-  const { tight, loose } = keys(email, headers)
+  const { account, tight, loose, alert } = keys(email, headers)
+  const failures = (await add(loose, 0, LOOSE.seconds)).count
+  const underAttack = failures >= LOOSE.attackAt
+  if (underAttack) await reportAttack(account, alert, failures)
   const own = await add(tight, 1, TIGHT.seconds)
-  // Refused here without touching the account count, so one address cannot fill it.
-  if (own.count > TIGHT.max) return locked(own.secondsLeft)
-  const all = await add(loose, 1, LOOSE.seconds)
-  if (all.count > LOOSE.max) {
-    await add(tight, -1, TIGHT.seconds)
-    return locked(all.secondsLeft)
-  }
+  // A refused try was never checked, so it is not a failure on the account.
+  if (own.count > (underAttack ? TIGHT.maxUnderAttack : TIGHT.max)) return locked(own.secondsLeft)
+  await add(loose, 1, LOOSE.seconds)
   return {
     ok: true,
     // Never fails a correct password: a count left behind expires on its own.
@@ -111,12 +136,10 @@ export async function reserveSignInTry(email: string, headers: Headers): Promise
   }
 }
 
-/** After a password reset: the owner has proved the inbox, so start clean. */
+/** After a password reset: the owner has proved the inbox, so this address starts clean. */
 export async function clearSignInTries(email: string, headers: Headers): Promise<void> {
   try {
-    const { tight, loose } = keys(email, headers)
-    await forget(tight)
-    await forget(loose)
+    await forget(keys(email, headers).tight)
   } catch (error) {
     console.error("[sign-in-limit] Could not clear after a reset:", error)
   }

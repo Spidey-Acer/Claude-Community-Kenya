@@ -17,6 +17,7 @@ export type AuditAction =
   | "KARIBU_COMPLETED"
   | "KARIBU_SKIPPED"
   | "KARIBU_SKIP_NOOP"
+  | "SIGNIN_UNDER_ATTACK"
 
 export interface AuditLogEntry {
   userId: string

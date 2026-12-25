@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
 
   if (count === 0) return invalid()
 
-  // So a reset lets the owner in at once, whatever was tried against the account.
+  // So a reset lets the owner in at once from this address.
   await clearSignInTries(candidate.email, request.headers)
 
   return NextResponse.json({

@@ -1,11 +1,13 @@
 import bcrypt from "bcryptjs"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { findUnique, findFirst, compare } = vi.hoisted(() => ({
+const { findUnique, findFirst, compare, logAudit } = vi.hoisted(() => ({
+  logAudit: vi.fn(),
   findUnique: vi.fn(),
   findFirst: vi.fn(),
   compare: vi.fn(async (password: string, hash: string) => password === "right-pass" && hash === "H"),
 }))
+vi.mock("@/lib/audit-log", () => ({ logAudit, SYSTEM_USER_ID: "system" }))
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique, findFirst } } }))
 vi.mock("bcryptjs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("bcryptjs")>()
@@ -52,19 +54,6 @@ describe("sign-in limit per account", () => {
     expect(await attempt("right-pass", from("198.51.100.2"))).toBe("ok")
   })
 
-  it("stops at 60 wrong tries from many addresses in an hour", async () => {
-    for (let i = 0; i < 6; i++) await wrong(10, from(`203.0.113.${i}`))
-    expect(await checkSignIn(email, "right-pass", from("203.0.113.99"))).toEqual({ kind: "locked", minutes: 60 })
-    vi.advanceTimersByTime(61 * 60_000)
-    expect(await attempt("right-pass")).toBe("ok")
-  })
-
-  it("one stranger at one address cannot lock the account for others", async () => {
-    await wrong(10)
-    for (let i = 0; i < 100; i++) expect(await attempt("wrong-pass")).toBe("locked")
-    expect(await attempt("right-pass", from("198.51.100.3"))).toBe("ok")
-  })
-
   it("counts failures only, and a right password clears the count", async () => {
     for (let i = 0; i < 80; i++) expect(await attempt("right-pass")).toBe("ok")
     await wrong(9)
@@ -93,10 +82,10 @@ describe("sign-in limit per account", () => {
     expect(await attempt("right-pass", HOME, "john@example.com")).toBe("ok")
   })
 
-  it("a password reset clears the counts", async () => {
-    for (let i = 0; i < 6; i++) await wrong(10, from(`192.0.2.${i}`))
-    await clearSignInTries(email, from("192.0.2.0"))
-    expect(await attempt("right-pass", from("192.0.2.0"))).toBe("ok")
+  it("a password reset clears the count for that address", async () => {
+    await wrong(10)
+    await clearSignInTries(email, HOME)
+    expect(await attempt("right-pass")).toBe("ok")
   })
 
   it("says how long to wait and nothing about the account", () => {
@@ -104,5 +93,61 @@ describe("sign-in limit per account", () => {
     expect(signInErrorMessage("locked-1")).toBe("Too many tries. Try again in 1 minute, or reset your password.")
     expect(signInErrorMessage("credentials")).toBe("Invalid email or password.")
     expect(signInErrorMessage(undefined)).toBe("Invalid email or password.")
+  })
+})
+
+/** 200 wrong tries, two from each of 100 addresses. */
+async function attack() {
+  for (let i = 0; i < 100; i++) await wrong(2, from(`203.0.113.${i}`))
+}
+
+describe("an account under attack from many addresses", () => {
+  it("still lets the owner in from a clean address", async () => {
+    await attack()
+    expect(await attempt("right-pass")).toBe("ok")
+  })
+
+  it("gives each address 3 tries instead of 10", async () => {
+    await attack()
+    await wrong(3)
+    expect(await checkSignIn(email, "right-pass", HOME)).toEqual({ kind: "locked", minutes: 15 })
+  })
+
+  it("is not helped by the owner signing in", async () => {
+    await attack()
+    expect(await attempt("right-pass")).toBe("ok")
+    const other = from("198.51.100.9")
+    await wrong(3, other)
+    expect(await attempt("wrong-pass", other)).toBe("locked")
+  })
+
+  it("writes one log line and one audit entry, without the email or an address", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    logAudit.mockClear()
+    await attack()
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(logAudit).toHaveBeenCalledTimes(1)
+    const written = JSON.stringify([warn.mock.calls, logAudit.mock.calls])
+    expect(written).toContain("60")
+    expect(written).not.toContain(email)
+    expect(written).not.toContain("203.0.113")
+    warn.mockRestore()
+  })
+})
+
+describe("the address a try is counted under", () => {
+  it("clears only that address on a right password", async () => {
+    const other = from("198.51.100.8")
+    await wrong(9)
+    await wrong(10, other)
+    expect(await attempt("right-pass")).toBe("ok")
+    expect(await attempt("wrong-pass", other)).toBe("locked")
+  })
+
+  it("is the /48 for IPv6", async () => {
+    await wrong(5, from("2001:db8:1:1::1"))
+    await wrong(5, from("2001:db8:1:ffff::2"))
+    expect(await attempt("right-pass", from("2001:db8:1:7::3"))).toBe("locked")
+    expect(await attempt("right-pass", from("2001:db8:2::1"))).toBe("ok")
   })
 })
