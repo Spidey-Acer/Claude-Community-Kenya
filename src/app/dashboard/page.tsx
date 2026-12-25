@@ -152,7 +152,7 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="karibu pb-12 pt-6 sm:pt-10">
+    <div className="pb-12 pt-6 sm:pt-10">
       <div className={`${WRAP} !max-w-[900px]`}>
         <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">

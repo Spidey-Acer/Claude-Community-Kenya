@@ -112,7 +112,7 @@ export default async function ImpactLabPage({
     : null;
 
   return (
-    <div className="karibu pb-12 pt-4 sm:pt-8">
+    <div className="pb-12 pt-4 sm:pt-8">
       <div className="mx-auto max-w-6xl px-5 md:px-10">
         <header className="mb-6">
           <Link href="/dashboard" className={`gap-1.5 ${LINK}`}>
