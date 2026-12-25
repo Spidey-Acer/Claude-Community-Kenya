@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { Photo } from "@/components/admin/content/Photo"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
 import { FilterBar } from "@/components/admin/ui/FilterBar"
 import { HiddenPhotoToggle } from "./HiddenPhotoToggle"
@@ -28,8 +29,7 @@ export function HiddenGrid({ photos }: { photos: SitePhoto[] }) {
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
         {found.map((p) => (
           <li key={p.src} className="adm-panel mt-0! grid content-start">
-            {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
-            <img src={p.src} alt="" loading="lazy" className={`aspect-square w-full object-cover ${p.hidden ? "opacity-40 grayscale" : ""}`} />
+            <Photo src={p.src} alt="" className={`aspect-square w-full object-cover ${p.hidden ? "opacity-40 grayscale" : ""}`} />
             <div className="grid gap-2 p-2">
               <span className="break-words font-mono text-[13px]">{p.name}</span>
               {p.hidden && <span className="adm-badge justify-self-start" data-tone="fail">Hidden</span>}

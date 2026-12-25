@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { DeleteButton } from "@/components/admin/DeleteButton"
+import { Photo as Picture } from "@/components/admin/content/Photo"
 import { adminSend } from "@/components/admin/content/api"
 import { TextArea, useLeaveGuard, useSave } from "@/components/admin/content/form"
 import { Field, Select, Toggle } from "@/components/admin/ui/Field"
@@ -69,8 +70,7 @@ export function PhotoEditForm({ photo, events }: { photo: Photo; events: { id: s
       summary={
         <div className="grid justify-items-start gap-3">
           <Panel title="Picture">
-            {/* eslint-disable-next-line @next/next/no-img-element -- admin preview */}
-            <img src={photo.thumbnailUrl ?? photo.url} alt={photo.alt ?? ""} className="max-h-72 w-full rounded object-contain" />
+            <Picture src={photo.thumbnailUrl ?? photo.url} alt={photo.alt ?? ""} className="max-h-72 min-h-40 w-full rounded object-contain" />
           </Panel>
           <DeleteButton url={`/api/admin/photos/${photo.id}`} then="/admin/photos" label="Delete photo" title="Delete this photo?" description="It is removed from the gallery and from storage, and the album's download file is rebuilt. This cannot be undone." />
         </div>

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ImageOff } from "lucide-react"
+import { Photo as Thumb } from "@/components/admin/content/Photo"
 import { DataTable } from "@/components/admin/ui/DataTable"
 import { FilterBar } from "@/components/admin/ui/FilterBar"
 import { Panel } from "@/components/admin/ui/Panel"
@@ -62,12 +62,7 @@ export function PhotosTable({ photos, events, initialEvent }: { photos: Photo[];
             href: `/admin/photos/${p.id}`,
             cells: [
               <Link key="p" href={`/admin/photos/${p.id}`} className="flex! items-center gap-3">
-                {p.src ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail
-                  <img src={p.src} alt="" loading="lazy" className="size-14 flex-none rounded object-cover" />
-                ) : (
-                  <span className="grid size-14 flex-none place-items-center"><ImageOff size={18} aria-hidden="true" /></span>
-                )}
+                <Thumb src={p.src} alt="" className="size-14 flex-none rounded object-cover" />
                 <span className="min-w-0 line-clamp-2">{p.caption || p.alt || "No caption"}</span>
               </Link>,
               p.event,

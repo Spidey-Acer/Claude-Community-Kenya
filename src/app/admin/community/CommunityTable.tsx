@@ -63,7 +63,7 @@ export function CommunityTable({ rows, initialType }: { rows: Submission[]; init
             href: `/admin/community/${r.id}`,
             cells: [
               <div key="t" className="min-w-0">
-                <Link href={`/admin/community/${r.id}`}>{r.title}</Link>
+                <Link href={`/admin/community/${r.id}`} className="min-h-0!">{r.title}</Link>
                 <p className="line-clamp-1 text-[13px]" data-tone="done">{r.summary}</p>
                 {r.event && <p className="text-[13px]" data-tone="info">{r.event}</p>}
                 {r.needs.length > 0 && <p className="text-[13px]" data-tone="wait">Needs: {r.needs.join(", ")}</p>}

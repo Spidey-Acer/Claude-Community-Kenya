@@ -36,7 +36,7 @@ export function HiddenPhotoToggle({ src, hidden }: { src: string; hidden: boolea
   const Icon = hidden ? Eye : EyeOff
   return (
     <div className="grid gap-1">
-      <button type="button" className="adm-btn" data-variant={hidden ? undefined : "danger"} onClick={toggle} disabled={pending}>
+      <button type="button" className="adm-btn" onClick={toggle} disabled={pending}>
         <Icon size={16} aria-hidden="true" />
         {pending ? "Saving" : hidden ? "Show again" : "Hide"}
       </button>

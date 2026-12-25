@@ -71,7 +71,7 @@ export function BlogForm({ post }: { post?: BlogRecord }) {
         </div>
       </Panel>
       <SaveBar
-        state={!post && save.state === "clean" && !done ? "unsaved" : save.state}
+        state={save.state}
         detail={save.detail}
         onSave={submit}
         onDiscard={dirty ? () => (setValues(initial), save.touched()) : undefined}

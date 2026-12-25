@@ -116,9 +116,8 @@ export function EventForm({ event }: { event?: EventRecord }) {
         </div>
       </Panel>
 
-      {/* A new event keeps the bar up, so there is always a way to save. */}
       <SaveBar
-        state={!event && save.state === "clean" && !done ? "unsaved" : save.state}
+        state={save.state}
         detail={save.detail}
         onSave={submit}
         onDiscard={dirty ? () => (setValues(initial), save.touched()) : undefined}

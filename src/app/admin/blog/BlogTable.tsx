@@ -49,7 +49,7 @@ export function BlogTable({ posts }: { posts: Post[] }) {
             id: p.id,
             href: `/admin/blog/${p.id}`,
             cells: [
-              <Link key="t" href={`/admin/blog/${p.id}`}>
+              <Link key="t" href={`/admin/blog/${p.id}`} className="min-h-0!">
                 {p.title}
                 {p.featured && <span className="ml-2 text-[13px]" data-tone="info">Featured</span>}
               </Link>,

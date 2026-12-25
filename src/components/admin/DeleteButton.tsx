@@ -15,10 +15,12 @@ interface Props {
   title: string
   description: string
   goesWith?: string[]
+  /** In a list: an outline button, red only in the confirmation. */
+  quiet?: boolean
 }
 
 /** A delete that asks first, says what goes with it, and shows a refusal. */
-export function DeleteButton({ url, then, label, title, description, goesWith }: Props) {
+export function DeleteButton({ url, then, label, title, description, goesWith, quiet }: Props) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -41,7 +43,7 @@ export function DeleteButton({ url, then, label, title, description, goesWith }:
 
   return (
     <>
-      <button type="button" className="adm-btn" data-variant="danger" onClick={() => (setError(undefined), setOpen(true))}>
+      <button type="button" className="adm-btn" data-variant={quiet ? undefined : "danger"} onClick={() => (setError(undefined), setOpen(true))}>
         <Trash2 size={16} aria-hidden="true" />
         {label}
       </button>

@@ -165,7 +165,7 @@ export function GuidesManager({ initialGuides }: { initialGuides: AdminGuide[] }
                       <Pencil size={16} aria-hidden="true" />
                       Edit
                     </button>
-                    <DeleteButton url={`/api/admin/guides/${guide.id}`} label="Delete" title={`Delete "${guide.title}"?`} description="The guide page and its PDF are removed. This cannot be undone." />
+                    <DeleteButton quiet url={`/api/admin/guides/${guide.id}`} label="Delete" title={`Delete "${guide.title}"?`} description="The guide page and its PDF are removed. This cannot be undone." />
                   </div>,
                 ],
               }))}
@@ -277,7 +277,7 @@ function GuideForm({ guide, onClose, onSaved }: { guide?: AdminGuide; onClose: (
       <div>
         <button type="button" className="adm-btn" data-variant="ghost" onClick={onClose}>Cancel</button>
       </div>
-      <SaveBar state={!guide && save.state === "clean" ? "unsaved" : save.state} detail={save.detail} onSave={submit} />
+      <SaveBar state={save.state} detail={save.detail} onSave={submit} />
       {leave}
     </form>
   )
