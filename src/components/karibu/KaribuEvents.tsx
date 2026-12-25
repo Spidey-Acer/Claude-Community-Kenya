@@ -236,6 +236,8 @@ export function KaribuEvents({ events }: { events: Event[] }) {
   );
 }
 
+const hasPhoto = (event: Event): event is Event & Required<Pick<Event, "coverPhoto">> => Boolean(event.coverPhoto);
+
 /** One month in date order: a print where the event has a photo, a ticket where it does not. */
 function Month({ label, events }: { label: string; events: readonly Event[] }) {
   return (
@@ -244,7 +246,7 @@ function Month({ label, events }: { label: string; events: readonly Event[] }) {
       <ul className={styles.items}>
         {events.map((event) => (
           <li key={event.slug}>
-            {event.coverPhoto ? (
+            {hasPhoto(event) ? (
               <EventPrint event={event} sizes="(min-width: 1180px) 460px, (min-width: 768px) 45vw, 90vw" />
             ) : (
               <EventTicket event={event} href={`/events/${event.slug}`} />
