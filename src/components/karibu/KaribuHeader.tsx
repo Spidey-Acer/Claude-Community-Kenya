@@ -2,8 +2,7 @@
 
 /**
  * KaribuHeader: the 56px top bar. Logo, the community name and a compact Join
- * link on phones; from `lg` it also carries the five doors, a sign-in or
- * account link and the theme toggle (the phone menu sheet, which holds
+ * link on phones; from `lg` it also carries the five doors, a sign-in link and the theme toggle (the phone menu sheet, which holds
  * Appearance, does not exist on desktop). Only Home overlays its cover.
  */
 
@@ -17,6 +16,7 @@ import { JOIN_NAV, PRIMARY_NAV, isNavActive } from "@/components/karibu/nav-link
 import { NavPending } from "@/components/karibu/NavPending";
 import { KaribuThemeToggle } from "@/components/karibu/KaribuThemeToggle";
 import { WRAP } from "@/components/karibu/kit";
+import { HeaderMemberMenu } from "@/components/member/HeaderMemberMenu";
 
 function onScroll(update: () => void) {
   window.addEventListener("scroll", update, { passive: true });
@@ -29,7 +29,7 @@ export function KaribuHeader() {
   const pathname = usePathname();
   const home = pathname === "/";
   const scrolled = useSyncExternalStore(home ? onScroll : idle, () => window.scrollY > 8, () => false);
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const isAuthed = status === "authenticated";
 
   return (
@@ -75,21 +75,28 @@ export function KaribuHeader() {
               );
             })}
           </ul>
-          <Link
-            href={isAuthed ? "/dashboard" : "/login"}
-            className="inline-flex min-h-11 items-center px-3 font-inter text-small font-medium text-ink-soft transition-colors hover:text-clay lg:text-body"
-          >
-            {isAuthed ? "Dashboard" : "Sign in"}
-          </Link>
+          {status === "unauthenticated" && (
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center px-3 font-inter text-small font-medium text-ink-soft transition-colors hover:text-clay lg:text-body"
+            >
+              Sign in
+            </Link>
+          )}
           <KaribuThemeToggle />
         </nav>
 
-        <Link
-          href={JOIN_NAV.href}
-          className="inline-flex h-11 shrink-0 items-center rounded-ctl bg-band-bg px-4 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover"
-        >
-          {JOIN_NAV.label}
-        </Link>
+        {isAuthed ? (
+          <HeaderMemberMenu name={session.user?.name} />
+        ) : (
+          // Held in place but unseen while the session loads, so a member never sees "Join" flash.
+          <Link
+            href={JOIN_NAV.href}
+            className={`inline-flex h-11 shrink-0 items-center rounded-ctl bg-band-bg px-4 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover ${status === "loading" ? "invisible" : ""}`}
+          >
+            {JOIN_NAV.label}
+          </Link>
+        )}
       </div>
     </header>
   );

@@ -38,7 +38,7 @@ export function SiteImage({ src, alt, fallback, filteredPhoto, ...props }: Props
   // The existing judge roster and article Markdown accept arbitrary hosts.
   // Keep such requests in the browser, outside the Next image proxy.
   const direct = url.startsWith("https:") &&
-    !/^https:\/\/(?:media\.claudekenya\.org\/|[\w-]+\.supabase\.co\/storage\/v1\/object\/public\/|[\w-]+\.giphy\.com\/)/.test(url);
+    !/^https:\/\/(?:media\.claudekenya\.org\/|wqjtoljjntwvtxfbyfgw\.supabase\.co\/storage\/v1\/object\/public\/|[\w-]+\.giphy\.com\/)/.test(url);
   return (
     <Image
       {...props}

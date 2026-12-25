@@ -28,7 +28,7 @@ vi.mock("next/navigation", () => ({
 }))
 vi.mock("@/contexts/SocialLinksContext", () => ({ useSocialLinks: () => ({}) }))
 vi.mock("@/lib/social-links", () => ({ getSocialLinks: async () => ({}) }))
-vi.mock("@/lib/impact-lab/event-store", () => ({ resolveMemberEvent: async () => null, openRegistrationEvent: async () => null }))
+vi.mock("@/lib/impact-lab/event-store", () => ({ resolveMemberEvent: async () => null, resolveMemberEvents: async () => [], linkedCohortForPublicEvent: async () => null, openRegistrationEvent: async () => null }))
 vi.mock("@/app/dashboard/SignOutButton", () => ({ SignOutButton: () => null }))
 vi.mock("@/app/dashboard/VerifyEmailBanner", () => ({ VerifyEmailBanner: () => null }))
 vi.mock("@/app/dashboard/ProfileEditor", () => ({ ProfileEditor: () => null }))
