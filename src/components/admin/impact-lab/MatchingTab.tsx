@@ -1,8 +1,14 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { ChevronRight, Loader2, Play, RotateCcw, Sparkles, Save } from "lucide-react"
+import { Loader2, Play, RotateCcw, Sparkles, Save } from "lucide-react"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { Field, Toggle } from "@/components/admin/ui/Field"
+import { FilterBar } from "@/components/admin/ui/FilterBar"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
+import { Notice } from "./Notice"
+import { ShowMore, useSteps } from "./ShowMore"
 import type { DirectoryParticipant, MatchResponse, TeamExplanation } from "./types"
 // Import path is the constants module directly (not the "@/lib/matching" barrel)
 // so the client bundle gets only the constant objects, not the engine code.
@@ -70,7 +76,7 @@ function mergeStoredSettings(stored: Partial<MatchTabSettings>): MatchTabSetting
 export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
   const [settings, setSettings] = useState<MatchTabSettings>(DEFAULT_SETTINGS)
   const [hydrated, setHydrated] = useState(false)
-  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [search, setSearch] = useState("")
   const [data, setData] = useState<MatchResponse | null>(null)
   const [explanations, setExplanations] = useState<TeamExplanation[] | null>(null)
   const [generating, setGenerating] = useState(false)
@@ -133,6 +139,17 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
     explanations?.forEach((e) => map.set(e.teamId, e))
     return map
   }, [explanations])
+
+  // A team stays when its name, or anyone on it, matches the search.
+  const found = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const teams = data?.result.teams ?? []
+    if (!q) return teams
+    return teams.filter(
+      (t) => t.name.toLowerCase().includes(q) || t.memberIds.some((id) => directory.get(id)?.fullName.toLowerCase().includes(q))
+    )
+  }, [data, directory, search])
+  const steps = useSteps(found, search)
 
   async function generate() {
     setGenerating(true)
@@ -218,81 +235,61 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
 
   return (
     <div className="space-y-4">
-      <div className="p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg space-y-3">
-        <p className="text-[10px] font-mono text-[#555] uppercase tracking-wider">Settings</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Num label="Desired size" value={settings.desiredTeamSize} onChange={(v) => setSettings({ ...settings, desiredTeamSize: v })} />
-          <Num label="Min size" value={settings.minTeamSize} onChange={(v) => setSettings({ ...settings, minTeamSize: v })} />
-          <Num label="Max size" value={settings.maxTeamSize} onChange={(v) => setSettings({ ...settings, maxTeamSize: v })} />
-        </div>
-        <div className="flex flex-wrap gap-4">
-          <Toggle label="Require builder" checked={settings.requireBuilder} onChange={(v) => setSettings({ ...settings, requireBuilder: v })} />
-          <Toggle label="Require presenter" checked={settings.requirePresenter} onChange={(v) => setSettings({ ...settings, requirePresenter: v })} />
-          <Toggle label="No beginner-only teams" checked={settings.preventBeginnerOnlyTeams} onChange={(v) => setSettings({ ...settings, preventBeginnerOnlyTeams: v })} />
-          <Toggle label="Distribute advanced" checked={settings.distributeAdvancedParticipants} onChange={(v) => setSettings({ ...settings, distributeAdvancedParticipants: v })} />
-          <Toggle label="Allow unassigned" checked={settings.allowUnassignedParticipants} onChange={(v) => setSettings({ ...settings, allowUnassignedParticipants: v })} />
-          <Toggle
-            label="Keep declared teammates together"
-            checked={settings.keepPreferredTogether}
-            onChange={(v) => setSettings({ ...settings, keepPreferredTogether: v })}
-            helper="People who named each other on the Luma form are placed as one unit"
-          />
-          <Toggle
-            label="Group by track"
-            checked={settings.partitionByTrack}
-            disabled={!hasTracks}
-            onChange={(v) => setSettings({ ...settings, partitionByTrack: v })}
-            helper={
-              hasTracks
-                ? "No team spans two tracks — define tracks in the Events tab"
-                : "This event has no tracks defined (Events tab) — matching runs unpartitioned"
-            }
-          />
-        </div>
+      <Panel title="Settings">
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-3">
+            <Num label="Desired size" value={settings.desiredTeamSize} onChange={(v) => setSettings({ ...settings, desiredTeamSize: v })} />
+            <Num label="Min size" value={settings.minTeamSize} onChange={(v) => setSettings({ ...settings, minTeamSize: v })} />
+            <Num label="Max size" value={settings.maxTeamSize} onChange={(v) => setSettings({ ...settings, maxTeamSize: v })} />
+          </div>
+          <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+            <Rule label="Require builder" checked={settings.requireBuilder} onChange={(v) => setSettings({ ...settings, requireBuilder: v })} />
+            <Rule label="Require presenter" checked={settings.requirePresenter} onChange={(v) => setSettings({ ...settings, requirePresenter: v })} />
+            <Rule label="No beginner-only teams" checked={settings.preventBeginnerOnlyTeams} onChange={(v) => setSettings({ ...settings, preventBeginnerOnlyTeams: v })} />
+            <Rule label="Distribute advanced" checked={settings.distributeAdvancedParticipants} onChange={(v) => setSettings({ ...settings, distributeAdvancedParticipants: v })} />
+            <Rule label="Allow unassigned" checked={settings.allowUnassignedParticipants} onChange={(v) => setSettings({ ...settings, allowUnassignedParticipants: v })} />
+            <Rule
+              label="Keep declared teammates together"
+              checked={settings.keepPreferredTogether}
+              onChange={(v) => setSettings({ ...settings, keepPreferredTogether: v })}
+              helper="People who named each other on the Luma form are placed as one unit"
+            />
+            <Rule
+              label="Group by track"
+              checked={settings.partitionByTrack}
+              disabled={!hasTracks}
+              onChange={(v) => setSettings({ ...settings, partitionByTrack: v })}
+              helper={
+                hasTracks
+                  ? "No team spans two tracks. Define tracks under Events."
+                  : "This event has no tracks (see Events), so matching runs unpartitioned"
+              }
+            />
+          </div>
 
-        <div className="pt-1 border-t border-[#1e1e1e]">
-          <button
-            type="button"
-            onClick={() => setAdvancedOpen((prev) => !prev)}
-            aria-expanded={advancedOpen}
-            aria-controls="matching-advanced-settings"
-            className="flex items-center gap-1.5 pt-2 text-[10px] font-mono text-[#888] uppercase tracking-wider hover:text-[#e0e0e0]"
-          >
-            <ChevronRight className={`w-3 h-3 transition-transform ${advancedOpen ? "rotate-90" : ""}`} />
-            Advanced settings
-          </button>
-
-          {advancedOpen && (
-            <div id="matching-advanced-settings" className="pt-3 space-y-4">
-              <div className="flex items-end justify-between gap-3">
-                <div className="w-40">
-                  <label htmlFor="number-of-teams" className="block text-[10px] font-mono text-[#555] mb-1 uppercase">
-                    Number of teams
-                  </label>
-                  <input
-                    id="number-of-teams"
+          <details className="lab-fold">
+            <summary>Advanced settings</summary>
+            <div className="space-y-4 pt-2">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="w-48">
+                  <Field
+                    label="Number of teams"
                     type="number"
                     min={1}
                     value={settings.numberOfTeams ?? ""}
                     placeholder="Auto"
+                    help="Blank: from team size"
                     onChange={(e) => {
                       const raw = e.target.value
                       setSettings({ ...settings, numberOfTeams: raw === "" ? null : Number(raw) })
                     }}
-                    className="w-full bg-[#111] border border-[#1e1e1e] rounded px-2 py-1.5 text-xs font-mono text-[#e0e0e0]"
                   />
-                  <p className="text-[10px] font-mono text-[#555] mt-1">Leave blank to compute from team size</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSettings(DEFAULT_SETTINGS)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#161616] hover:bg-[#1e1e1e] border border-[#2a2a2a] rounded text-[11px] font-mono text-[#888]"
-                >
-                  <RotateCcw className="w-3 h-3" /> Reset to defaults
+                <button type="button" onClick={() => setSettings(DEFAULT_SETTINGS)} className="adm-btn">
+                  <RotateCcw className="h-4 w-4" /> Reset to defaults
                 </button>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+              <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                 {WEIGHT_META.map(({ key, label, description }) => (
                   <WeightSlider
                     key={key}
@@ -305,122 +302,114 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
                 ))}
               </div>
             </div>
-          )}
-        </div>
+          </details>
 
-        <div className="flex items-center gap-2 pt-1">
-          <button onClick={generate} disabled={generating} className="flex items-center gap-1.5 px-4 py-2 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[11px] font-mono font-semibold text-[#00ff41] disabled:opacity-40">
-            {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />} Generate teams
-          </button>
-          {data && (
-            <button onClick={explain} disabled={explaining} className="flex items-center gap-1.5 px-4 py-2 bg-[#00d4ff]/10 hover:bg-[#00d4ff]/20 border border-[#00d4ff]/30 rounded text-[11px] font-mono text-[#00d4ff] disabled:opacity-40">
-              {explaining ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Explain with Claude
+          <div className="lab-actions">
+            <button type="button" onClick={generate} disabled={generating} className="adm-btn" data-variant="primary">
+              {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Generate teams
             </button>
-          )}
+            {data && (
+              <button type="button" onClick={explain} disabled={explaining} className="adm-btn">
+                {explaining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Explain with Claude
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      </Panel>
 
-      {error && <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">{error}</div>}
+      {error && <Notice tone="fail">{error}</Notice>}
+      {autoSaveNote && <Notice tone={autoSavedRunId ? "go" : "wait"}>{autoSaveNote}</Notice>}
 
-      {autoSaveNote && (
-        <div
-          role="status"
-          className={`p-2 border rounded text-[11px] font-mono ${
-            autoSavedRunId
-              ? "bg-[#00ff41]/5 border-[#00ff41]/30 text-[#00ff41]"
-              : "bg-[#ffb000]/5 border-[#ffb000]/30 text-[#ffb000]"
-          }`}
-        >
-          {autoSaveNote}
-        </div>
-      )}
+      {!data && !generating && <EmptyState message="No teams generated on this screen yet. Set the rules, then generate." />}
 
       {data && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-mono text-[#888]">
-              {data.result.teams.length} teams · avg score {data.result.averageScore}/100
-              {data.result.unassignedIds.length > 0 && ` · ${data.result.unassignedIds.length} unassigned`}
-            </p>
-            <div className="flex items-center gap-2">
-              <input value={runName} onChange={(e) => setRunName(e.target.value)} placeholder="Run name…" className="bg-[#111] border border-[#1e1e1e] rounded px-2 py-1.5 text-xs font-mono text-[#e0e0e0] w-40" />
-              <button onClick={save} disabled={saving || !runName.trim()} className="flex items-center gap-1.5 px-3 py-1.5 bg-[#ffb000]/10 hover:bg-[#ffb000]/20 border border-[#ffb000]/30 rounded text-[11px] font-mono text-[#ffb000] disabled:opacity-40">
-                {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} Save run
-              </button>
-            </div>
+          <p className="lab-meta">
+            <span><b>{data.result.teams.length}</b> teams</span>
+            <span>average score <b>{data.result.averageScore}</b> of 100</span>
+            {data.result.unassignedIds.length > 0 && <span data-tone="wait">{data.result.unassignedIds.length} unassigned</span>}
+          </p>
+          <div className="lab-actions">
+            <input aria-label="Run name" value={runName} onChange={(e) => setRunName(e.target.value)} placeholder="Run name" className="adm-input flex-1 md:max-w-xs" />
+            <button type="button" onClick={save} disabled={saving || !runName.trim()} className="adm-btn">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save run
+            </button>
           </div>
 
           {data.result.warnings.length > 0 && (
-            <div className="p-3 bg-[#ffb000]/5 border border-[#ffb000]/20 rounded text-[11px] font-mono text-[#ffb000] space-y-1">
-              {data.result.warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}
-            </div>
+            <Notice tone="wait">
+              {data.result.warnings.map((w, i) => <div key={i}>{w}</div>)}
+            </Notice>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {data.result.teams.map((team) => {
+          <FilterBar search={search} onSearch={setSearch} placeholder="Team or person name" onClear={() => setSearch("")} />
+          {found.length === 0 && <EmptyState kind="nomatch" message="No team or person matches that." />}
+
+          <div className="lab-grid">
+            {steps.visible.map((team) => {
               const expl = explByTeam.get(team.id)
               return (
-                <div key={team.id} className="p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-mono text-[#e0e0e0]">
-                      {team.name}
-                      {team.locked && <span className="ml-2 text-[10px] text-[#ffb000]">[locked]</span>}
-                      {team.trackKey && (
-                        <span className="ml-2 rounded border border-[#00d4ff]/30 px-1.5 py-0.5 text-[9px] text-[#00d4ff]">
-                          {team.trackKey}
-                        </span>
-                      )}
+                <Panel key={team.id} title={team.name}>
+                  <div className="space-y-3">
+                    <p className="lab-meta">
+                      <span><b>{team.score.total}</b> of 100</span>
+                      {team.locked && <span data-tone="wait">Locked</span>}
+                      {team.trackKey && <span data-tone="info">{team.trackKey}</span>}
+                    </p>
+
+                    <ul>
+                      {team.memberIds.map((id) => {
+                        const p = directory.get(id)
+                        const role = expl?.suggestedInternalRoles?.[id]
+                        return (
+                          <li key={id} className="lab-person">
+                            <div>
+                              <strong>{p?.fullName ?? id}</strong>
+                              <small>{role ?? p?.primaryRole}{p ? ` · ${p.experienceLevel.toLowerCase()}` : ""}</small>
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+
+                    <div className="space-y-1">
+                      {team.score.dimensions.map((d) => (
+                        <div key={d.key} className="flex items-center gap-2 text-[13px] text-[var(--adm-muted)]">
+                          <span className="w-36 flex-shrink-0">{DIMENSION_LABEL[d.key]}</span>
+                          <div className="h-1.5 flex-1 overflow-hidden rounded bg-[var(--adm-l3)]">
+                            <div className="h-full bg-[var(--adm-go)]" style={{ width: `${Math.round(d.raw * 100)}%` }} />
+                          </div>
+                          <span className="w-10 text-right font-mono">{Math.round(d.raw * 100)}%</span>
+                        </div>
+                      ))}
                     </div>
-                    <div className="text-sm font-mono font-bold text-[#00ff41]">{team.score.total}<span className="text-[#444] text-xs">/100</span></div>
-                  </div>
 
-                  <div className="space-y-1.5">
-                    {team.memberIds.map((id) => {
-                      const p = directory.get(id)
-                      const role = expl?.suggestedInternalRoles?.[id]
-                      return (
-                        <div key={id} className="flex items-center justify-between text-[11px] font-mono">
-                          <span className="text-[#aaa]">{p?.fullName ?? id}</span>
-                          <span className="text-[#555]">{role ?? p?.primaryRole}{p ? ` · ${p.experienceLevel.toLowerCase()}` : ""}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-
-                  <div className="space-y-1 pt-1">
-                    {team.score.dimensions.map((d) => (
-                      <div key={d.key} className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-[#555] w-28 flex-shrink-0">{DIMENSION_LABEL[d.key]}</span>
-                        <div className="flex-1 h-1.5 bg-[#161616] rounded overflow-hidden">
-                          <div className="h-full bg-[#00ff41]/60" style={{ width: `${Math.round(d.raw * 100)}%` }} />
-                        </div>
-                        <span className="text-[10px] font-mono text-[#666] w-8 text-right">{Math.round(d.raw * 100)}%</span>
+                    {team.score.penalties.length > 0 && (
+                      <div data-tone="fail" className="text-[13px]">
+                        {team.score.penalties.map((p, i) => <div key={i}>-{p.points} {p.reason}</div>)}
                       </div>
-                    ))}
+                    )}
+
+                    {expl && (
+                      <div className="space-y-1.5 border-t border-[var(--adm-line)] pt-2 text-sm text-[var(--adm-text-2)]">
+                        <p>{expl.summary}</p>
+                        {expl.suggestedProjectDirection && <p data-tone="info">{expl.suggestedProjectDirection}</p>}
+                        {expl.source === "deterministic" && <p className="text-[13px] text-[var(--adm-muted)]">(deterministic summary)</p>}
+                      </div>
+                    )}
                   </div>
-
-                  {team.score.penalties.length > 0 && (
-                    <div className="text-[10px] font-mono text-[#ff3333]/80 space-y-0.5">
-                      {team.score.penalties.map((p, i) => <div key={i}>−{p.points} {p.reason}</div>)}
-                    </div>
-                  )}
-
-                  {expl && (
-                    <div className="pt-2 border-t border-[#161616] space-y-1.5 text-[11px] font-mono">
-                      <p className="text-[#888]">{expl.summary}</p>
-                      {expl.suggestedProjectDirection && <p className="text-[#00d4ff]">{expl.suggestedProjectDirection}</p>}
-                      {expl.source === "deterministic" && <p className="text-[10px] text-[#444]">(deterministic summary)</p>}
-                    </div>
-                  )}
-                </div>
+                </Panel>
               )
             })}
           </div>
+          <ShowMore {...steps} />
 
           {data.result.unassignedIds.length > 0 && (
-            <div className="p-3 bg-[#0d0d0d] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#888]">
-              <span className="text-[#555]">Unassigned:</span> {data.result.unassignedIds.map((id) => directory.get(id)?.fullName ?? id).join(", ")}
-            </div>
+            <Panel title="Unassigned">
+              <p className="text-sm text-[var(--adm-text-2)]">
+                {data.result.unassignedIds.map((id) => directory.get(id)?.fullName ?? id).join(", ")}
+              </p>
+            </Panel>
           )}
         </>
       )}
@@ -429,15 +418,11 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
 }
 
 function Num({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
-  return (
-    <div>
-      <label className="block text-[10px] font-mono text-[#555] mb-1 uppercase">{label}</label>
-      <input type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full bg-[#111] border border-[#1e1e1e] rounded px-2 py-1.5 text-xs font-mono text-[#e0e0e0]" />
-    </div>
-  )
+  // A cleared field stays empty instead of turning into a 0 to type around.
+  return <Field label={label} type="number" inputMode="numeric" value={value || ""} onChange={(e) => onChange(Number(e.target.value))} />
 }
 
-function Toggle({
+function Rule({
   label,
   checked,
   onChange,
@@ -451,21 +436,10 @@ function Toggle({
   disabled?: boolean
 }) {
   return (
-    <label className={`flex flex-col gap-0.5 max-w-[220px] ${disabled ? "opacity-40" : ""}`}>
-      <span
-        className={`flex items-center gap-2 text-[11px] font-mono text-[#888] ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
-      >
-        <input
-          type="checkbox"
-          checked={checked}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.checked)}
-          className="accent-[#00ff41]"
-        />
-        {label}
-      </span>
-      {helper && <span className="text-[10px] font-mono text-[#555] pl-5">{helper}</span>}
-    </label>
+    <div>
+      <Toggle label={label} checked={checked} disabled={disabled} onChange={onChange} />
+      {helper && <p className="text-[13px] text-[var(--adm-muted)]">{helper}</p>}
+    </div>
   )
 }
 
@@ -485,8 +459,8 @@ function WeightSlider({
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <label htmlFor={id} className="text-[10px] font-mono text-[#555] uppercase">{label}</label>
-        <span className="text-[10px] font-mono text-[#888]">{value.toFixed(1)}</span>
+        <label htmlFor={id} className="text-[13px] font-mono text-[var(--adm-muted)]">{label}</label>
+        <span className="text-[13px] font-mono text-[var(--adm-text-2)]">{value.toFixed(1)}</span>
       </div>
       <input
         id={id}
@@ -501,9 +475,9 @@ function WeightSlider({
         aria-valuemax={5}
         aria-valuenow={value}
         aria-valuetext={value.toFixed(1)}
-        className="w-full accent-[#00ff41]"
+        className="h-11 w-full accent-[var(--adm-go)]"
       />
-      <p className="text-[10px] font-mono text-[#555]">{description}</p>
+      <p className="text-[13px] font-mono text-[var(--adm-muted)]">{description}</p>
     </div>
   )
 }

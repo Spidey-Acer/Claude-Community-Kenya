@@ -1,19 +1,16 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  ChevronRight,
-  Info,
-  Loader2,
-  Minus,
-  Trash2,
-} from "lucide-react"
+import { useCallback, useEffect, useState, type ComponentProps } from "react"
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Minus, Trash2 } from "lucide-react"
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { DataTable } from "@/components/admin/ui/DataTable"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { FilterBar } from "@/components/admin/ui/FilterBar"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
 import { CloseJudgingToggle } from "./CloseJudgingToggle"
+import { Loading, Notice } from "./Notice"
+import { ShowMore, useSteps } from "./ShowMore"
 import { OnStagePanel } from "./OnStagePanel"
 
 interface AuditCriterion {
@@ -87,11 +84,11 @@ export function JudgesTab({ cohort }: { cohort: string }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [search, setSearch] = useState("")
 
   // Which judge the organiser has clicked "Remove scores" on, awaiting the
-  // inline confirm. One at a time: a confirm on every row at once is how the
-  // wrong one gets clicked.
-  const [confirming, setConfirming] = useState<string | null>(null)
+  // confirmation.
+  const [confirming, setConfirming] = useState<JudgeAudit | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
 
@@ -142,7 +139,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
    *
    * The one destructive action on this screen: it exists for test judges left
    * in the average after a rehearsal, and it is irreversible, which is why it
-   * is behind an inline confirm that names the count and the judge.
+   * is behind a confirmation that names the count and the judge.
    */
   async function removeScores(judge: JudgeAudit) {
     if (!data?.finalRunId) return
@@ -187,27 +184,17 @@ export function JudgesTab({ cohort }: { cohort: string }) {
     </div>
   )
 
-  if (loading) {
-    return withStage(
-      <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
-      </div>
-    )
-  }
+  if (loading) return withStage(<Loading label="Loading judges" />)
 
   if (error || !data) {
-    return withStage(
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
-        {error ?? "No data"}
-      </div>
-    )
+    return withStage(<EmptyState kind="failed" message={error ?? "No data"} onRetry={() => void load()} />)
   }
 
   if (data.judges.length === 0) {
     return withStage(
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
-        No final run published yet — mark a run final to see judge activity.
-      </p>
+      <EmptyState
+        message={data.finalRunId ? "No judge has saved a score yet." : "No final run yet. Mark a run final to see judge activity."}
+      />
     )
   }
 
@@ -220,6 +207,10 @@ export function JudgesTab({ cohort }: { cohort: string }) {
     })
   }
 
+  const q = search.trim().toLowerCase()
+  const matches = (row: { teamName: string; projectName: string | null }) =>
+    !q || `${row.teamName} ${row.projectName ?? ""}`.toLowerCase().includes(q)
+
   const byMean = [...data.judges].sort((a, b) => b.mean - a.mean)
   const highest = byMean[0]
   const lowest = byMean[byMean.length - 1]
@@ -228,156 +219,101 @@ export function JudgesTab({ cohort }: { cohort: string }) {
   return withStage(
     <div className="space-y-4">
       {data.judges.length > 1 && (
-        <div className="rounded-lg border border-[#ffb000]/40 bg-[#ffb000]/10 p-4">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
-            Calibration spread
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] font-mono">
-            <span className="text-[#e0e0e0]">
-              Highest — <span className="text-[#00ff41]">{highest.judgeName}</span> ({highest.mean})
-            </span>
-            <span className="text-[#555]">vs</span>
-            <span className="text-[#e0e0e0]">
-              Lowest — <span className="text-[#ff3333]">{lowest.judgeName}</span> ({lowest.mean})
-            </span>
-            <span className="text-[#888]">
-              gap: <span className="font-semibold text-[#ffb000]">{spread}</span> points out of{" "}
-              {data.totalOutOf}
-            </span>
-          </div>
-        </div>
+        <Notice tone="wait">
+          Calibration gap: <strong>{spread}</strong> points out of {data.totalOutOf}. Highest {highest.judgeName} ({highest.mean}),
+          lowest {lowest.judgeName} ({lowest.mean}).
+        </Notice>
       )}
 
-      <div className="space-y-3">
-        {data.judges.map((judge) => {
-          const isOpen = expanded.has(judge.judgeEmail)
-          return (
-            <div
-              key={judge.judgeEmail}
-              className="overflow-hidden rounded-lg border border-[#1e1e1e] bg-[#0d0d0d]"
-            >
-              {/* The expand toggle and the remove control are siblings, not
-                  nested: a button inside a button is invalid HTML and the
-                  inner click would toggle the row as well as fire. */}
-              <div className="flex items-start gap-2 pr-3">
-              <button
-                onClick={() => toggle(judge.judgeEmail)}
-                className="flex flex-1 flex-wrap items-center justify-between gap-3 p-4 text-left hover:bg-[#111]"
-              >
-                <div className="flex items-center gap-2">
-                  {isOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#555]" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#555]" />
-                  )}
-                  <span className="text-[12px] font-mono font-semibold text-[#e0e0e0]">
-                    {judge.judgeName}
-                  </span>
-                  <span className="text-[10px] font-mono text-[#555]">{judge.judgeEmail}</span>
-                </div>
-                <div className="flex items-center gap-4 text-[11px] font-mono text-[#888]">
-                  <span>{judge.teamsScored} teams</span>
-                  <span className="font-semibold text-[#00ff41]">mean {judge.mean}</span>
-                  <span className="text-[#555]">
-                    {formatTime(judge.firstScoredAt)} &ndash; {formatTime(judge.lastScoredAt)}
-                  </span>
-                </div>
-              </button>
+      <FilterBar search={search} onSearch={setSearch} placeholder="Team or project" onClear={() => setSearch("")} />
+
+      {data.judges.map((judge) => {
+        const isOpen = expanded.has(judge.judgeEmail)
+        return (
+          <Panel key={judge.judgeEmail} title={judge.judgeName}>
+            <div className="space-y-3">
+              <p className="lab-meta">
+                <span>{judge.judgeEmail}</span>
+                <span>{judge.teamsScored} team{judge.teamsScored === 1 ? "" : "s"}</span>
+                <span>mean <b>{judge.mean}</b></span>
+                <span>
+                  {formatTime(judge.firstScoredAt)} to {formatTime(judge.lastScoredAt)}
+                </span>
+              </p>
+              <div className="lab-actions">
+                <button type="button" className="adm-btn" aria-expanded={isOpen} onClick={() => toggle(judge.judgeEmail)}>
+                  {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  {isOpen ? "Hide scores" : "Show scores"}
+                </button>
                 <button
-                  onClick={() =>
-                    setConfirming((prev) =>
-                      prev === judge.judgeEmail ? null : judge.judgeEmail
-                    )
-                  }
-                  disabled={!data.finalRunId}
-                  title="Remove this judge's scores"
-                  className="mt-4 flex shrink-0 items-center gap-1.5 rounded border border-[#1e1e1e] px-2.5 py-1.5 text-[11px] font-mono text-[#888] hover:border-[#ff3333]/40 hover:text-[#ff3333] disabled:opacity-40"
+                  type="button"
+                  className="adm-btn"
+                  data-variant="danger"
+                  disabled={!data.finalRunId || removing === judge.judgeEmail}
+                  onClick={() => {
+                    setRemoveError(null)
+                    setConfirming(judge)
+                  }}
                 >
-                  <Trash2 className="h-3 w-3" /> Remove scores
+                  <Trash2 className="h-4 w-4" /> {removing === judge.judgeEmail ? "Deleting" : "Remove scores"}
                 </button>
               </div>
-
-              {confirming === judge.judgeEmail && (
-                <div className="border-t border-[#ff3333]/30 bg-[#ff3333]/5 p-4">
-                  <p className="text-[11px] font-mono text-[#ff3333]">
-                    Delete {judge.teamsScored} score
-                    {judge.teamsScored === 1 ? "" : "s"} by {judge.judgeName}? This
-                    cannot be undone.
-                  </p>
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      onClick={() => void removeScores(judge)}
-                      disabled={removing === judge.judgeEmail}
-                      className="rounded border border-[#ff3333]/40 bg-[#ff3333]/10 px-3 py-1.5 text-[11px] font-mono text-[#ff3333] hover:bg-[#ff3333]/20 disabled:opacity-50"
-                    >
-                      {removing === judge.judgeEmail ? "Deleting…" : "Delete them"}
-                    </button>
-                    <button
-                      onClick={() => setConfirming(null)}
-                      className="rounded border border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#888] hover:bg-[#111]"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                  {removeError && (
-                    <p role="alert" className="mt-2 text-[11px] font-mono text-[#ff3333]">
-                      {removeError}
-                    </p>
-                  )}
-                </div>
-              )}
-
               {isOpen && (
-                <div className="overflow-x-auto border-t border-[#1e1e1e]">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-[#1e1e1e]">
-                        {[
-                          "Team",
-                          "Project",
-                          ...data.criteria.map((c) => c.label),
-                          "Total",
-                          "Basis",
-                        ].map((h) => (
-                          <th
-                            key={h}
-                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#141414]">
-                      {judge.sheets.map((sheet) => (
-                        <tr key={sheet.teamId} className="hover:bg-[#111]">
-                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#e0e0e0]">
-                            {sheet.teamName}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#888]">
-                            {sheet.projectName ?? "—"}
-                          </td>
-                          {data.criteria.map((c) => (
-                            <td key={c.key} className="px-4 py-2 text-[11px] font-mono text-[#888]">
-                              {sheet.scores[c.key] ?? "—"}
-                            </td>
-                          ))}
-                          <td className="px-4 py-2 text-[11px] font-mono font-semibold text-[#00ff41]">
-                            {sheet.total}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#555]">
-                            {sheet.writeupOnly ? "Write-up" : "Live demo"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="lab-scroll">
+                  <SteppedTable
+                    resetKey={search}
+                    filtered={Boolean(q)}
+                    label={`Scores by ${judge.judgeName}`}
+                    emptyMessage="No scores."
+                    columns={[
+                      { header: "Team" },
+                      ...data.criteria.map((c) => ({ header: c.label, numeric: true })),
+                      { header: "Total", numeric: true },
+                      { header: "Basis" },
+                    ]}
+                    rows={judge.sheets.filter(matches).map((sheet) => ({
+                      id: sheet.teamId,
+                      cells: [
+                        <span key="t">
+                          <strong className="block text-[var(--adm-text)]">{sheet.teamName}</strong>
+                          {sheet.projectName ?? "No project"}
+                        </span>,
+                        ...data.criteria.map((c) => (
+                          <span key={c.key}>
+                            <span className="lab-cell-label">{c.label} </span>
+                            {sheet.scores[c.key] ?? "-"}
+                          </span>
+                        )),
+                        <span key="total" data-tone="go">
+                          <span className="lab-cell-label">Total </span>
+                          {sheet.total}
+                        </span>,
+                        sheet.writeupOnly ? "Write-up" : "Live demo",
+                      ],
+                    }))}
+                  />
                 </div>
               )}
             </div>
-          )
-        })}
-      </div>
+          </Panel>
+        )
+      })}
+
+      <ConfirmDialog
+        open={confirming !== null}
+        danger
+        busy={removing !== null}
+        title="Remove this judge's scores?"
+        description={
+          confirming
+            ? `Delete ${confirming.teamsScored} score${confirming.teamsScored === 1 ? "" : "s"} by ${confirming.judgeName}? This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete them"
+        error={removeError ?? undefined}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => confirming && void removeScores(confirming)}
+      />
 
       {/*
        * Exclusion preview — read only. Recomputes `standings()` with one or
@@ -385,130 +321,83 @@ export function JudgesTab({ cohort }: { cohort: string }) {
        * result reads the way it does; ticking a box here never touches the
        * published run.
        */}
-      <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
-        <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
-          Exclusion preview
-        </p>
-
-        <div className="flex items-start gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3 text-[11px] font-mono text-[#00d4ff]">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>Preview only. This cannot change published results.</span>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          {data.judges.map((judge) => (
-            <label
-              key={judge.judgeEmail}
-              className="flex items-center gap-1.5 rounded border border-[#1e1e1e] bg-[#111] px-2.5 py-1.5 text-[11px] font-mono text-[#e0e0e0]"
-            >
-              <input
-                type="checkbox"
-                checked={excluded.has(judge.judgeEmail)}
-                onChange={() => toggleExcluded(judge.judgeEmail)}
-                className="accent-[#00ff41]"
-              />
-              {judge.judgeName}
-            </label>
-          ))}
-        </div>
-
-        {previewLoading && (
-          <div className="p-4 text-center">
-            <Loader2 className="mx-auto h-4 w-4 animate-spin text-[#333]" />
+      <Panel title="Exclusion preview">
+        <div className="space-y-3">
+          <Notice tone="info">Preview only. This cannot change published results.</Notice>
+          <div className="flex flex-wrap gap-x-5">
+            {data.judges.map((judge) => (
+              <label key={judge.judgeEmail} className="lab-check">
+                <input type="checkbox" checked={excluded.has(judge.judgeEmail)} onChange={() => toggleExcluded(judge.judgeEmail)} />
+                Leave out {judge.judgeName}
+              </label>
+            ))}
           </div>
-        )}
 
-        {previewError && (
-          <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
-            {previewError}
-          </div>
-        )}
+          {previewLoading && <Loading label="Loading preview" />}
+          {previewError && <Notice tone="fail">{previewError}</Notice>}
 
-        {!previewLoading && !previewError && preview && (
-          <>
-            {preview.orphaned.length > 0 && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded border border-[#ffb000]/40 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
-              >
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
+          {!previewLoading && !previewError && preview && (
+            <>
+              {preview.orphaned.length > 0 && (
+                <Notice tone="wait">
                   Excluding these judges would leave {preview.orphaned.length} team
-                  {preview.orphaned.length === 1 ? "" : "s"} with no scores at all:{" "}
-                  {preview.orphaned.join(", ")}
-                </span>
-              </div>
-            )}
-
-            <div className="overflow-x-auto rounded border border-[#1e1e1e]">
-              {preview.rows.length === 0 ? (
-                <p className="p-8 text-center text-sm font-mono text-[#555]">
-                  No scores recorded yet.
-                </p>
-              ) : (
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-[#1e1e1e]">
-                      {["Team", "Project", "Base rank", "Preview rank", "Move", "Base avg", "Preview avg"].map(
-                        (h) => (
-                          <th
-                            key={h}
-                            className="whitespace-nowrap px-4 py-2 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
-                          >
-                            {h}
-                          </th>
-                        )
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#141414]">
-                    {preview.rows.map((row) => (
-                      <tr
-                        key={row.teamId}
-                        className={row.previewRank === null ? "bg-[#ffb000]/5" : "hover:bg-[#111]"}
-                      >
-                        <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#e0e0e0]">
-                          {row.teamName}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-2 text-[11px] font-mono text-[#888]">
-                          {row.projectName ?? "—"}
-                        </td>
-                        <td className="px-4 py-2 text-[11px] font-mono text-[#555]">{row.baseRank}</td>
-                        <td className="px-4 py-2 text-[11px] font-mono text-[#e0e0e0]">
-                          {row.previewRank ?? "—"}
-                        </td>
-                        <td className="px-4 py-2 text-[11px] font-mono">
-                          {row.move === null ? (
-                            <span className="text-[#555]">—</span>
-                          ) : row.move > 0 ? (
-                            <span className="flex items-center gap-1 text-[#00ff41]">
-                              <ArrowUp className="h-3 w-3" /> {row.move}
-                            </span>
-                          ) : row.move < 0 ? (
-                            <span className="flex items-center gap-1 text-[#ff3333]">
-                              <ArrowDown className="h-3 w-3" /> {Math.abs(row.move)}
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 text-[#555]">
-                              <Minus className="h-3 w-3" /> 0
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-2 text-[11px] font-mono font-semibold text-[#00ff41]">
-                          {row.baseAverage}
-                        </td>
-                        <td className="px-4 py-2 text-[11px] font-mono text-[#888]">
-                          {row.previewAverage ?? "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  {preview.orphaned.length === 1 ? "" : "s"} with no scores at all: {preview.orphaned.join(", ")}
+                </Notice>
               )}
-            </div>
-          </>
-        )}
-      </div>
+              <SteppedTable
+                resetKey={search}
+                filtered={Boolean(q)}
+                label="Ranking with those judges left out"
+                emptyMessage="No scores recorded yet."
+                columns={[
+                  { header: "Team" },
+                  { header: "Base rank", numeric: true },
+                  { header: "Preview rank", numeric: true },
+                  { header: "Move" },
+                  { header: "Base avg", numeric: true },
+                  { header: "Preview avg", numeric: true },
+                ]}
+                rows={preview.rows.filter(matches).map((row) => ({
+                  id: row.teamId,
+                  cells: [
+                    <span key="t">
+                      <strong className="block text-[var(--adm-text)]">{row.teamName}</strong>
+                      {row.projectName ?? "No project"}
+                    </span>,
+                    <span key="b"><span className="lab-cell-label">Rank </span>{row.baseRank}</span>,
+                    <span key="p"><span className="lab-cell-label">Preview </span>{row.previewRank ?? "-"}</span>,
+                    <Move key="m" move={row.move} />,
+                    <span key="ba"><span className="lab-cell-label">Avg </span>{row.baseAverage}</span>,
+                    <span key="pa"><span className="lab-cell-label">Preview avg </span>{row.previewAverage ?? "-"}</span>,
+                  ],
+                }))}
+              />
+            </>
+          )}
+        </div>
+      </Panel>
     </div>
+  )
+}
+
+/** A table of teams, 25 at a time. */
+function SteppedTable({ rows, resetKey, ...table }: ComponentProps<typeof DataTable> & { resetKey: string }) {
+  const steps = useSteps(rows, resetKey)
+  return (
+    <>
+      <DataTable {...table} rows={steps.visible} />
+      <ShowMore {...steps} />
+    </>
+  )
+}
+
+function Move({ move }: { move: number | null }) {
+  if (move === null) return <span>-</span>
+  const Icon = move > 0 ? ArrowUp : move < 0 ? ArrowDown : Minus
+  return (
+    <span data-tone={move > 0 ? "go" : move < 0 ? "fail" : "done"} className="inline-flex items-center gap-1">
+      <Icon className="h-3 w-3" aria-hidden />
+      {move > 0 ? "Up" : move < 0 ? "Down" : "Same"} {move === 0 ? "" : Math.abs(move)}
+    </span>
   )
 }
