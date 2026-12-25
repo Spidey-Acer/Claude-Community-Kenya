@@ -168,3 +168,16 @@ describe("the band", () => {
     expect(buildBandCopy({ ...input, nextEvent: event("2026-12-31", FINALE) }).linkText).toBe("Save your seat")
   })
 })
+
+describe("the band during the night", () => {
+  it("puts the event that is on before the one that finished that afternoon", () => {
+    at("2027-01-01T00:01")
+    const copy = buildBandCopy({
+      latestPastEvent: { slug: "meetup", title: "Afternoon meetup", date: "2026-12-31" },
+      teamsSubmitted: null,
+      citiesActive: [],
+      nextEvent: event("2026-12-31", FINALE),
+    })
+    expect(copy.text).toMatch(/^On now: /)
+  })
+})

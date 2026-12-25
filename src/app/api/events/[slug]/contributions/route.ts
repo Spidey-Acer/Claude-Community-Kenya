@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { isConversationOver } from "@/lib/conversations/closing"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { contributionSubmissionSchema } from "@/lib/events/participation-schemas"
@@ -96,6 +97,8 @@ export async function POST(
     where: { slug },
     select: {
       id: true,
+      date: true,
+      time: true,
       conversationsPage: { select: { contributionsOpen: true, tableQuestions: true } },
     },
   })
@@ -108,7 +111,7 @@ export async function POST(
       { status: 404 }
     )
   }
-  if (!event.conversationsPage.contributionsOpen) {
+  if (!event.conversationsPage.contributionsOpen || isConversationOver(event.date, event.time)) {
     return NextResponse.json(
       { success: false, error: "Contributions are closed for this event" },
       { status: 403 }

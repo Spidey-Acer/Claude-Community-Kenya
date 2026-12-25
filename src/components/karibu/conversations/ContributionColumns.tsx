@@ -7,6 +7,7 @@
  * only, the submit form is a separate section (ContributionForm).
  */
 
+import Link from "next/link";
 import { SectionHeading } from "@/components/karibu/kit";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import type {
@@ -17,20 +18,40 @@ import type {
 interface ContributionColumnsProps {
   tableQuestions: ConversationsTableQuestion[];
   contributionsByQuestionKey: Record<string, ConversationsContributionView[]>;
+  /** The conversation has closed: only answered questions are shown. */
+  over?: boolean;
+  nextHref?: string;
 }
 
 export function ContributionColumns({
   tableQuestions,
   contributionsByQuestionKey,
+  over = false,
+  nextHref = "/events",
 }: ContributionColumnsProps) {
   if (tableQuestions.length === 0) return null;
+
+  const shown = over
+    ? tableQuestions.filter((q) => contributionsByQuestionKey[q.key]?.length)
+    : tableQuestions;
+
+  if (shown.length === 0) {
+    return (
+      <p className="font-inter text-body text-ink-soft">
+        This conversation has closed with no published answers.{" "}
+        <Link href={nextHref} className="font-semibold text-clay underline underline-offset-[3px]">
+          See the next event
+        </Link>
+      </p>
+    );
+  }
 
   return (
     <section aria-labelledby="conversations-questions-heading">
       <SectionHeading id="conversations-questions-heading" title="What Kenya is telling us" />
       <Reveal>
         <div className="space-y-3">
-          {tableQuestions.map((q) => (
+          {shown.map((q) => (
             <Column key={q.key} question={q} contributions={contributionsByQuestionKey[q.key] ?? []} />
           ))}
         </div>

@@ -3,7 +3,7 @@ import { ArrowDown } from "lucide-react";
 import type { Event } from "@/lib/types";
 import type { HomeData, LatestReport } from "@/lib/home/home-data";
 import type { PublicPhotos } from "@/lib/hidden-photos";
-import { formatDay } from "@/lib/dates";
+import { formatDay, recapDate } from "@/lib/dates";
 import { isOnNow } from "@/lib/events/event-list";
 import { FaqAccordion } from "./FaqAccordion";
 import { Button, SiteImage, Slab, SlabMotion, TYPE_LABEL, WRAP, eventDayMonth, splitEventTitle, splitTitleCity } from "./kit";
@@ -71,7 +71,7 @@ function Ticket({ event, label, detail, className = "" }: { event: Event; label?
         <div className={styles.ticketFace}>
           <time dateTime={event.date}>{day}<span>{month}</span></time>
           <div>
-            <p className={styles.kicker}>{[isOnNow(event) ? "On now" : label, event.city].filter(Boolean).join(" · ")}</p>
+            <p className={styles.kicker}>{[isOnNow(event) ? "On now" : label, event.status === "sold-out" && "Sold out", event.city].filter(Boolean).join(" · ")}</p>
             <p>{splitEventTitle(event.title, event.city)}</p>
             {detail && <p>{detail}</p>}
           </div>
@@ -229,7 +229,7 @@ function Calendar({ nextEvent, seasonLive, season, seasonDates, seasonHeld, last
 
 function Report({ report, healthLabCover }: { report: LatestReport; healthLabCover?: StaticPhoto }) {
   const { title, city } = splitTitleCity(report.title);
-  const date = formatDay(report.date);
+  const date = recapDate(report.published ? undefined : report.date, report.date);
   return (
     <section aria-labelledby="report-title" className={WRAP}>
       <div className={styles.report} data-slab-group>

@@ -39,7 +39,7 @@ const IP_LIMIT_ON_DAY = { ...IP_LIMIT, maxRequests: 150 } as const
 const EVENT_LIMIT = { name: "ATTENDING_LOOKUP_EVENT", maxRequests: 600, windowInSeconds: 3600, analytics: false } as const
 const EVENT_LIMIT_ON_DAY = { ...EVENT_LIMIT, maxRequests: 1200 } as const
 const RETRY_AFTER_SECONDS = "3600"
-const UPCOMING_STATUSES = ["UPCOMING", "REGISTRATION_OPEN"]
+const UPCOMING_STATUSES = ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT"]
 /** Event slugs are lowercase letters, digits and hyphens, 1 to 120 characters. */
 const SLUG_PATTERN = /^[a-z0-9-]{1,120}$/
 

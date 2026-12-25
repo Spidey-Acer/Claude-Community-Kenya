@@ -27,10 +27,22 @@ export const MAX_DAYS_PAST_DATE = 2
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 
-/** The end in "... to 8 AM Fri 1 Jan EAT": hour, minutes, AM or PM, day, month. */
+/**
+ * The end in "... to 8 AM Fri 1 Jan EAT", however a person writes it: after
+ * "to", "till", "until" or a dash; a 12-hour time ("8 AM", "8:00 a.m.") or a
+ * 24-hour one ("08:00"); then the day as "1 Jan" or "January 1st", with or
+ * without the weekday.
+ */
 const NAMED_END = new RegExp(
-  `\\bto\\s+(\\d{1,2})(?::([0-5]\\d))?\\s*([AP])M\\s+(?:(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\\s+)?(\\d{1,2})\\s+(${MONTHS.join("|")})`,
-  "i",
+  [
+    String.raw`(?:\b(?:to|till|until)\b|[-–—])\s*`,
+    // Groups: 12-hour hour, minutes, "a" or "p"; else 24-hour hour, minutes.
+    String.raw`(?:(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s?m\b\.?|([01]?\d|2[0-3]):([0-5]\d))`,
+    String.raw`,?\s*(?:on\s+)?(?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\b\.?,?\s*)?`,
+    // Groups: day then month; else month then day.
+    String.raw`(?:(\d{1,2})(?:st|nd|rd|th)?\s+(${MONTHS.join("|")})|(${MONTHS.join("|")})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b)`,
+  ].join(""),
+  "gi",
 )
 
 /** Midnight UTC of the event's day in epoch ms; NaN when the date cannot be read. */
@@ -41,15 +53,18 @@ function dayStart(date: string | Date): number {
 
 /** The later-day end the time text names, or null when it names none that can be read. */
 function namedEnd(day: number, time: string): number | null {
-  const match = NAMED_END.exec(time)
-  if (!match) return null
-  const [, hour, minute = "0", half, dayOfMonth, month] = match
-  if (Number(hour) < 1 || Number(hour) > 12) return null
-  const hours = (Number(hour) % 12) + (half.toUpperCase() === "P" ? 12 : 0)
-  for (let after = 1; after <= MAX_DAYS_PAST_DATE; after++) {
-    const end = new Date(day + after * DAY_MS)
-    if (end.getUTCDate() === Number(dayOfMonth) && MONTHS[end.getUTCMonth()] === month.toLowerCase()) {
-      return end.getTime() + hours * HOUR_MS + Number(minute) * 60 * 1000 - EAT_OFFSET_MS
+  for (const match of time.matchAll(NAMED_END)) {
+    const [, hour, minute, half, hour24, minute24, dayFirst, monthAfter, monthFirst, dayAfter] = match
+    if (half && (Number(hour) < 1 || Number(hour) > 12)) continue
+    const hours = half ? (Number(hour) % 12) + (half.toLowerCase() === "p" ? 12 : 0) : Number(hour24)
+    const minutes = Number((half ? minute : minute24) ?? 0)
+    const dayOfMonth = Number(dayFirst ?? dayAfter)
+    const month = (monthAfter ?? monthFirst).toLowerCase()
+    for (let after = 1; after <= MAX_DAYS_PAST_DATE; after++) {
+      const end = new Date(day + after * DAY_MS)
+      if (end.getUTCDate() === dayOfMonth && MONTHS[end.getUTCMonth()] === month) {
+        return end.getTime() + hours * HOUR_MS + minutes * 60 * 1000 - EAT_OFFSET_MS
+      }
     }
   }
   return null

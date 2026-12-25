@@ -41,10 +41,7 @@ export default async function EventsPage() {
   return (
     <>
       <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Events" }]} />
-      <KaribuEvents
-        events={events.map((event) => leadWithPhoto(event, visible))}
-        mombasaPhotos={visible.mombasaBuildDay}
-      />
+      <KaribuEvents events={events.map((event) => leadWithPhoto(event, visible))} />
     </>
   );
 }

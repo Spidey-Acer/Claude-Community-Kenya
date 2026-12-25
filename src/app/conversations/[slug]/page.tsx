@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getConversationsPageBySlug } from "@/lib/conversations/queries";
+import { getNextEvent } from "@/lib/data";
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants";
 import { BrandPattern, SectionHeading, WRAP } from "@/components/karibu/kit";
 import { ConversationsHero } from "@/components/karibu/conversations/ConversationsHero";
@@ -61,6 +62,8 @@ export default async function ConversationsEventPage({
     notFound();
   }
 
+  const nextEvent = page.over ? await getNextEvent().catch(() => null) : null;
+
   return (
     <>
       <BreadcrumbSchema
@@ -95,6 +98,8 @@ export default async function ConversationsEventPage({
           <ContributionColumns
             tableQuestions={page.tableQuestions}
             contributionsByQuestionKey={page.contributionsByQuestionKey}
+            over={page.over}
+            nextHref={nextEvent ? `/events/${nextEvent.slug}` : "/events"}
           />
 
           {page.contributionsOpen && page.tableQuestions.length > 0 && (
