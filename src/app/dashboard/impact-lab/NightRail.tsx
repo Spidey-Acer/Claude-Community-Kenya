@@ -54,7 +54,7 @@ export function NightRail({
   }
 
   return (
-    <aside aria-label="Tonight at a glance" className="divide-y divide-border-default/60">
+    <aside aria-label="Tonight at a glance" className="divide-y divide-sand">
       {format.length > 0 && (
         <RailSection id="night-rail-tonight" title="Tonight">
           {format.map((paragraph, i) => (

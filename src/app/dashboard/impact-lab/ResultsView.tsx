@@ -102,8 +102,8 @@ const CRITERIA_COUNT_WORDS: Record<number, string> = {
   6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
 };
 
-const SECTION_LABEL = "font-inter text-small text-ink-muted";
-const EYEBROW = "font-inter text-small text-clay";
+const SECTION_LABEL = "font-display text-subtitle font-medium text-ink";
+const EYEBROW = "font-inter text-caption font-semibold text-clay";
 const BUTTON =
   "inline-flex w-full items-center justify-center whitespace-nowrap rounded-ctl border px-3 py-2.5 font-inter text-small transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay motion-reduce:transition-none";
 const BUTTON_SECONDARY = `${BUTTON} border-sand text-ink-soft hover:border-clay hover:text-clay`;
@@ -284,7 +284,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
       {/* ── 1. Your team ───────────────────────────────────────────────── */}
       {ranked && (
         <motion.section variants={item} aria-label="Your team's results" className="space-y-6">
-          <h2 className={`${SECTION_LABEL} text-clay`}>Your team</h2>
+          <h2 className={SECTION_LABEL}>Your team</h2>
 
           {ranked.cards ? (
             <YourTeamCardBlocks cards={ranked.cards} projectName={ranked.projectName} />
@@ -314,7 +314,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
                 </p>
               )}
 
-              <div className="mt-4 divide-y divide-border-default">
+              <div className="mt-4 divide-y divide-sand">
                 {rubric.criteria.map((criterion) => {
                   const value = ranked.card?.criterionAverages[criterion.key] ?? 0;
                   const span = criterion.max - criterion.min;
@@ -414,7 +414,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border-default">
+            <tbody className="divide-y divide-sand">
               {results.ranking.map((row) => {
                 const isSelf = row.teamId === yourTeam?.teamId;
                 const trackPosition = `${ordinal(row.trackPosition)} of ${row.trackOf}`;

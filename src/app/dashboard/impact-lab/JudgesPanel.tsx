@@ -33,7 +33,7 @@ export function JudgesPanel({
 
   if (variant === "rail") {
     return (
-      <ul className="divide-y divide-border-default/60">
+      <ul className="divide-y divide-sand">
         {judges.map((judge) => (
           <li key={judge.id} className="py-3 first:pt-0 last:pb-0">
             <div className="flex items-start gap-3">

@@ -270,7 +270,7 @@ export function TeamRoster({
             </div>
 
             {hits.length > 0 && (
-              <ul className="mt-3 divide-y divide-border-default overflow-hidden rounded-card border border-sand">
+              <ul className="mt-3 divide-y divide-sand overflow-hidden rounded-card border border-sand">
                 {hits.map((hit) => {
                   const key = hit.kind === "participant" ? hit.id : hit.userId;
                   const already = hit.kind === "participant" && memberIds.has(hit.id);
