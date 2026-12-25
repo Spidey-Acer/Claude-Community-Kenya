@@ -289,7 +289,7 @@ describe("rule 7: the key script", () => {
     expect(out.includes("if you ever paste the key into an address bar, make a new one")).toBe(true)
     vi.stubEnv("CONNECTOR_PROOF_HASH", hash as string)
     expect((await call({ auth: `Bearer ${key}` })).status).toBe(200)
-  })
+  }, 30_000) // starting a node process can pass the 5 s default on a busy machine
 })
 
 describe("rule 8: the end date", () => {
