@@ -8,7 +8,7 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { perMember, rateLimit, RateLimits } from "@/lib/rate-limit"
 import { getSessionUserId } from "@/lib/auth-helpers"
 import { deleteObject, publicUrl, r2Bucket, r2Client } from "@/lib/gallery/r2"
-import { sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/showcase/media"
+import { finalMediaPrefix, sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/showcase/media"
 
 /**
  * POST /api/showcase/media/finalize — decide what an uploaded object actually is.
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
       height = info.height
     }
 
-    const key = `showcase/media/${userId}/${randomUUID()}`
+    const key = `${finalMediaPrefix(userId)}${randomUUID()}`
     await client.send(new PutObjectCommand({ Bucket, Key: key, Body: body, ContentType: contentType }))
     // Nothing can point at the pending object now, so a failure here only
     // leaves an unused file behind.

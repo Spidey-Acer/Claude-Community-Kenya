@@ -22,6 +22,17 @@ export interface MediaDescriptor {
   alt?: string
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/** Where finalize puts a member's checked files, and the only place a post may take them from. */
+export const finalMediaPrefix = (userId: string) => `showcase/media/${userId}/`
+
+/** True for `showcase/media/<userId>/<uuid>` and nothing longer, shorter or encoded. */
+export function isFinalMediaKey(key: string, userId: string): boolean {
+  const prefix = finalMediaPrefix(userId)
+  return key.startsWith(prefix) && UUID.test(key.slice(prefix.length))
+}
+
 /** Shortest header we can decide on is the 12-byte RIFF/WEBP form. */
 const MIN_SNIFF_BYTES = 12
 

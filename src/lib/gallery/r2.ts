@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import { DeleteObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3"
 
 /**
  * Cloudflare R2 client and key layout for gallery media.
@@ -139,4 +139,15 @@ export async function deletePhotoObjects(storageKey: string, originalExt: string
     variantKey(storageKey, "thumb"),
   ]
   await Promise.all(keys.map(Key => client.send(new DeleteObjectCommand({ Bucket, Key }))))
+}
+
+/** Whether an object is stored under this key. Any failure but "not found" is thrown. */
+export async function objectExists(key: string): Promise<boolean> {
+  try {
+    await r2Client().send(new HeadObjectCommand({ Bucket: r2Bucket(), Key: key }))
+    return true
+  } catch (error) {
+    if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404) return false
+    throw error
+  }
 }

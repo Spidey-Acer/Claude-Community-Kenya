@@ -18,7 +18,8 @@ import {
   MAX_MEDIA_PER_POST,
   GIPHY_KEY_PREFIX,
 } from "@/lib/showcase/constants"
-import { publicUrl } from "@/lib/gallery/r2"
+import { objectExists, publicUrl } from "@/lib/gallery/r2"
+import { isFinalMediaKey } from "@/lib/showcase/media"
 
 /**
  * POST /api/showcase — publish a showcase post.
@@ -37,7 +38,6 @@ const mediaSchema = z.object({
   width: z.number().int().nonnegative(),
   height: z.number().int().nonnegative(),
   kind: z.enum(["image", "gif", "mp4"]),
-  posterUrl: z.string().url().optional(),
   alt: z.string().max(500).optional(),
 })
 
@@ -146,16 +146,18 @@ export async function POST(request: NextRequest) {
   // to be pinned instead — otherwise `key: "giphy:anything"` becomes a way to
   // put any URL on the internet into an APPROVED post, which is the exact hole
   // the prefix check above exists to close.
-  // Only finalize writes here, so these are files that were checked.
-  const mediaPrefix = `showcase/media/${userId}/`
   const isPickedGif = (key: string) => key.startsWith(GIPHY_KEY_PREFIX)
 
   const badMedia = data.media.find(item =>
     isPickedGif(item.key)
       ? item.kind !== "gif" || !isGiphyUrl(item.url)
-      : !item.key.startsWith(mediaPrefix),
+      : !isFinalMediaKey(item.key, userId),
   )
-  if (badMedia) {
+  // Only finalize writes under that prefix, so a stored object there was checked.
+  const stored = badMedia
+    ? []
+    : await Promise.all(data.media.filter((item) => !isPickedGif(item.key)).map((item) => objectExists(item.key)))
+  if (badMedia || stored.includes(false)) {
     return NextResponse.json(
       { success: false, error: "Validation failed", details: { media: "Unknown upload" } },
       { status: 400 },
@@ -165,7 +167,6 @@ export async function POST(request: NextRequest) {
   const media = data.media.map(item => ({
     ...item,
     url: isPickedGif(item.key) ? item.url : publicUrl(item.key),
-    posterUrl: item.posterUrl?.startsWith(publicUrl(mediaPrefix)) ? item.posterUrl : undefined,
   }))
 
   // The cover has to be one of the images just verified, not a free-text URL.
