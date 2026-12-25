@@ -10,7 +10,7 @@ describe("community edit body", () => {
   it("sends nothing for untouched fields", () => expect(communityBody(initial, initial)).toEqual({}))
   it("sends emptied fields as cleared", () => {
     expect(communityBody({ ...initial, fullDescription: "", url: "", installInstructions: "", reviewNotes: "", tags: "" }, initial)).toEqual({
-      fullDescription: null, url: null, installInstructions: null, reviewNotes: "", tags: [],
+      fullDescription: "", url: null, installInstructions: null, reviewNotes: "", tags: [],
     })
   })
 })

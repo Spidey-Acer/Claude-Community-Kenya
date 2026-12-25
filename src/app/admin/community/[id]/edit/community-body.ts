@@ -20,7 +20,7 @@ export function communityBody(values: CommunityValues, initial: CommunityValues)
     if (values[key] === initial[key]) continue
     const value = values[key].trim()
     if (key === "tags") body.tags = value.split(",").map((t) => t.trim()).filter(Boolean)
-    else if (key === "url" || key === "repoUrl" || key === "installInstructions" || key === "fullDescription") body[key] = value || null
+    else if (key === "url" || key === "repoUrl" || key === "installInstructions") body[key] = value || null
     else body[key] = value
   }
   return body
