@@ -14,7 +14,7 @@
 import { isConversationOver } from "@/lib/conversations/closing"
 import { prisma } from "@/lib/prisma"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
-import { eventDayEAT, isEventOnNow, isEventPast, isEventToday, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
+import { COMING_UP_STATUSES, eventDayEAT, isEventOnNow, isEventPast, isEventToday, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
 import type { SubmissionModerationStatus } from "@/generated/prisma/client"
 
 /** Mirrors MAX_PUBLIC_CONTRIBUTIONS in the contributions API route. */
@@ -222,7 +222,7 @@ export async function getConversationsEvents(): Promise<ConversationsEventSummar
     venue: decodeHtmlEntities(e.venue),
     city: e.city,
     isPast: isEventPast(e.date, e.time),
-    isLiveToday: isEventToday(e.date) || isEventOnNow(e.date, e.time),
+    isLiveToday: !isEventPast(e.date, e.time) && (isEventToday(e.date) || isEventOnNow(e.date, e.time)),
     result: parseResult(e.conversationsPage?.result),
   }))
 
@@ -240,7 +240,7 @@ async function getFallbackImpactLabLumaUrl(afterDate: Date): Promise<string | nu
   const candidate = await prisma.event.findFirst({
     where: {
       date: { gt: afterDate, gte: startOfTodayEAT() },
-      status: { in: ["UPCOMING", "REGISTRATION_OPEN"] },
+      status: { in: [...COMING_UP_STATUSES] },
       lumaUrl: { not: null },
     },
     orderBy: { date: "asc" },
