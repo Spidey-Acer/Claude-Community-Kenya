@@ -85,7 +85,7 @@ export function CheckedInField({ cohort }: { cohort: string }) {
 
   if (loadError) {
     return (
-      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
+      <div className="lab-alert">
         {loadError}
       </div>
     )
@@ -93,19 +93,19 @@ export function CheckedInField({ cohort }: { cohort: string }) {
 
   if (!runId) {
     return (
-      <p className="text-[13px] font-mono text-[var(--adm-muted)]">
+      <p className="text-sm text-[var(--adm-muted)]">
         Mark a run final to record a door count.
       </p>
     )
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4">
+    <div className="lab-box space-y-2">
       <label htmlFor="checked-in-recorded" className="block">
-        <span className="text-[13px] font-mono font-semibold text-[var(--adm-text)]">
+        <span className="text-sm font-semibold text-[var(--adm-text)]">
           Checked in at the door (Luma)
         </span>
-        <span className="mt-1 block text-[13px] font-mono leading-relaxed text-[var(--adm-text-2)]">
+        <span className="mt-1 block text-sm leading-relaxed text-[var(--adm-text-2)]">
           The platform&apos;s own self-service check-in under-counts a room where people
           walk in and start building without opening the site — this is the number that
           goes on public artefacts.
@@ -135,10 +135,10 @@ export function CheckedInField({ cohort }: { cohort: string }) {
           {saving ? "Saving…" : "Save"}
         </button>
         {saved && !saveError && (
-          <span className="text-[13px] font-mono text-[var(--adm-go)]">Saved.</span>
+          <span className="text-sm text-[var(--adm-go)]">Saved.</span>
         )}
         {saveError && (
-          <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+          <span role="alert" className="text-sm text-[var(--adm-fail)]">
             {saveError}
           </span>
         )}

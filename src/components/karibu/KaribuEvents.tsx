@@ -14,7 +14,6 @@
  */
 
 import { useMemo, useState } from "react";
-import type { StaticPhoto } from "./photos";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import type { Event } from "@/lib/types";
@@ -33,13 +32,11 @@ import {
   Clawd,
   EventTicket,
   LEAD,
-  SectionHeading,
   SlabMotion,
   TYPE_PLURAL,
   WRAP,
 } from "@/components/karibu/kit";
 import { EventPrint } from "@/components/karibu/objects/EventPrint";
-import { PrintGallery } from "@/components/karibu/objects/PrintGallery";
 import objects from "@/components/karibu/objects/Objects.module.css";
 import styles from "./KaribuEvents.module.css";
 
@@ -76,7 +73,7 @@ function buildFilters(events: readonly Event[]): EventFilter[] {
   ];
 }
 
-export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; mombasaPhotos: readonly StaticPhoto[] }) {
+export function KaribuEvents({ events }: { events: Event[] }) {
   const searchParams = useSearchParams();
   const { whatsapp } = useSocialLinks();
   const filters = useMemo(() => buildFilters(events), [events]);
@@ -232,22 +229,6 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
       </section>
       )}
 
-      {mombasaPhotos.length > 0 && chosen.type === "all" && (chosen.city === "all" || chosen.city === "Mombasa") && (
-        <section
-          id="mombasa-build-day"
-          aria-labelledby="mombasa-build-day-heading"
-          className={`${WRAP} grid scroll-mt-32 items-start gap-5 pb-12 lg:grid-cols-[1fr_2fr] lg:gap-12`}
-        >
-          <div>
-            <p className="mb-2 font-inter text-caption font-semibold text-clay">
-              Mombasa · <time dateTime="2026-10-31">31 October 2026</time>
-            </p>
-            <SectionHeading id="mombasa-build-day-heading" title="Mombasa Build Day" />
-          </div>
-          <PrintGallery photos={mombasaPhotos.map(({ src, alt }) => ({ id: src, url: src, alt }))} limit={6} />
-        </section>
-      )}
-
       <section className={`${WRAP} pb-16`} aria-label="Join the community">
         <CtaBand />
       </section>
@@ -257,27 +238,22 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
 
 const hasPhoto = (event: Event): event is Event & Required<Pick<Event, "coverPhoto">> => Boolean(event.coverPhoto);
 
-/** One month: its prints together, then its tickets, so each stack holds one kind of object. */
+/** One month in date order: a print where the event has a photo, a ticket where it does not. */
 function Month({ label, events }: { label: string; events: readonly Event[] }) {
-  const prints = events.filter(hasPhoto);
-  const tickets = events.filter((event) => !event.coverPhoto);
   return (
-    <div className={styles.month} data-only={tickets.length === 0 ? "prints" : prints.length === 0 ? "tickets" : undefined}>
+    <div className={styles.month}>
       <h3 className={styles.label}>{label}</h3>
-      {prints.length > 0 && (
-        <ul className={styles.prints}>
-          {prints.map((event) => (
-            <li key={event.slug}><EventPrint event={event} sizes="(min-width: 1180px) 460px, (min-width: 768px) 45vw, 90vw" /></li>
-          ))}
-        </ul>
-      )}
-      {tickets.length > 0 && (
-        <ul className={styles.tickets}>
-          {tickets.map((event) => (
-            <li key={event.slug}><EventTicket event={event} href={`/events/${event.slug}`} /></li>
-          ))}
-        </ul>
-      )}
+      <ul className={styles.items}>
+        {events.map((event) => (
+          <li key={event.slug}>
+            {hasPhoto(event) ? (
+              <EventPrint event={event} sizes="(min-width: 1180px) 460px, (min-width: 768px) 45vw, 90vw" />
+            ) : (
+              <EventTicket event={event} href={`/events/${event.slug}`} />
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

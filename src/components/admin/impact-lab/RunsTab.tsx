@@ -1,8 +1,10 @@
 "use client"
 
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
-import { Fragment, useCallback, useEffect, useState } from "react"
-import { Loader2, Trash2, Download, CheckCircle2, ChevronRight, ChevronDown, Pencil, Save, X } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import { Loader2, Trash2, Download, CheckCircle2, ChevronRight, ChevronDown, Pencil } from "lucide-react"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
 import { RunDetail } from "./RunDetail"
 import { TeamLookup } from "./TeamLookup"
@@ -76,6 +78,7 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
   }
 
   const [removing, setRemoving] = useState<RunSummary | null>(null)
+  const [marking, setMarking] = useState<RunSummary | null>(null)
 
   async function remove(id: string) {
     setRemoving(null)
@@ -126,135 +129,120 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
 
       {runs.some((r) => r.isFinal) && <PlaceUnassignedPanel cohort={cohort} onApplied={load} />}
 
-      {error && <div className="p-2 bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] rounded text-[13px] font-mono text-[var(--adm-fail)]">{error}</div>}
-      <div className="bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center"><Loader2 className="w-5 h-5 animate-spin text-[var(--adm-muted)] mx-auto" /></div>
-        ) : runs.length === 0 ? (
-          <div className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">No saved runs yet — generate and save from the Matching tab.</div>
-        ) : (
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px]">
-            <thead>
-              <tr className="border-b border-[var(--adm-line)]">
-                {["Name", "Teams", "Avg", "Unassigned", "Status", ""].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left text-[13px] font-mono font-semibold text-[var(--adm-muted)] ">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--adm-line)]">
-              {runs.map((run) => {
-                const isExpanded = expanded.has(run.id)
-                return (
-                  <Fragment key={run.id}>
-                    <tr className="hover:bg-[var(--adm-l1)]">
-                      <td className="px-4 py-3">
-                        <div className="flex items-start gap-2">
-                          <button
-                            onClick={() => toggleExpand(run.id)}
-                            aria-expanded={isExpanded}
-                            aria-label={isExpanded ? `Collapse ${run.name}` : `Expand ${run.name}`}
-                            className="mt-0.5 text-[var(--adm-muted)] hover:text-[var(--adm-text-2)] flex-shrink-0"
-                          >
-                            {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                          </button>
-                          <div className="min-w-0 flex-1">
-                            {editingNameId === run.id ? (
-                              <div className="flex items-center gap-1">
-                                <input
-                                  aria-label={`Rename ${run.name}`}
-                                  value={nameDraft}
-                                  onChange={(e) => setNameDraft(e.target.value)}
-                                  className="adm-input w-40"
-                                />
-                                <button onClick={() => saveName(run.id)} disabled={busy || !nameDraft.trim()} title="Save name" aria-label="Save name" className="text-[var(--adm-go)] hover:text-[var(--adm-go)] disabled:opacity-40">
-                                  <Save className="w-3.5 h-3.5" />
-                                </button>
-                                <button onClick={() => setEditingNameId(null)} title="Cancel" aria-label="Cancel rename" className="text-[var(--adm-muted)] hover:text-[var(--adm-text-2)]">
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-sm font-mono text-[var(--adm-text)]">{run.name}</span>
-                                <button
-                                  onClick={() => { setEditingNameId(run.id); setNameDraft(run.name) }}
-                                  title="Rename"
-                                  aria-label={`Rename ${run.name}`}
-                                  className="text-[var(--adm-muted)] hover:text-[var(--adm-text-2)]"
-                                >
-                                  <Pencil className="w-3 h-3" />
-                                </button>
-                              </div>
-                            )}
+      {error && (
+        <div role="alert" className="lab-alert">
+          <span>{error}</span>
+          <button type="button" className="adm-btn" onClick={() => void load()}>Reload</button>
+        </div>
+      )}
 
-                            {editingNotesId === run.id ? (
-                              <div className="mt-1 space-y-1">
-                                <textarea
-                                  aria-label={`Notes for ${run.name}`}
-                                  value={notesDraft}
-                                  onChange={(e) => setNotesDraft(e.target.value)}
-                                  rows={2}
-                                  className="adm-input"
-                                />
-                                <div className="flex items-center gap-2">
-                                  <button onClick={() => saveNotes(run.id)} disabled={busy} className="text-[13px] font-mono text-[var(--adm-go)] hover:underline disabled:opacity-40">Save notes</button>
-                                  <button onClick={() => setEditingNotesId(null)} className="text-[13px] font-mono text-[var(--adm-muted)] hover:underline">Cancel</button>
-                                </div>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => { setEditingNotesId(run.id); setNotesDraft(run.notes ?? "") }}
-                                className="mt-0.5 block text-[13px] font-mono text-[var(--adm-muted)] hover:text-[var(--adm-muted)] text-left"
-                              >
-                                {run.notes || "+ add notes"}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-text-2)]">{run.teamCount}</td>
-                      <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-go)]">{run.averageScore}</td>
-                      <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-text-2)]">{run.unassignedCount}</td>
-                      <td className="px-4 py-3">
-                        {run.isFinal ? (
-                          <div className="flex flex-col gap-1">
-                            <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] text-[var(--adm-go)] w-fit">FINAL</span>
-                            <span className="text-[13px] font-mono text-[var(--adm-go)]">LIVE on participant dashboards</span>
-                          </div>
-                        ) : (
-                          <span className="text-[13px] font-mono text-[var(--adm-muted)]">draft</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          {!run.isFinal && (
-                            <button type="button" onClick={() => markFinal(run.id)} disabled={busy} className="adm-btn" data-variant="primary"><CheckCircle2 className="h-4 w-4" /> Mark final</button>
-                          )}
-                          <a href={`/api/admin/impact-lab/runs/${run.id}/export`} title="Export teams CSV" aria-label="Export teams CSV" className="adm-btn" data-icon><Download className="h-4 w-4" /></a>
-                          <button type="button" onClick={() => setRemoving(run)} disabled={busy} title="Delete" aria-label={`Delete ${run.name}`} className="adm-btn" data-variant="danger" data-icon><Trash2 className="h-4 w-4" /></button>
-                        </div>
-                      </td>
-                    </tr>
-                    {isExpanded && (
-                      <tr>
-                        <td colSpan={6} className="p-0">
-                          <RunDetail
-                            runId={run.id}
-                            directory={directory ?? new Map()}
-                            onChanged={load}
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
+      <Panel title={loading ? "Saved runs" : `Saved runs (${runs.length})`} flush>
+        {loading ? (
+          <div className="p-8 text-center" role="status" aria-label="Loading">
+            <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
           </div>
+        ) : runs.length === 0 ? (
+          <EmptyState message="No saved runs yet. Generate and save one from the Matching tab." />
+        ) : (
+          <ul className="adm-rows">
+            {runs.map((run) => {
+              const isExpanded = expanded.has(run.id)
+              return (
+                <li key={run.id}>
+                  <div className="space-y-2 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(run.id)}
+                        aria-expanded={isExpanded}
+                        aria-label={isExpanded ? `Collapse ${run.name}` : `Expand ${run.name}`}
+                        className="lab-run-name"
+                      >
+                        {isExpanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+                        <span>{run.name}</span>
+                      </button>
+                      {run.isFinal ? (
+                        <span className="adm-badge" data-tone="go">
+                          <CheckCircle2 size={13} aria-hidden="true" /> Final, on participant dashboards
+                        </span>
+                      ) : (
+                        <span className="adm-badge" data-tone="done">Draft</span>
+                      )}
+                    </div>
+                    <p className="lab-note">
+                      {run.teamCount} teams · average {run.averageScore} · {run.unassignedCount} unassigned
+                    </p>
+
+                    {editingNameId === run.id && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          aria-label={`Rename ${run.name}`}
+                          value={nameDraft}
+                          onChange={(e) => setNameDraft(e.target.value)}
+                          className="adm-input max-w-sm"
+                        />
+                        <button type="button" className="adm-btn" data-variant="primary" onClick={() => saveName(run.id)} disabled={busy || !nameDraft.trim()}>Save name</button>
+                        <button type="button" className="adm-btn" data-variant="ghost" onClick={() => setEditingNameId(null)}>Cancel</button>
+                      </div>
+                    )}
+
+                    {editingNotesId === run.id ? (
+                      <div className="space-y-2">
+                        <textarea
+                          aria-label={`Notes for ${run.name}`}
+                          value={notesDraft}
+                          onChange={(e) => setNotesDraft(e.target.value)}
+                          rows={3}
+                          className="adm-input"
+                        />
+                        <div className="flex gap-2">
+                          <button type="button" className="adm-btn" data-variant="primary" onClick={() => saveNotes(run.id)} disabled={busy}>Save notes</button>
+                          <button type="button" className="adm-btn" data-variant="ghost" onClick={() => setEditingNotesId(null)}>Cancel</button>
+                        </div>
+                      </div>
+                    ) : (
+                      run.notes && <p className="lab-note">{run.notes}</p>
+                    )}
+
+                    <div className="lab-bar">
+                      {!run.isFinal && (
+                        <button type="button" onClick={() => setMarking(run)} disabled={busy} className="adm-btn" data-variant="primary">
+                          <CheckCircle2 className="h-4 w-4" /> Mark final
+                        </button>
+                      )}
+                      <button type="button" className="adm-btn" onClick={() => { setEditingNameId(run.id); setNameDraft(run.name) }}>
+                        <Pencil className="h-4 w-4" /> Rename
+                      </button>
+                      <button type="button" className="adm-btn" onClick={() => { setEditingNotesId(run.id); setNotesDraft(run.notes ?? "") }}>
+                        {run.notes ? "Edit notes" : "Add notes"}
+                      </button>
+                      <a href={`/api/admin/impact-lab/runs/${run.id}/export`} className="adm-btn">
+                        <Download className="h-4 w-4" /> Export CSV
+                      </a>
+                      <button type="button" onClick={() => setRemoving(run)} disabled={busy} aria-label={`Delete ${run.name}`} className="adm-btn" data-variant="danger">
+                        <Trash2 className="h-4 w-4" /> Delete
+                      </button>
+                    </div>
+                  </div>
+                  {isExpanded && <RunDetail runId={run.id} directory={directory ?? new Map()} onChanged={load} />}
+                </li>
+              )
+            })}
+          </ul>
         )}
-      </div>
+      </Panel>
+      <ConfirmDialog
+        open={marking !== null}
+        title="Mark this run final?"
+        description={`Every participant of this event sees the teams in ${marking?.name ?? ""} on their dashboard, and judging uses them. It replaces any run marked final before.`}
+        confirmLabel="Mark final"
+        onCancel={() => setMarking(null)}
+        onConfirm={() => {
+          const id = marking?.id
+          setMarking(null)
+          if (id) void markFinal(id)
+        }}
+      />
       <ConfirmDialog
         open={removing !== null}
         danger

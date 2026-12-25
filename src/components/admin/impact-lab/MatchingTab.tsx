@@ -1,5 +1,6 @@
 "use client"
 
+import { labTime } from "./labDate"
 import { useEffect, useMemo, useState } from "react"
 import { Loader2, Play, RotateCcw, Sparkles, Save } from "lucide-react"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
@@ -166,7 +167,7 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
       // Named by clock time so successive runs stay tellable apart; rename or
       // delete from the Runs tab.
       try {
-        const stamp = new Date().toLocaleString("en-KE", { dateStyle: "short", timeStyle: "short" })
+        const stamp = labTime(new Date())
         const run = await apiSend<{ id: string }>("/api/admin/impact-lab/runs", "POST", {
           cohort,
           name: `Auto-save · ${stamp}`,

@@ -1,5 +1,6 @@
 "use client"
 
+import { labTime } from "./labDate"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ArrowDown, ArrowUp, Loader2, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react"
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
@@ -327,7 +328,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
                   <span className="text-[var(--adm-muted)]">
                     {" "}
                     · saved by {data.provenance.updatedByEmail} ·{" "}
-                    {new Date(data.provenance.updatedAt).toLocaleString("en-KE", { dateStyle: "short", timeStyle: "short" })}
+                    {labTime(data.provenance.updatedAt)}
                     {data.provenance.source === "extracted" && " · drafted from a paste"}
                   </span>
                 )}

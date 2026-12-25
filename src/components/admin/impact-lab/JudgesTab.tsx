@@ -1,5 +1,6 @@
 "use client"
 
+import { labTime } from "./labDate"
 import { useCallback, useEffect, useState, type ComponentProps } from "react"
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Minus, Trash2 } from "lucide-react"
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
@@ -64,10 +65,6 @@ interface PreviewRow {
 interface PreviewData {
   rows: PreviewRow[]
   orphaned: string[]
-}
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-KE", { dateStyle: "short", timeStyle: "short" })
 }
 
 /**
@@ -233,13 +230,13 @@ export function JudgesTab({ cohort }: { cohort: string }) {
           <Panel key={judge.judgeEmail} title={judge.judgeName}>
             <div className="space-y-3">
               <p className="lab-meta">
-                <span>{judge.judgeEmail}</span>
-                <span>{judge.teamsScored} team{judge.teamsScored === 1 ? "" : "s"}</span>
                 <span>mean <b>{judge.mean}</b></span>
-                <span>
-                  {formatTime(judge.firstScoredAt)} to {formatTime(judge.lastScoredAt)}
-                </span>
               </p>
+              <p className="text-sm text-[var(--adm-text-2)]">
+                {judge.teamsScored} team{judge.teamsScored === 1 ? "" : "s"}, {labTime(judge.firstScoredAt)} to{" "}
+                {labTime(judge.lastScoredAt)}
+              </p>
+              <p className="lab-meta">{judge.judgeEmail}</p>
               <div className="lab-actions">
                 <button type="button" className="adm-btn" aria-expanded={isOpen} onClick={() => toggle(judge.judgeEmail)}>
                   {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}

@@ -1,5 +1,6 @@
 "use client"
 
+import { labTime } from "../labDate"
 import { AlertTriangle, CheckCircle2, ChevronRight, Save, Sparkles } from "lucide-react"
 import { reviewExcerpt } from "../reviewCollapse"
 import { cn } from "@/lib/utils"
@@ -132,16 +133,16 @@ export function ReviewCard({
         <span className="min-w-0">
           <span
             id={headingId}
-            className="block truncate text-[13px] font-mono font-semibold text-[var(--adm-text)]"
+            className="block truncate text-sm font-semibold text-[var(--adm-text)]"
           >
             {team.projectName}
           </span>
-          <span className="block truncate text-[13px] font-mono text-[var(--adm-text-2)]">{team.teamName}</span>
+          <span className="block truncate text-sm text-[var(--adm-text-2)]">{team.teamName}</span>
         </span>
         <span
           aria-hidden={open}
           className={cn(
-            "hidden min-w-0 truncate text-[13px] font-mono transition-opacity duration-200 motion-reduce:transition-none md:block",
+            "hidden min-w-0 truncate text-sm transition-opacity duration-200 motion-reduce:transition-none md:block",
             excerpt ? "text-[var(--adm-muted)]" : "text-[var(--adm-muted)]",
             open ? "opacity-0" : "opacity-100"
           )}
@@ -150,17 +151,17 @@ export function ReviewCard({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {dirty && (
-            <span className="rounded border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-wait)]">
+            <span className="rounded border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2 py-1 text-sm text-[var(--adm-wait)]">
               Unsaved
             </span>
           )}
           <span
             className={
               approved
-                ? "rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-go)]"
+                ? "rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-2 py-1 text-sm text-[var(--adm-go)]"
                 : team.review
-                  ? "rounded border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-wait)]"
-                  : "rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] px-2 py-1 text-[13px] font-mono text-[var(--adm-muted)]"
+                  ? "rounded border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2 py-1 text-sm text-[var(--adm-wait)]"
+                  : "rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] px-2 py-1 text-sm text-[var(--adm-muted)]"
             }
           >
             {approved ? "Approved" : team.review ? (edited ? "Edited draft" : "Draft") : "No review"}
@@ -183,23 +184,23 @@ export function ReviewCard({
             {team.judgeNotes.map((note) => (
               <div
                 key={`${note.judgeName}-${note.text.slice(0, 24)}`}
-                className="rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_5%,transparent)] p-3"
+                className="lab-warn"
               >
-                <p className="text-[13px] font-mono text-[var(--adm-wait)]">
+                <p className="text-sm text-[var(--adm-wait)]">
                   Judge&apos;s note — {note.judgeName} (publishes as a quote under the judge&apos;s
                   name)
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-[13px] font-mono italic text-[var(--adm-text)]">
+                <p className="mt-1 whitespace-pre-wrap text-sm italic text-[var(--adm-text)]">
                   &ldquo;{note.text}&rdquo;
                 </p>
               </div>
             ))}
 
             {team.review && (
-              <p className="text-[13px] font-mono text-[var(--adm-muted)]">
+              <p className="text-sm text-[var(--adm-muted)]">
                 Drafted by {team.review.generatedBy}
                 {edited ? " · edited by organiser" : ""}
-                {" · "}last updated {new Date(team.review.updatedAt).toLocaleString()}
+                {" · "}last updated {labTime(team.review.updatedAt)}
               </p>
             )}
 
@@ -215,7 +216,7 @@ export function ReviewCard({
             {state.confirmRegenerate && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-wait)]"
+                className="lab-warn flex items-start gap-2"
               >
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
@@ -259,8 +260,8 @@ export function ReviewCard({
                   title={dirty ? "Save your edit first, then approve what you saved." : undefined}
                   className={
                     approved
-                      ? "flex items-center gap-2 rounded border border-[var(--adm-line)] bg-[var(--adm-l2)] px-3 py-2 text-[13px] font-mono text-[var(--adm-text-2)] transition-colors hover:bg-[var(--adm-l3)] disabled:opacity-40"
-                      : "flex items-center gap-2 rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-3 py-2 text-[13px] font-mono text-[var(--adm-go)] transition-colors hover:bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] disabled:opacity-40"
+                      ? "flex items-center gap-2 rounded border border-[var(--adm-line)] bg-[var(--adm-l2)] px-3 py-2 text-sm text-[var(--adm-text-2)] transition-colors hover:bg-[var(--adm-l3)] disabled:opacity-40"
+                      : "flex items-center gap-2 rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-3 py-2 text-sm text-[var(--adm-go)] transition-colors hover:bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] disabled:opacity-40"
                   }
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -272,7 +273,7 @@ export function ReviewCard({
                 </button>
               )}
               {state.error && (
-                <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+                <span role="alert" className="text-sm text-[var(--adm-fail)]">
                   {state.error}
                 </span>
               )}

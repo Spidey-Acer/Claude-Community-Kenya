@@ -108,7 +108,7 @@ export function KaribuEventDetail({
   const headline = splitTitleCity(event.title).title;
   const shortDate = formatDay(event.date, "weekday-short");
   const canMakeAttendingCard =
-    !isPast && (event.status === "upcoming" || event.status === "registration-open");
+    !isPast && (event.status === "upcoming" || event.status === "registration-open" || event.status === "sold-out");
 
   // The About tab: everything in the body except the winners and judges
   // sections, which get their own tabs below.

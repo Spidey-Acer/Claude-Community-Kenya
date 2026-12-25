@@ -1,5 +1,6 @@
 "use client"
 
+import { labTime } from "./labDate"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ArrowLeft, Download, ExternalLink } from "lucide-react"
 import { DataTable } from "@/components/admin/ui/DataTable"
@@ -194,7 +195,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                 {open.isStale && <Notice tone="wait">Earlier final run: excluded from the CSV.</Notice>}
                 {links(open)}
                 <p className="text-[13px] text-[var(--adm-muted)]">
-                  Updated {new Date(open.updatedAt).toLocaleString()} by {open.lastEditedByEmail}
+                  Updated {labTime(open.updatedAt)} by {open.lastEditedByEmail}
                 </p>
               </div>
             </Panel>
@@ -319,7 +320,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
               s.track,
               links(s),
               <div key="st" className="min-w-[10rem]">{statusSelect(s)}</div>,
-              new Date(s.updatedAt).toLocaleString(),
+              labTime(s.updatedAt),
               <button key="o" type="button" className="adm-btn" onClick={() => setExpanded(s.id)} aria-label={`Read ${s.projectName}`}>
                 Read
               </button>,

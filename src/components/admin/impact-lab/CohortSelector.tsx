@@ -12,6 +12,7 @@ export interface CohortSummary {
   latestRunName: string | null
   latestRunAt: string | null
   isActive: boolean
+  eventName: string | null
 }
 
 interface CohortSelectorProps {
@@ -30,7 +31,7 @@ export function CohortSelector({ cohorts, loading, error, selected, onChange }: 
     <select aria-label="Event" value={selected} onChange={(e) => onChange(e.target.value)} className="adm-input">
       {cohorts.map((c) => (
         <option key={c.cohort} value={c.cohort}>
-          {c.cohort} · {c.participantCount} {c.participantCount === 1 ? "person" : "people"}
+          {c.eventName ?? c.cohort}
           {c.isActive ? " (live)" : ""}
         </option>
       ))}
@@ -45,20 +46,19 @@ export function CohortDetails({ cohorts, loading, error, selected }: Omit<Cohort
   return (
     <details className="lab-fold">
       <summary>
+        <span>
+          {current.participantCount} {current.participantCount === 1 ? "person" : "people"}
+        </span>
         {current.isActive ? <span data-tone="go">Live event</span> : <span data-tone="wait">Archive, not the live event</span>}
         <span>
           {current.runCount} run{current.runCount === 1 ? "" : "s"}
-          {current.hasFinalRun ? ", final set" : ""}
+          {current.hasFinalRun ? ", teams final" : ""}
         </span>
       </summary>
-      {current.isActive ? (
-        <p className="text-sm text-[var(--adm-text-2)]">
-          {current.cohort}: {current.participantCount} on the list.
-        </p>
-      ) : (
+      <p className="lab-meta">{current.cohort}</p>
+      {!current.isActive && (
         <Notice tone="wait">
-          Viewing <strong>{current.cohort}</strong>, not the live event. Admin actions here still write to it;
-          participants aren&apos;t interacting with it any more.
+          Admin actions here still write to this event; participants aren&apos;t interacting with it any more.
         </Notice>
       )}
     </details>

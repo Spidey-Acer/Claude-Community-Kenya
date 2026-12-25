@@ -232,13 +232,13 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
 
   if (error) {
     return (
-      <div className="p-3 bg-[var(--adm-ground)] border-t border-[var(--adm-line)] text-[13px] font-mono text-[var(--adm-fail)]">
+      <div className="p-3 bg-[var(--adm-ground)] border-t border-[var(--adm-line)] text-sm text-[var(--adm-fail)]">
         {error}
       </div>
     )
   }
 
-  if (!detail) return null
+  if (!detail) return <p role="alert" className="lab-alert m-3">{error ?? "This run could not be loaded."}</p>
 
   const { result } = detail
   const summaryByTeam = new Map(
@@ -280,20 +280,20 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
     newTeamName.trim() !== "" && newTeamMembers.length > 0 && (tracks.length === 0 || newTeamTrack !== "")
 
   return (
-    <div className="p-4 space-y-3 bg-[var(--adm-ground)] border-t border-[var(--adm-line)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded">
+    <div className="space-y-3 border-t border-[var(--adm-line)] bg-[var(--adm-ground)] p-3">
+      <div className="lab-bar">
         {rosterLocked ? (
           <button
             onClick={() => setRosterLock(false)}
             disabled={lockBusy}
             className="adm-btn" data-variant="primary"
           >
-            {lockBusy && <Loader2 className="w-3 h-3 animate-spin" />}
+            {lockBusy && <Loader2 className="h-4 w-4 animate-spin" />}
             Teams locked · Unlock
           </button>
         ) : confirmingLock ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-mono text-[var(--adm-wait)]">
+            <span className="text-sm text-[var(--adm-wait)]">
               Lock the roster? Members lose add/drop; the desk can still move people.
             </span>
             <button
@@ -301,13 +301,13 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
               disabled={lockBusy}
               className="adm-btn"
             >
-              {lockBusy && <Loader2 className="w-3 h-3 animate-spin" />}
+              {lockBusy && <Loader2 className="h-4 w-4 animate-spin" />}
               Confirm lock
             </button>
             <button
               onClick={() => setConfirmingLock(false)}
               disabled={lockBusy}
-              className="px-2.5 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:text-[var(--adm-text)]"
+              className="adm-btn" data-variant="ghost"
             >
               Cancel
             </button>
@@ -323,30 +323,30 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
       </div>
 
       {result.warnings.length > 0 && (
-        <div className="p-2 bg-[color-mix(in_srgb,var(--adm-wait)_5%,transparent)] border border-[color-mix(in_srgb,var(--adm-wait)_20%,transparent)] rounded text-[13px] font-mono text-[var(--adm-wait)] space-y-0.5">
-          {result.warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}
+        <div className="lab-warn">
+          {result.warnings.map((w, i) => <div key={i}>{w}</div>)}
         </div>
       )}
 
       {moveWarning && (
-        <div className="p-2 bg-[color-mix(in_srgb,var(--adm-wait)_5%,transparent)] border border-[color-mix(in_srgb,var(--adm-wait)_20%,transparent)] rounded text-[13px] font-mono text-[var(--adm-wait)]">
-          ⚠ {moveWarning}
+        <div className="lab-warn">
+          {moveWarning}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="lab-bar">
         <button
           onClick={numberTables}
           disabled={numberingTables}
           className="adm-btn"
         >
-          {numberingTables ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+          {numberingTables ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Number tables 1..N
         </button>
 
         {confirmingRename ? (
           <>
-            <span className="text-[13px] font-mono text-[var(--adm-wait)]">
+            <span className="text-sm text-[var(--adm-wait)]">
               Rename every numbered team after its table? Overwrites current names.
             </span>
             <button
@@ -354,13 +354,13 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
               disabled={renamingTeams}
               className="adm-btn"
             >
-              {renamingTeams ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+              {renamingTeams ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Confirm rename
             </button>
             <button
               onClick={() => setConfirmingRename(false)}
               disabled={renamingTeams}
-              className="px-2.5 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:text-[var(--adm-text)]"
+              className="adm-btn" data-variant="ghost"
             >
               Cancel
             </button>
@@ -376,7 +376,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
 
         {confirmingRenameTableOnly ? (
           <>
-            <span className="text-[13px] font-mono text-[var(--adm-wait)]">
+            <span className="text-sm text-[var(--adm-wait)]">
               Rename every numbered team to just its table, dropping any track label? Overwrites current names.
             </span>
             <button
@@ -384,13 +384,13 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
               disabled={renamingTeamsTableOnly}
               className="adm-btn"
             >
-              {renamingTeamsTableOnly ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+              {renamingTeamsTableOnly ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Confirm rename
             </button>
             <button
               onClick={() => setConfirmingRenameTableOnly(false)}
               disabled={renamingTeamsTableOnly}
-              className="px-2.5 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:text-[var(--adm-text)]"
+              className="adm-btn" data-variant="ghost"
             >
               Cancel
             </button>
@@ -407,25 +407,25 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {result.teams.map((team) => (
-          <div key={team.id} className="p-3 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg space-y-2">
+          <div key={team.id} className="lab-box space-y-2">
             <div className="flex items-center justify-between">
-              <div className="text-[13px] font-mono text-[var(--adm-text)]">
+              <div className="text-sm text-[var(--adm-text)]">
                 {team.name}
-                {team.locked && <span className="ml-2 text-[13px] text-[var(--adm-wait)]">[locked]</span>}
+                {team.locked && <span className="ml-2 text-sm text-[var(--adm-wait)]">[locked]</span>}
                 {team.trackKey && (
                   <span
-                    className={`ml-2 rounded border px-1.5 py-0.5 text-[13px] ${trackTone(team.trackKey).pill}`}
+                    className={`ml-2 rounded border px-1.5 py-0.5 text-sm ${trackTone(team.trackKey).pill}`}
                   >
                     {team.trackKey}
                   </span>
                 )}
               </div>
-              <div className="text-[13px] font-mono font-bold text-[var(--adm-go)]">
+              <div className="text-sm font-bold text-[var(--adm-go)]">
                 {team.score.total}<span className="text-[var(--adm-muted)]">/100</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-[13px] font-mono text-[var(--adm-text-2)]">
+            <div className="flex items-center gap-2 text-sm text-[var(--adm-text-2)]">
               {typeof team.table === "number" && <span className="text-[var(--adm-wait)]">Table {team.table}</span>}
               <label htmlFor={`table-${team.id}`} className="sr-only">
                 {`Set table number for ${team.name}`}
@@ -445,14 +445,14 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                   if (value === (team.table ?? null)) return
                   setTable(team.id, value)
                 }}
-                className="adm-input w-16"
+                className="adm-input max-w-28"
               />
             </div>
 
             <div className="space-y-1">
               {team.memberIds.map((id) => (
-                <div key={id} className="flex items-center justify-between gap-2 text-[13px] font-mono text-[var(--adm-text-2)]">
-                  <span className="truncate">{directory.get(id)?.fullName ?? id}</span>
+                <div key={id} className="lab-member text-sm text-[var(--adm-text-2)]">
+                  <span>{directory.get(id)?.fullName ?? id}</span>
                   <select
                     aria-label={`Move ${directory.get(id)?.fullName ?? id}`}
                     value={team.id}
@@ -461,7 +461,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                       const value = e.target.value
                       move(id, value === "__unassign__" ? null : value)
                     }}
-                    className="adm-input shrink-0"
+                    className="adm-input"
                   >
                     {result.teams.map((t) => (
                       <option key={t.id} value={t.id}>{t.name}</option>
@@ -473,10 +473,10 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
             </div>
 
             {summaryByTeam.has(team.id) && (
-              <p className="text-[13px] leading-relaxed text-[var(--adm-muted)] border-l-2 border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] pl-2">
+              <p className="text-sm leading-relaxed text-[var(--adm-muted)] border-l-2 border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] pl-2">
                 {summaryByTeam.get(team.id)!.summary}
                 {summaryByTeam.get(team.id)!.source === "ai" && (
-                  <span className="ml-1.5 text-[13px] font-mono text-[var(--adm-go)]">claude</span>
+                  <span className="ml-1.5 text-sm text-[var(--adm-go)]">claude</span>
                 )}
               </p>
             )}
@@ -484,17 +484,17 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
             <div className="space-y-1 pt-1">
               {team.score.dimensions.map((d) => (
                 <div key={d.key} className="flex items-center gap-2">
-                  <span className="text-[13px] font-mono text-[var(--adm-muted)] w-28 flex-shrink-0">{DIMENSION_LABEL[d.key] ?? d.key}</span>
+                  <span className="text-sm text-[var(--adm-muted)] w-28 flex-shrink-0">{DIMENSION_LABEL[d.key] ?? d.key}</span>
                   <div className="flex-1 h-1.5 bg-[var(--adm-l2)] rounded overflow-hidden">
                     <div className="h-full bg-[var(--adm-go)]" style={{ width: `${Math.round(d.raw * 100)}%` }} />
                   </div>
-                  <span className="text-[13px] font-mono text-[var(--adm-muted)] w-8 text-right">{Math.round(d.raw * 100)}%</span>
+                  <span className="text-sm text-[var(--adm-muted)] w-8 text-right">{Math.round(d.raw * 100)}%</span>
                 </div>
               ))}
             </div>
 
             {team.score.penalties.length > 0 && (
-              <div className="text-[13px] font-mono text-[var(--adm-fail)] space-y-0.5">
+              <div className="text-sm text-[var(--adm-fail)] space-y-0.5">
                 {team.score.penalties.map((p, i) => <div key={i}>−{p.points} {p.reason}</div>)}
               </div>
             )}
@@ -503,11 +503,11 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
       </div>
 
       {result.unassignedIds.length > 0 && (
-        <div className="p-2 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded text-[13px] font-mono text-[var(--adm-text-2)] space-y-1.5">
+        <div className="lab-box space-y-2 text-sm text-[var(--adm-text-2)]">
           <span className="text-[var(--adm-muted)]">Unassigned:</span>
           {result.unassignedIds.map((id) => (
-            <div key={id} className="flex items-center justify-between gap-2">
-              <span className="truncate">{directory.get(id)?.fullName ?? id}</span>
+            <div key={id} className="lab-member">
+              <span>{directory.get(id)?.fullName ?? id}</span>
               <select
                 aria-label={`Add ${directory.get(id)?.fullName ?? id} to a team`}
                 value=""
@@ -515,7 +515,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                 onChange={(e) => {
                   if (e.target.value) move(id, e.target.value)
                 }}
-                className="adm-input shrink-0"
+                className="adm-input"
               >
                 <option value="" disabled>Add to…</option>
                 {result.teams.map((t) => (
@@ -528,13 +528,14 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
       )}
 
       {teamless.length > 0 && (
-        <div className="p-2 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded text-[13px] font-mono text-[var(--adm-text-2)] space-y-2">
+        <div className="lab-box space-y-2 text-sm text-[var(--adm-text-2)]">
           <span className="text-[var(--adm-muted)]">Add a new team (people on no team — nobody is moved):</span>
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {teamless.map(([id, entry]) => (
-              <label key={id} className="flex items-center gap-1 text-[var(--adm-text)]">
+              <label key={id} className="flex gap-2 text-[var(--adm-text)]">
                 <input
                   type="checkbox"
+                  className="lab-tick"
                   checked={newTeamMembers.includes(id)}
                   onChange={(e) =>
                     setNewTeamMembers((ids) => (e.target.checked ? [...ids, id] : ids.filter((x) => x !== id)))
@@ -572,21 +573,21 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
               disabled={!canAddTeam || addingTeam}
               className="adm-btn" data-variant="primary"
             >
-              {addingTeam ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+              {addingTeam ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Add team
             </button>
           </div>
         </div>
       )}
 
-      <section className="bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg overflow-hidden">
+      <section className="lab-step">
         <button
           type="button"
           onClick={() => setFinalListOpen(!finalListIsOpen)}
           aria-expanded={finalListIsOpen}
-          className="flex w-full items-center justify-between px-3 py-2 text-left"
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between px-3 text-left"
         >
-          <span className="font-mono text-[13px] text-[var(--adm-text-2)]">
+          <span className="text-sm text-[var(--adm-text-2)]">
             Final list
           </span>
           {finalListIsOpen ? (
@@ -599,7 +600,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
         {finalListIsOpen && (
           <div className="border-t border-[var(--adm-line)] p-3 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
+              <p className="text-sm text-[var(--adm-text-2)]">
                 {finalList.summary.teamCount} teams · {finalList.summary.placedCount} placed ·{" "}
                 {finalList.summary.checkedInCount} checked in ·{" "}
                 {finalList.summary.checkedInWithoutTeamCount} checked in without a team
@@ -608,15 +609,15 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                 href={`/api/admin/impact-lab/runs/${runId}/export?view=final`}
                 className="adm-btn"
               >
-                <Download className="w-3 h-3" />
+                <Download className="h-4 w-4" />
                 Download final list
               </a>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {finalList.teams.map((team) => (
-                <div key={team.id} className="p-2 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-[13px] font-mono text-[var(--adm-text)]">
+                <div key={team.id} className="lab-box space-y-1">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--adm-text)]">
                     <span>{team.name}</span>
                     {typeof team.table === "number" && (
                       <span className="text-[var(--adm-wait)]">Table {team.table}</span>
@@ -629,7 +630,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                   </div>
                   <ul className="space-y-0.5">
                     {team.members.map((m) => (
-                      <li key={m.id} className="flex items-center gap-1.5 text-[13px] font-mono text-[var(--adm-text-2)]">
+                      <li key={m.id} className="flex items-center gap-1.5 text-sm text-[var(--adm-text-2)]">
                         <span
                           aria-hidden="true"
                           className={`h-1.5 w-1.5 rounded-full ${m.checkedIn ? "bg-[var(--adm-go)]" : "bg-[var(--adm-l3)]"}`}
@@ -644,12 +645,12 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
             </div>
 
             <div>
-              <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
+              <p className="text-sm text-[var(--adm-text-2)]">
                 Checked in, no team ({finalList.checkedInNoTeam.length})
               </p>
               <ul className="mt-1 space-y-0.5">
                 {finalList.checkedInNoTeam.map((p) => (
-                  <li key={p.id} className="text-[13px] font-mono text-[var(--adm-text-2)]">{p.fullName}</li>
+                  <li key={p.id} className="text-sm text-[var(--adm-text-2)]">{p.fullName}</li>
                 ))}
               </ul>
             </div>
@@ -658,12 +659,12 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                 does it); organisers just need to see who is still asking so
                 they can walk the floor and place anyone nobody picked up. */}
             <div>
-              <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
+              <p className="text-sm text-[var(--adm-text-2)]">
                 Open join requests: {openJoinRequests.length}
               </p>
               <ul className="mt-1 space-y-0.5">
                 {openJoinRequests.map((r) => (
-                  <li key={r.id} className="text-[13px] font-mono text-[var(--adm-text-2)]">
+                  <li key={r.id} className="text-sm text-[var(--adm-text-2)]">
                     {directory.get(r.participantId)?.fullName ?? r.participantId}
                     {r.trackKey && (
                       <span className="text-[var(--adm-muted)]">
@@ -677,12 +678,12 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
             </div>
 
             <div>
-              <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
+              <p className="text-sm text-[var(--adm-text-2)]">
                 On a team, not checked in ({finalList.onTeamNotCheckedIn.length})
               </p>
               <ul className="mt-1 space-y-0.5">
                 {finalList.onTeamNotCheckedIn.map((p) => (
-                  <li key={p.id} className="text-[13px] font-mono text-[var(--adm-text-2)]">{p.fullName}</li>
+                  <li key={p.id} className="text-sm text-[var(--adm-text-2)]">{p.fullName}</li>
                 ))}
               </ul>
             </div>

@@ -49,7 +49,7 @@ export const faqs: FAQ[] = [
     category: "general",
     question: "How do I get started?",
     answer:
-      "Join our Discord server — that's our home base for daily discussions, help, and announcements. From there, RSVP for upcoming events and connect with other members. Visit our Join page for all the links.",
+      "Join our WhatsApp group first: most of the community is there, and announcements land there. Our Discord server is there too, for longer help and project chat. From there, RSVP for upcoming events and connect with other members. Visit our Join page for all the links.",
   },
   // Events
   {

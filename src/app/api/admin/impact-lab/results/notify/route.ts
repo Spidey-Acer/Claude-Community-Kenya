@@ -6,6 +6,8 @@ import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { validCohort } from "@/lib/impact-lab/event-lifecycle"
+import { NO_COHORT } from "@/lib/impact-lab/require-cohort"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
 import { isResultsSnapshot } from "@/lib/impact-lab/results"
 import { loadTeamFeedback } from "@/lib/impact-lab/results-input"
@@ -197,7 +199,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Invalid request body." }, { status: 400 })
   }
 
-  const cohort = await resolveAdminCohort(parsed.data.cohort)
+  const cohort = validCohort(parsed.data.cohort)
+  if (!cohort) return NextResponse.json({ success: false, error: NO_COHORT }, { status: 400 })
   const run = await loadPublishedRun(cohort)
   if (!run.ok) {
     return NextResponse.json({ success: false, error: run.error }, { status: run.status })

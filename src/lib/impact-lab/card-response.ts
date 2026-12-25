@@ -17,6 +17,7 @@
  * `cardHonours`), the primary by default; past the last one is a 404.
  */
 
+import sharp from "sharp"
 import { cardFileName, renderCard, type CardSize } from "./card-render"
 import { findResultCardBySlug } from "./result-card-store"
 import { cardHonours, parseHonourIndex, type PublicResultCard } from "./result-card"
@@ -42,6 +43,9 @@ const NO_STORE = { "Cache-Control": "private, no-store" }
 /** Five minutes fresh, ten more stale while a fresh render is fetched (ruling 2026-09-21). */
 export const CARD_CACHE_CONTROL = "public, max-age=300, stale-while-revalidate=600"
 
+/** Twice the widest a winner's picture is shown on an event page. */
+export const CARD_THUMBNAIL_WIDTH = 600
+
 /** The raw `?honour=` value off a route's request URL, for `cardResponseForSlug`. */
 export function honourParam(request: Request): string | null {
   return new URL(request.url).searchParams.get("honour")
@@ -50,7 +54,7 @@ export function honourParam(request: Request): string | null {
 export async function cardResponseForSlug(
   slug: string,
   size: CardSize,
-  options: { download: boolean; fallback: boolean; honour?: string | null }
+  options: { download: boolean; fallback: boolean; honour?: string | null; thumbnail?: boolean }
 ): Promise<Response> {
   const index = parseHonourIndex(options.honour ?? null)
   if (index === undefined) {
@@ -71,6 +75,11 @@ export async function cardResponseForSlug(
   headers.set("Cache-Control", CARD_CACHE_CONTROL)
   if (options.download) {
     headers.set("Content-Disposition", `attachment; filename="${cardFileName(card, size, honour)}"`)
+  }
+  if (options.thumbnail) {
+    const small = await sharp(Buffer.from(await image.arrayBuffer())).resize(CARD_THUMBNAIL_WIDTH).png({ palette: true }).toBuffer()
+    headers.delete("Content-Length")
+    return new Response(new Uint8Array(small), { status: 200, headers })
   }
   return new Response(image.body, { status: 200, headers })
 }

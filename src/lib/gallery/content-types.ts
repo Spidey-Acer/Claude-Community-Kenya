@@ -11,3 +11,14 @@ export const GALLERY_CONTENT_TYPES = [
   "image/heic",
   "image/heif",
 ] as const
+
+/** The stored original's ending, taken from the checked type and nothing else. */
+export const GALLERY_EXTENSIONS: Record<(typeof GALLERY_CONTENT_TYPES)[number], string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+  "image/heic": "heic",
+  "image/heif": "heif",
+}

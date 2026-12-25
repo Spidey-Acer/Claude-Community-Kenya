@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
   title: "Sign in",
+  description: "Sign in to your Claude Community Kenya account.",
   alternates: { canonical: "/login" },
   robots: { index: false, follow: false },
 };

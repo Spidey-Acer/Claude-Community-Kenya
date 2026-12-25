@@ -1,9 +1,12 @@
 "use client"
 
+import { labTime } from "./labDate"
 import { useCallback, useEffect, useState } from "react"
 import { ExternalLink, Eye, EyeOff, Loader2, Mail } from "lucide-react"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
 import { isShowcased, showcaseGrantedBy, type ShowcaseEntry } from "@/lib/impact-lab/results"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
 
 /**
  * Cards tab: every team's share card for the cohort's final run, grouped by
@@ -222,7 +225,7 @@ export function CardsTab({ cohort }: { cohort: string }) {
 
   if (error) {
     return (
-      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
+      <div className="lab-alert">
         {error}
       </div>
     )
@@ -230,7 +233,7 @@ export function CardsTab({ cohort }: { cohort: string }) {
 
   if (loading || !data || !status || !counts) {
     return (
-      <div className="p-8 text-center">
+      <div className="p-8 text-center" role="status" aria-label="Loading">
         <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
@@ -282,17 +285,14 @@ function ShowcaseSwitch({
         disabled={busy}
         onClick={() => onChange(!checked)}
         title="Showcase on event page"
-        className={
-          checked
-            ? "inline-flex items-center gap-1 rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-go)] hover:bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] disabled:opacity-40"
-            : "inline-flex items-center gap-1 rounded border border-[var(--adm-line)] bg-[var(--adm-l2)] px-2 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:bg-[var(--adm-l3)] disabled:opacity-40"
-        }
+        className="adm-btn"
+        data-variant={checked ? "primary" : undefined}
       >
-        {checked ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        {checked ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
         Showcase on event page
       </button>
       {checked && by && (
-        <span className="text-[13px] font-mono text-[var(--adm-muted)]">
+        <span className="text-sm text-[var(--adm-muted)]">
           &middot; {by}
         </span>
       )}
@@ -337,20 +337,17 @@ function ShowcaseHeader({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3">
+    <div className="lab-box space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[13px] font-mono text-[var(--adm-text)]">
+        <span className="text-sm text-[var(--adm-text)]">
           Showcased: <span className="text-[var(--adm-go)]">{showcasedCount}</span> of {total}
         </span>
         <button
           type="button"
           disabled={busy}
           onClick={() => run("all")}
-          className={
-            armed === "all"
-              ? "rounded border border-[color-mix(in_srgb,var(--adm-go)_60%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-go)] disabled:opacity-40"
-              : "rounded border border-[var(--adm-line)] bg-[var(--adm-l2)] px-2 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:bg-[var(--adm-l3)] disabled:opacity-40"
-          }
+          className="adm-btn"
+          data-variant={armed === "all" ? "primary" : undefined}
         >
           {armed === "all" ? "Click again to showcase all" : "Showcase all"}
         </button>
@@ -358,18 +355,15 @@ function ShowcaseHeader({
           type="button"
           disabled={busy}
           onClick={() => run("clear")}
-          className={
-            armed === "clear"
-              ? "rounded border border-[color-mix(in_srgb,var(--adm-fail)_60%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_16%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-fail)] disabled:opacity-40"
-              : "rounded border border-[var(--adm-line)] bg-[var(--adm-l2)] px-2 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:bg-[var(--adm-l3)] disabled:opacity-40"
-          }
+          className="adm-btn"
+          data-variant={armed === "clear" ? "danger" : undefined}
         >
           {armed === "clear" ? "Click again to clear all" : "Clear all"}
         </button>
         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--adm-muted)]" />}
       </div>
       {error && (
-        <p role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+        <p role="alert" className="text-sm text-[var(--adm-fail)]">
           {error}
         </p>
       )}
@@ -410,15 +404,14 @@ export function CardsView({
   cardSrc?: typeof cardUrl
 }) {
   const publishedOn = status.publishedAt
-    ? new Date(status.publishedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
+    ? labTime(status.publishedAt)
     : null
   const showcasedCount = data.teams.filter((t) => isShowcased({ showcase }, t.teamId)).length
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">Share cards</h2>
-        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
+        <p className="text-sm text-[var(--adm-text-2)]">
           {status.published ? (
             <>
               Results published {publishedOn}. Emails:{" "}
@@ -438,7 +431,7 @@ export function CardsView({
       {previewError && (
         <div
           role="alert"
-          className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]"
+          className="lab-alert"
         >
           {previewError}
         </div>
@@ -460,24 +453,19 @@ export function CardsView({
       )}
 
       {data.teams.length === 0 && (
-        <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-          No team in this run has a result yet.
-        </p>
+        <EmptyState message="No team in this run has a result yet." />
       )}
 
       {GROUP_ORDER.map((group) => {
         const teams = data.teams.filter((t) => t.group === group)
         if (teams.length === 0) return null
         return (
-          <section key={group} className="space-y-3">
-            <h3 className="text-[13px] font-mono text-[var(--adm-muted)]">
-              {GROUP_LABEL[group]} <span className="text-[var(--adm-muted)]">({teams.length})</span>
-            </h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <Panel key={group} title={`${GROUP_LABEL[group]} (${teams.length})`}>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {teams.map((team) => (
                 <article
                   key={team.teamId}
-                  className={`space-y-3 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3 ${team.honours.length > 1 ? "sm:col-span-2" : ""}`}
+                  className={`lab-box min-w-0 space-y-3 ${team.honours.length > 1 ? "sm:col-span-2" : ""}`}
                 >
                   {/* One card per honour, side by side for a team with two. */}
                   <div className="flex gap-3">
@@ -494,35 +482,35 @@ export function CardsView({
                         />
                         <div className="flex flex-wrap items-center gap-2">
                           {team.honours.length > 1 && (
-                            <span className="text-[13px] font-mono text-[var(--adm-muted)]">{honour.placingLine}</span>
+                            <span className="text-sm text-[var(--adm-muted)]">{honour.placingLine}</span>
                           )}
                           <a
                             href={cardSrc(cohort, team.teamId, "portrait", index)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded border border-[var(--adm-line)] px-2 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:border-[var(--adm-line-strong)] hover:text-[var(--adm-text)]"
+                            className="adm-btn flex-1"
                           >
-                            <ExternalLink className="h-3 w-3" /> Portrait
+                            <ExternalLink className="h-4 w-4" /> Portrait
                           </a>
                           <a
                             href={cardSrc(cohort, team.teamId, "story", index)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded border border-[var(--adm-line)] px-2 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:border-[var(--adm-line-strong)] hover:text-[var(--adm-text)]"
+                            className="adm-btn flex-1"
                           >
-                            <ExternalLink className="h-3 w-3" /> Story
+                            <ExternalLink className="h-4 w-4" /> Story
                           </a>
                         </div>
                       </div>
                     ))}
                   </div>
                   <div>
-                    <p className="text-sm font-mono font-semibold text-[var(--adm-text)]">{team.projectName}</p>
-                    <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
+                    <p className="text-sm font-semibold text-[var(--adm-text)]">{team.projectName}</p>
+                    <p className="text-sm text-[var(--adm-text-2)]">
                       {team.teamName} &middot; {team.honours.map((h) => h.placingLine).join(" + ")}
                       {team.overallRank !== null ? ` \u00b7 ${ordinal(team.overallRank)} overall` : ""}
                     </p>
-                    <p className="text-[13px] font-mono text-[var(--adm-muted)]">
+                    <p className="text-sm text-[var(--adm-muted)]">
                       {team.members.length} member{team.members.length === 1 ? "" : "s"}
                       {team.members.length > 0 ? `: ${team.members.join(", ")}` : ""}
                     </p>
@@ -533,7 +521,7 @@ export function CardsView({
                       onClick={() => onPreviewEmail(team.teamId)}
                       className="adm-btn"
                     >
-                      <Mail className="h-3 w-3" /> Preview email
+                      <Mail className="h-4 w-4" /> Preview email
                     </button>
                     {status.published && (
                       <ShowcaseSwitch
@@ -547,7 +535,7 @@ export function CardsView({
                 </article>
               ))}
             </div>
-          </section>
+          </Panel>
         )
       })}
     </div>

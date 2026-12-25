@@ -4,6 +4,7 @@ import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useCallback, useEffect, useState } from "react"
 import { AlertTriangle, Loader2, Send } from "lucide-react"
 import { apiGet, apiSend } from "../api"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
 
 interface NotifyCounts {
   queued: number
@@ -100,7 +101,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
 
   if (published === null && !loadError) {
     return (
-      <div className="p-8 text-center">
+      <div className="p-8 text-center" role="status" aria-label="Loading">
         <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
@@ -108,7 +109,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
 
   if (loadError) {
     return (
-      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
+      <div className="lab-alert">
         {loadError}
       </div>
     )
@@ -116,9 +117,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
 
   if (!published) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-        Publish results above to unlock the send panel.
-      </p>
+      <EmptyState message="Publish results above to unlock the send panel." />
     )
   }
 
@@ -127,8 +126,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">Send results email</h2>
-        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
+        <p className="mt-1 text-sm text-[var(--adm-text-2)]">
           Sends the standalone results email — winners and each team&apos;s own scorecard — to
           every published recipient. Resumable: a repeat press only reaches whoever is still
           unsent.
@@ -137,7 +135,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
 
       <div
         role="alert"
-        className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-wait)]"
+        className="lab-warn flex items-start gap-2"
       >
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
@@ -155,7 +153,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
       </div>
 
       {counts && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2">
           {[
             { label: "Queued", value: counts.queued, color: "var(--adm-text-2)" },
             { label: "Sent", value: counts.sent, color: "var(--adm-go)" },
@@ -165,10 +163,10 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
               key={stat.label}
               className="rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3 text-center"
             >
-              <p className="text-lg font-mono font-bold" style={{ color: stat.color }}>
+              <p className="text-lg font-bold" style={{ color: stat.color }}>
                 {stat.value}
               </p>
-              <p className="text-[13px] font-mono text-[var(--adm-muted)]">
+              <p className="text-sm text-[var(--adm-muted)]">
                 {stat.label}
               </p>
             </div>
@@ -187,24 +185,24 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
           {sending ? "Sending…" : "Send next 25"}
         </button>
         {remaining === 0 && counts && (
-          <span className="text-[13px] font-mono text-[var(--adm-go)]">Everyone has been sent.</span>
+          <span className="text-sm text-[var(--adm-go)]">Everyone has been sent.</span>
         )}
         {lastResult && (
-          <span className="text-[13px] font-mono text-[var(--adm-text-2)]">
+          <span className="text-sm text-[var(--adm-text-2)]">
             Last batch: {lastResult.sent} sent, {lastResult.failed} failed, {lastResult.remaining}{" "}
             remaining.
           </span>
         )}
         {sendError && (
-          <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+          <span role="alert" className="text-sm text-[var(--adm-fail)]">
             {sendError}
           </span>
         )}
       </div>
 
-      <div className="space-y-2 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4">
+      <div className="lab-box space-y-2">
         <label className="block max-w-sm">
-          <span className="text-[13px] font-mono text-[var(--adm-muted)]">
+          <span className="text-sm text-[var(--adm-muted)]">
             Send to one address first
           </span>
           <div className="mt-1 flex gap-2">
@@ -225,9 +223,9 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
             </button>
           </div>
         </label>
-        {testResult && <p className="text-[13px] font-mono text-[var(--adm-go)]">{testResult}</p>}
+        {testResult && <p className="text-sm text-[var(--adm-go)]">{testResult}</p>}
         {testError && (
-          <p role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+          <p role="alert" className="text-sm text-[var(--adm-fail)]">
             {testError}
           </p>
         )}
@@ -235,7 +233,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
       <ConfirmDialog
         open={asking}
         title="Send result emails?"
-        description={`The next batch of queued participants of ${cohort} (${counts?.queued ?? "all still"} waiting) is emailed their results. A sent email cannot be recalled.`}
+        description={`Up to 25 of the ${remaining} published recipients of ${cohort} still waiting are each emailed the winners and their own team's scorecard. A sent email cannot be recalled.`}
         confirmLabel="Send emails"
         onCancel={() => setAsking(false)}
         onConfirm={() => void sendNext()}
