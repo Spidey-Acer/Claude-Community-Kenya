@@ -8,7 +8,7 @@
 }
 .header[data-cover] :is(span, nav a, button) { color: var(--scrim-text); }
 .header[data-cover] nav :is(a, button):hover { background: rgb(255 255 255 / 13%); border-radius: var(--radius-ctl); }
-.header[data-cover] :focus-visible, .hero :focus-visible, .join :focus-visible,
+.header[data-cover] :focus-visible, .home .hero :focus-visible, .home .join :focus-visible,
 .profile:focus-visible .typeFace { outline-color: var(--scrim-text); }
 @media (max-width: 359px) {
   .header > div { gap: 6px; padding-inline: 12px; }
@@ -192,7 +192,7 @@
   .home .intro h1 { font-size: min(6vw, 9.5svh); }
   .intro > p { font-size: .875rem; margin-block: 6px; line-height: 1.35; }
   .intro .actions a { min-height: 44px; padding-inline: .75rem; }
-  .intro .actions a span { display: none; }
+  .intro .actions a span span { display: none; }
 }
 
 /* Editorial pages. Objects with thickness come from kit/Slab; this file only
@@ -279,6 +279,8 @@
 .typeFace :is(p, .kicker) { color: inherit; font-size: .875rem; font-weight: 600; }
 .profiles { display: grid; gap: 2.25rem var(--gutter); }
 .profile, .post, .ticket { display: block; position: relative; }
+/* Prints overlap their neighbours: the focused one comes to the front. */
+.profile:focus-visible, .post:focus-visible { z-index: 1; }
 .home .profile h3 { font-size: clamp(2.125rem, 4.6vw, 4rem); line-height: 1; }
 .profile .typeFace { min-height: 15rem; }
 .profile:nth-child(odd) .typeFace { background: var(--band-bg); color: var(--on-band); }

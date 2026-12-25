@@ -227,7 +227,7 @@ export function SpeakPanel() {
       </Button>
       <p className="font-inter text-small text-ink-muted">
         By sending this, you agree to the{" "}
-        <Link href="/code-of-conduct" className="font-semibold text-clay hover:text-clay-dark">
+        <Link href="/code-of-conduct" className="-my-3 inline-block py-3 font-semibold text-clay hover:text-clay-dark">
           CCK Code of Conduct
         </Link>
         .

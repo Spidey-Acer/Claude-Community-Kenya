@@ -2,7 +2,7 @@
 
 /**
  * KaribuEvents: the /events page, built for a phone. Order: title and lead, a
- * sticky filter bar (city chips plus a type select), the next event as one
+ * sticky filter bar (city chips plus a type select), each coming event as a
  * large ticket (or the empty state), then past events grouped by month: a
  * print for an event with a public photo, a small ticket for one without.
  *
@@ -176,18 +176,14 @@ export function KaribuEvents({ events, mombasaPhotos }: { events: Event[]; momba
         <h2 id="coming-up" className={objects.heading}>Coming up</h2>
         {upcoming.length > 0 ? (
           <div className="flex flex-col gap-6">
-            <EventTicket
-              event={upcoming[0]}
-              href={`/events/${upcoming[0].slug}`}
-              actionLabel={ACTION_LABEL[eventAction(upcoming[0])]}
-            />
-            {upcoming.length > 1 && (
-              <ul className={styles.tickets}>
-                {upcoming.slice(1).map((event) => (
-                  <li key={event.slug}><EventTicket event={event} href={`/events/${event.slug}`} /></li>
-                ))}
-              </ul>
-            )}
+            {upcoming.map((event) => (
+              <EventTicket
+                key={event.slug}
+                event={event}
+                href={`/events/${event.slug}`}
+                actionLabel={ACTION_LABEL[eventAction(event)]}
+              />
+            ))}
           </div>
         ) : filtersHideUpcoming ? (
           <div className="flex flex-col items-start gap-2">

@@ -26,7 +26,6 @@ export type Voice = Publication & Credit & { kind: "voice"; quote: string };
 export type Profile = Publication & Credit & {
   kind: "profile";
   topic: string;
-  /** A cover is an event scene unless a verified portrait is supplied. */
 };
 export type Entry = Story | Voice | Profile;
 

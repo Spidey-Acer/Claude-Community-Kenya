@@ -1,7 +1,5 @@
 import type { Metadata } from "next"
 import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants"
-import { Suspense } from "react"
-import ShowcaseLoading from "./ShowcaseLoading"
 import { getShowcasePosts } from "@/lib/showcase/queries"
 import { isShowcaseSort } from "@/lib/showcase/ranking"
 import { TYPE_PARAM } from "@/lib/showcase/constants"
@@ -29,11 +27,8 @@ interface ShowcasePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-export default function ShowcasePage(props: ShowcasePageProps) {
-  return <Suspense fallback={<ShowcaseLoading />}><Feed {...props} /></Suspense>
-}
-
-async function Feed({ searchParams }: ShowcasePageProps) {
+// No Suspense skeleton: the feed is in the first HTML, with or without JavaScript.
+export default async function ShowcasePage({ searchParams }: ShowcasePageProps) {
   const params = await searchParams
   const rawSort = typeof params.sort === "string" ? params.sort : "hot"
   const sort = isShowcaseSort(rawSort) ? rawSort : "hot"

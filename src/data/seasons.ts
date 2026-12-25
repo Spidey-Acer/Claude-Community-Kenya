@@ -21,18 +21,24 @@ export interface Season {
 }
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
+const EAT_OFFSET_MS = 3 * 60 * 60 * 1000
 
 export const SEASONS: Season[] = [
   {
     slug: "kenya-ships-2026",
     name: "Kenya Ships 2026",
     start: "2026-10-16",
-    end: "2026-12-05",
+    end: "2027-01-01",
     cities: ["Nairobi", "Mombasa"],
     intro:
-      "A season of build days, workshops and conversations across Nairobi and Mombasa, from mid October to early December.",
+      "A season of build days, workshops and conversations across Nairobi and Mombasa, from mid October 2026 to 1 January 2027.",
   },
 ]
+
+/** `today` shifted so its UTC day reads as the Nairobi day. */
+function inNairobi(today: Date): Date {
+  return new Date(today.getTime() + EAT_OFFSET_MS)
+}
 
 /** True when `date` falls on a day from `season.start` through `season.end`. */
 function withinRange(season: Season, date: Date): boolean {
@@ -53,18 +59,18 @@ export function inSeason(season: Season, date: Date, slug?: string): boolean {
 }
 
 /**
- * The season containing `today`; otherwise the season with the latest `end`,
+ * The season containing `today` (a Nairobi day, UTC+3); otherwise the season with the latest `end`,
  * so a date before every season or after the last one still resolves.
  */
 export function currentSeason(today: Date = new Date()): Season {
-  const live = SEASONS.find((season) => withinRange(season, today))
+  const live = SEASONS.find((season) => withinRange(season, inNairobi(today)))
   if (live) return live
   return SEASONS.reduce((latest, season) => (season.end > latest.end ? season : latest))
 }
 
 /** True when `today` falls within the season, so the season is running now. */
 export function isSeasonLive(season: Season, today: Date = new Date()): boolean {
-  return withinRange(season, today)
+  return withinRange(season, inNairobi(today))
 }
 
 /** The season with this slug, or undefined for an unknown slug. */

@@ -94,7 +94,7 @@ function Cover({ flagPhotos, numbers, nextEvent, lastEvent }: Props) {
             <h1 id="home-title">Learn Claude<br />together.</h1>
             <p>Free, volunteer-run meetups and workshops across Kenya. Beginners welcome.</p>
             <div className={styles.actions}>
-              <Button href="/join">Join <span className="hidden sm:inline">the community</span></Button>
+              <Button href="/join"><span>Join <span className="hidden sm:inline">the community</span></span></Button>
               <Button variant="onDark" href="/events">See events</Button>
             </div>
           </div>

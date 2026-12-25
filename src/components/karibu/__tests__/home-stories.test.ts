@@ -74,3 +74,13 @@ it("reports only completed past events, deduplicated host cities and a sourced c
   expect(homeNumbers([], 0, "2026-12-17")).toEqual([])
   expect(homeNumbers([], 42, "2026-12-17")).toEqual([{ label: "WhatsApp members", value: 42 }])
 })
+
+it("drops the sections whose lists are empty", () => {
+  const html = renderToStaticMarkup(createElement(KaribuHome, {
+    nextEvent: null, season: currentSeason(), seasonLive: false, seasonDates: [], seasonHeld: [],
+    lastEvent: null, posts: [], featured: [], latestReport: null, faqItems: [], flagPhotos: [],
+  }))
+  expect(html).not.toMatch(/blog-title|work-title|report-title/)
+  expect(html).toContain("No event is scheduled right now.")
+  expect(html).not.toContain("<details")
+})

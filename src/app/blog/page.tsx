@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { ListingUnavailable } from "@/components/karibu/ListingUnavailable";
-import BlogLoading from "./BlogLoading";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants";
 import { getBlogPosts } from "@/lib/data";
@@ -29,11 +27,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogPage() {
-  return <Suspense fallback={<BlogLoading />}><BlogIndex /></Suspense>;
-}
-
-async function BlogIndex() {
+// No Suspense skeleton: the list is in the first HTML, with or without JavaScript.
+export default async function BlogPage() {
   // loadPublicPhotos never throws; it fails closed (see src/lib/hidden-photos.ts).
   const [posts, staticPhotos] = await Promise.all([
     getBlogPosts().catch(() => null),

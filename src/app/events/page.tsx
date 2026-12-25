@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { COMMUNITY_SHARE_IMAGE } from "@/lib/constants";
-import { Suspense } from "react";
 import { ListingUnavailable } from "@/components/karibu/ListingUnavailable";
-import EventsLoading from "./EventsLoading";
 import { KaribuEvents } from "@/components/karibu/KaribuEvents";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { getEvents } from "@/lib/data";
@@ -31,18 +29,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function EventsPage() {
-  return (
-    <>
-      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Events" }]} />
-      <Suspense fallback={<EventsLoading />}>
-        <EventList />
-      </Suspense>
-    </>
-  );
-}
-
-async function EventList() {
+// No Suspense skeleton: the list is in the first HTML, with or without JavaScript.
+export default async function EventsPage() {
   const [events, photos] = await Promise.all([getEvents().catch(() => null), loadPublicPhotos()]);
   if (events === null) {
     // Keep a transient read failure out of the ISR cache.
@@ -51,9 +39,12 @@ async function EventList() {
   }
   const visible = withNamedAlbums(photos);
   return (
-    <KaribuEvents
-      events={events.map((event) => leadWithPhoto(event, visible))}
-      mombasaPhotos={visible.mombasaBuildDay}
-    />
+    <>
+      <BreadcrumbSchema items={[{ name: "Home", url: "/" }, { name: "Events" }]} />
+      <KaribuEvents
+        events={events.map((event) => leadWithPhoto(event, visible))}
+        mombasaPhotos={visible.mombasaBuildDay}
+      />
+    </>
   );
 }
