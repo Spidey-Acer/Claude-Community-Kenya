@@ -56,11 +56,22 @@ async function waitlistUrl(eventId: string | undefined): Promise<string | null> 
   return row?.registrationUrl ?? row?.lumaUrl ?? null;
 }
 
+/** The lab behind an event. The ticket still shows if it cannot be read. */
+async function labAt(id: string | undefined, slug: string, title: string): Promise<string | null> {
+  if (!id) return null;
+  try {
+    return await linkedCohortForPublicEvent(id, slug, title);
+  } catch (error) {
+    console.error("[MEMBER_HOME] event lab link failed:", error);
+    return null;
+  }
+}
+
 export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise<NextEvent | null> {
   const [event] = await getUpcomingEvents();
   if (!event) return null;
 
-  const cohort = event.id ? await linkedCohortForPublicEvent(event.id, event.slug, event.title) : null;
+  const cohort = await labAt(event.id, event.slug, event.title);
   const myLab = cohort ? (labs.find((l) => l.cohort === cohort) ?? null) : null;
   const registered = Boolean(myLab) || (event.id ? await onGuestList(event.id, account) : false);
   const open = cohort && !myLab ? await openRegistrationEvent() : null;
