@@ -95,7 +95,7 @@ export function ReactionRow({ slug, initialCounts, initialMine, signedIn }: Reac
       })}
       {!signedIn && (
         <span className="font-inter text-caption text-ink-muted">
-          <Link href="/login" className="text-clay underline-offset-2 hover:underline">
+          <Link href="/login" className="font-semibold text-clay underline underline-offset-2">
             Sign in
           </Link>{" "}
           to react

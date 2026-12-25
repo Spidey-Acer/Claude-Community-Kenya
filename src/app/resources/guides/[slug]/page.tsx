@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BreadcrumbSchema } from "@/components/schema/BreadcrumbSchema";
 import { DigitalDocumentSchema } from "@/components/schema/DigitalDocumentSchema";
-import { getGuideBySlug, getPublishedGuideSlugs } from "@/lib/data";
+import { getGuideBySlug } from "@/lib/data";
 import { GUIDE_AUDIENCE_LABELS, guideMetaLine, type GuideAudience } from "@/lib/guides";
 import { withDownload } from "@/lib/download-url";
 import { ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
@@ -10,12 +10,9 @@ import { BTN_PRIMARY, META, SiteImage } from "@/components/karibu/kit";
 import { formatDay } from "@/lib/dates";
 import { SITE_CONFIG } from "@/lib/constants";
 
-export const revalidate = 600;
-
-export async function generateStaticParams() {
-  const slugs = await getPublishedGuideSlugs().catch(() => []);
-  return slugs.map((slug) => ({ slug }));
-}
+// Rendered on every request. The root layout reads cookies, and a route Next
+// may render statically answers an unknown slug with a 500, not a 404 (#251).
+export const dynamic = "force-dynamic";
 
 interface GuidePageProps {
   params: Promise<{ slug: string }>;

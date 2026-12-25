@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { rateLimit } from "@/lib/rate-limit"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { validCohort } from "@/lib/impact-lab/event-lifecycle"
+import { NO_COHORT } from "@/lib/impact-lab/require-cohort"
 import { impactLabAccountEmail, sendEmailBatch, type BatchEmailItem } from "@/lib/email"
 
 // A full-cohort blast is ~125 emails = 2 Resend batch calls; give the function
@@ -81,7 +82,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Validation failed" }, { status: 400 })
   }
 
-  const cohort = await resolveAdminCohort(parsed.data.cohort)
+  const cohort = validCohort(parsed.data.cohort)
+  if (!cohort) return NextResponse.json({ success: false, error: NO_COHORT }, { status: 400 })
 
   const participants = await prisma.impactLabParticipant.findMany({
     where: { cohort },

@@ -253,7 +253,7 @@ export function JudgeScoring({
     setAssisting(teamId);
     setAssistError(null);
     try {
-      const res = await fetch("/api/admin/impact-lab/judging/assist", {
+      const res = await fetch(`/api/admin/impact-lab/judging/assist?cohort=${encodeURIComponent(cohort)}`, {
         method: "POST",
         headers: await csrfHeaders(),
         body: JSON.stringify({ teamId }),

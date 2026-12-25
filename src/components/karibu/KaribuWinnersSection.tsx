@@ -81,7 +81,7 @@ function WinnerCard({ cell }: { cell: EventWinnerCard }) {
       {/* The picture takes a moment to render the first time: the initial holds the square until it covers it. */}
       <InitialTile name={cell.projectName} />
       <SiteImage
-        src={cell.imageUrl}
+        src={cell.imageUrl && `${cell.imageUrl}${cell.imageUrl.includes("?") ? "&" : "?"}thumb`}
         alt={`${cell.caption}: ${cell.projectName}`}
         fill
         unoptimized

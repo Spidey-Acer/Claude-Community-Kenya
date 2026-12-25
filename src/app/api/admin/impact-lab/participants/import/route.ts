@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit } from "@/lib/rate-limit"
-import { resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { validCohort } from "@/lib/impact-lab/event-lifecycle"
+import { NO_COHORT } from "@/lib/impact-lab/require-cohort"
 import { participantDraftSchema, type ParticipantDraft } from "@/lib/impact-lab/participant-schema"
 
 // A large import must finish in one function invocation — give it headroom
@@ -174,7 +175,8 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const cohort = await resolveAdminCohort(parsed.data.cohort)
+  const cohort = validCohort(parsed.data.cohort)
+  if (!cohort) return NextResponse.json({ success: false, error: NO_COHORT }, { status: 400 })
   const errors: { row: number; error: string }[] = []
 
   // Validate every row; dedupe by email (last occurrence wins) so a repeated
