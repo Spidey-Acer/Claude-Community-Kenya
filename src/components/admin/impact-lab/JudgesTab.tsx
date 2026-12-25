@@ -1,19 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  ChevronRight,
-  Info,
-  Loader2,
-  Minus,
-  Trash2,
-} from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Minus, Trash2 } from "lucide-react"
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { DataTable } from "@/components/admin/ui/DataTable"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
 import { CloseJudgingToggle } from "./CloseJudgingToggle"
+import { Loading, Notice } from "./Notice"
 import { OnStagePanel } from "./OnStagePanel"
 
 interface AuditCriterion {
@@ -89,9 +84,8 @@ export function JudgesTab({ cohort }: { cohort: string }) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   // Which judge the organiser has clicked "Remove scores" on, awaiting the
-  // inline confirm. One at a time: a confirm on every row at once is how the
-  // wrong one gets clicked.
-  const [confirming, setConfirming] = useState<string | null>(null)
+  // confirmation.
+  const [confirming, setConfirming] = useState<JudgeAudit | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
 
@@ -142,7 +136,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
    *
    * The one destructive action on this screen: it exists for test judges left
    * in the average after a rehearsal, and it is irreversible, which is why it
-   * is behind an inline confirm that names the count and the judge.
+   * is behind a confirmation that names the count and the judge.
    */
   async function removeScores(judge: JudgeAudit) {
     if (!data?.finalRunId) return
@@ -187,27 +181,17 @@ export function JudgesTab({ cohort }: { cohort: string }) {
     </div>
   )
 
-  if (loading) {
-    return withStage(
-      <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
-      </div>
-    )
-  }
+  if (loading) return withStage(<Loading label="Loading judges" />)
 
   if (error || !data) {
-    return withStage(
-      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
-        {error ?? "No data"}
-      </div>
-    )
+    return withStage(<EmptyState kind="failed" message={error ?? "No data"} onRetry={() => void load()} />)
   }
 
   if (data.judges.length === 0) {
     return withStage(
-      <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-        No final run published yet — mark a run final to see judge activity.
-      </p>
+      <EmptyState
+        message={data.finalRunId ? "No judge has saved a score yet." : "No final run yet. Mark a run final to see judge activity."}
+      />
     )
   }
 
@@ -228,156 +212,97 @@ export function JudgesTab({ cohort }: { cohort: string }) {
   return withStage(
     <div className="space-y-4">
       {data.judges.length > 1 && (
-        <div className="rounded-lg border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-4">
-          <p className="text-[13px] font-mono text-[var(--adm-wait)]">
-            Calibration spread
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-4 text-[13px] font-mono">
-            <span className="text-[var(--adm-text)]">
-              Highest — <span className="text-[var(--adm-go)]">{highest.judgeName}</span> ({highest.mean})
-            </span>
-            <span className="text-[var(--adm-muted)]">vs</span>
-            <span className="text-[var(--adm-text)]">
-              Lowest — <span className="text-[var(--adm-fail)]">{lowest.judgeName}</span> ({lowest.mean})
-            </span>
-            <span className="text-[var(--adm-text-2)]">
-              gap: <span className="font-semibold text-[var(--adm-wait)]">{spread}</span> points out of{" "}
-              {data.totalOutOf}
-            </span>
-          </div>
-        </div>
+        <Notice tone="wait">
+          Calibration gap: <strong>{spread}</strong> points out of {data.totalOutOf}. Highest {highest.judgeName} ({highest.mean}),
+          lowest {lowest.judgeName} ({lowest.mean}).
+        </Notice>
       )}
 
-      <div className="space-y-3">
-        {data.judges.map((judge) => {
-          const isOpen = expanded.has(judge.judgeEmail)
-          return (
-            <div
-              key={judge.judgeEmail}
-              className="overflow-hidden rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)]"
-            >
-              {/* The expand toggle and the remove control are siblings, not
-                  nested: a button inside a button is invalid HTML and the
-                  inner click would toggle the row as well as fire. */}
-              <div className="flex items-start gap-2 pr-3">
-              <button
-                onClick={() => toggle(judge.judgeEmail)}
-                className="flex flex-1 flex-wrap items-center justify-between gap-3 p-4 text-left hover:bg-[var(--adm-l1)]"
-              >
-                <div className="flex items-center gap-2">
-                  {isOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--adm-muted)]" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--adm-muted)]" />
-                  )}
-                  <span className="text-[13px] font-mono font-semibold text-[var(--adm-text)]">
-                    {judge.judgeName}
-                  </span>
-                  <span className="text-[13px] font-mono text-[var(--adm-muted)]">{judge.judgeEmail}</span>
-                </div>
-                <div className="flex items-center gap-4 text-[13px] font-mono text-[var(--adm-text-2)]">
-                  <span>{judge.teamsScored} teams</span>
-                  <span className="font-semibold text-[var(--adm-go)]">mean {judge.mean}</span>
-                  <span className="text-[var(--adm-muted)]">
-                    {formatTime(judge.firstScoredAt)} &ndash; {formatTime(judge.lastScoredAt)}
-                  </span>
-                </div>
-              </button>
+      {data.judges.map((judge) => {
+        const isOpen = expanded.has(judge.judgeEmail)
+        return (
+          <Panel key={judge.judgeEmail} title={judge.judgeName}>
+            <div className="space-y-3">
+              <p className="lab-meta">
+                <span>{judge.judgeEmail}</span>
+                <span>{judge.teamsScored} teams</span>
+                <span>mean <b>{judge.mean}</b></span>
+                <span>
+                  {formatTime(judge.firstScoredAt)} to {formatTime(judge.lastScoredAt)}
+                </span>
+              </p>
+              <div className="lab-actions">
+                <button type="button" className="adm-btn" aria-expanded={isOpen} onClick={() => toggle(judge.judgeEmail)}>
+                  {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  {isOpen ? "Hide scores" : "Show scores"}
+                </button>
                 <button
-                  onClick={() =>
-                    setConfirming((prev) =>
-                      prev === judge.judgeEmail ? null : judge.judgeEmail
-                    )
-                  }
-                  disabled={!data.finalRunId}
-                  title="Remove this judge's scores"
-                  className="mt-4 flex shrink-0 items-center gap-1.5 rounded border border-[var(--adm-line)] px-2.5 py-1.5 text-[13px] font-mono text-[var(--adm-text-2)] hover:border-[color-mix(in_srgb,var(--adm-fail)_40%,transparent)] hover:text-[var(--adm-fail)] disabled:opacity-40"
+                  type="button"
+                  className="adm-btn"
+                  data-variant="danger"
+                  disabled={!data.finalRunId || removing === judge.judgeEmail}
+                  onClick={() => {
+                    setRemoveError(null)
+                    setConfirming(judge)
+                  }}
                 >
-                  <Trash2 className="h-3 w-3" /> Remove scores
+                  <Trash2 className="h-4 w-4" /> {removing === judge.judgeEmail ? "Deleting" : "Remove scores"}
                 </button>
               </div>
-
-              {confirming === judge.judgeEmail && (
-                <div className="border-t border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_5%,transparent)] p-4">
-                  <p className="text-[13px] font-mono text-[var(--adm-fail)]">
-                    Delete {judge.teamsScored} score
-                    {judge.teamsScored === 1 ? "" : "s"} by {judge.judgeName}? This
-                    cannot be undone.
-                  </p>
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      onClick={() => void removeScores(judge)}
-                      disabled={removing === judge.judgeEmail}
-                      className="adm-btn" data-variant="danger"
-                    >
-                      {removing === judge.judgeEmail ? "Deleting…" : "Delete them"}
-                    </button>
-                    <button
-                      onClick={() => setConfirming(null)}
-                      className="adm-btn"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                  {removeError && (
-                    <p role="alert" className="mt-2 text-[13px] font-mono text-[var(--adm-fail)]">
-                      {removeError}
-                    </p>
-                  )}
-                </div>
-              )}
-
               {isOpen && (
-                <div className="overflow-x-auto border-t border-[var(--adm-line)]">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-[var(--adm-line)]">
-                        {[
-                          "Team",
-                          "Project",
-                          ...data.criteria.map((c) => c.label),
-                          "Total",
-                          "Basis",
-                        ].map((h) => (
-                          <th
-                            key={h}
-                            className="whitespace-nowrap px-4 py-2 text-left text-[13px] font-mono font-semibold text-[var(--adm-muted)]"
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--adm-line)]">
-                      {judge.sheets.map((sheet) => (
-                        <tr key={sheet.teamId} className="hover:bg-[var(--adm-l1)]">
-                          <td className="whitespace-nowrap px-4 py-2 text-[13px] font-mono text-[var(--adm-text)]">
-                            {sheet.teamName}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-[13px] font-mono text-[var(--adm-text-2)]">
-                            {sheet.projectName ?? "—"}
-                          </td>
-                          {data.criteria.map((c) => (
-                            <td key={c.key} className="px-4 py-2 text-[13px] font-mono text-[var(--adm-text-2)]">
-                              {sheet.scores[c.key] ?? "—"}
-                            </td>
-                          ))}
-                          <td className="px-4 py-2 text-[13px] font-mono font-semibold text-[var(--adm-go)]">
-                            {sheet.total}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-2 text-[13px] font-mono text-[var(--adm-muted)]">
-                            {sheet.writeupOnly ? "Write-up" : "Live demo"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="lab-scroll">
+                  <DataTable
+                    label={`Scores by ${judge.judgeName}`}
+                    emptyMessage="No scores."
+                    columns={[
+                      { header: "Team" },
+                      ...data.criteria.map((c) => ({ header: c.label, numeric: true })),
+                      { header: "Total", numeric: true },
+                      { header: "Basis" },
+                    ]}
+                    rows={judge.sheets.map((sheet) => ({
+                      id: sheet.teamId,
+                      cells: [
+                        <span key="t">
+                          <strong className="block text-[var(--adm-text)]">{sheet.teamName}</strong>
+                          {sheet.projectName ?? "No project"}
+                        </span>,
+                        ...data.criteria.map((c) => (
+                          <span key={c.key}>
+                            <span className="lab-cell-label">{c.label} </span>
+                            {sheet.scores[c.key] ?? "-"}
+                          </span>
+                        )),
+                        <span key="total" data-tone="go">
+                          <span className="lab-cell-label">Total </span>
+                          {sheet.total}
+                        </span>,
+                        sheet.writeupOnly ? "Write-up" : "Live demo",
+                      ],
+                    }))}
+                  />
                 </div>
               )}
             </div>
-          )
-        })}
-      </div>
+          </Panel>
+        )
+      })}
+
+      <ConfirmDialog
+        open={confirming !== null}
+        danger
+        busy={removing !== null}
+        title="Remove this judge's scores?"
+        description={
+          confirming
+            ? `Delete ${confirming.teamsScored} score${confirming.teamsScored === 1 ? "" : "s"} by ${confirming.judgeName}? This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete them"
+        error={removeError ?? undefined}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => confirming && void removeScores(confirming)}
+      />
 
       {/*
        * Exclusion preview — read only. Recomputes `standings()` with one or
@@ -385,130 +310,70 @@ export function JudgesTab({ cohort }: { cohort: string }) {
        * result reads the way it does; ticking a box here never touches the
        * published run.
        */}
-      <div className="space-y-3 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4">
-        <p className="text-[13px] font-mono text-[var(--adm-muted)]">
-          Exclusion preview
-        </p>
-
-        <div className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-info)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-info)]">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>Preview only. This cannot change published results.</span>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          {data.judges.map((judge) => (
-            <label
-              key={judge.judgeEmail}
-              className="flex items-center gap-1.5 rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] px-2.5 py-1.5 text-[13px] font-mono text-[var(--adm-text)]"
-            >
-              <input
-                type="checkbox"
-                checked={excluded.has(judge.judgeEmail)}
-                onChange={() => toggleExcluded(judge.judgeEmail)}
-                className="accent-[var(--adm-go)]"
-              />
-              {judge.judgeName}
-            </label>
-          ))}
-        </div>
-
-        {previewLoading && (
-          <div className="p-4 text-center">
-            <Loader2 className="mx-auto h-4 w-4 animate-spin text-[var(--adm-muted)]" />
+      <Panel title="Exclusion preview">
+        <div className="space-y-3">
+          <Notice tone="info">Preview only. This cannot change published results.</Notice>
+          <div className="flex flex-wrap gap-x-5">
+            {data.judges.map((judge) => (
+              <label key={judge.judgeEmail} className="lab-check">
+                <input type="checkbox" checked={excluded.has(judge.judgeEmail)} onChange={() => toggleExcluded(judge.judgeEmail)} />
+                Leave out {judge.judgeName}
+              </label>
+            ))}
           </div>
-        )}
 
-        {previewError && (
-          <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
-            {previewError}
-          </div>
-        )}
+          {previewLoading && <Loading label="Loading preview" />}
+          {previewError && <Notice tone="fail">{previewError}</Notice>}
 
-        {!previewLoading && !previewError && preview && (
-          <>
-            {preview.orphaned.length > 0 && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-wait)]"
-              >
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
+          {!previewLoading && !previewError && preview && (
+            <>
+              {preview.orphaned.length > 0 && (
+                <Notice tone="wait">
                   Excluding these judges would leave {preview.orphaned.length} team
-                  {preview.orphaned.length === 1 ? "" : "s"} with no scores at all:{" "}
-                  {preview.orphaned.join(", ")}
-                </span>
-              </div>
-            )}
-
-            <div className="overflow-x-auto rounded border border-[var(--adm-line)]">
-              {preview.rows.length === 0 ? (
-                <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
-                  No scores recorded yet.
-                </p>
-              ) : (
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-[var(--adm-line)]">
-                      {["Team", "Project", "Base rank", "Preview rank", "Move", "Base avg", "Preview avg"].map(
-                        (h) => (
-                          <th
-                            key={h}
-                            className="whitespace-nowrap px-4 py-2 text-left text-[13px] font-mono font-semibold text-[var(--adm-muted)]"
-                          >
-                            {h}
-                          </th>
-                        )
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--adm-line)]">
-                    {preview.rows.map((row) => (
-                      <tr
-                        key={row.teamId}
-                        className={row.previewRank === null ? "bg-[color-mix(in_srgb,var(--adm-wait)_5%,transparent)]" : "hover:bg-[var(--adm-l1)]"}
-                      >
-                        <td className="whitespace-nowrap px-4 py-2 text-[13px] font-mono text-[var(--adm-text)]">
-                          {row.teamName}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-2 text-[13px] font-mono text-[var(--adm-text-2)]">
-                          {row.projectName ?? "—"}
-                        </td>
-                        <td className="px-4 py-2 text-[13px] font-mono text-[var(--adm-muted)]">{row.baseRank}</td>
-                        <td className="px-4 py-2 text-[13px] font-mono text-[var(--adm-text)]">
-                          {row.previewRank ?? "—"}
-                        </td>
-                        <td className="px-4 py-2 text-[13px] font-mono">
-                          {row.move === null ? (
-                            <span className="text-[var(--adm-muted)]">—</span>
-                          ) : row.move > 0 ? (
-                            <span className="flex items-center gap-1 text-[var(--adm-go)]">
-                              <ArrowUp className="h-3 w-3" /> {row.move}
-                            </span>
-                          ) : row.move < 0 ? (
-                            <span className="flex items-center gap-1 text-[var(--adm-fail)]">
-                              <ArrowDown className="h-3 w-3" /> {Math.abs(row.move)}
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 text-[var(--adm-muted)]">
-                              <Minus className="h-3 w-3" /> 0
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-2 text-[13px] font-mono font-semibold text-[var(--adm-go)]">
-                          {row.baseAverage}
-                        </td>
-                        <td className="px-4 py-2 text-[13px] font-mono text-[var(--adm-text-2)]">
-                          {row.previewAverage ?? "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  {preview.orphaned.length === 1 ? "" : "s"} with no scores at all: {preview.orphaned.join(", ")}
+                </Notice>
               )}
-            </div>
-          </>
-        )}
-      </div>
+              <DataTable
+                label="Ranking with those judges left out"
+                emptyMessage="No scores recorded yet."
+                columns={[
+                  { header: "Team" },
+                  { header: "Base rank", numeric: true },
+                  { header: "Preview rank", numeric: true },
+                  { header: "Move" },
+                  { header: "Base avg", numeric: true },
+                  { header: "Preview avg", numeric: true },
+                ]}
+                rows={preview.rows.map((row) => ({
+                  id: row.teamId,
+                  cells: [
+                    <span key="t">
+                      <strong className="block text-[var(--adm-text)]">{row.teamName}</strong>
+                      {row.projectName ?? "No project"}
+                    </span>,
+                    <span key="b"><span className="lab-cell-label">Rank </span>{row.baseRank}</span>,
+                    <span key="p"><span className="lab-cell-label">Preview </span>{row.previewRank ?? "-"}</span>,
+                    <Move key="m" move={row.move} />,
+                    <span key="ba"><span className="lab-cell-label">Avg </span>{row.baseAverage}</span>,
+                    <span key="pa"><span className="lab-cell-label">Preview avg </span>{row.previewAverage ?? "-"}</span>,
+                  ],
+                }))}
+              />
+            </>
+          )}
+        </div>
+      </Panel>
     </div>
+  )
+}
+
+function Move({ move }: { move: number | null }) {
+  if (move === null) return <span>-</span>
+  const Icon = move > 0 ? ArrowUp : move < 0 ? ArrowDown : Minus
+  return (
+    <span data-tone={move > 0 ? "go" : move < 0 ? "fail" : "done"} className="inline-flex items-center gap-1">
+      <Icon className="h-3 w-3" aria-hidden />
+      {move > 0 ? "Up" : move < 0 ? "Down" : "Same"} {move === 0 ? "" : Math.abs(move)}
+    </span>
   )
 }

@@ -18,9 +18,11 @@
  */
 
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { Panel } from "@/components/admin/ui/Panel"
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, Lock, Unlock } from "lucide-react"
 import { apiGet, apiSend } from "./api"
+import { Notice } from "./Notice"
 
 /** The slice of the run payload this panel reads. */
 interface RunPayload {
@@ -69,42 +71,29 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
   const closed = closedAt !== null
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3">
-      {loading ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--adm-muted)]" />
-      ) : (
-        <>
-          <span className="text-[13px] font-mono text-[var(--adm-text-2)]">
-            {closed ? (
-              <>
-                Judging closed{" "}
-                <span className="text-[var(--adm-muted)]">— no new scores are accepted</span>
-              </>
-            ) : (
-              "Judging is open"
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={() => (closed ? void toggle() : setAsking(true))}
-            disabled={busy}
-            className={
-              closed
-                ? "flex items-center gap-1.5 rounded border border-[var(--adm-line)] bg-[var(--adm-l2)] px-2.5 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:bg-[var(--adm-l3)] disabled:opacity-40"
-                : "flex items-center gap-1.5 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2.5 py-1 text-[13px] font-mono text-[var(--adm-wait)] hover:bg-[color-mix(in_srgb,var(--adm-wait)_16%,transparent)] disabled:opacity-40"
-            }
-          >
-            {busy ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : closed ? (
-              <Unlock className="h-3 w-3" />
-            ) : (
-              <Lock className="h-3 w-3" />
-            )}
-            {closed ? "Reopen judging" : "Close judging"}
-          </button>
-        </>
-      )}
+    <Panel title="Judging">
+      <div className="space-y-3">
+        {loading ? (
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--adm-muted)]" aria-label="Loading judging state" />
+        ) : (
+          <div className="lab-actions justify-between">
+            <span data-tone={closed ? "done" : "go"} className="text-sm">
+              {closed ? "Judging closed. No new scores are accepted." : "Judging is open"}
+            </span>
+            <button type="button" onClick={() => (closed ? void toggle() : setAsking(true))} disabled={busy} className="adm-btn">
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : closed ? (
+                <Unlock className="h-4 w-4" />
+              ) : (
+                <Lock className="h-4 w-4" />
+              )}
+              {closed ? "Reopen judging" : "Close judging"}
+            </button>
+          </div>
+        )}
+        {error && <Notice tone="fail">{error}</Notice>}
+      </div>
       <ConfirmDialog
         open={asking}
         title="Close judging?"
@@ -113,11 +102,6 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
         onCancel={() => setAsking(false)}
         onConfirm={() => void toggle()}
       />
-      {error && (
-        <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
-          {error}
-        </span>
-      )}
-    </div>
+    </Panel>
   )
 }
