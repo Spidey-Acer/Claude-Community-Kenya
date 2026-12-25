@@ -402,6 +402,11 @@ export function PublishPanel({
         announcedTrackWinnerIds={selection.announcedTrackWinnerIds}
       />
 
+      <p className="text-sm text-[var(--adm-text-2)]">
+        Publishing shows these results to every participant of {cohort} on their dashboard. It sends no email; that is
+        the separate send below. Published results cannot be unpublished.
+      </p>
+
       <label className="block max-w-xs">
         <span className="text-[13px] font-mono text-[var(--adm-muted)]">
           Type PUBLISH to confirm

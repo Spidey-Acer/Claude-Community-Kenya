@@ -17,6 +17,7 @@
  * that refusal as the write error rather than trying to predict it.
  */
 
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, Lock, Unlock } from "lucide-react"
 import { apiGet, apiSend } from "./api"
@@ -31,6 +32,7 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -51,6 +53,7 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
 
   async function toggle() {
     const closed = closedAt !== null
+    setAsking(false)
     setBusy(true)
     setError(null)
     try {
@@ -83,7 +86,7 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
           </span>
           <button
             type="button"
-            onClick={() => void toggle()}
+            onClick={() => (closed ? void toggle() : setAsking(true))}
             disabled={busy}
             className={
               closed
@@ -102,6 +105,14 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
           </button>
         </>
       )}
+      <ConfirmDialog
+        open={asking}
+        title="Close judging?"
+        description="No judge can add or change a score until judging is reopened. Nobody is emailed or told. Judging cannot be reopened once results are published."
+        confirmLabel="Close judging"
+        onCancel={() => setAsking(false)}
+        onConfirm={() => void toggle()}
+      />
       {error && (
         <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
           {error}

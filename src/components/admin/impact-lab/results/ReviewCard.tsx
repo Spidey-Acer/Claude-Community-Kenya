@@ -63,7 +63,7 @@ function ReviewDivider({ active }: { active: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-3 -top-px h-px bg-[linear-gradient(90deg,transparent,#D97757_22%,#D97757_78%,transparent)] transition-[opacity,box-shadow] duration-300 motion-reduce:transition-none",
+        "pointer-events-none absolute inset-x-3 -top-px h-px bg-[linear-gradient(90deg,transparent,var(--adm-wait)_22%,var(--adm-wait)_78%,transparent)] transition-[opacity,box-shadow] duration-300 motion-reduce:transition-none",
         active ? "opacity-100 shadow-[0_0_12px_1px_rgba(217,119,87,0.45)]" : "opacity-45"
       )}
     />

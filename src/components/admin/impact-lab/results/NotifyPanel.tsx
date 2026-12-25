@@ -1,5 +1,6 @@
 "use client"
 
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { useCallback, useEffect, useState } from "react"
 import { AlertTriangle, Loader2, Send } from "lucide-react"
 import { apiGet, apiSend } from "../api"
@@ -59,7 +60,10 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
     void load()
   }, [load])
 
+  const [asking, setAsking] = useState(false)
+
   async function sendNext() {
+    setAsking(false)
     setSending(true)
     setSendError(null)
     try {
@@ -175,7 +179,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() => void sendNext()}
+          onClick={() => setAsking(true)}
           disabled={sending || remaining === 0}
           className="adm-btn" data-variant="primary"
         >
@@ -228,6 +232,14 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
           </p>
         )}
       </div>
+      <ConfirmDialog
+        open={asking}
+        title="Send result emails?"
+        description={`The next batch of queued participants of ${cohort} (${counts?.queued ?? "all still"} waiting) is emailed their results. A sent email cannot be recalled.`}
+        confirmLabel="Send emails"
+        onCancel={() => setAsking(false)}
+        onConfirm={() => void sendNext()}
+      />
     </div>
   )
 }
