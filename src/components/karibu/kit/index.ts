@@ -9,7 +9,6 @@ export { Section } from "./Section";
 export { Clawd, type ClawdSize } from "./Clawd";
 export { WorkCard } from "./WorkCard";
 export { PostCard } from "./PostCard";
-export { ReportCard } from "./ReportCard";
 export { Field, type FieldControlProps } from "./Field";
 export { EmptyState } from "./EmptyState";
 export { NewTabNote } from "./NewTabNote";
