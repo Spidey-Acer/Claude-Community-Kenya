@@ -120,7 +120,7 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--adm-signal); box-shadow: var(--adm-glow); }
 
 /* A grid item can only stick inside its own row, so a form holding a save bar stacks as a column. */
-.adm :is(.grid, .adm-content):has(> .adm-savebar) { display: flex; flex-direction: column; }
+.adm :is(.grid, .adm-content):has(> .adm-savebar) { display: flex; flex-direction: column; flex-wrap: nowrap; }
 .adm :is(.grid, .adm-content):has(> .adm-savebar) > .adm-btn { align-self: flex-start; }
 
 /* Anything else that sticks to the top of a page starts below the 48px prompt line. */
@@ -312,8 +312,8 @@ a.adm-row:active { background: var(--adm-l3); }
 .adm-tabs {
   display: flex; overflow-x: auto; border-bottom: 1px solid var(--adm-line);
   background:
-    linear-gradient(to right, var(--adm-ground), transparent) left / 24px 100% no-repeat local,
-    linear-gradient(to left, var(--adm-ground), transparent) right / 24px 100% no-repeat local,
+    linear-gradient(to right, var(--adm-ground) 60%, transparent) left / 30px 100% no-repeat local,
+    linear-gradient(to left, var(--adm-ground) 60%, transparent) right / 30px 100% no-repeat local,
     linear-gradient(to right, rgb(99 224 143 / 45%), transparent) left / 18px 100% no-repeat scroll,
     linear-gradient(to left, rgb(99 224 143 / 45%), transparent) right / 18px 100% no-repeat scroll;
 }
