@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { REQUIRE_EMAIL_VERIFICATION } from "@/lib/email-verification";
 import { getUpcomingEvents } from "@/lib/data";
+import { isEventOnNow } from "@/lib/event-dates";
 import { getSocialLinks } from "@/lib/social-links";
 import { openRegistrationEvent, resolveMemberEvent } from "@/lib/impact-lab/event-store";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
@@ -197,7 +198,7 @@ export default async function DashboardPage() {
               </div>
               <div className="flex-1">
                 <p className="font-mono text-[11px] uppercase tracking-wider text-green-primary mb-1">
-                  Next event for you{nextEvent.status === "sold-out" && " · Sold out"}
+                  {isEventOnNow(nextEvent.date, nextEvent.time) ? "On now" : "Next event for you"}{nextEvent.status === "sold-out" && " · Sold out"}
                 </p>
                 <h2 className="font-mono text-base font-bold text-text-primary group-hover:text-green-primary transition-colors">
                   {nextEvent.title}

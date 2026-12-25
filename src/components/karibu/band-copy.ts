@@ -5,7 +5,8 @@
  * the 14-day window is testable). The root layout gathers the live data and
  * calls `buildBandCopy`; `Marquee` only renders what comes back.
  *
- * Three states, in priority order:
+ * An event that is on now comes before everything. Otherwise three states,
+ * in priority order:
  *   1. An event finished within the last 14 days: "<N> teams shipped" with a
  *      link to its results, or "<Event> is done" when no team count exists.
  *   2. An upcoming event: "Next: <Event>, <Thu 31 Dec>. Save your seat".
@@ -225,6 +226,8 @@ export function buildBandCopy(input: BandCopyInput): BandCopy {
   const now = input.now ?? new Date();
   const { latestPastEvent, nextEvent } = input;
 
+  // An event still going beats the story of one that has finished.
+  if (nextEvent && isEventOnNow(nextEvent.date, nextEvent.time)) return nextEventCopy(nextEvent);
   if (latestPastEvent && isWithinRecentWindow(latestPastEvent.date, now)) {
     return recentEventCopy(latestPastEvent, input.teamsSubmitted);
   }
