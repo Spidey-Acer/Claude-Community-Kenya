@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { ReviewRecord } from "@/components/admin/review/ReviewRecord"
 import { WAITING_STATUSES, nextWaitingId } from "@/components/admin/review/queue"
+import { auth } from "@/auth"
 import { requireAdminSession } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
 import { hasPermission, type UserRole } from "@/lib/rbac"
@@ -12,7 +13,8 @@ export const dynamic = "force-dynamic"
 const audience = (value: string) => (isAudience(value) ? AUDIENCE_LABELS[value] : value)
 
 export default async function ApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminSession()
+  await requireAdminSession()
+  const session = await auth()
   const { id } = await params
   const r = await prisma.joinApplication.findUnique({ where: { id } })
   if (!r) notFound()
@@ -21,7 +23,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     select: { id: true, createdAt: true },
   })
   const nextId = nextWaitingId(waiting, r)
-  const role = (session.user as { role?: string }).role as UserRole
+  const role = (session?.user as { role?: string }).role as UserRole
   const interests = Array.isArray(r.interests) ? (r.interests as string[]) : []
   const github = r.github && !r.github.startsWith("http") ? `https://github.com/${r.github}` : r.github
 

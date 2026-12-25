@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { ReviewRecord } from "@/components/admin/review/ReviewRecord"
 import { WAITING_STATUSES, nextWaitingId } from "@/components/admin/review/queue"
+import { auth } from "@/auth"
 import { requireAdminSession } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
 import { hasPermission, type UserRole } from "@/lib/rbac"
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic"
 const STAGE_LABELS: Record<string, string> = { IDEA: "Idea", MVP: "MVP", GROWING: "Growing" }
 
 export default async function IdeaDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminSession()
+  await requireAdminSession()
+  const session = await auth()
   const { id } = await params
   const r = await prisma.ideaSubmission.findUnique({ where: { id } })
   if (!r) notFound()
@@ -20,7 +22,7 @@ export default async function IdeaDetailPage({ params }: { params: Promise<{ id:
     select: { id: true, createdAt: true },
   })
   const nextId = nextWaitingId(waiting, r)
-  const role = (session.user as { role?: string }).role as UserRole
+  const role = (session?.user as { role?: string }).role as UserRole
   const roles = Array.isArray(r.seekingRoles) ? (r.seekingRoles as string[]) : []
   const stack = Array.isArray(r.techStack) ? (r.techStack as string[]) : []
 

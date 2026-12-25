@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { ReviewRecord } from "@/components/admin/review/ReviewRecord"
 import { WAITING_STATUSES, nextWaitingId } from "@/components/admin/review/queue"
+import { auth } from "@/auth"
 import { requireAdminSession } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
 import { hasPermission, type UserRole } from "@/lib/rbac"
@@ -10,7 +11,8 @@ import { VOLUNTEER_ROLE_LABELS } from "@/lib/volunteer-roles"
 export const dynamic = "force-dynamic"
 
 export default async function VolunteerDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminSession()
+  await requireAdminSession()
+  const session = await auth()
   const { id } = await params
   const r = await prisma.volunteerApplication.findUnique({ where: { id } })
   if (!r) notFound()
@@ -19,7 +21,7 @@ export default async function VolunteerDetailPage({ params }: { params: Promise<
     select: { id: true, createdAt: true },
   })
   const nextId = nextWaitingId(waiting, r)
-  const role = (session.user as { role?: string }).role as UserRole
+  const role = (session?.user as { role?: string }).role as UserRole
 
   return (
     <ReviewRecord
