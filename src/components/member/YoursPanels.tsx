@@ -33,7 +33,7 @@ export function ProjectsPanel({ projects }: { projects: MyProject[] }) {
         <li key={p.slug} className={ROW}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             {p.status === "Published" ? (
-              <Link href={`/showcase/${p.slug}`} className={`${NAME} hover:text-clay`}>{p.title}</Link>
+              <Link href={`/showcase/${p.slug}`} className={`-my-2 inline-flex min-h-11 items-center ${NAME} hover:text-clay`}>{p.title}</Link>
             ) : (
               <p className={NAME}>{p.title}</p>
             )}
@@ -48,7 +48,8 @@ export function ProjectsPanel({ projects }: { projects: MyProject[] }) {
   );
 }
 
-export function LabsPanel({ labs }: { labs: LabEntry[] }) {
+export function LabsPanel({ labs, unconfirmed }: { labs: LabEntry[]; unconfirmed: boolean }) {
+  if (unconfirmed) return <p className={`${PANEL} font-inter text-body text-ink-soft`}>Confirm your email address to see your labs.</p>;
   if (labs.length === 0) return <Empty text="No Impact Lab under this account yet." label="See events" href="/events" />;
   return (
     <ul className={PANEL}>

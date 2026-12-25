@@ -7,6 +7,7 @@ import { countdownLabel } from "@/lib/member/countdown";
 import type { NextEvent } from "@/lib/member/next-event";
 import { Countdown } from "./Countdown";
 import { ImHereButton } from "./ImHereButton";
+import { tieTime } from "@/lib/dates";
 import { eventDateLabel } from "./dates";
 
 export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
@@ -19,7 +20,8 @@ export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
         {event.onNow ? "On now" : <>Next event for you, <Countdown to={event.startsAt} initial={countdownLabel(new Date(event.startsAt), now)} /></>}
       </p>
       <h3 className={`mt-1 break-words ${SUBHEAD}`}>{event.title}</h3>
-      <p className={`mt-1 ${META}`}>{eventDateLabel(event.date)}{event.time ? `, ${event.time}` : ""}</p>
+      <p className={`mt-1 ${META}`}>{eventDateLabel(event.date)}</p>
+      {event.time && <p className={META}>{tieTime(event.time)}</p>}
       <p className={META}>{[event.venue, event.city].filter(Boolean).join(", ")}</p>
       {state && <p className="mt-2"><span className={BADGE_CLAY}>{state}</span></p>}
       <div className="mt-3 flex flex-col gap-2">

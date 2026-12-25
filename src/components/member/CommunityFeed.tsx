@@ -7,7 +7,9 @@ import type { CommunityItem } from "@/lib/member/community";
 import { PANEL } from "./HomeSection";
 import { dayLabel } from "./dates";
 
-const TITLE = `block break-words hover:text-clay ${SUBHEAD}`;
+const TITLE = `flex min-h-11 items-center break-words hover:text-clay ${SUBHEAD}`;
+// Five reactions on one line at any width: the shared row wraps one onto its own line on a phone.
+const ONE_LINE = "w-full max-w-sm [&_[role=group]]:grid [&_[role=group]]:grid-cols-5 [&_[role=group]]:gap-1.5 [&_button]:justify-center [&_button]:gap-1 [&_button]:px-0";
 const when = (at: string) => (at ? dayLabel(new Date(at.length === 10 ? `${at}T12:00:00+03:00` : at)) : "");
 const PICTURE = /\.(avif|webp|png|jpe?g|gif)(\?|$)/i;
 
@@ -15,7 +17,7 @@ function Item({ item }: { item: CommunityItem }) {
   if (item.kind === "question") {
     return (
       <article className={`${PANEL} !border-clay`}>
-        <p className="mb-2 font-inter text-caption font-semibold text-clay">Open question, {item.title}</p>
+        <p className="mb-2 line-clamp-2 font-inter text-caption font-semibold text-clay">Open question, {item.title}</p>
         <p className="break-words font-display text-title font-medium leading-tight text-ink">{item.question}</p>
         <Link href={`/conversations/${item.slug}`} className={`mt-4 w-full sm:w-auto ${BTN_OUTLINE}`}>Answer</Link>
       </article>
@@ -46,7 +48,7 @@ function Item({ item }: { item: CommunityItem }) {
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <ReactionRow slug={item.slug} initialCounts={item.counts} initialMine={item.mine} signedIn />
+        <div className={ONE_LINE}><ReactionRow slug={item.slug} initialCounts={item.counts} initialMine={item.mine} signedIn /></div>
         <Link href={page} className={`gap-1.5 ${LINK} !text-small`}>
           <MessageCircle aria-hidden="true" className="size-4" />
           {item.comments} {item.comments === 1 ? "comment" : "comments"}

@@ -10,7 +10,7 @@ import { NextEventCard } from "@/components/member/NextEventCard";
 import { NextStepCard } from "@/components/member/NextStepCard";
 import { ApplicationsPanel, LabsPanel, ProjectsPanel } from "@/components/member/YoursPanels";
 import { YoursTabs } from "@/components/member/YoursTabs";
-import { loadAccount, missingFromProfile } from "@/lib/member/account";
+import { loadAccount, missingFromProfile, needsConfirm } from "@/lib/member/account";
 import { loadCommunity } from "@/lib/member/community";
 import { stepFacts } from "@/lib/member/facts";
 import { loadLabs } from "@/lib/member/labs";
@@ -80,7 +80,7 @@ export default async function DashboardPage() {
               <YoursTabs
                 tabs={[
                   { key: "projects", label: "Projects", count: projects.ok ? projects.data.length : null, panel: projects.ok ? <ProjectsPanel projects={projects.data} /> : <CouldNotLoad what="your projects" /> },
-                  { key: "labs", label: "Impact Labs", count: labs.ok ? labs.data.length : null, panel: labs.ok ? <LabsPanel labs={labs.data} /> : <CouldNotLoad what="your Impact Labs" /> },
+                  { key: "labs", label: "Impact Labs", count: labs.ok ? labs.data.length : null, panel: labs.ok ? <LabsPanel labs={labs.data} unconfirmed={needsConfirm(account)} /> : <CouldNotLoad what="your Impact Labs" /> },
                   { key: "applications", label: "Applications", count: applications.ok ? applications.data.length : null, panel: applications.ok ? <ApplicationsPanel applications={applications.data} /> : <CouldNotLoad what="your applications" /> },
                 ]}
               />
