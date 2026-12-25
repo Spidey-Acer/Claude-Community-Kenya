@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { ShieldX } from "lucide-react"
 import { Panel } from "@/components/admin/ui/Panel"
-import { auth, signOut } from "@/auth"
+import { auth } from "@/auth"
 import { AdminSidebar } from "@/components/admin/AdminSidebar"
+import { SignOutButton } from "@/components/admin/SignOutButton"
 import { AdminProviders } from "@/components/admin/Providers"
 import { BridgeTables } from "@/components/admin/ui/BridgeTables"
 import type { UserRole } from "@/lib/rbac"
@@ -50,14 +51,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 </p>
                 <p className="text-sm">Sign out and sign in with an admin account, or go back to the site.</p>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <form
-                    action={async () => {
-                      "use server"
-                      await signOut({ redirectTo: "/admin/login" })
-                    }}
-                  >
-                    <button type="submit" className="adm-btn" data-variant="primary">Sign out</button>
-                  </form>
+                  <SignOutButton />
                   <Link href="/" className="adm-btn">Go to homepage</Link>
                 </div>
               </div>

@@ -111,7 +111,6 @@ describe("gallery finalize", () => {
     ["image/png", pad([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "image/png", "png"],
     ["image/webp", pad(ascii("RIFF0000WEBP")), "image/webp", "webp"],
     ["image/gif", pad(ascii("GIF89a")), "image/gif", "gif"],
-    ["image/avif", ftyp("avif"), "image/avif", "avif"],
     // Declared one way, bytes another: stored as what the bytes are.
     ["image/jpeg", pad([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "image/png", "jpg"],
   ])("keeps a declared %s and stores it as its bytes say", async (declared, bytes, actual, ext) => {
@@ -126,13 +125,18 @@ describe("gallery finalize", () => {
     expect(sent[0].key).toBe("events/meetup/original/photo-1.jpg")
   })
 
-  it("refuses a HEIC it cannot decode, saying how to send it", async () => {
-    stored = ftyp("heic")
-    const response = await photo("image/heic")
+  it.each([
+    ["image/avif", "avif", "avif"],
+    ["image/heic", "heic", "heic"],
+    ["image/heif", "mif1", "heif"],
+  ])("refuses %s in a plain sentence, without decoding it", async (declared, brand, ext) => {
+    stored = ftyp(brand)
+    const response = await photo(declared)
     expect(response.status).toBe(400)
-    expect((await response.json()).error).toContain("JPEG")
-    expect(removed()).toEqual(["events/meetup/original/photo-1.heic"])
+    expect((await response.json()).error).toBe("This picture format is not accepted yet. Use JPEG, PNG or WebP.")
+    expect(removed()).toEqual([`events/meetup/original/photo-1.${ext}`])
     expect(prisma.meetupPhoto.deleteMany).toHaveBeenCalled()
+    expect(generateAndUploadDerivatives).not.toHaveBeenCalled()
   })
 
   it("leaves a photo that already finished exactly as it is", async () => {
@@ -165,6 +169,9 @@ describe("showcase finalize", () => {
   it.each([
     ["a web page", PAGE],
     ["an SVG", SVG],
+    ["an AVIF picture", ftyp("avif")],
+    ["a HEIC picture", ftyp("heic")],
+    ["a HEIF picture", ftyp("mif1")],
   ])("removes %s and says so", async (_label, bytes) => {
     stored = bytes
     const response = await showcaseFinalize(request({ key }))
@@ -177,6 +184,12 @@ describe("showcase finalize", () => {
     stored = ftyp("isom")
     expect((await showcaseFinalize(request({ key }))).status).toBe(200)
     expect(removed()).toEqual([])
+  })
+
+  it("reads the stored file once, so what is checked is what is decoded", async () => {
+    stored = JPEG
+    await showcaseFinalize(request({ key }))
+    expect(sent.filter((c) => c.name === "GetObjectCommand")).toHaveLength(1)
   })
 
   it("removes nothing under another member's prefix", async () => {

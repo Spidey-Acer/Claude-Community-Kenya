@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "*.supabase.co",
+        hostname: "wqjtoljjntwvtxfbyfgw.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
       // Cloudflare R2 custom domain — gallery photos and their pre-generated

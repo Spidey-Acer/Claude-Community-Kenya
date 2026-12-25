@@ -1,4 +1,4 @@
-import sharp from "sharp"
+import sharp from "@/lib/images/sharp"
 import { PutObjectCommand } from "@aws-sdk/client-s3"
 import { r2Bucket, r2Client, variantKey } from "./r2"
 
