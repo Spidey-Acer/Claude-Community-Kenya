@@ -70,7 +70,7 @@ export async function PATCH(
     userId: check.user.id,
     userName: check.user.name,
     userEmail: check.user.email,
-    action: validation.data.status === "APPROVED" ? "APPROVE" : "REJECT",
+    action: validation.data.status === "APPROVED" ? "APPROVE" : validation.data.status === "REJECTED" ? "REJECT" : "UPDATE",
     entity: "VolunteerApplication",
     entityId: id,
     changes: { status: validation.data.status },
