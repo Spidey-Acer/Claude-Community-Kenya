@@ -1,5 +1,6 @@
 "use client"
 
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { Fragment, useCallback, useEffect, useState } from "react"
 import { Loader2, Trash2, Download, CheckCircle2, ChevronRight, ChevronDown, Pencil, Save, X } from "lucide-react"
 import { apiGet, apiSend } from "./api"
@@ -74,7 +75,10 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
     }
   }
 
+  const [removing, setRemoving] = useState<RunSummary | null>(null)
+
   async function remove(id: string) {
+    setRemoving(null)
     setBusy(true)
     try {
       await apiSend(`/api/admin/impact-lab/runs/${id}`, "DELETE")
@@ -225,10 +229,10 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
                           {!run.isFinal && (
-                            <button onClick={() => markFinal(run.id)} disabled={busy} title="Mark final" className="text-[var(--adm-go)] hover:text-[var(--adm-go)] disabled:opacity-40"><CheckCircle2 className="w-3.5 h-3.5" /></button>
+                            <button type="button" onClick={() => markFinal(run.id)} disabled={busy} className="adm-btn" data-variant="primary"><CheckCircle2 className="h-4 w-4" /> Mark final</button>
                           )}
-                          <a href={`/api/admin/impact-lab/runs/${run.id}/export`} title="Export teams CSV" className="text-[var(--adm-info)] hover:text-[var(--adm-info)]"><Download className="w-3.5 h-3.5" /></a>
-                          <button onClick={() => remove(run.id)} disabled={busy} title="Delete" className="text-[var(--adm-fail)] hover:text-[var(--adm-fail)] disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <a href={`/api/admin/impact-lab/runs/${run.id}/export`} title="Export teams CSV" aria-label="Export teams CSV" className="adm-btn" data-icon><Download className="h-4 w-4" /></a>
+                          <button type="button" onClick={() => setRemoving(run)} disabled={busy} title="Delete" aria-label={`Delete ${run.name}`} className="adm-btn" data-variant="danger" data-icon><Trash2 className="h-4 w-4" /></button>
                         </div>
                       </td>
                     </tr>
@@ -251,6 +255,15 @@ export function RunsTab({ cohort, refreshKey }: RunsTabProps) {
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={removing !== null}
+        danger
+        title="Delete this run?"
+        description={`${removing?.name ?? ""} is deleted${removing?.isFinal ? ". It is the final run: its submissions and scores are deleted with it" : ", with any submissions and scores saved against it"}. This cannot be undone.`}
+        confirmLabel="Delete run"
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => removing && void remove(removing.id)}
+      />
     </div>
   )
 }

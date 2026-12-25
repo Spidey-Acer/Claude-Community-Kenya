@@ -96,7 +96,7 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Impact Lab" description={`Everything here reads and writes the event ${cohort}.`} />
+      <PageHeader title="Impact Lab" />
 
       <CohortSelector
         cohorts={cohorts}

@@ -240,7 +240,7 @@ export function ExportPanel({ cohort }: { cohort: string }) {
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--adm-l3)]">
             <div
-              className="h-full rounded-full bg-[color-mix(in_srgb,var(--adm-info)_16%,transparent)] transition-[width] duration-300"
+              className="h-full rounded-full bg-[var(--adm-info)] transition-[width] duration-300"
               style={{ width: `${state.percent}%` }}
             />
           </div>

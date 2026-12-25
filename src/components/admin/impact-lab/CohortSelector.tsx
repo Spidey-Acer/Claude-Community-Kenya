@@ -69,7 +69,7 @@ export function CohortSelector({ cohorts, loading, error, selected, onChange }: 
             <span className="flex items-center gap-2 text-[13px] font-mono text-[var(--adm-muted)]">
               {current.isActive ? (
                 <span className="flex items-center gap-1 text-[var(--adm-go)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)]" /> live
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--adm-go)]" /> live
                 </span>
               ) : (
                 <span className="text-[var(--adm-text-2)]">archive</span>

@@ -486,7 +486,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                 <div key={d.key} className="flex items-center gap-2">
                   <span className="text-[13px] font-mono text-[var(--adm-muted)] w-28 flex-shrink-0">{DIMENSION_LABEL[d.key] ?? d.key}</span>
                   <div className="flex-1 h-1.5 bg-[var(--adm-l2)] rounded overflow-hidden">
-                    <div className="h-full bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)]" style={{ width: `${Math.round(d.raw * 100)}%` }} />
+                    <div className="h-full bg-[var(--adm-go)]" style={{ width: `${Math.round(d.raw * 100)}%` }} />
                   </div>
                   <span className="text-[13px] font-mono text-[var(--adm-muted)] w-8 text-right">{Math.round(d.raw * 100)}%</span>
                 </div>
@@ -632,7 +632,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                       <li key={m.id} className="flex items-center gap-1.5 text-[13px] font-mono text-[var(--adm-text-2)]">
                         <span
                           aria-hidden="true"
-                          className={`h-1.5 w-1.5 rounded-full ${m.checkedIn ? "bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)]" : "bg-[var(--adm-l3)]"}`}
+                          className={`h-1.5 w-1.5 rounded-full ${m.checkedIn ? "bg-[var(--adm-go)]" : "bg-[var(--adm-l3)]"}`}
                         />
                         {m.fullName}
                         <span className="text-[var(--adm-muted)]">{m.checkedIn ? "in the room" : "not here"}</span>

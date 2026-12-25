@@ -392,7 +392,7 @@ export function MatchingTab({ cohort, onSaved }: MatchingTabProps) {
                       <div key={d.key} className="flex items-center gap-2">
                         <span className="text-[13px] font-mono text-[var(--adm-muted)] w-28 flex-shrink-0">{DIMENSION_LABEL[d.key]}</span>
                         <div className="flex-1 h-1.5 bg-[var(--adm-l2)] rounded overflow-hidden">
-                          <div className="h-full bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)]" style={{ width: `${Math.round(d.raw * 100)}%` }} />
+                          <div className="h-full bg-[var(--adm-go)]" style={{ width: `${Math.round(d.raw * 100)}%` }} />
                         </div>
                         <span className="text-[13px] font-mono text-[var(--adm-muted)] w-8 text-right">{Math.round(d.raw * 100)}%</span>
                       </div>

@@ -39,14 +39,16 @@ function MemberRow({ person, personId, targets, placing, readOnly, disabled, onM
   const checkedIn = Boolean(person?.checkedInAt)
   return (
     <li className="flex items-center justify-between gap-2 text-[13px] font-mono text-[var(--adm-text-2)]">
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span
           role="img"
           aria-label={checkedIn ? "Checked in" : "Not checked in"}
-          className={`h-2 w-2 shrink-0 rounded-full ${checkedIn ? "bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)]" : "bg-[var(--adm-l3)]"}`}
+          className={`h-2 w-2 shrink-0 rounded-full ${checkedIn ? "bg-[var(--adm-go)]" : "bg-[var(--adm-l3)]"}`}
         />
-        <span className="truncate">{name}</span>
-        {person?.primaryRole && <span className="truncate text-[13px] text-[var(--adm-muted)]">{person.primaryRole}</span>}
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          <span className="block font-sans text-sm text-[var(--adm-text)]">{name}</span>
+        {person?.primaryRole && <span className="block text-[var(--adm-muted)]">{person.primaryRole}</span>}
+        </span>
       </span>
       {!readOnly && (
         <select
