@@ -22,10 +22,21 @@ export const ERROR = {
 const META_VERSION = "io.modelcontextprotocol/protocolVersion"
 const META_CAPABILITIES = "io.modelcontextprotocol/clientCapabilities"
 const SERVER_INFO = { name: "claude-community-kenya", title: "Claude Community Kenya", version: "1.0.0" }
-const CACHE = { ttlMs: 3_600_000, cacheScope: "public" }
+const TTL_MS = 3_600_000
 
 type Id = string | number
 type Obj = Record<string, unknown>
+
+/** What one endpoint offers; the protocol around it is the same for all of them. */
+export interface McpServer {
+  instructions: string
+  cacheScope: "public" | "private"
+  listTools: () => object[]
+  /** `null` for a tool that does not exist. */
+  callTool: (name: unknown, args: unknown) => Promise<object | null>
+}
+
+const PUBLIC_SERVER: McpServer = { instructions: INSTRUCTIONS, cacheScope: "public", listTools, callTool }
 
 export interface McpReply {
   status: number
@@ -53,7 +64,11 @@ function decodeHeader(value: string | null): string | null {
   return match ? Buffer.from(match[1], "base64").toString("utf8") : value
 }
 
-export async function handleMessage(headers: Headers, text: string): Promise<McpReply> {
+export async function handleMessage(
+  headers: Headers,
+  text: string,
+  server: McpServer = PUBLIC_SERVER,
+): Promise<McpReply> {
   let message: unknown
   try {
     message = JSON.parse(text)
@@ -77,15 +92,23 @@ export async function handleMessage(headers: Headers, text: string): Promise<Mcp
   const modern =
     meta[META_VERSION] !== undefined || headerVersion === MODERN_VERSION || method === "server/discover"
 
-  if (modern) return handleModern(headers, id, method, params, meta)
+  if (modern) return handleModern(server, headers, id, method, params, meta)
 
   if (method !== "initialize" && headerVersion !== null && !LEGACY_VERSIONS.includes(headerVersion)) {
     return unsupported(id, headerVersion)
   }
-  return handleLegacy(id, method, params)
+  return handleLegacy(server, id, method, params)
 }
 
-async function handleModern(headers: Headers, id: Id, method: string, params: Obj, meta: Obj): Promise<McpReply> {
+async function handleModern(
+  server: McpServer,
+  headers: Headers,
+  id: Id,
+  method: string,
+  params: Obj,
+  meta: Obj,
+): Promise<McpReply> {
+  const cache = { ttlMs: TTL_MS, cacheScope: server.cacheScope }
   const version = meta[META_VERSION]
   if (typeof version !== "string" || !isObject(meta[META_CAPABILITIES])) {
     return failure(400, id, ERROR.invalidParams, `params._meta must carry ${META_VERSION} and ${META_CAPABILITIES}`)
@@ -108,13 +131,13 @@ async function handleModern(headers: Headers, id: Id, method: string, params: Ob
     return complete({
       supportedVersions: SUPPORTED_VERSIONS,
       capabilities: { tools: {} },
-      instructions: INSTRUCTIONS,
-      ...CACHE,
+      instructions: server.instructions,
+      ...cache,
     })
   }
-  if (method === "tools/list") return complete({ tools: listTools(), ...CACHE })
+  if (method === "tools/list") return complete({ tools: server.listTools(), ...cache })
   if (method === "tools/call") {
-    const result = await callTool(params.name, params.arguments)
+    const result = await server.callTool(params.name, params.arguments)
     return result ? complete({ ...result }) : unknownTool(id)
   }
   return failure(404, id, ERROR.methodNotFound, "Method not found")
@@ -123,20 +146,20 @@ async function handleModern(headers: Headers, id: Id, method: string, params: Ob
 const unknownTool = (id: Id) =>
   failure(200, id, ERROR.invalidParams, "Unknown tool. Call tools/list to see the tools.")
 
-async function handleLegacy(id: Id, method: string, params: Obj): Promise<McpReply> {
+async function handleLegacy(server: McpServer, id: Id, method: string, params: Obj): Promise<McpReply> {
   if (method === "initialize") {
     const asked = params.protocolVersion
     return success(id, {
       protocolVersion: LEGACY_VERSIONS.find((v) => v === asked) ?? LEGACY_VERSIONS[0],
       capabilities: { tools: {} },
       serverInfo: SERVER_INFO,
-      instructions: INSTRUCTIONS,
+      instructions: server.instructions,
     })
   }
   if (method === "ping") return success(id, {})
-  if (method === "tools/list") return success(id, { tools: listTools() })
+  if (method === "tools/list") return success(id, { tools: server.listTools() })
   if (method === "tools/call") {
-    const result = await callTool(params.name, params.arguments)
+    const result = await server.callTool(params.name, params.arguments)
     return result ? success(id, { ...result }) : unknownTool(id)
   }
   return failure(200, id, ERROR.methodNotFound, "Method not found")

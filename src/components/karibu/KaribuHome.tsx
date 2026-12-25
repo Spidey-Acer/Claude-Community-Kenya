@@ -4,6 +4,7 @@ import type { Event } from "@/lib/types";
 import type { HomeData, LatestReport } from "@/lib/home/home-data";
 import type { PublicPhotos } from "@/lib/hidden-photos";
 import { formatDay } from "@/lib/dates";
+import { isOnNow } from "@/lib/events/event-list";
 import { FaqAccordion } from "./FaqAccordion";
 import { Button, SiteImage, Slab, SlabMotion, TYPE_LABEL, WRAP, eventDayMonth, splitEventTitle, splitTitleCity } from "./kit";
 import { TYPE_LABELS } from "@/lib/showcase/constants";
@@ -70,7 +71,7 @@ function Ticket({ event, label, detail, className = "" }: { event: Event; label?
         <div className={styles.ticketFace}>
           <time dateTime={event.date}>{day}<span>{month}</span></time>
           <div>
-            <p className={styles.kicker}>{[label, event.city].filter(Boolean).join(" · ")}</p>
+            <p className={styles.kicker}>{[isOnNow(event) ? "On now" : label, event.city].filter(Boolean).join(" · ")}</p>
             <p>{splitEventTitle(event.title, event.city)}</p>
             {detail && <p>{detail}</p>}
           </div>

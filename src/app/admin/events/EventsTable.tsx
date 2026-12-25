@@ -49,7 +49,7 @@ export function EventsTable({ events }: { events: EventListItem[] }) {
               <span key="event">
                 <Link href={`/admin/events/${event.id}`}>
                   <span className="block">{event.title}</span>
-                  <span className="adm-row-sub block font-normal">/events/{event.slug}</span>
+                  <span className="adm-row-sub block font-mono font-normal">/events/{event.slug}</span>
                 </Link>
               </span>,
               <StatusBadge key="status" status={event.status} />,

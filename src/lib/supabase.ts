@@ -44,14 +44,24 @@ export { withDownload } from "@/lib/download-url";
  * Delete a file from Supabase Storage by its public URL.
  */
 export async function deleteImage(publicUrl: string): Promise<void> {
-  const url = new URL(publicUrl);
-  // Extract path after /object/public/{bucket}/
-  const pathMatch = url.pathname.match(
-    /\/storage\/v1\/object\/public\/[^/]+\/(.+)/
-  );
-  if (!pathMatch) return;
-
-  const filePath = decodeURIComponent(pathMatch[1]);
+  const filePath = ownFilePath(publicUrl);
+  if (!filePath) {
+    console.warn("[storage] nothing removed: the address is not a file in our bucket");
+    return;
+  }
 
   await supabaseAdmin.storage.from(STORAGE_BUCKET).remove([filePath]);
+}
+
+/**
+ * The object path, only for an address written exactly as uploadImage returns
+ * it: our host, our bucket, plain segments. Compared as text, so nothing is
+ * decoded or folded into another file's path.
+ */
+function ownFilePath(publicUrl: string): string | null {
+  const prefix = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${STORAGE_BUCKET}/`;
+  if (!publicUrl.startsWith(prefix)) return null;
+  const path = publicUrl.slice(prefix.length);
+  const plain = path.split("/").every((part) => /^[A-Za-z0-9._-]+$/.test(part) && part !== "." && part !== "..");
+  return plain ? path : null;
 }

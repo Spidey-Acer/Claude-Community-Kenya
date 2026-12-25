@@ -5,7 +5,9 @@ import { age, heat, weeklyCounts } from "./dashboard-format"
 import type { Can } from "./nav"
 import { oldestNewPartners } from "./partners-waiting"
 
-const PER_SOURCE = 12
+/** Per source, so "Show all" can show every one. */
+const PER_SOURCE = 200
+const LOG_ROWS = 12
 const WEEKS = 8
 const oldest = { createdAt: "asc" as const }
 
@@ -61,7 +63,6 @@ export async function getWaiting(can: Can, now: Date) {
   return lists
     .flat()
     .sort((a, b) => a.since.getTime() - b.since.getTime())
-    .slice(0, PER_SOURCE)
     .map((item) => ({ ...item, age: age(item.since, now), heat: heat(item.since, now) }))
 }
 
@@ -105,7 +106,7 @@ export async function getLog(can: Can) {
   if (!can("users", "view")) return null
   return prisma.auditLog.findMany({
     orderBy: { createdAt: "desc" },
-    take: 12,
+    take: LOG_ROWS,
     select: { id: true, createdAt: true, userName: true, action: true, entity: true },
   })
 }

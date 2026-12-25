@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import Tokens from "csrf"
-import { isServiceTokenRequest } from "@/lib/service-token"
+import { hasBearerHeader, isServiceTokenRequest, logRefusedServiceKey } from "@/lib/service-token"
 
 const tokens = new Tokens()
 
@@ -58,6 +58,13 @@ export function csrfProtection(request: NextRequest): NextResponse | null {
     request.headers.get("csrf-token")
 
   if (!token || !verifyCsrfToken(token)) {
+    // A wrong key stops here, before the permission check that would log it.
+    if (
+      request.nextUrl.pathname.startsWith("/api/admin/") &&
+      hasBearerHeader(request.headers.get("authorization"))
+    ) {
+      logRefusedServiceKey()
+    }
     return NextResponse.json(
       { success: false, error: "Invalid CSRF token" },
       { status: 403 }

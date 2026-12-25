@@ -14,6 +14,7 @@ import { SiteImage } from "@/components/karibu/kit/SiteImage";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { JOIN_NAV, PRIMARY_NAV, isNavActive } from "@/components/karibu/nav-links";
+import { NavPending } from "@/components/karibu/NavPending";
 import { KaribuThemeToggle } from "@/components/karibu/KaribuThemeToggle";
 import { WRAP } from "@/components/karibu/kit";
 
@@ -63,11 +64,12 @@ export function KaribuHeader() {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center px-3 font-inter text-small font-medium transition-colors lg:text-body ${
+                    className={`relative inline-flex min-h-11 items-center px-3 font-inter text-small font-medium transition-colors lg:text-body ${
                       active ? "text-clay" : "text-ink-soft hover:text-clay"
                     }`}
                   >
                     {item.label}
+                    <NavPending href={item.href} label={item.label} />
                   </Link>
                 </li>
               );
