@@ -23,6 +23,12 @@ import { LAST_TAB_KEY, openingTab, PHASES, phaseOf } from "./phases"
 import { useWaiting } from "./useWaiting"
 import "./lab.css"
 
+/** On a phone the phases scroll sideways: the open one must not be cut off. */
+function keepInView(button: HTMLButtonElement | null) {
+  const strip = button?.parentElement
+  if (button && strip) strip.scrollLeft = button.offsetLeft - strip.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2
+}
+
 /**
  * `initialCohort` seeds the selector — the server passes the admin default
  * cohort so the page opens on the live event, but the organiser can switch
@@ -89,7 +95,7 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
   const current = PHASES.find((p) => p.key === phase) ?? PHASES[0]
 
   return (
-    <div className="space-y-4">
+    <div className="adm-content">
       <div className="lab-top space-y-2">
         <PageHeader
           title="Impact Lab"
@@ -102,7 +108,7 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
         <nav aria-label="Phase of the night">
           <div className="lab-phases">
             {PHASES.map((p) => (
-              <button key={p.key} type="button" className="lab-phase" aria-pressed={p.key === phase} onClick={() => p.key !== phase && setTab(p.tabs[0].key)}>
+              <button key={p.key} type="button" className="lab-phase" ref={p.key === phase ? keepInView : undefined} aria-pressed={p.key === phase} onClick={() => p.key !== phase && setTab(p.tabs[0].key)}>
                 {p.label}
                 {waiting[p.key] ? (
                   <span className="adm-count" title={`${waiting[p.key]} waiting`}>{waiting[p.key]}</span>

@@ -21,7 +21,7 @@ export function JudgeDashboard({ initialCohort }: { initialCohort: string }) {
   const { cohorts, loading, error } = useCohorts()
 
   return (
-    <div className="space-y-4">
+    <div className="adm-content">
       <div className="lab-top space-y-2">
         <PageHeader
           title="Judge scoring"

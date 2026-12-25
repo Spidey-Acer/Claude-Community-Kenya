@@ -234,7 +234,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
             <div className="space-y-3">
               <p className="lab-meta">
                 <span>{judge.judgeEmail}</span>
-                <span>{judge.teamsScored} teams</span>
+                <span>{judge.teamsScored} team{judge.teamsScored === 1 ? "" : "s"}</span>
                 <span>mean <b>{judge.mean}</b></span>
                 <span>
                   {formatTime(judge.firstScoredAt)} to {formatTime(judge.lastScoredAt)}
