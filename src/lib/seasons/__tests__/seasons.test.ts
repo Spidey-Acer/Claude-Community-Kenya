@@ -85,6 +85,8 @@ describe("getSeasonData", () => {
   })
 
   it("links a cohort two events share to the later event", async () => {
+    vi.mocked(getBlogPosts).mockResolvedValue([])
+    vi.mocked(listPublishedConversationsReports).mockResolvedValue([])
     vi.mocked(getEvents).mockResolvedValue([event("day-two", "2026-11-14"), event("day-one", "2026-10-24")])
     vi.mocked(linkedCohortForPublicEvent).mockResolvedValue("cohort-a")
     vi.mocked(listPublishedRecapCohorts).mockResolvedValue([{ cohort: "cohort-a", eventName: "A", publishedAt: "2026-11-15" }])
@@ -93,6 +95,8 @@ describe("getSeasonData", () => {
   })
 
   it("drops only the recaps when a cohort lookup is rejected", async () => {
+    vi.mocked(getBlogPosts).mockResolvedValue([])
+    vi.mocked(listPublishedConversationsReports).mockResolvedValue([])
     vi.mocked(getEvents).mockResolvedValue([event("early", "2026-10-24")])
     vi.mocked(linkedCohortForPublicEvent).mockRejectedValue(new Error("db down"))
     vi.mocked(listPublishedRecapCohorts).mockResolvedValue([{ cohort: "cohort-a", eventName: "A", publishedAt: "2026-10-25" }])
