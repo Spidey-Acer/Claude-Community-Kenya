@@ -19,7 +19,9 @@ vi.mock("@/lib/prisma", () => ({
     },
     meetupPhoto: {
       create: vi.fn(async () => ({ id: "photo-1" })),
-      findUnique: vi.fn(async () => ({ id: "photo-1", eventId: "evt-1", event: { slug: "meetup" } })),
+      findUnique: vi.fn(async () => ({
+        id: "photo-1", eventId: "evt-1", storageKey: null, url: "", event: { slug: "meetup" },
+      })),
       update: vi.fn(async () => ({})),
     },
   },
@@ -28,7 +30,7 @@ vi.mock("@aws-sdk/s3-request-presigner", () => ({ getSignedUrl: vi.fn(async () =
 vi.mock("@/lib/gallery/r2", async (load) => ({
   ...(await load<typeof import("@/lib/gallery/r2")>()),
   r2Bucket: () => "bucket",
-  r2Client: () => ({ send: async () => ({ Body: { transformToByteArray: async () => new Uint8Array([1]) } }) }),
+  r2Client: () => ({ send: async () => ({ Body: { transformToByteArray: async () => new Uint8Array([0xff, 0xd8, 0xff, 0xe0]) } }) }),
 }))
 vi.mock("@/lib/gallery/derivatives", () => ({
   generateAndUploadDerivatives: vi.fn(),
