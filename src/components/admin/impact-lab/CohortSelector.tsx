@@ -1,6 +1,7 @@
 "use client"
 
-import { ChevronDown, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { Notice } from "./Notice"
 
 /** One entry from `GET /api/admin/impact-lab/cohorts` — mirrors the route's response shape. */
 export interface CohortSummary {
@@ -21,67 +22,45 @@ interface CohortSelectorProps {
   onChange: (cohort: string) => void
 }
 
-/**
- * Event switcher for the Impact Lab admin dashboard. A native `<select>` —
- * keyboard-operable and screen-reader-friendly for free, and it reads as
- * chrome above the tab bar rather than a control competing with it. The
- * per-cohort counts an organiser needs to tell events apart live in the
- * option labels; the live/archive badge next to it repeats the answer for
- * whichever cohort is currently selected, so it doesn't require re-opening
- * the dropdown to confirm.
- */
+/** The event switcher that sits beside the page title. */
 export function CohortSelector({ cohorts, loading, error, selected, onChange }: CohortSelectorProps) {
-  const current = cohorts.find((c) => c.cohort === selected)
-
+  if (loading) return <Loader2 className="h-4 w-4 animate-spin text-[var(--adm-muted)]" aria-label="Loading events" />
+  if (error) return <span role="alert" data-tone="fail" className="text-[13px]">{error}</span>
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] px-3 py-2">
-      <label
-        htmlFor="impact-lab-cohort"
-        className="text-[13px] font-mono text-[var(--adm-muted)]"
-      >
-        Event
-      </label>
+    <select aria-label="Event" value={selected} onChange={(e) => onChange(e.target.value)} className="adm-input">
+      {cohorts.map((c) => (
+        <option key={c.cohort} value={c.cohort}>
+          {c.cohort} · {c.participantCount} {c.participantCount === 1 ? "person" : "people"}
+          {c.isActive ? " (live)" : ""}
+        </option>
+      ))}
+    </select>
+  )
+}
 
-      {loading ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--adm-muted)]" />
-      ) : error ? (
-        <span className="text-[13px] font-mono text-[var(--adm-fail)]">{error}</span>
+/** The rest about the chosen event, folded under the header. */
+export function CohortDetails({ cohorts, loading, error, selected }: Omit<CohortSelectorProps, "onChange">) {
+  const current = cohorts.find((c) => c.cohort === selected)
+  if (loading || error || !current) return null
+  return (
+    <details className="lab-fold">
+      <summary>
+        {current.isActive ? <span data-tone="go">Live event</span> : <span data-tone="wait">Archive, not the live event</span>}
+        <span>
+          {current.runCount} run{current.runCount === 1 ? "" : "s"}
+          {current.hasFinalRun ? ", final set" : ""}
+        </span>
+      </summary>
+      {current.isActive ? (
+        <p className="text-sm text-[var(--adm-text-2)]">
+          {current.cohort}: {current.participantCount} on the list.
+        </p>
       ) : (
-        <>
-          <div className="relative">
-            <select
-              id="impact-lab-cohort"
-              value={selected}
-              onChange={(e) => onChange(e.target.value)}
-              className="adm-input"
-            >
-              {cohorts.map((c) => (
-                <option key={c.cohort} value={c.cohort}>
-                  {c.cohort} — {c.participantCount} participant{c.participantCount === 1 ? "" : "s"}
-                  {c.isActive ? " (live)" : ""}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--adm-muted)]" />
-          </div>
-
-          {current && (
-            <span className="flex items-center gap-2 text-[13px] font-mono text-[var(--adm-muted)]">
-              {current.isActive ? (
-                <span className="flex items-center gap-1 text-[var(--adm-go)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--adm-go)]" /> live
-                </span>
-              ) : (
-                <span className="text-[var(--adm-text-2)]">archive</span>
-              )}
-              <span>
-                {current.runCount} run{current.runCount === 1 ? "" : "s"}
-              </span>
-              {current.hasFinalRun && <span className="text-[var(--adm-wait)]">final</span>}
-            </span>
-          )}
-        </>
+        <Notice tone="wait">
+          Viewing <strong>{current.cohort}</strong>, not the live event. Admin actions here still write to it;
+          participants aren&apos;t interacting with it any more.
+        </Notice>
       )}
-    </div>
+    </details>
   )
 }

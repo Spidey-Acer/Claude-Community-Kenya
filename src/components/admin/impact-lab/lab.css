@@ -18,3 +18,40 @@
 .lab-count { font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--adm-go); font-variant-numeric: tabular-nums; }
 .lab-form { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 768px) { .lab-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lab-wide { grid-column: 1 / -1; } }
+
+/* Header: title and event on one line, the rest folded. */
+.lab-top .adm-head { flex-wrap: nowrap; }
+.lab-top .adm-actions { flex: 1; min-width: 0; justify-content: flex-end; }
+.lab-top select { width: 100%; max-width: 24rem; }
+.lab-fold > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 44px; cursor: pointer; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
+.lab-fold > summary::before { content: "+"; width: 1ch; }
+.lab-fold[open] > summary::before { content: "-"; }
+@media (max-width: 767px) {
+  .lab-top .lab-phases { display: flex; overflow-x: auto; }
+  .lab-top .lab-phase { flex: 1 0 auto; padding: 0 10px; }
+}
+
+.lab-notice { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid; border-radius: 4px; background: var(--adm-l1); font-size: 14px; overflow-wrap: anywhere; }
+.lab-notice > svg { flex: none; margin-top: 2px; }
+.lab-notice > div { min-width: 0; }
+.lab-show-more { width: 100%; }
+.lab-stack { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.lab-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1400px) { .lab-grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lab-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
+.lab-meta b { color: var(--adm-go); font-weight: 700; }
+.lab-person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--adm-line); }
+.lab-person:last-child { border-bottom: 0; }
+.lab-person > div { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.lab-person strong { display: block; font-size: 14px; font-weight: 600; color: var(--adm-text); }
+.lab-person small { display: block; font-size: 13px; color: var(--adm-muted); }
+.lab-person select { width: 10rem; flex: none; }
+.lab-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; cursor: pointer; font-size: 14px; color: var(--adm-text); }
+.lab-check input { width: 18px; height: 18px; flex: none; margin-top: 2px; accent-color: var(--adm-go); }
+.lab-check small { display: block; font-size: 13px; color: var(--adm-muted); }
+/* A stacked phone row has no column heads, so a cell names itself. */
+.lab-cell-label { color: var(--adm-muted); font-size: 13px; }
+@media (min-width: 768px) { .lab-cell-label { display: none; } }
+.lab-scroll { overflow-x: auto; }
