@@ -1,6 +1,7 @@
 "use client"
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { Loader2, Plus, Trash2, Upload, Download, Pencil, Save, X, Mail } from "lucide-react"
 import { apiGet, apiSend } from "./api"
 import { ShowMore, useSteps } from "./ShowMore"
@@ -123,6 +124,8 @@ function toEditForm(p: ParticipantRow): EditFormState {
 export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
   const [participants, setParticipants] = useState<ParticipantRow[]>([])
   const [loading, setLoading] = useState(true)
+  /** The cohort whose people are on screen; null until a load has succeeded. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [showForm, setShowForm] = useState(false)
@@ -165,8 +168,10 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
 
   const load = useCallback(async () => {
     setLoading(true)
+    setLoadedFor(null)
     try {
       setParticipants(await apiGet<ParticipantRow[]>(`/api/admin/impact-lab/participants?cohort=${cohort}`))
+      setLoadedFor(cohort)
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load")
@@ -386,6 +391,12 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
       const { drafts, summarize } = await parseImportFile(file)
 
       if (dropMissing) {
+        // Who would go is worked out from the list: without it, nobody may be removed.
+        if (loadedFor !== cohort) {
+          setImportMsg("The people list has not loaded, so nobody can be removed. Import again once it shows.")
+          if (fileRef.current) fileRef.current.value = ""
+          return
+        }
         const fileEmails = new Set(
           drafts
             .map((d) => (typeof d.email === "string" ? d.email.trim().toLowerCase() : ""))
@@ -394,10 +405,8 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
         const toDrop = participants.filter(
           (p) => !p.checkedInAt && !fileEmails.has(p.email.trim().toLowerCase())
         )
-        if (toDrop.length > 0) {
-          setPendingImport({ file, toDrop: toDrop.map((p) => ({ fullName: p.fullName, email: p.email })) })
-          return
-        }
+        setPendingImport({ file, toDrop: toDrop.map((p) => ({ fullName: p.fullName, email: p.email })) })
+        return
       }
 
       await submitImport(drafts, summarize, dropMissing)
@@ -456,6 +465,9 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
         <Check label="Remove people not in the imported file" checked={dropMissing} onChange={setDropMissing} />
         <input ref={fileRef} type="file" accept=".csv" onChange={onFile} className="hidden" />
       </div>
+      {formatForCohort(cohort).shortEntry ? (
+        <p className="text-sm text-[var(--adm-muted)]">Solo event: guests need no account. Entries go in on /enter on the night.</p>
+      ) : (
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Email signup instructions">
         <span className="text-sm text-[var(--adm-muted)]">Email signup instructions to</span>
         {(["all", "first", "second"] as const).map((group) => (
@@ -471,6 +483,7 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
           </button>
         ))}
       </div>
+      )}
 
       <p className="text-[13px] font-mono text-[var(--adm-muted)]">
         Import accepts a raw Luma guest export (only approved guests are pulled;

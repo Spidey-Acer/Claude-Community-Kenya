@@ -80,7 +80,7 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
             <span data-tone={closed ? "done" : "go"} className="text-sm">
               {closed ? "Judging closed. No new scores are accepted." : "Judging is open"}
             </span>
-            <button type="button" onClick={() => (closed ? void toggle() : setAsking(true))} disabled={busy} className="adm-btn">
+            <button type="button" onClick={() => setAsking(true)} disabled={busy} className="adm-btn">
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : closed ? (
@@ -96,9 +96,13 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
       </div>
       <ConfirmDialog
         open={asking}
-        title="Close judging?"
-        description="No judge can add or change a score until judging is reopened. Nobody is emailed or told. Judging cannot be reopened once results are published."
-        confirmLabel="Close judging"
+        title={closed ? "Reopen judging?" : "Close judging?"}
+        description={
+          closed
+            ? "Judges can add and change scores again, so the standings can move. Nobody is emailed or told."
+            : "No judge can add or change a score until judging is reopened. Nobody is emailed or told. Judging cannot be reopened once results are published."
+        }
+        confirmLabel={closed ? "Reopen judging" : "Close judging"}
         onCancel={() => setAsking(false)}
         onConfirm={() => void toggle()}
       />

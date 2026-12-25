@@ -7,7 +7,6 @@ import { FilterBar } from "@/components/admin/ui/FilterBar"
 import { Toast, type ToastMessage } from "@/components/admin/ui/Toast"
 import { apiGet, apiSend } from "@/components/admin/impact-lab/api"
 import { Loading } from "@/components/admin/impact-lab/Notice"
-import { ShowMore, useSteps } from "@/components/admin/impact-lab/ShowMore"
 import { useUnsavedWarning } from "@/components/admin/impact-lab/useUnsavedWarning"
 import {
   isComplete,
@@ -137,7 +136,6 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
     const teams = data?.teams ?? []
     return q ? teams.filter((t) => `${t.teamName} ${t.submission?.projectName ?? ""}`.toLowerCase().includes(q)) : teams
   }, [data, search])
-  const steps = useSteps(found, search)
 
   if (loading) return <Loading label="Loading teams" />
 
@@ -171,7 +169,7 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
       <FilterBar search={search} onSearch={setSearch} placeholder="Team or project" onClear={() => setSearch("")} />
       {found.length === 0 && <EmptyState kind="nomatch" message="No team matches that." />}
 
-      {steps.visible.map((team) => {
+      {found.map((team) => {
         const draft = drafts[team.teamId] ?? EMPTY_DRAFT
         const snapshot = savedSnapshot[team.teamId] ?? EMPTY_DRAFT
         const unsaved = JSON.stringify(draft) !== JSON.stringify(snapshot)
@@ -224,7 +222,6 @@ export function JudgeScoringScreen({ cohort }: { cohort: string }) {
           </div>
         )
       })}
-      <ShowMore {...steps} />
       <Toast message={toast} onDismiss={dismiss} />
     </div>
   )
