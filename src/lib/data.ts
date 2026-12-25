@@ -367,12 +367,12 @@ export async function getPublishedGuides(): Promise<GuideView[]> {
   return rows.map(mapPrismaGuide)
 }
 
-export async function getGuideBySlug(slug: string): Promise<GuideView | null> {
+export const getGuideBySlug = cache(async (slug: string): Promise<GuideView | null> => {
   // Public surface: an unpublished guide must 404, not render. Admin reads go
   // through the admin API routes, never this helper.
   const row = await prisma.guide.findFirst({ where: { slug, publishedAt: { not: null } } })
   return row ? mapPrismaGuide(row) : null
-}
+})
 
 
 export async function getProjects(): Promise<ProjectView[]> {
