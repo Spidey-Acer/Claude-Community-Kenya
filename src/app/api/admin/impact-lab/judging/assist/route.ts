@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     if (!check.authorized) return check.response
   }
 
-  const rl = await rateLimit(request, RateLimits.FORM)
+  const rl = await rateLimit(request, RateLimits.JUDGE_ASSIST)
   if (!rl.success) {
     return NextResponse.json(
       { success: false, error: "Too many requests. Wait a moment." },

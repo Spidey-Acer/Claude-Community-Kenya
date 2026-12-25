@@ -1,5 +1,5 @@
 /**
- * Rate-limit bucket key for a client address (attending lookup).
+ * Rate-limit bucket key for a client address.
  *
  * IPv4 clients are keyed by the full address. IPv6 clients are keyed by their
  * /64 prefix (first four hextets), because one subscriber normally holds a
@@ -14,7 +14,7 @@ const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/
 const HEXTET_PATTERN = /^[0-9a-f]{1,4}$/i
 
 /** Canonical dotted quad, or null when the text is not a valid IPv4 address. */
-function parseIpv4(text: string): string | null {
+export function parseIpv4(text: string): string | null {
   const match = IPV4_PATTERN.exec(text)
   if (!match) return null
   const octets = match.slice(1).map(Number)
@@ -22,7 +22,7 @@ function parseIpv4(text: string): string | null {
 }
 
 /** Expands an IPv6 string to eight numeric hextets, or null when malformed. */
-function parseIpv6(text: string): number[] | null {
+export function parseIpv6(text: string): number[] | null {
   let source = text
   const lastColon = source.lastIndexOf(":")
   const embeddedIpv4 = parseIpv4(source.slice(lastColon + 1))

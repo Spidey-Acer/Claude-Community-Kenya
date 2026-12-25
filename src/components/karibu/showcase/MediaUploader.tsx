@@ -105,7 +105,7 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
     }))
     setInFlight((prev) => [...prev, ...items])
 
-    let uploads: { uploadId: string; uploadUrl: string; key: string }[]
+    let uploads: { uploadId: string; uploadUrl: string; key: string; contentType: string }[]
     try {
       const res = await fetch("/api/showcase/media/presign", {
         method: "POST",
@@ -136,13 +136,13 @@ export function MediaUploader({ value, onChange, csrfToken, disabled }: MediaUpl
 
   function putThenFinalize(
     file: File,
-    target: { uploadId: string; uploadUrl: string; key: string },
+    target: { uploadId: string; uploadUrl: string; key: string; contentType: string },
     item: InFlightUpload,
   ) {
     const xhr = new XMLHttpRequest()
     xhrRefs.current[item.id] = xhr
     xhr.open("PUT", target.uploadUrl)
-    xhr.setRequestHeader("Content-Type", file.type)
+    xhr.setRequestHeader("Content-Type", target.contentType)
 
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) {

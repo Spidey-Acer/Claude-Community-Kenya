@@ -5,6 +5,7 @@ import { signIn, signOut, useSession } from "next-auth/react"
 import { LoaderCircle, TriangleAlert } from "lucide-react"
 import { Field } from "@/components/admin/ui/Field"
 import { Panel } from "@/components/admin/ui/Panel"
+import { signInErrorMessage } from "@/lib/sign-in-message"
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
 
@@ -40,7 +41,7 @@ export function AdminLoginForm() {
         redirect: false,
       })
       if (result?.error) {
-        setError("Invalid email or password.")
+        setError(signInErrorMessage(result.code))
         return
       }
       // Full reload so the server-rendered layout picks up the new session
