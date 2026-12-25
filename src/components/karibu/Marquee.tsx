@@ -13,12 +13,13 @@
  */
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import type { BandCopy } from "@/components/karibu/band-copy";
 
 export function Marquee({ text, href, linkText }: BandCopy) {
   return (
     <div data-marquee className="hidden border-b border-band-bg-hover bg-band-bg lg:block">
-      <p className="mx-auto flex max-w-[1180px] items-center justify-center gap-2.5 px-4 py-[7px] text-center font-serif text-[15px] font-light italic leading-[1.35] text-on-band sm:px-6 sm:text-[17px] md:px-10">
+      <p className="mx-auto flex max-w-[1180px] items-center justify-center gap-2.5 px-4 py-[7px] text-center font-display-italic text-[15px] font-light italic leading-[1.35] text-on-band sm:px-6 sm:text-[17px] md:px-10">
         <span>
           {text}
           {href && linkText && (
@@ -27,6 +28,7 @@ export function Marquee({ text, href, linkText }: BandCopy) {
               className="text-on-band underline-offset-[3px] hover:underline focus-visible:underline focus-visible:outline-on-band!"
             >
               {linkText}
+              <ArrowRight aria-hidden="true" className="ml-1 inline size-[.9em] align-[-.1em]" />
             </Link>
           )}
         </span>

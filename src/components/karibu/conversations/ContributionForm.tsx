@@ -91,7 +91,7 @@ export function ContributionForm({ eventSlug, tableQuestions, defaultQuestionKey
         <h3 className="mb-2 font-display text-subtitle font-medium text-ink">
           Thank you &mdash; your contribution is in review
         </h3>
-        <p className="mx-auto max-w-md px-4 font-inter text-small text-ink-soft">
+        <p className="mx-auto max-w-md px-4 font-inter text-body sm:text-small text-ink-soft">
           The strongest remote contributions get read aloud at the venue. If
           yours is picked, it&apos;ll show right here on this page.
         </p>

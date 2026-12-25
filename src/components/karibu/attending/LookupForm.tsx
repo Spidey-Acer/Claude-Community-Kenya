@@ -59,7 +59,7 @@ export function LookupForm({ slug, onFound }: LookupFormProps) {
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <label className="block font-inter text-[14px] font-semibold text-ink" htmlFor="attending-email">
+      <label className="block font-inter text-small font-semibold text-ink" htmlFor="attending-email">
         The email your Luma ticket was sent to
       </label>
       <input
@@ -81,7 +81,7 @@ export function LookupForm({ slug, onFound }: LookupFormProps) {
         Find me
       </button>
       {message && (
-        <p role="status" className="font-inter text-[14px] text-ink-soft">
+        <p role="status" className="font-inter text-small text-ink-soft">
           {message}
         </p>
       )}

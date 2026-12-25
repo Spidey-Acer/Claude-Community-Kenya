@@ -53,7 +53,7 @@ export function KaribuGetInvolved({ initialRole }: { initialRole: Role }) {
                   />
                   <span className="flex flex-col">
                     <span className="font-inter text-body font-semibold text-ink">{label}</span>
-                    <span className="font-inter text-small text-ink-muted">{description}</span>
+                    <span className="font-inter text-body sm:text-small text-ink-muted">{description}</span>
                   </span>
                 </label>
               ))}

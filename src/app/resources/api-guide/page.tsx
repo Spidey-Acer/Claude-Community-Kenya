@@ -181,17 +181,17 @@ pip install anthropic`;
 const NEXT_STEPS = [
   {
     href: "/resources/production-guide",
-    title: "Production Guide →",
+    title: "Production Guide",
     description: "Error handling, retries, monitoring, and deploying Claude to production.",
   },
   {
     href: "/resources/claude-code",
-    title: "Claude Code Guide →",
+    title: "Claude Code Guide",
     description: "Build software directly from your terminal with Claude Code CLI.",
   },
   {
     href: "/blog",
-    title: "Community Blog →",
+    title: "Community Blog",
     description: "Real examples and tutorials from Kenyan developers building with Claude.",
   },
 ];
@@ -261,11 +261,11 @@ export default function ApiGuidePage() {
                 <p className="min-w-0 break-words">
                   <code className="font-mono text-small font-semibold text-ink">{model.id}</code>
                 </p>
-                <p className="text-small text-ink-soft">{model.description}</p>
+                <p className="text-body sm:text-small text-ink-soft">{model.description}</p>
               </li>
             ))}
           </ul>
-          <p className="text-small text-ink-muted">
+          <p className="text-body sm:text-small text-ink-muted">
             Check the{" "}
             <a href={CLAUDE_MODELS_SOURCE_URL} target="_blank" rel="noopener noreferrer" className={ARTICLE_LINK}>
               models overview

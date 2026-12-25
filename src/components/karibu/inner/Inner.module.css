@@ -7,11 +7,11 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.title { font-size: clamp(2.7rem, 6.2vw, 5rem); line-height: 1; letter-spacing: -.045em; }
+.title { font-size: var(--size-page); line-height: 1; letter-spacing: -.045em; }
 .titleSmall { composes: title; font-size: clamp(2.2rem, 4.4vw, 3.5rem); line-height: 1.04; }
-.heading { font-size: clamp(2rem, 3.8vw, 3.25rem); line-height: 1.08; }
+.heading { font-size: var(--size-section); line-height: 1.08; }
 .section { padding-block: clamp(2rem, 4.2vw, 3.75rem); }
-.kicker { font: 600 .875rem/1.45 var(--font-inter-stack); color: var(--clay-dark); }
+.kicker { font: 600 .875rem/1.45 var(--font-inter-stack); font-variant-numeric: tabular-nums; color: var(--clay-dark); }
 
 /* Print: a photo or a title card on white stock. The thick edge falls to the
    right and below, so every print keeps a margin there. */
@@ -31,8 +31,8 @@
   padding: .85rem 1.15rem .85rem 1rem;
   text-align: center;
   background: var(--paper-alt);
-  font: 500 1.75rem/1 var(--font-display), Georgia, serif;
-  font-variant-numeric: tabular-nums;
+  font: 500 1.75rem/1 var(--font-figure);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .stub::after {
   content: "";
@@ -46,7 +46,7 @@
 .body { align-self: center; min-width: 0; padding: .9rem 1.15rem; }
 /* A stub that carries words sits on top, torn off along its lower edge. */
 .tall { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-.tall .stub { text-align: left; padding: 1.1rem 1.35rem 1.2rem; font-size: 1.5rem; line-height: 1.12; letter-spacing: -.02em; }
+.tall .stub { font-family: var(--font-display), Georgia, serif; text-align: left; padding: 1.1rem 1.35rem 1.2rem; font-size: 1.45rem; line-height: 1.12; letter-spacing: -.02em; }
 .tall .stub::after { inset: auto 3px -2px 3px; width: auto; height: 4px; background-size: 8px 4px; }
 .tall .body { align-self: stretch; display: flex; flex-direction: column; padding: 1.25rem 1.35rem 1.35rem; }
 @media (min-width: 740px) {
@@ -71,9 +71,9 @@
   color: var(--scrim-text);
 }
 .card[data-tone="clay"] { background: var(--band-bg); color: var(--on-band); }
-.words { font-size: clamp(1.45rem, 2vw, 1.82rem); line-height: 1.08; letter-spacing: -.035em; }
-.wordsLarge { composes: words; font-size: clamp(2.6rem, 7.4vw, 6rem); line-height: .98; letter-spacing: -.045em; }
-.card p { font: 400 .9375rem/1.45 var(--font-inter-stack); }
+.words { font-size: var(--size-story); line-height: 1.08; letter-spacing: -.035em; }
+.wordsLarge { composes: words; font-size: clamp(2.7rem, 7.4vw, 6rem); line-height: .98; letter-spacing: -.045em; }
+.card p { font: 400 1rem/1.45 var(--font-inter-stack); }
 .card .place { font-weight: 600; }
 .cardLink { display: block; height: 100%; border-radius: 2px; }
 .cardLink > [data-slab] { height: calc(100% - .75rem); }

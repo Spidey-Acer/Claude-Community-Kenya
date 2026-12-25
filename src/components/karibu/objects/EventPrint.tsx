@@ -4,7 +4,7 @@ import type { Event } from "@/lib/types";
 import { TYPE_LABEL } from "../kit/event-format";
 import { SiteImage } from "../kit/SiteImage";
 import { Slab } from "../kit/Slab";
-import { formatDay } from "./dates";
+import { formatDay } from "@/lib/dates";
 import { splitEventTitle } from "../kit/event-title";
 import styles from "./Objects.module.css";
 

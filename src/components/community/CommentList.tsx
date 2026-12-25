@@ -1,4 +1,5 @@
 import type { CommunityCommentView } from "@/lib/data"
+import { formatDay } from "@/lib/dates"
 
 interface CommentListProps {
   comments: CommunityCommentView[]
@@ -13,12 +14,7 @@ function timeAgo(dateStr: string): string {
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   if (days < 30) return `${days}d ago`
-  return new Date(dateStr).toLocaleDateString("en-KE", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "Africa/Nairobi",
-  })
+  return formatDay(dateStr)
 }
 
 export function CommentList({ comments }: CommentListProps) {

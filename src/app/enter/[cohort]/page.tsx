@@ -47,7 +47,7 @@ export default async function EnterPage({ params }: { params: Promise<{ cohort: 
       </Masthead>
       <div className={`${WRAP} grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]`}>
         <ShortEntryForm cohort={event.cohort} questions={format.shortEntry.questions} />
-        <aside className="space-y-3 font-inter text-small text-ink-soft">
+        <aside className="space-y-3 font-inter text-body sm:text-small text-ink-soft">
           <h2 className="font-display text-title font-medium text-ink">How it is judged</h2>
           <ul className="space-y-2">
             {rubric.criteria.map((criterion) => (

@@ -17,8 +17,8 @@
 .home {
   --space: clamp(3.5rem, 7vw, 7rem);
   --gutter: clamp(1rem, 2vw, 1.75rem);
-  --section-size: clamp(2.15rem, 4.35vw, 3.85rem);
-  --story-size: clamp(1.45rem, 2vw, 1.82rem);
+  --section-size: clamp(2.125rem, 4.35vw, 3.85rem);
+  --story-size: var(--size-story);
   overflow-wrap: anywhere;
 }
 .home :is(h1, h2, h3, blockquote) {
@@ -104,12 +104,12 @@
   padding-block: 6px;
 }
 .numbers > div { display: flex; flex-direction: column-reverse; }
-.numbers dd { font: 500 clamp(1.6rem, 3.2vw, 2.75rem)/1.1 var(--font-display), Georgia, serif; }
+.numbers dd { font: 500 clamp(1.6rem, 3.2vw, 2.75rem)/1.1 var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
 .numbers dt, .controls, .album figcaption, .feature figcaption, .voice figcaption, .kicker {
   font-size: .875rem;
   line-height: 1.45;
 }
-.kicker { font-weight: 600; color: var(--clay); }
+.kicker { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--clay); }
 /* The hero is dark in both themes, so its ticket is always light card. */
 .heroTicket { width: min(100%, 27rem); margin-left: auto; }
 .home .heroTicket [data-slab] { --face: var(--scrim-text); }
@@ -209,9 +209,10 @@
 }
 .feature, .grid, .screen, .posts, .profiles, .partners { margin-top: clamp(1.6rem, 3vw, 2.75rem); }
 .feature { row-gap: 2.5rem; }
-.feature h3 { font-size: clamp(1.9rem, 3.3vw, 2.75rem); margin-block: .75rem 1rem; }
-.feature blockquote { font-size: var(--story-size); line-height: 1.25; font-style: italic; }
+.feature h3 { font-size: clamp(2rem, 3.3vw, 2.75rem); margin-block: .75rem 1rem; }
+.feature blockquote { font-size: var(--story-size); line-height: 1.25; }
 .feature > div figure { margin-block: 1.5rem; border-left: 2px solid var(--clay); padding-left: 1.1rem; }
+.home :is(.feature, .caption) blockquote { font-family: var(--font-display-italic), Georgia, serif; font-style: italic; }
 .feature figcaption { margin-top: .65rem; color: var(--ink-muted); }
 
 /* The picture window inside a print's white border. */
@@ -247,7 +248,7 @@
 .caption p { color: var(--ink-soft); }
 .caption .kicker, .ticketFace .kicker { color: var(--clay-dark); }
 .caption p + p { margin-top: .5rem; }
-.caption blockquote { font-size: 1.2rem; line-height: 1.3; font-style: italic; margin-block: 1rem .35rem; }
+.caption blockquote { font-size: 1.1875rem; line-height: 1.3; margin-block: 1rem .35rem; }
 .caption small { display: block; font-size: .8125rem; color: var(--ink-soft); }
 .caption .save { position: relative; margin-top: 1rem; }
 
@@ -280,7 +281,7 @@
 .profile, .post, .ticket { display: block; position: relative; }
 /* Prints overlap their neighbours: the focused one comes to the front. */
 .profile:focus-visible, .post:focus-visible { z-index: 1; }
-.home .profile h3 { font-size: clamp(2.3rem, 4.6vw, 4rem); line-height: 1; }
+.home .profile h3 { font-size: clamp(2.125rem, 4.6vw, 4rem); line-height: 1; }
 .profile .typeFace { min-height: 15rem; }
 .profile:nth-child(odd) .typeFace { background: var(--band-bg); color: var(--on-band); }
 .invitation { display: flex; gap: .75rem; flex-direction: column; justify-content: center; align-items: start; color: var(--ink-soft); }
@@ -291,7 +292,7 @@
 .posts { display: grid; gap: 2rem var(--gutter); }
 .postText { padding: 1.5rem .5rem 0; }
 .postText h3, .work h3 { margin-top: .4rem; }
-.post:first-child .postText h3 { font-size: clamp(1.7rem, 3vw, 2.6rem); }
+.post:first-child .postText h3 { font-size: clamp(1.625rem, 3vw, 2.6rem); }
 .post:not(:first-child) .typeFace { background: var(--paper-alt); color: var(--ink); }
 .post:nth-child(3n) .typeFace { background: var(--panel-dark); color: var(--scrim-text); }
 .post:nth-child(2) { margin-right: 1.75rem; }
@@ -317,7 +318,8 @@
   padding: .75rem 1.1rem .75rem .9rem;
   text-align: center;
   background: var(--paper-alt);
-  font: 500 1.75rem/1 var(--font-display), Georgia, serif;
+  font: 500 1.75rem/1 var(--font-figure);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .ticketFace time::after {
   content: "";
@@ -335,24 +337,26 @@
 .dates > :not(.nextTicket) { margin-inline: 0 12%; }
 .nextTicket time { font-size: clamp(2.75rem, 5vw, 4rem); padding-inline: 1.25rem 1.5rem; }
 .nextTicket .ticketFace > div { padding: clamp(1.25rem, 2.6vw, 2.25rem); }
-.nextTicket .ticketFace p:nth-child(2) { font: 500 clamp(1.5rem, 2.6vw, 2.1rem)/1.1 var(--font-display), Georgia, serif; letter-spacing: -.03em; margin-block: .35rem; }
+.nextTicket .ticketFace p:nth-child(2) { font: 500 clamp(1.45rem, 2.6vw, 2.1rem)/1.1 var(--font-display), Georgia, serif; letter-spacing: -.03em; margin-block: .35rem; }
 .dates + .more { margin-top: 1.25rem; }
 
 /* The report: a booklet whose cover swings open. */
 .report { row-gap: 2.5rem; }
-.report h2 { margin-block: .75rem 1.75rem; font-size: clamp(2.3rem, 4.8vw, 4.25rem); }
+.report h2 { margin-block: .75rem 1.75rem; font-size: clamp(2.125rem, 4.8vw, 4.25rem); }
 .booklet { margin: 0 1.5rem 1.5rem .5rem; aspect-ratio: .82; max-width: 27rem; }
 .home .booklet { --cover-face: var(--band-bg); --open: 0deg; }
 .page { position: absolute; inset: 9% 7% 9% auto; width: 60%; background: repeating-linear-gradient(color-mix(in srgb, var(--print) 72%, var(--shade)) 0 1px, transparent 1px 1.35rem); }
 .bookletPhoto { position: absolute; inset: 0 0 24%; overflow: hidden; }
 .booklet p { position: absolute; inset: auto 0 0; min-height: 27%; background: var(--band-bg); padding: 1.1rem 1.4rem; color: var(--on-band); font-size: .875rem; }
-.booklet p b { display: block; font: 500 clamp(1.4rem, 2.4vw, 1.95rem)/1.08 var(--font-display), Georgia, serif; letter-spacing: -.03em; margin-bottom: .5rem; }
+.booklet p b { display: block; font: 500 clamp(1.45rem, 2.4vw, 1.95rem)/1.08 var(--font-display), Georgia, serif; letter-spacing: -.03em; margin-bottom: .5rem; }
 .bookletPhoto:not(:has(img)) { inset: 0; padding: 1.75rem 1.4rem; }
 .bookletPhoto:not(:has(img)) + p { display: none; }
-.bookletInitial { position: absolute; inset: 1.75rem 1.4rem auto; color: var(--on-band); font: 500 clamp(2.6rem, 5vw, 4.25rem)/.98 var(--font-display), Georgia, serif; letter-spacing: -.04em; }
+.bookletInitial { position: absolute; inset: 1.75rem 1.4rem auto; color: var(--on-band); font: 500 clamp(2.7rem, 5vw, 4.25rem)/.98 var(--font-display), Georgia, serif; letter-spacing: -.04em; }
+
+.bookletDate { font-family: var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
 
 .partners { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: var(--gutter); }
-.partners li { font: 500 clamp(1.125rem, 2vw, 1.5rem)/1.2 var(--font-display), Georgia, serif; color: var(--ink-soft); }
+.partners li { font: 500 clamp(1.1875rem, 2vw, 1.5rem)/1.2 var(--font-display), Georgia, serif; color: var(--ink-soft); }
 .join { position: relative; isolation: isolate; color: var(--scrim-text); background: var(--panel-dark); text-align: center; padding-block: calc(var(--space) + 2rem); overflow: hidden; }
 .join > img { z-index: -2; }
 .join::before { content: ""; position: absolute; inset: 0; background: rgb(18 12 7 / 74%); z-index: -1; }

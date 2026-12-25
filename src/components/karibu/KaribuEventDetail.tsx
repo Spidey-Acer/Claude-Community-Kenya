@@ -36,11 +36,10 @@ import {
   SlabMotion,
   TYPE_LABEL,
   WRAP,
-  formatDate as fmt,
-  parseEventDate as parseDate,
   splitTitleCity,
 } from "@/components/karibu/kit";
 import { eventAction, type EventAction } from "@/lib/events/event-list";
+import { formatDay, tieTime, timeNamesDay } from "@/lib/dates";
 import { isEventPast } from "@/lib/event-dates";
 import { EventQaBlock } from "@/components/karibu/conversations/EventQaBlock";
 import { KaribuWinnersSection } from "@/components/karibu/KaribuWinnersSection";
@@ -49,6 +48,7 @@ import { EventBodyTabs } from "@/components/karibu/EventBodyTabs";
 import type { EventResults } from "@/lib/impact-lab/event-results";
 import type { EventProject } from "@/lib/impact-lab/event-projects";
 import type { OpenQuestionSessionView } from "@/lib/conversations/queries";
+import { titleStep } from "@/components/karibu/kit/title-step";
 
 interface AgendaEntry {
   date: string;
@@ -101,13 +101,12 @@ export function KaribuEventDetail({
   poster,
 }: KaribuEventDetailProps) {
   const { whatsapp } = useSocialLinks();
-  const dt = parseDate(event.date);
   const registerUrl = event.registrationUrl || event.lumaUrl;
   // Status alone is not enough: it is set by hand in admin. `eventAction` decides by date first.
   const action = eventAction(event);
   const isPast = action === "ended" || event.status === "completed" || isEventPast(event.date);
   const headline = splitTitleCity(event.title).title;
-  const shortDate = dt ? fmt(dt, { weekday: "short", day: "numeric", month: "short" }) : event.date;
+  const shortDate = formatDay(event.date, "weekday-short");
   const canMakeAttendingCard =
     !isPast && (event.status === "upcoming" || event.status === "registration-open");
 
@@ -184,7 +183,7 @@ export function KaribuEventDetail({
                     {demo.estimatedTime} min
                   </span>
                 </div>
-                <p className="mb-2 font-inter text-small text-ink-soft">
+                <p className="mb-2 font-inter text-body sm:text-small text-ink-soft">
                   {demo.description}
                 </p>
                 <div className="flex flex-wrap items-center gap-3 font-inter text-caption text-ink-muted">
@@ -241,7 +240,7 @@ export function KaribuEventDetail({
           <p className="font-display text-subtitle font-medium text-ink">
             Registered for this event?
           </p>
-          <p className="mt-1 font-inter text-small text-ink-soft">
+          <p className="mt-1 font-inter text-body sm:text-small text-ink-soft">
             Make an &ldquo;I&rsquo;m attending&rdquo; card from your photo to share.
           </p>
           <a
@@ -322,7 +321,7 @@ export function KaribuEventDetail({
             <span className={BADGE_SAND}>{TYPE_LABEL[event.type]}</span>
             {event.audiences?.includes("all-levels") && <span className={BADGE_SAND}>All levels</span>}
           </div>
-          <h1 className={`mb-5 ${objects.title}`}>{headline}</h1>
+          <h1 data-title={titleStep(headline)} className={`mb-5 ${objects.title}`}>{headline}</h1>
           <p className={`${LEAD} break-words`}>{event.description}</p>
         </div>
 
@@ -345,8 +344,12 @@ export function KaribuEventDetail({
                   <dl>
                     <dt>When</dt>
                     <dd>
-                      {dt ? fmt(dt, { weekday: "short", day: "numeric", month: "long", year: "numeric" }) : event.date}
-                      {event.time && <span>{event.time}</span>}
+                      {timeNamesDay(event.time, event.date) ? <span className={styles.when}>{tieTime(event.time ?? "")}</span> : (
+                        <>
+                          <span className={styles.when}>{formatDay(event.date, "weekday")}</span>
+                          {event.time && <span>{tieTime(event.time)}</span>}
+                        </>
+                      )}
                     </dd>
                     <dt>Where</dt>
                     <dd>{event.venue}<span>{event.city}</span></dd>

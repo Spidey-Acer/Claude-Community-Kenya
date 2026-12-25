@@ -17,6 +17,8 @@
 
 import type { Event } from "@/lib/types";
 import { BrandPattern } from "./kit/BrandPattern";
+import { eventDayMonth } from "./kit/event-title";
+import { formatMonth } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 /**
@@ -84,11 +86,7 @@ function coverTitle(title: string, city?: string | null): string {
  * callers (the home "Last event" strip) don't print a caption at all.
  */
 function eyebrowLabel(event: Pick<Event, "city" | "date">): string {
-  const dt = new Date(`${event.date}T00:00:00`);
-  const monthYear = Number.isNaN(dt.getTime())
-    ? ""
-    : dt.toLocaleString("en-US", { month: "short", year: "numeric" });
-  return [event.city, monthYear].filter(Boolean).join(" · ");
+  return [event.city, formatMonth(event.date, "short")].filter(Boolean).join(" · ");
 }
 
 /** Used only by the `lg` variant, which pairs type with city (see below) —
@@ -104,12 +102,8 @@ const TYPE_EYEBROW: Record<Event["type"], string> = {
 
 /** Day numeral + month, for the large variant. */
 function splitDate(date: string): { day: string; month: string } | null {
-  const dt = new Date(`${date}T00:00:00`);
-  if (Number.isNaN(dt.getTime())) return null;
-  return {
-    day: dt.toLocaleString("en-US", { day: "numeric" }),
-    month: dt.toLocaleString("en-US", { month: "long", year: "numeric" }),
-  };
+  const { day } = eventDayMonth(date);
+  return day ? { day, month: formatMonth(date) } : null;
 }
 
 /**
@@ -161,8 +155,8 @@ export function EventCoverPlaceholder({
 
       <div
         className={cn(
-          "relative font-inter font-semibold uppercase tracking-[0.18em] text-clay",
-          size === "lg" ? "text-caption" : "text-[11px]",
+          "relative font-inter font-semibold uppercase tracking-[0.1em] text-clay",
+          "text-caption",
         )}
       >
         {size === "lg"
@@ -178,7 +172,7 @@ export function EventCoverPlaceholder({
       <div className="relative">
         {size === "lg" && dateParts ? (
           <>
-            <div className="font-newsreader text-[64px] leading-[0.88] tracking-[-0.02em] text-ink md:text-[84px]">
+            <div className="figures text-[64px] leading-[0.88] tracking-[-0.02em] text-ink md:text-[84px]">
               {dateParts.day}
             </div>
             <div className="mt-1 font-inter text-[15px] font-medium text-ink-soft md:text-[17px]">
@@ -186,14 +180,14 @@ export function EventCoverPlaceholder({
             </div>
             {/* Keep the date prominent and the event title legible within the square. */}
             <div className="mt-4 h-px w-10 bg-clay/40" />
-            <div className="mt-3 line-clamp-2 font-newsreader text-[20px] leading-[1.15] text-ink md:text-[23px]">
+            <div className="mt-3 line-clamp-2 font-display text-[20px] leading-[1.15] text-ink md:text-[23px]">
               {coverTitle(event.title, event.city)}
             </div>
           </>
         ) : (
           // The square tile is taller than the 3:2 it replaces, so the title
           // gets another line rather than leaving a dead band under it.
-          <div className="line-clamp-4 font-newsreader text-[28px] leading-[1.06] tracking-[-0.01em] text-ink">
+          <div className="line-clamp-4 font-display text-[28px] leading-[1.06] tracking-[-0.01em] text-ink">
             {coverTitle(event.title, event.city)}
           </div>
         )}

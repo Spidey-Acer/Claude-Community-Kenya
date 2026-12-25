@@ -9,6 +9,7 @@
  * beyond a commendation that names one, and never an attendance figure.
  */
 
+import { formatDay } from "@/lib/dates"
 import { buildWinnerCards, type WinnerCardCell } from "./results-cards"
 import type { ResultsSnapshot } from "./results"
 
@@ -35,14 +36,7 @@ export interface EventResults {
 
 /** ISO publish instant as a Nairobi calendar date, "20 September 2026". Falls back to the raw string. */
 export function publishDateLine(publishedAt: string): string {
-  const at = new Date(publishedAt)
-  if (Number.isNaN(at.getTime())) return publishedAt
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Africa/Nairobi",
-  }).format(at)
+  return formatDay(publishedAt)
 }
 
 /**

@@ -9,6 +9,7 @@
  * with fake timers instead of passing `now`.
  */
 
+import { formatMonth } from "@/lib/dates"
 import { isEventPast } from "@/lib/event-dates"
 import type { Event } from "@/lib/types"
 
@@ -29,11 +30,6 @@ export interface MonthGroup {
 
 const NAIROBI_TZ = "Africa/Nairobi"
 const UNDATED_KEY = "undated"
-const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", {
-  timeZone: NAIROBI_TZ,
-  month: "long",
-  year: "numeric",
-})
 const MONTH_KEY_FORMAT = new Intl.DateTimeFormat("en-CA", {
   timeZone: NAIROBI_TZ,
   month: "2-digit",
@@ -81,7 +77,7 @@ export function groupByMonth(events: readonly Event[]): MonthGroup[] {
   for (const event of events) {
     const day = parseDay(event.date)
     const key = day ? monthKey(day) : UNDATED_KEY
-    const label = day ? MONTH_FORMAT.format(day) : "Undated"
+    const label = day ? formatMonth(event.date) : "Undated"
     const last = groups[groups.length - 1]
     if (last && last.key === key) last.events.push(event)
     else groups.push({ key, label, events: [event] })

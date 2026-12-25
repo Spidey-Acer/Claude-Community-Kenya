@@ -132,8 +132,17 @@
   --shadow-far: 26px 42px 64px color-mix(in srgb, var(--shade) 20%, transparent);
   --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067 22.6%, 1.077 25.4%, 1.061 29.5%, 1.007 39.7%, 0.995 47.1%, 1);
 
-  --font-newsreader-stack: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-inter-stack: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Heading steps that grow with the screen. With the fixed text-* steps in
+   * @theme these are the whole scale; module styles use no other phone size. */
+  --size-page: clamp(2.7rem, 6.2vw, 5rem);
+  --size-section: clamp(2rem, 3.8vw, 3.25rem);
+  --size-story: clamp(1.45rem, 2vw, 1.82rem);
+  /* The face for a number that is itself the thing being read: the day on a
+   * ticket, a statistic, a countdown. Change this one line to change them all.
+   * Fraunces as Google serves it has no even-width digits, so the tabular
+   * setting beside this token only shows once the face here has them. */
+  --font-figure: var(--font-display), Georgia, serif;
 
   /* ─── Motion tokens (Karibu motion layer) ─── */
   --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1); /* confident ease-out for entrances */
@@ -215,10 +224,11 @@
   --color-on-band-soft: var(--on-band-soft);
   --color-on-band-light: var(--on-band-light);
 
-  --font-newsreader: var(--font-newsreader-stack);
   --font-inter: var(--font-inter-stack);
   /* Fraunces, loaded in layout.tsx as the --font-display variable. */
   --font-display: var(--font-display), Georgia, serif;
+  /* A real italic. Use it with `italic`; the upright face has no slanted cut. */
+  --font-display-italic: var(--font-display-italic), Georgia, serif;
 
   /* ─── Karibu rebuilt: shared size scale (phone first) ───
    * Utilities: text-display|title|subtitle|body|small|caption (+ -sm / -lg
@@ -284,9 +294,8 @@
 /* Pro: refined typography — display serif for headlines, sans for body.
  *
  * `persona-pro` sits on <html>, so these element-scoped rules outrank the
- * `.font-newsreader` / `.font-inter` utilities a Karibu component asks for
- * (0,1,1 beats 0,1,0) and every Karibu heading rendered in Fraunces instead
- * of Newsreader. Karibu owns its own display type, so the legacy rules are
+ * `.font-display` / `.font-inter` utilities a Karibu component asks for
+ * (0,1,1 beats 0,1,0). Karibu owns its own display type, so the legacy rules are
  * held out of the `.karibu` subtree and each component's own utility wins. */
 .persona-pro h1:not(.karibu *),
 .persona-pro h2:not(.karibu *),
@@ -476,7 +485,7 @@ body:has(.karibu) {
  * Terminal Noir's heading defaults. These are unlayered, so they beat the
  * Tailwind `font-*` utilities (which live in @layer utilities) no matter how
  * specific the utility is — cascade layers lose to unlayered rules. Inside
- * `.karibu` each component picks its own face (`font-newsreader` for display,
+ * `.karibu` each component picks its own face (`font-display` for display,
  * `font-inter` for body), so the subtree is held out and the utilities win. */
 h1:not(.karibu *),
 h2:not(.karibu *),
@@ -882,7 +891,28 @@ html:has(.karibu) {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-inter-stack);
+  font-synthesis-style: none;
   min-height: 100vh;
+}
+/* Even lines in headings, and no lone last word where the browser can help. */
+.karibu :is(h1, h2, h3, h4, blockquote) {
+  text-wrap: balance;
+}
+.karibu :is(p, li, dd) {
+  text-wrap: pretty;
+}
+/* A long page title steps down on a phone (kit/title-step.ts). */
+@media (max-width: 639px) {
+  .karibu h1[data-title] { letter-spacing: -.03em; line-height: 1.1; }
+  .karibu h1[data-title="long"] { font-size: var(--text-display, 34px); }
+  .karibu h1[data-title="longer"] { font-size: 28px; }
+  .karibu h1[data-title="longest"] { font-size: 22px; line-height: 1.18; }
+  .karibu h3:is([data-title="longer"], [data-title="longest"]) { font-size: 19px; line-height: 1.2; letter-spacing: -.02em; }
+}
+/* A number set to be read. Module styles use --font-figure directly. */
+.figures {
+  font-family: var(--font-figure);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .karibu ::selection {
   background: var(--clay);

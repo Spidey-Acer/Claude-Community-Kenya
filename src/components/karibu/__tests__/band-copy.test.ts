@@ -4,7 +4,6 @@ import {
   isWithinRecentWindow,
   shortEventLabel,
   spellNumber,
-  weekdayDayMonth,
   type BandCopyInput,
 } from "../band-copy";
 
@@ -70,16 +69,6 @@ describe("shortEventLabel", () => {
   });
 });
 
-describe("weekdayDayMonth", () => {
-  it("reads 'Weekday D Month' with no comma and no year", () => {
-    expect(weekdayDayMonth("2026-10-03")).toBe("Saturday 3 October");
-  });
-
-  it("falls back to the raw string when the date does not parse", () => {
-    expect(weekdayDayMonth("soon")).toBe("soon");
-  });
-});
-
 describe("isWithinRecentWindow", () => {
   it("accepts yesterday, exactly 14 days ago, and today", () => {
     expect(isWithinRecentWindow("2026-09-20", NOW)).toBe(true);
@@ -98,7 +87,7 @@ describe("buildBandCopy", () => {
   it("state 1, Build Day: derives the spelled-out count and links to the winners", () => {
     const copy = buildBandCopy(input({ latestPastEvent: buildDay, teamsSubmitted: 19, nextEvent: upcoming }));
     expect(`${copy.text}${copy.linkText}`).toBe(
-      "Nineteen teams shipped overnight on Fable 5.1 at Nairobi Build Day. See the winners →",
+      "Nineteen teams shipped overnight on Fable 5.1 at Nairobi Build Day. See the winners",
     );
     // The model is named once, never twice.
     expect(copy.text.split("Fable 5.1").length - 1).toBe(1);
@@ -115,7 +104,7 @@ describe("buildBandCopy", () => {
     expect(copy).toEqual({
       text: "Nairobi Claude Conversations: Seven teams shipped. ",
       href: "/events/claude-conversations-nairobi#results",
-      linkText: "See the results →",
+      linkText: "See the results",
     });
   });
 
@@ -125,7 +114,7 @@ describe("buildBandCopy", () => {
       expect(copy).toEqual({
         text: "Nairobi Fable 5.1 Build Day is done. ",
         href: "/events/nairobi-build-day-2026",
-        linkText: "See what was built →",
+        linkText: "See what was built",
       });
     }
   });
@@ -139,9 +128,9 @@ describe("buildBandCopy", () => {
     const stale = { ...meetup, date: "2026-09-02" };
     const copy = buildBandCopy(input({ latestPastEvent: stale, teamsSubmitted: 12, nextEvent: upcoming }));
     expect(copy).toEqual({
-      text: "Next: Mombasa Meetup, Saturday 3 October. ",
+      text: "Next: Mombasa Meetup, Sat 3 Oct. ",
       href: "/events/mombasa-meetup-october",
-      linkText: "Save your seat →",
+      linkText: "Save your seat",
     });
   });
 

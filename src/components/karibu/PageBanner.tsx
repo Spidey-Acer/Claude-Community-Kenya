@@ -35,7 +35,7 @@ export function PageBanner({ image, imageAlt, crumbs, title, subtitle, note }: P
             </span>
           ))}
         </div>
-        <h1 className="mb-3 font-newsreader text-[38px] font-normal leading-[1.05] tracking-[-0.02em] text-scrim-text sm:text-[48px] lg:text-[58px]">
+        <h1 className="mb-3 font-display text-[38px] font-normal leading-[1.05] tracking-[-0.02em] text-scrim-text sm:text-[48px] lg:text-[58px]">
           {title}
         </h1>
         {subtitle && (

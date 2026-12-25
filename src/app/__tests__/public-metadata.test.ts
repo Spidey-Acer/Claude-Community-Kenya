@@ -41,8 +41,8 @@ describe("public metadata", () => {
 
   it("keeps optional typefaces out of the preload set", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
-    for (const family of ["JetBrains_Mono", "IBM_Plex_Sans", "Newsreader"]) {
-      expect(layout.split(family + "({")[1].split("});")[0]).toContain("preload: false");
+    for (const face of ["jetbrainsMono = JetBrains_Mono", "ibmPlexSans = IBM_Plex_Sans", "frauncesItalic = Fraunces"]) {
+      expect(layout.split(face + "({")[1].split("});")[0]).toContain("preload: false");
     }
   });
 });

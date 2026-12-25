@@ -6,13 +6,13 @@
   overflow-wrap: anywhere;
 }
 .display {
-  font: 500 clamp(1.45rem, 2vw, 1.82rem)/1.08 var(--font-display), Georgia, serif;
+  font: 500 var(--size-story)/1.08 var(--font-display), Georgia, serif;
   letter-spacing: -.035em;
   text-wrap: balance;
 }
-.title { composes: display; font-size: clamp(2.7rem, 6.2vw, 5rem); line-height: 1; letter-spacing: -.045em; }
-.heading { composes: display; font-size: clamp(2rem, 3.8vw, 3.25rem); }
-.kicker { font: 600 .875rem/1.45 var(--font-inter-stack); color: var(--clay-dark); }
+.title { composes: display; font-size: var(--size-page); line-height: 1; letter-spacing: -.045em; }
+.heading { composes: display; font-size: var(--size-section); }
+.kicker { font: 600 .875rem/1.45 var(--font-inter-stack); font-variant-numeric: tabular-nums; color: var(--clay-dark); }
 
 /* Ticket: a stub, a row of holes, then the event. */
 .face { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 100%; color: var(--ink); }
@@ -24,8 +24,8 @@
   padding: .85rem 1.15rem .85rem 1rem;
   text-align: center;
   background: var(--paper-alt);
-  font: 500 1.75rem/1 var(--font-display), Georgia, serif;
-  font-variant-numeric: tabular-nums;
+  font: 500 1.75rem/1 var(--font-figure);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .stub::after {
   content: "";
@@ -52,7 +52,7 @@
 }
 .lead .stub span { font-size: clamp(.9375rem, 1.6vw, 1.25rem); letter-spacing: 0; }
 .lead .ticketText { padding: clamp(1.35rem, 4vw, 3.5rem); }
-.lead .name { font: 500 clamp(1.65rem, 4.4vw, 3.6rem)/1.04 var(--font-display), Georgia, serif; letter-spacing: -.04em; text-wrap: balance; margin-block: .5rem clamp(.75rem, 1.6vw, 1.25rem); }
+.lead .name { font: 500 clamp(1.625rem, 4.4vw, 3.6rem)/1.04 var(--font-display), Georgia, serif; letter-spacing: -.04em; text-wrap: balance; margin-block: .5rem clamp(.75rem, 1.6vw, 1.25rem); }
 .lead .ticketText p:not(.kicker) { font-size: clamp(1rem, 1.3vw, 1.125rem); max-width: 34rem; }
 .ticketText .kicker { color: var(--clay-dark); }
 .lead .action { margin-top: clamp(1.1rem, 2.4vw, 1.9rem); }
@@ -73,15 +73,15 @@
 .printLink { display: block; border-radius: 2px; }
 .printLink > [data-slab] { margin-inline: .25rem .75rem; }
 .printText { padding: 1.35rem .25rem 0; }
-.printText .name { font: 500 clamp(1.45rem, 2vw, 1.82rem)/1.08 var(--font-display), Georgia, serif; letter-spacing: -.035em; text-wrap: balance; margin-block: .25rem .35rem; }
-.printText p:last-child { font-size: .9375rem; color: var(--ink-soft); }
+.printText .name { font: 500 var(--size-story)/1.08 var(--font-display), Georgia, serif; letter-spacing: -.035em; text-wrap: balance; margin-block: .25rem .35rem; }
+.printText p:last-child { font-size: 1rem; color: var(--ink-soft); }
 .printLink:hover .name { color: var(--clay-dark); }
 
 /* Title card: work with no picture carries its own title. */
 .card { display: flex; flex-direction: column; justify-content: space-between; gap: 2.25rem; height: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); background: var(--panel-dark); color: var(--scrim-text); }
 .card[data-tone="clay"] { background: var(--band-bg); color: var(--on-band); }
 .card[data-tone="paper"] { background: var(--paper-alt); color: var(--ink); }
-.card .words { font: 500 clamp(1.45rem, 2vw, 1.82rem)/1.08 var(--font-display), Georgia, serif; letter-spacing: -.035em; text-wrap: balance; }
+.card .words { font: 500 var(--size-story)/1.08 var(--font-display), Georgia, serif; letter-spacing: -.035em; text-wrap: balance; }
 .card p { font: 600 .875rem/1.45 var(--font-inter-stack); }
 .initial { display: grid; place-items: center; width: 100%; height: 100%; background: var(--band-bg); color: var(--on-band); font: 500 clamp(2.75rem, 9vw, 6rem)/1 var(--font-display), Georgia, serif; }
 .initial[data-small] { font-size: 1.75rem; }

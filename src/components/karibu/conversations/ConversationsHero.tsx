@@ -5,6 +5,8 @@
  */
 
 import { Button, H1, LEAD } from "@/components/karibu/kit";
+import { formatDay, timeNamesDay } from "@/lib/dates";
+import { titleStep } from "@/components/karibu/kit/title-step";
 
 interface ConversationsHeroProps {
   heroHeadline: string;
@@ -16,12 +18,6 @@ interface ConversationsHeroProps {
   lumaUrl?: string;
 }
 
-function parseDate(d: string): Date | null {
-  const dt = new Date(`${d}T00:00:00`);
-  return Number.isNaN(dt.getTime()) ? null : dt;
-}
-const fmt = (dt: Date, opts: Intl.DateTimeFormatOptions) => dt.toLocaleString("en-US", opts);
-
 export function ConversationsHero({
   heroHeadline,
   heroSubline,
@@ -31,17 +27,14 @@ export function ConversationsHero({
   city,
   lumaUrl,
 }: ConversationsHeroProps) {
-  const dt = parseDate(date);
-  const dateLine = dt
-    ? `${fmt(dt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${time ? ` · ${time}` : ""}`
-    : date;
+  const dateLine = timeNamesDay(time, date) ? time : [formatDay(date, "weekday"), time].filter(Boolean).join(" · ");
 
   return (
     <header className="space-y-3">
       <p className="font-inter text-small font-semibold text-clay">Claude Conversations</p>
-      <h1 className={H1}>{heroHeadline}</h1>
+      <h1 data-title={titleStep(heroHeadline)} className={H1}>{heroHeadline}</h1>
       <p className={LEAD}>{heroSubline}</p>
-      <p className="font-inter text-small font-semibold text-ink-soft">
+      <p className="font-inter text-small font-semibold tabular-nums text-ink-soft">
         {dateLine} · {venue}, {city}
       </p>
       {lumaUrl && (

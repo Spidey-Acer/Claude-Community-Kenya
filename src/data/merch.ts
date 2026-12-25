@@ -16,7 +16,7 @@ export const merchEvents: readonly MerchEvent[] = [
   {
     event: "Claude Impact Lab: Health",
     city: "Nairobi",
-    date: "28–29 Nov 2026",
+    date: "28 to 29 November 2026",
     winners: [
       {
         team: "Nanak One",
