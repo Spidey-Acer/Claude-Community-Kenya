@@ -7,8 +7,9 @@
  * (create + move) so every write funnels through one place.
  */
 
-import { useId, useState } from "react"
+import { useState } from "react"
 import { Loader2 } from "lucide-react"
+import { Field, Select } from "@/components/admin/ui/Field"
 import { validateNewPerson, type PersonView } from "./teamsView"
 
 /** Fields collected for a brand-new participant. */
@@ -29,9 +30,6 @@ interface AddPersonFormProps {
   onClose: () => void
 }
 
-const FIELD_CLASS =
-  "w-full bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded px-2 py-1 text-[13px] font-mono text-[var(--adm-text)] disabled:opacity-40"
-const LABEL_CLASS = "block text-[13px] font-mono text-[var(--adm-muted)] mb-0.5"
 const EMPTY_DRAFT: NewPersonDraft = { fullName: "", email: "", primaryRole: "", phone: "" }
 
 /** Form body for adding one person to a team; closes itself on success. */
@@ -41,7 +39,6 @@ export function AddPersonForm(props: AddPersonFormProps) {
   const [existingId, setExistingId] = useState("")
   const [draft, setDraft] = useState<NewPersonDraft>(EMPTY_DRAFT)
   const [error, setError] = useState<string | null>(null)
-  const baseId = useId()
 
   async function submit() {
     setError(null)
@@ -67,24 +64,20 @@ export function AddPersonForm(props: AddPersonFormProps) {
         void submit()
       }}
       aria-label={`Add a person to ${teamName}`}
-      className="space-y-2 rounded border border-[var(--adm-line)] bg-[var(--adm-ground)] p-2"
+      className="mt-2 space-y-3 rounded border border-[var(--adm-line)] bg-[var(--adm-ground)] p-3"
     >
-      <div role="group" aria-label="Who to add" className="flex gap-1">
+      <div role="group" aria-label="Who to add" className="lab-chips">
         {(["existing", "new"] as const).map((value) => (
           <button
             key={value}
             type="button"
+            className="adm-btn"
             aria-pressed={mode === value}
             disabled={disabled}
             onClick={() => {
               setMode(value)
               setError(null)
             }}
-            className={`rounded border px-2 py-0.5 text-[13px] font-mono disabled:opacity-40 ${
-              mode === value
-                ? "border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] text-[var(--adm-go)]"
-                : "border-[var(--adm-line)] text-[var(--adm-muted)] hover:text-[var(--adm-text-2)]"
-            }`}
           >
             {value === "existing" ? "Unassigned person" : "New person"}
           </button>
@@ -92,62 +85,47 @@ export function AddPersonForm(props: AddPersonFormProps) {
       </div>
 
       {mode === "existing" ? (
-        <div>
-          <label htmlFor={`${baseId}-existing`} className={LABEL_CLASS}>
-            Person
-          </label>
-          <select
-            id={`${baseId}-existing`}
-            value={existingId}
-            disabled={disabled}
-            onChange={(e) => setExistingId(e.target.value)}
-            className={FIELD_CLASS}
-          >
-            <option value="">{unassigned.length === 0 ? "Nobody is unassigned" : "Select…"}</option>
-            {unassigned.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.fullName} · {p.primaryRole}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          label="Person"
+          value={existingId}
+          disabled={disabled}
+          onChange={(e) => setExistingId(e.target.value)}
+          options={[
+            { value: "", label: unassigned.length === 0 ? "Nobody is unassigned" : "Choose a person" },
+            ...unassigned.map((p) => ({ value: p.id, label: `${p.fullName} · ${p.primaryRole}` })),
+          ]}
+        />
       ) : (
-        <NewPersonFields baseId={baseId} draft={draft} disabled={disabled} onChange={setDraft} />
+        FIELDS.map(({ key, label, type, required }) => (
+          <Field
+            key={key}
+            label={label}
+            type={type}
+            required={required}
+            value={draft[key]}
+            disabled={disabled}
+            onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+          />
+        ))
       )}
 
       {error && (
-        <p role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
+        <p role="alert" data-tone="fail" className="text-sm">
           {error}
         </p>
       )}
 
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={disabled}
-          className="adm-btn" data-variant="primary"
-        >
-          {disabled && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+      <div className="lab-actions">
+        <button type="submit" disabled={disabled} className="adm-btn" data-variant="primary">
+          {disabled && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           Add to team
         </button>
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={disabled}
-          className="px-2.5 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:text-[var(--adm-text)] disabled:opacity-40"
-        >
+        <button type="button" onClick={onClose} disabled={disabled} className="adm-btn" data-variant="ghost">
           Cancel
         </button>
       </div>
     </form>
   )
-}
-
-interface NewPersonFieldsProps {
-  baseId: string
-  draft: NewPersonDraft
-  disabled: boolean
-  onChange: (next: NewPersonDraft) => void
 }
 
 const FIELDS: { key: keyof NewPersonDraft; label: string; type: string; required: boolean }[] = [
@@ -156,27 +134,3 @@ const FIELDS: { key: keyof NewPersonDraft; label: string; type: string; required
   { key: "primaryRole", label: "Primary role", type: "text", required: true },
   { key: "phone", label: "Phone (optional)", type: "tel", required: false },
 ]
-
-/** The four text inputs of the "New person" mode. */
-function NewPersonFields({ baseId, draft, disabled, onChange }: NewPersonFieldsProps) {
-  return (
-    <div className="grid grid-cols-1 gap-2">
-      {FIELDS.map(({ key, label, type, required }) => (
-        <div key={key}>
-          <label htmlFor={`${baseId}-${key}`} className={LABEL_CLASS}>
-            {label}
-          </label>
-          <input
-            id={`${baseId}-${key}`}
-            type={type}
-            required={required}
-            value={draft[key]}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...draft, [key]: e.target.value })}
-            className={FIELD_CLASS}
-          />
-        </div>
-      ))}
-    </div>
-  )
-}
