@@ -39,7 +39,7 @@ const updateSchema = z.object({
   tags: z.array(z.string().max(50).transform(zodSanitizeString)).max(10).optional(),
   status: z.nativeEnum(BlogStatus).optional(),
   featured: z.boolean().optional(),
-  readingTime: z.number().int().min(1).optional(),
+  readingTime: z.number().int().min(1).nullable().optional(),
   audiences: z.array(z.nativeEnum(Audience)).optional(),
   intents: z.array(z.nativeEnum(Intent)).optional(),
 })

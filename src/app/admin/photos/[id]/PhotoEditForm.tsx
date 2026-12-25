@@ -1,14 +1,16 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { AlertTriangle, Loader2, Trash2 } from "lucide-react"
-import { csrfHeaders, csrfToken } from "@/lib/csrf-client"
-
-interface EventOption {
-  id: string
-  title: string
-}
+import { DeleteButton } from "@/components/admin/DeleteButton"
+import { Photo as Picture } from "@/components/admin/content/Photo"
+import { adminSend } from "@/components/admin/content/api"
+import { TextArea, useLeaveGuard, useSave } from "@/components/admin/content/form"
+import { Field, Select, Toggle } from "@/components/admin/ui/Field"
+import { Panel } from "@/components/admin/ui/Panel"
+import { RecordLayout } from "@/components/admin/ui/RecordLayout"
+import { SaveBar } from "@/components/admin/ui/SaveBar"
+import { takenAtForSave, toNairobiInput } from "../photo-fields"
 
 interface Photo {
   id: string
@@ -20,165 +22,77 @@ interface Photo {
   eventId: string | null
   featured: boolean
   order: number
-  takenAt: Date | null
+  takenAt: string | null
 }
 
-/** Edit form for a single meetup photo. Reads-only the URL; all other fields are editable. */
-export function PhotoEditForm({ photo, events }: { photo: Photo; events: EventOption[] }) {
+const toForm = (p: Photo) => ({
+  eventId: p.eventId ?? "",
+  caption: p.caption ?? "",
+  alt: p.alt ?? "",
+  photographer: p.photographer ?? "",
+  order: String(p.order),
+  takenAt: toNairobiInput(p.takenAt),
+  featured: p.featured,
+})
+
+export function PhotoEditForm({ photo, events }: { photo: Photo; events: { id: string; title: string }[] }) {
   const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
-  const [isPending, startTransition] = useTransition()
-  const [isDeleting, startDelete] = useTransition()
+  const [initial, setInitial] = useState(() => toForm(photo))
+  const [values, setValues] = useState(initial)
+  const dirty = JSON.stringify(values) !== JSON.stringify(initial)
+  const save = useSave(dirty)
+  const leave = useLeaveGuard(dirty)
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setError(null)
-    const form = new FormData(e.currentTarget)
+  function set<K extends keyof typeof values>(key: K, value: (typeof values)[K]) {
+    setValues((v) => ({ ...v, [key]: value }))
+    save.touched()
+  }
 
-    const takenAtRaw = form.get("takenAt") as string | null
-    const body = {
-      caption: (form.get("caption") as string) || null,
-      alt: (form.get("alt") as string) || null,
-      photographer: (form.get("photographer") as string) || null,
-      eventId: form.get("eventId") as string,
-      featured: form.get("featured") === "on",
-      order: Number(form.get("order") ?? 0),
-      takenAt: takenAtRaw ? new Date(takenAtRaw).toISOString() : null,
-    }
-
-    startTransition(async () => {
-      const res = await fetch(`/api/admin/photos/${photo.id}`, {
-        method: "PATCH",
-        headers: await csrfHeaders(),
-        body: JSON.stringify(body),
+  function submit() {
+    if (!/^\d+$/.test(values.order)) return save.fail("Check the marked fields.", { order: "Use a whole number, 0 or more." })
+    save.run(async () => {
+      await adminSend(`/api/admin/photos/${photo.id}`, "PATCH", {
+        eventId: values.eventId || undefined,
+        caption: values.caption.trim() || null,
+        alt: values.alt.trim() || null,
+        photographer: values.photographer.trim() || null,
+        order: Number(values.order),
+        featured: values.featured,
+        takenAt: takenAtForSave(values.takenAt, initial.takenAt),
       })
-      const json = await res.json()
-      if (!res.ok || !json.success) {
-        setError(json.error ?? "Failed to update.")
-        return
+      setInitial(values)
+      router.refresh()
+    })
+  }
+
+  return (
+    <RecordLayout
+      summary={
+        <div className="grid justify-items-start gap-3">
+          <Panel title="Picture">
+            <Picture src={photo.thumbnailUrl ?? photo.url} alt={photo.alt ?? ""} className="max-h-72 min-h-40 w-full rounded object-contain" />
+          </Panel>
+          <DeleteButton url={`/api/admin/photos/${photo.id}`} then="/admin/photos" label="Delete photo" title="Delete this photo?" description="It is removed from the gallery and from storage, and the album's download file is rebuilt. This cannot be undone." />
+        </div>
       }
-      router.push("/admin/photos")
-    })
-  }
-
-  function handleDelete() {
-    if (!window.confirm("Delete this photo? This is permanent.")) return
-    startDelete(async () => {
-      await fetch(`/api/admin/photos/${photo.id}`, {
-        method: "DELETE",
-        headers: { "x-csrf-token": await csrfToken() },
-      })
-      router.push("/admin/photos")
-    })
-  }
-
-  // Format takenAt for datetime-local input (YYYY-MM-DDTHH:mm)
-  const takenAtValue = photo.takenAt
-    ? new Date(photo.takenAt).toISOString().slice(0, 16)
-    : ""
-
-  return (
-    <>
-      {/* Image preview */}
-      <div className="mb-4">
-        <img
-          src={photo.thumbnailUrl ?? photo.url}
-          alt={photo.alt ?? ""}
-          className="h-40 w-auto max-w-full rounded border border-[#1e1e1e] object-cover bg-[#111]"
-        />
-        <p className="mt-1 text-[11px] font-mono text-[#444] break-all">{photo.url}</p>
-      </div>
-
-      <div className="mb-4 flex justify-end">
-        <button onClick={handleDelete} disabled={isDeleting}
-          className="flex items-center gap-1.5 px-3 py-1.5 border border-red-900/40 rounded text-[11px] font-mono text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50">
-          <Trash2 className="w-3 h-3" />
-          {isDeleting ? "Deleting…" : "Delete Photo"}
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-6">
-        {/* Event dropdown */}
-        <div>
-          <label className="block text-[11px] font-mono text-[#555] mb-1.5">Event</label>
-          <select
-            name="eventId"
-            required
-            defaultValue={photo.eventId ?? ""}
-            className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50 transition-colors"
-          >
-            {!photo.eventId && (
-              <option value="" disabled>
-                Select an event…
-              </option>
-            )}
-            {events.map(ev => (
-              <option key={ev.id} value={ev.id}>{ev.title}</option>
-            ))}
-          </select>
-          <p className="mt-1 text-[11px] font-mono text-[#444]">
-            /gallery is an index of event albums — a photo with no event has no page to appear on.
-          </p>
-        </div>
-
-        <TextareaField label="Caption" name="caption" defaultValue={photo.caption ?? ""} rows={2} />
-        <TextareaField label="Alt text" name="alt" defaultValue={photo.alt ?? ""} rows={2} />
-        <Field label="Photographer" name="photographer" defaultValue={photo.photographer ?? ""} />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-[11px] font-mono text-[#555] mb-1.5">Display Order</label>
-            <input name="order" type="number" min={0} defaultValue={photo.order}
-              className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50" />
+    >
+      <form className="flex flex-col flex-nowrap! gap-4" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
+        <Panel title="Details">
+          <div className="grid gap-4">
+            <Select label="Event" value={values.eventId} error={save.fields.eventId} help="A photo with no event has no page to appear on." onChange={(e) => set("eventId", e.target.value)} options={[...(initial.eventId ? [] : [{ value: "", label: "Choose an event" }]), ...events.map((ev) => ({ value: ev.id, label: ev.title }))]} />
+            <TextArea label="Caption" rows={2} maxLength={1000} value={values.caption} error={save.fields.caption} onChange={(e) => set("caption", e.target.value)} />
+            <TextArea label="Alt text" rows={2} maxLength={500} help="For screen readers. Leave empty for crowd shots." value={values.alt} error={save.fields.alt} onChange={(e) => set("alt", e.target.value)} />
+            <Field label="Photographer" maxLength={100} value={values.photographer} error={save.fields.photographer} onChange={(e) => set("photographer", e.target.value)} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Date taken (EAT)" type="datetime-local" value={values.takenAt} error={save.fields.takenAt} onChange={(e) => set("takenAt", e.target.value)} />
+              <Field label="Display order" type="number" min={0} inputMode="numeric" help="Lower shows first." value={values.order} error={save.fields.order} onChange={(e) => set("order", e.target.value)} />
+            </div>
+            <Toggle label="Featured: shown first in the gallery" checked={values.featured} onChange={(on) => set("featured", on)} />
           </div>
-          <div>
-            <label className="block text-[11px] font-mono text-[#555] mb-1.5">Taken At</label>
-            <input name="takenAt" type="datetime-local" defaultValue={takenAtValue}
-              className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50" />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <input name="featured" id="featured-edit" type="checkbox" defaultChecked={photo.featured}
-            className="w-4 h-4 accent-green-500 cursor-pointer" />
-          <label htmlFor="featured-edit" className="text-[11px] font-mono text-[#555] cursor-pointer">Featured (shown first on gallery)</label>
-        </div>
-
-        {error && (
-          <div className="flex items-center gap-2 p-3 bg-red-900/20 border border-red-900/40 rounded text-[11px] font-mono text-red-400">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            {error}
-          </div>
-        )}
-
-        <button type="submit" disabled={isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-sm font-mono text-[#00ff41] hover:bg-[#00ff41]/20 transition-colors disabled:opacity-50">
-          {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-          {isPending ? "Saving…" : "Save Changes"}
-        </button>
+        </Panel>
+        <SaveBar state={save.state} detail={save.detail} onSave={submit} onDiscard={() => (setValues(initial), save.touched())} />
+        {leave}
       </form>
-    </>
-  )
-}
-
-function Field({ label, name, defaultValue }: { label: string; name: string; defaultValue?: string }) {
-  return (
-    <div>
-      <label className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
-      <input name={name} type="text" defaultValue={defaultValue}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] placeholder:text-[#333] focus:outline-none focus:border-[#00ff41]/50 transition-colors" />
-    </div>
-  )
-}
-
-function TextareaField({ label, name, rows, defaultValue }: {
-  label: string; name: string; rows: number; defaultValue?: string
-}) {
-  return (
-    <div>
-      <label className="block text-[11px] font-mono text-[#555] mb-1.5">{label}</label>
-      <textarea name={name} rows={rows} defaultValue={defaultValue}
-        className="w-full bg-[#111] border border-[#1e1e1e] rounded px-3 py-2 text-sm font-mono text-[#ccc] focus:outline-none focus:border-[#00ff41]/50 transition-colors resize-y" />
-    </div>
+    </RecordLayout>
   )
 }

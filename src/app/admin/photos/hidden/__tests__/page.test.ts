@@ -8,7 +8,7 @@ vi.mock("@/lib/auth-helpers", () => ({ requireAdminSession: vi.fn() }))
 vi.mock("@/auth", () => ({ auth: async () => ({ user: { role: "ADMIN" } }) }))
 vi.mock("@/lib/rbac", () => ({ hasPermission: () => true }))
 vi.mock("@/lib/prisma", () => ({ prisma: { hiddenPhoto: { findMany: vi.fn() } } }))
-vi.mock("@/components/admin/AdminHeader", () => ({ AdminHeader: () => null }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("../HiddenPhotoToggle", () => ({
   HiddenPhotoToggle: ({ hidden }: { hidden: boolean }) => hidden ? "Show this photo" : "Hide this photo",
 }))
