@@ -163,21 +163,6 @@ export function KaribuEventDetail({
         </>
       )}
 
-      {/* The uploaded poster, read whole, in the same frame as a poster that leads */}
-      {poster && (
-        <div className="mt-9 max-w-[30rem] pr-1.5">
-          <Slab form="print" flat sheets={0}>
-            <div className={styles.photo} data-whole="">
-              <SiteImage
-                {...eventImageProps({ ...event, posterUrl: poster, coverPhoto: undefined })}
-                fill
-                sizes="(min-width: 540px) 480px, 92vw"
-              />
-            </div>
-          </Slab>
-        </div>
-      )}
-
       {/* Photos */}
       {photos.length > 0 && (
         <section id="event-photos" className="mt-9 scroll-mt-20" aria-labelledby="event-photos-heading">
@@ -409,6 +394,20 @@ export function KaribuEventDetail({
             projects={projectsPanel}
             judgesCohort={judgesCohort}
           />
+          {/* The uploaded poster, read whole, in the same frame as a poster that leads */}
+          {poster && (
+            <div className="mt-9 max-w-[30rem] pr-1.5">
+              <Slab form="print" flat sheets={0}>
+                <div className={styles.photo} data-whole="">
+                  <SiteImage
+                    {...eventImageProps({ ...event, posterUrl: poster, coverPhoto: undefined })}
+                    fill
+                    sizes="(min-width: 540px) 480px, 92vw"
+                  />
+                </div>
+              </Slab>
+            </div>
+          )}
         </Reveal>
       </section>
 
