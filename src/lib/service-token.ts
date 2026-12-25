@@ -28,6 +28,11 @@ export function hasBearerHeader(headerValue: string | null): boolean {
   return headerValue !== null && /^Bearer(\s|$)/i.test(headerValue)
 }
 
+/** One server-log line for a refused key. Takes no argument, so no part of a key can reach it. */
+export function logRefusedServiceKey(): void {
+  console.warn("[service-token] refused a request carrying a wrong bearer key")
+}
+
 /** True only for `Bearer <token>` where token equals CCK_SERVICE_TOKEN. */
 export function isServiceTokenRequest(headerValue: string | null): boolean {
   const expected = process.env.CCK_SERVICE_TOKEN

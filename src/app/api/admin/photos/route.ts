@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkApiPermission } from "@/lib/rbac"
+import { hasBearerHeader } from "@/lib/service-token"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { actorFrom } from "@/lib/admin/common"
@@ -28,6 +29,10 @@ export async function POST(request: NextRequest) {
 
   const check = await checkApiPermission("photos", "create")
   if (!check.authorized) return check.response
+  // A record takes any URL, and no tool calls this: the key uploads through presign.
+  if (hasBearerHeader(request.headers.get("authorization"))) {
+    return NextResponse.json({ success: false, error: "Forbidden: this needs a signed-in admin" }, { status: 403 })
+  }
 
   let body: unknown
   try { body = await request.json() }
