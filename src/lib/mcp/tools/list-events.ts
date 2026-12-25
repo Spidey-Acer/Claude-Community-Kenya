@@ -9,6 +9,7 @@ export const listEvents = defineTool({
   title: "List events",
   description:
     "Use to find upcoming or past Claude Community Kenya events, optionally in one city. " +
+    "An event running past midnight stays upcoming with status on-now and registration closed. " +
     "Cancelled events are listed under past, marked cancelled. total counts every match; more is true when the limit cut the list.",
   schema: z.strictObject({
     when: z.enum(["upcoming", "past", "all"]).default("upcoming"),

@@ -22,7 +22,7 @@ import { z } from "zod"
 import { SITE_CONFIG } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 import { getRedisClient, rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
-import { startOfTodayEAT } from "@/lib/event-dates"
+import { isEventPast } from "@/lib/event-dates"
 import { hmacEmail, MAX_EMAIL_LENGTH, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { warnBudgetExhaustedOnce } from "@/lib/attending/warn-once"
 import { ipBucketKey, UNKNOWN_BUCKET } from "@/lib/attending/ip-bucket"
@@ -81,14 +81,14 @@ function clientIp(request: NextRequest): string {
   return forwarded?.split(",")[0].trim() || request.headers.get("x-real-ip") || "unknown"
 }
 
-/** Event id when the event is open for the card (upcoming status, day not yet past), else null. */
+/** Event id when the event is open for the card (upcoming status, not yet ended), else null. */
 async function findUpcomingEventId(slug: string): Promise<string | null> {
   const event = await prisma.event.findUnique({
     where: { slug },
-    select: { id: true, status: true, date: true },
+    select: { id: true, status: true, date: true, time: true },
   })
   if (!event || !UPCOMING_STATUSES.includes(event.status)) return null
-  return event.date >= startOfTodayEAT() ? event.id : null
+  return isEventPast(event.date, event.time) ? null : event.id
 }
 
 async function isApprovedGuest(eventId: string, emailHmac: string): Promise<boolean> {
