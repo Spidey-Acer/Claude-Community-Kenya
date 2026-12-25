@@ -2,7 +2,7 @@ import { eventAction, type EventAction } from "@/lib/events/event-list"
 import type { Event } from "@/lib/types"
 import { page } from "./shared"
 
-const STATUS = { register: "open", "sold-out": "sold-out", ended: "ended", none: "upcoming" } as const satisfies Record<EventAction, string>
+const STATUS = { register: "open", "sold-out": "sold-out", ended: "ended", "on-now": "on-now", none: "upcoming" } as const satisfies Record<EventAction, string>
 
 /** What the site offers for this event, in one word. The site shows a cancelled event as ended; say which it was. */
 export function eventStatus(event: Event, cancelled: ReadonlySet<string>) {

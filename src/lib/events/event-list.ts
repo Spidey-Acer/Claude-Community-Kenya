@@ -10,10 +10,10 @@
  */
 
 import { formatMonth } from "@/lib/dates"
-import { isEventPast } from "@/lib/event-dates"
+import { isEventOnNow, isEventPast } from "@/lib/event-dates"
 import type { Event } from "@/lib/types"
 
-export type EventAction = "register" | "sold-out" | "ended" | "none"
+export type EventAction = "register" | "sold-out" | "ended" | "on-now" | "none"
 
 export interface EventFilterCriteria {
   /** City name, or "all". Compared case-insensitively. */
@@ -51,7 +51,12 @@ function parseDay(date: string): Date | null {
 function isOver(event: Event): boolean {
   if (event.status === "completed" || event.status === "ended") return true
   if (parseDay(event.date) === null) return true
-  return isEventPast(event.date)
+  return isEventPast(event.date, event.time)
+}
+
+/** True while an event that runs past midnight is still going on the next day. */
+export function isOnNow(event: Event): boolean {
+  return !isOver(event) && isEventOnNow(event.date, event.time)
 }
 
 /** Epoch ms of the event day; invalid dates sort as the oldest. */
@@ -109,6 +114,7 @@ export function filterEvents(
 /** What the event page and cards should offer, decided by date first. */
 export function eventAction(event: Event): EventAction {
   if (isOver(event)) return "ended"
+  if (isOnNow(event)) return "on-now"
   if (event.status === "sold-out") return "sold-out"
   const isOpen = event.status === "upcoming" || event.status === "registration-open"
   if (isOpen && (event.registrationUrl || event.lumaUrl)) return "register"

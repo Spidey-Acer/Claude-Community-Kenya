@@ -7,6 +7,7 @@ import { SiteImage, imageSource } from "../kit/SiteImage"
 import { PhotoFlag } from "../PhotoFlag"
 import { ReportCover } from "../ReportCover"
 import { KaribuProjectsSection } from "../KaribuProjectsSection"
+import { KaribuWinnersSection } from "../KaribuWinnersSection"
 import { EventRow } from "../kit/EventRow"
 import type { Event } from "@/lib/types"
 
@@ -68,6 +69,15 @@ describe("public image fallbacks", () => {
     expect(html).toContain(">L</span>")
     expect(html).not.toContain("private-team-id")
     expect(html).not.toContain("<img")
+  })
+
+  it("keeps a winner's initial behind its card picture, out of a screen reader's way", () => {
+    const card = { teamId: "t1", caption: "Champion", projectName: "Gleam", imageUrl: "/api/card.png", href: null }
+    const html = renderToStaticMarkup(createElement(KaribuWinnersSection, {
+      results: { podium: [card], tracks: [], commendations: [], emailedOn: "20 December 2026" },
+    }))
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*>G<\/span><img/)
+    expect(html).toContain('alt="Champion: Gleam"')
   })
 
   it("prints the event's own date and place without borrowing a photo", () => {

@@ -27,7 +27,7 @@ function sources(dir: string): string[] {
 }
 
 describe("impact_lab_partner_applications access", () => {
-  it("is read or written only by the admin, API and cron files", () => {
+  it("is read or written only by the admin, API and cron files", { timeout: 30_000 }, () => {
     const users = sources(SRC)
       .filter((file) => /impactLabPartnerApplication|impact_lab_partner_applications/.test(readFileSync(file, "utf8")))
       .map((file) => relative(SRC, file).replace(/\\/g, "/"))

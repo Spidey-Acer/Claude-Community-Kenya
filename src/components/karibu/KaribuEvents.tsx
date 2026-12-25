@@ -50,6 +50,7 @@ const ACTION_LABEL: Record<EventAction, string> = {
   register: "Register for free",
   "sold-out": "Sold out, see details",
   ended: "See details",
+  "on-now": "See details",
   none: "See details",
 };
 
