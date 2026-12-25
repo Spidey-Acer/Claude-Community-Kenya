@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { clearSignInTries } from "@/lib/sign-in-limit"
 import { hashResetToken } from "@/lib/reset-token"
 
 const schema = z.object({
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
   // not buy one. This read is not the single-use gate; the updateMany is.
   const candidate = await prisma.user.findUnique({
     where: { passwordResetToken: tokenHash, passwordResetExpires: { gt: new Date() }, active: true },
-    select: { id: true },
+    select: { id: true, email: true },
   })
   if (!candidate) return invalid()
 
@@ -77,6 +78,9 @@ export async function POST(request: NextRequest) {
   })
 
   if (count === 0) return invalid()
+
+  // So a reset lets the owner in at once, whatever was tried against the account.
+  await clearSignInTries(candidate.email, request.headers)
 
   return NextResponse.json({
     success: true,
