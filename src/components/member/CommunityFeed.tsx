@@ -51,7 +51,7 @@ function Item({ item }: { item: CommunityItem }) {
         <div className={ONE_LINE}><ReactionRow slug={item.slug} initialCounts={item.counts} initialMine={item.mine} signedIn /></div>
         <Link href={page} className={`gap-1.5 ${LINK} !text-small`}>
           <MessageCircle aria-hidden="true" className="size-4" />
-          {item.comments} {item.comments === 1 ? "comment" : "comments"}
+          {item.comments === 0 ? "Comment" : `${item.comments} ${item.comments === 1 ? "comment" : "comments"}`}
         </Link>
       </div>
     </article>

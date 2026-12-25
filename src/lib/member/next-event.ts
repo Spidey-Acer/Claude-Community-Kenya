@@ -20,6 +20,7 @@ export interface NextEvent {
   startsAt: string;
   onNow: boolean;
   soldOut: boolean;
+  cardOpen: boolean;
   /** Today, or running past midnight. */
   onDay: boolean;
   /** The Impact Lab held at this event, when one is linked. */
@@ -75,6 +76,7 @@ export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise
     startsAt: eventStart(event.date, event.time).toISOString(),
     onNow: isEventOnNow(event.date, event.time),
     soldOut: event.status === "sold-out",
+    cardOpen: event.cardOpen !== false,
     onDay,
     cohort,
     mine: myLab?.checkedIn ? "checked-in" : registered ? "registered" : "unknown",

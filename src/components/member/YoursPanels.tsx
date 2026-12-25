@@ -40,7 +40,11 @@ export function ProjectsPanel({ projects }: { projects: MyProject[] }) {
             <Status value={p.status} />
           </div>
           <p className={`mt-1 ${META}`}>
-            {p.reactions} {p.reactions === 1 ? "reaction" : "reactions"}, {p.comments} {p.comments === 1 ? "comment" : "comments"}, {dayLabel(new Date(p.createdAt))}
+            {[
+              p.reactions > 0 && `${p.reactions} ${p.reactions === 1 ? "reaction" : "reactions"}`,
+              p.comments > 0 && `${p.comments} ${p.comments === 1 ? "comment" : "comments"}`,
+              dayLabel(new Date(p.createdAt)),
+            ].filter(Boolean).join(", ")}
           </p>
         </li>
       ))}

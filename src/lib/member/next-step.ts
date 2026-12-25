@@ -58,7 +58,10 @@ function soloStep(solo: SoloNight, now: Date): NextStep | null {
   if (stage === "open" && solo.night) {
     return step(copy.action && { label: "Send in your entry", href: copy.action.href }, { deadline });
   }
-  if (!solo.registered || !solo.eventHref) return null;
+  if (!solo.registered) return null;
+  // No public listing to date it by: the lab itself is all there is to go on.
+  if (!solo.eventHref) return step(copy.action);
+  if (!solo.cardOpen) return null;
   const before = soloCopy({ ...solo.state, stage: "before" });
   return {
     kind: "solo",
@@ -103,7 +106,9 @@ export function nextStep(f: StepFacts, now: Date): NextStep {
     return {
       kind: "register",
       title: full ? `${title} is full` : `Register for ${title}`,
-      body: "We do not hold a registration for your account. If you registered with another address, you are all set.",
+      body: full
+        ? "Luma has a waitlist. Joining it does not promise a place. If you registered with another address, you are all set."
+        : "We do not hold a registration for your account. If you registered with another address, you are all set.",
       action: registerUrl ? { label: full ? "Join the waitlist" : "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
       secondary: registerUrl ? { label: "See the event", href: eventHref } : undefined,
     };

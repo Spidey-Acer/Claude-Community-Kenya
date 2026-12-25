@@ -15,15 +15,15 @@ const cohort = "impact-lab-season-finale-2026-12";
 const account: Account = { id: "u", firstName: "A", lastName: "B", email: "a@example.test", phone: "1", imageUrl: "x", emailVerified: true, createdAt: at("2026-01-01T00:00"), role: "MEMBER" };
 const lab = (solo: boolean): LabEntry => ({
   cohort: solo ? cohort : "team-lab", eventName: "Lab", participantId: "p", solo, live: true, teamName: "A B", projectName: null, result: null,
-  cardPath: null, resultsPublishedAt: null, submissionsCloseAt: at("2027-01-01T07:00"), submitted: false, checkedIn: false, profileDone: false, publicEventId: null,
+  cardPath: null, resultsPublishedAt: null, submissionsCloseAt: at("2027-01-01T07:00"), submitted: false, checkedIn: false, profileDone: false, publicEventId: null, over: false,
 });
 const event: NextEvent = {
   slug: "finale", title: "Season Finale", date: "2026-12-31", time: "", city: "Nairobi", venue: "Hall", startsAt: "", onNow: false, onDay: false,
-  soldOut: false, mine: "unknown", registerUrl: "https://lu.ma/x", checkInCohort: null, lab: null, cohort,
+  soldOut: false, mine: "unknown", registerUrl: "https://lu.ma/x", checkInCohort: null, lab: null, cohort, cardOpen: true,
 };
 const night = (over: Partial<SoloNight> = {}, state: Partial<SoloNight["state"]> = {}): SoloNight => ({
   state: { cohort, stage: "open", registered: true, entered: false, ...state },
-  registered: true, night: false, eventHref: "/events/finale", closesAt: at("2027-01-01T07:00"), publishedAt: null, ...over,
+  registered: true, night: false, eventHref: "/events/finale", cardOpen: true, closesAt: at("2027-01-01T07:00"), publishedAt: null, ...over,
 });
 const step = (now: string, solo: SoloNight | null, ev: NextEvent | null, labs: LabEntry[] = [lab(true)]) =>
   nextStep(stepFacts(account, labs, ev, at(now), solo), at(now));
@@ -62,6 +62,15 @@ describe("solo night", () => {
   });
   it("gives a solo lab no team step even when its card could not be loaded", () => {
     expect(["team", "matching", "submit"]).not.toContain(step("2026-12-31T18:00", null, null).kind);
+  });
+  it("registered for a solo lab with no listing: the solo card, not a registration prompt", () => {
+    const s = step("2026-12-26T12:00", night({ eventHref: null }), { ...event, cohort: "other" });
+    expect(s.title).toBe("You are registered for a solo build");
+    expect(s.action?.href).toBe(`/enter/${cohort}`);
+  });
+  it("a lab long over does not lead the card", () => {
+    const stale = { ...lab(false), over: true };
+    expect(step("2026-12-26T12:00", null, null, [stale]).kind).toBe("share");
   });
   it("leaves a team event with its team steps", () => {
     const teamEvent = { ...event, cohort: "team-lab", mine: "registered" as const };

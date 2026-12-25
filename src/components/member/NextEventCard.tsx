@@ -26,7 +26,9 @@ export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
       {state && <p className="mt-2"><span className={BADGE_CLAY}>{state}</span></p>}
       <div className="mt-3 flex flex-col gap-2">
         {event.checkInCohort && <ImHereButton cohort={event.checkInCohort} />}
-        <Link href={`${page}/attending`} className={event.mine === "registered" && !event.checkInCohort ? BTN_PRIMARY : BTN_OUTLINE}>Make my card</Link>
+        {event.cardOpen && (
+          <Link href={`${page}/attending`} className={event.mine === "registered" && !event.checkInCohort ? BTN_PRIMARY : BTN_OUTLINE}>Make my card</Link>
+        )}
         <Link href={page} className={BTN_OUTLINE}>Event page</Link>
       </div>
     </Ticket>

@@ -16,6 +16,7 @@ export interface SoloNight {
   night: boolean;
   /** Null once the event is no longer upcoming. */
   eventHref: string | null;
+  cardOpen: boolean;
   closesAt: Date | null;
   publishedAt: Date | null;
 }
@@ -23,7 +24,7 @@ export interface SoloNight {
 export async function loadSoloNight(account: Account, labs: LabEntry[], event: NextEvent | null): Promise<SoloNight | null> {
   const isSolo = (c: string) => Boolean(formatForCohort(c).shortEntry);
   const coming = event?.cohort && isSolo(event.cohort) ? event : null;
-  const cohort = coming?.cohort ?? labs.find((l) => l.solo && (l.live || l.resultsPublishedAt))?.cohort;
+  const cohort = coming?.cohort ?? labs.find((l) => l.solo && ((l.live && !l.over) || l.resultsPublishedAt))?.cohort;
   if (!cohort) return null;
   const record = await getEventByCohort(cohort);
   if (!record) return null;
@@ -42,6 +43,7 @@ export async function loadSoloNight(account: Account, labs: LabEntry[], event: N
     registered: state.registered || (coming !== null && coming.mine !== "unknown"),
     night: coming?.onDay ?? false,
     eventHref: coming ? `/events/${coming.slug}` : null,
+    cardOpen: coming?.cardOpen ?? false,
     closesAt: run?.closeAt ?? null,
     publishedAt: published?.resultsPublishedAt ?? null,
   };

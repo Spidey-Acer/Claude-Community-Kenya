@@ -8,7 +8,7 @@ import type { StepFacts } from "./next-step";
 export function stepFacts(account: Account, labs: LabEntry[], event: NextEvent | null, now: Date, solo: SoloNight | null = null): StepFacts {
   // A solo night has teams of one in its run; none of the team steps apply to it.
   const teamLabs = labs.filter((l) => !l.solo);
-  const live = teamLabs.filter((l) => l.live);
+  const live = teamLabs.filter((l) => l.live && !l.over);
   const results = teamLabs
     .filter((l) => l.resultsPublishedAt && l.teamName)
     .sort((a, b) => b.resultsPublishedAt!.getTime() - a.resultsPublishedAt!.getTime())[0];

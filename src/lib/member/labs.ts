@@ -5,6 +5,7 @@
  * details and never leaves this file.
  */
 import { prisma } from "@/lib/prisma";
+import { eventEnd } from "@/lib/event-dates";
 import { resolveMemberEvents } from "@/lib/impact-lab/event-store";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
 import { formatForCohort } from "@/lib/impact-lab/event-format";
@@ -13,6 +14,8 @@ import { placementTitle, resultCardPath, resultCardSecret, resultCardSlug } from
 import { needsConfirm, type Account } from "./account";
 
 const MAX_LABS = 5;
+/** A lab still marked LIVE this long after its day no longer leads the page. */
+const OVER_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 
 export interface LabEntry {
   cohort: string;
@@ -21,6 +24,8 @@ export interface LabEntry {
   /** Everyone enters on their own: no team and no matching, whatever the run holds. */
   solo: boolean;
   live: boolean;
+  /** Its day is well past, whatever the status says. */
+  over: boolean;
   teamName: string | null;
   projectName: string | null;
   /** "Winner", "Runner-up", "Third place" or "Built"; null until results are out. */
@@ -39,7 +44,13 @@ export async function loadLabs(account: Account): Promise<LabEntry[]> {
   const events = (await resolveMemberEvents(account.email.toLowerCase())).slice(0, MAX_LABS);
   if (events.length === 0) return [];
 
-  const [participants, runs] = await Promise.all([
+  const linked = events.map((e) => e.publicEventId).filter((id): id is string => Boolean(id));
+  const [days, participants, runs] = await Promise.all([
+    // The public event a lab ran at: the linked one, else the one sharing its slug.
+    prisma.event.findMany({
+      where: { OR: [{ id: { in: linked } }, { slug: { in: events.map((e) => e.cohort) } }] },
+      select: { id: true, slug: true, date: true, time: true },
+    }),
     prisma.impactLabParticipant.findMany({
       where: { id: { in: events.map((e) => e.participantId) } },
       select: { id: true, consentToMatch: true, checkedInAt: true },
@@ -70,7 +81,11 @@ export async function loadLabs(account: Account): Promise<LabEntry[]> {
     const submission = run && team ? submissions.find((s) => s.runId === run.id && s.teamId === team.id) : undefined;
     const published = run?.resultsPublishedAt && isResultsSnapshot(run.resultsSnapshot) ? run.resultsSnapshot : null;
     const placement = published && team ? placementFor(published, team.id) : null;
+    const day = days.find((d) => d.id === event.publicEventId) ?? days.find((d) => d.slug === event.cohort);
+    // With no public event to read, the entry deadline is the only date a lab has.
+    const ended = day ? eventEnd(day.date, day.time) : (run?.submissionsCloseAt ?? null);
     return {
+      over: ended !== null && Date.now() > ended.getTime() + OVER_AFTER_MS,
       cohort: event.cohort,
       eventName: event.name,
       participantId: event.participantId,

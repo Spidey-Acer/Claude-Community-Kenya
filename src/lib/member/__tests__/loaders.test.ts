@@ -80,6 +80,12 @@ describe("member A never gets member B's rows", () => {
     expect([lab.teamName, lab.projectName]).toEqual(["Ndovu", "A project"]);
     expect(JSON.stringify(lab)).not.toMatch(/Chui|B project|memberIds/);
   });
+  it("marks a lab over three days after its event ends, whatever its status", async () => {
+    db.tables.event = [{ id: "e", slug: "c", date: new Date("2026-01-10T00:00:00+03:00"), time: "" }];
+    expect((await loadLabs(account("a")))[0].over).toBe(true);
+    db.tables.event = [{ id: "e", slug: "c", date: new Date(Date.now() - 86_400_000), time: "" }];
+    expect((await loadLabs(account("a")))[0].over).toBe(false);
+  });
   it("shows no lab to an unconfirmed address", async () => {
     expect(await loadLabs({ ...account("a"), emailVerified: false })).toEqual([]);
   });
