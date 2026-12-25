@@ -35,6 +35,18 @@ it("saves just a local flag, respects withdrawals on return and lets a reader un
   act(() => root.unmount())
 })
 
+it("names the save button by its state and its article", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  const container = document.createElement("div")
+  const root = createRoot(container)
+  act(() => root.render(createElement(SaveStory, story)))
+  const button = container.querySelector("button")!
+  expect(button.getAttribute("aria-label")).toBe("Save on this device: A workshop")
+  act(() => button.click())
+  expect(button.getAttribute("aria-label")).toBe("Saved on this device: A workshop")
+  act(() => root.unmount())
+})
+
 it("does not claim success when the browser blocks storage", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked") })
