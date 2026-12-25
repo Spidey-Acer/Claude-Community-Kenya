@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
     // The migrations route reads `prisma/migrations/*/migration.sql` with a
     // runtime readdir, which tracing cannot follow.
     "/api/admin/db/migrations": ["./prisma/migrations/**"],
+    "/api/admin/ops/health": ["./prisma/migrations/**"],
   },
   experimental: {
     optimizePackageImports: ["framer-motion", "lucide-react"],
