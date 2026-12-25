@@ -1,3 +1,4 @@
+import { eventCover } from "@/components/karibu/photos";
 import { withEventCover } from "@/lib/event-photos";
 import type { Event } from "@/lib/types";
 import type { PublicPhotos } from "@/lib/hidden-photos";
@@ -23,4 +24,9 @@ export function withNamedAlbums(visible: PublicPhotos): PublicPhotos {
 export function leadWithPhoto(event: Event, visible: PublicPhotos): Event {
   const withPhoto = withEventCover({ ...event, posterUrl: undefined }, visible);
   return withPhoto.coverPhoto ? withPhoto : event;
+}
+
+/** The uploaded poster an event page shows further down: only when a photo leads, so it is never shown twice. */
+export function secondaryPoster(event: Event, lead: Event): string | null {
+  return lead.coverPhoto ? eventCover(event.posterUrl) : null;
 }

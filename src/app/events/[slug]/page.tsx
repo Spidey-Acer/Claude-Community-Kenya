@@ -11,7 +11,7 @@ import { findPublicEventResults, hasPublishedRecap } from "@/lib/impact-lab/publ
 import { loadEventProjects } from "@/lib/impact-lab/event-projects"
 import { loadPublicPhotos } from "@/lib/hidden-photos";
 import { eventGallery, withEventCover } from "@/lib/event-photos";
-import { leadWithPhoto, withNamedAlbums } from "../event-albums";
+import { leadWithPhoto, secondaryPoster, withNamedAlbums } from "../event-albums";
 
 // Always check the current photo takedowns before rendering.
 export const dynamic = "force-dynamic";
@@ -123,6 +123,7 @@ export default async function EventDetailPage({
   const descriptionText = event.fullDescription ?? event.description;
   const descriptionParagraphs = descriptionText.split("\n\n");
 
+  const lead = leadWithPhoto(event, visible);
   const eventUrl = `${SITE_CONFIG.url}/events/${event.slug}`;
   const twitterShareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
     `${event.title} — ${SITE_CONFIG.name}`
@@ -179,7 +180,8 @@ export default async function EventDetailPage({
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventJsonLd) }}
       />
       <KaribuEventDetail
-        event={leadWithPhoto(event, visible)}
+        event={lead}
+        poster={secondaryPoster(event, lead)}
         agendaEntries={agendaEntries}
         descriptionParagraphs={descriptionParagraphs}
         approvedDemos={approvedDemos}

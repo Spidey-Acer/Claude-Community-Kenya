@@ -58,6 +58,8 @@ interface AgendaEntry {
 
 interface KaribuEventDetailProps {
   event: Event;
+  /** The uploaded poster, only when a photo leads the page; null otherwise. */
+  poster: string | null;
   descriptionParagraphs: string[];
   agendaEntries?: AgendaEntry[];
   approvedDemos: DemoRequestView[];
@@ -96,6 +98,7 @@ export function KaribuEventDetail({
   recapHref,
   results,
   projects,
+  poster,
 }: KaribuEventDetailProps) {
   const { whatsapp } = useSocialLinks();
   const dt = parseDate(event.date);
@@ -158,6 +161,21 @@ export function KaribuEventDetail({
             open a laptop, you can take part. Bring a charger.
           </p>
         </>
+      )}
+
+      {/* The uploaded poster, read whole, in the same frame as a poster that leads */}
+      {poster && (
+        <div className="mt-9 max-w-[30rem] pr-1.5">
+          <Slab form="print" flat sheets={0}>
+            <div className={styles.photo} data-whole="">
+              <SiteImage
+                {...eventImageProps({ ...event, posterUrl: poster, coverPhoto: undefined })}
+                fill
+                sizes="(min-width: 540px) 480px, 92vw"
+              />
+            </div>
+          </Slab>
+        </div>
       )}
 
       {/* Photos */}

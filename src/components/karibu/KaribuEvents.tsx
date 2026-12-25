@@ -273,7 +273,7 @@ function Month({ label, events }: { label: string; events: readonly Event[] }) {
       {tickets.length > 0 && (
         <ul className={styles.tickets}>
           {tickets.map((event) => (
-            <li key={event.slug}><EventTicket event={event} href={`/events/${event.slug}`} /></li>
+            <li key={event.slug}><EventTicket event={event} href={`/events/${event.slug}`} thumbnail /></li>
           ))}
         </ul>
       )}
