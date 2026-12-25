@@ -55,3 +55,9 @@
 .lab-cell-label { color: var(--adm-muted); font-size: 13px; }
 @media (min-width: 768px) { .lab-cell-label { display: none; } }
 .lab-scroll { overflow-x: auto; }
+
+.lab-score { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 6px 4px; border: 1px solid var(--adm-line-strong); border-radius: 4px; background: var(--adm-ground); color: var(--adm-text-2); font-size: 14px; cursor: pointer; }
+.lab-score b { font-family: var(--font-mono); font-size: 18px; font-variant-numeric: tabular-nums; }
+.lab-score-labelled { justify-content: flex-start; gap: 12px; padding: 8px 14px; text-align: left; }
+.lab-score-labelled span { flex: 1; }
+.lab-score[aria-checked="true"] { border-color: var(--adm-go); background: var(--adm-l3); color: var(--adm-go); box-shadow: inset 0 0 0 1px var(--adm-go); }

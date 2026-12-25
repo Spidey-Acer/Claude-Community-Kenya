@@ -1,9 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import { CohortSelector } from "@/components/admin/impact-lab/CohortSelector"
+import { PageHeader } from "@/components/admin/ui/PageHeader"
+import { CohortDetails, CohortSelector } from "@/components/admin/impact-lab/CohortSelector"
 import { useCohorts } from "@/components/admin/impact-lab/useCohorts"
 import { JudgeScoringScreen } from "./JudgeScoringScreen"
+import "@/components/admin/impact-lab/lab.css"
 
 /**
  * Cohort-aware wrapper around the judge scoring screen. Before this, the
@@ -20,14 +22,14 @@ export function JudgeDashboard({ initialCohort }: { initialCohort: string }) {
 
   return (
     <div className="space-y-4">
-      <CohortSelector
-        cohorts={cohorts}
-        loading={loading}
-        error={error}
-        selected={cohort}
-        onChange={setCohort}
-      />
-      <JudgeScoringScreen cohort={cohort} />
+      <div className="lab-top space-y-2">
+        <PageHeader
+          title="Judge scoring"
+          action={<CohortSelector cohorts={cohorts} loading={loading} error={error} selected={cohort} onChange={setCohort} />}
+        />
+        <CohortDetails cohorts={cohorts} loading={loading} error={error} selected={cohort} />
+      </div>
+      <JudgeScoringScreen key={cohort} cohort={cohort} />
     </div>
   )
 }
