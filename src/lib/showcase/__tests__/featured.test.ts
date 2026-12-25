@@ -45,3 +45,24 @@ describe("listFeaturedSubmissions", () => {
     expect(await listFeaturedSubmissions(3)).toEqual([])
   })
 })
+
+describe("text stored HTML-escaped", () => {
+  it("is decoded in tags, install steps, author and event name", async () => {
+    findMany.mockResolvedValueOnce([
+      {
+        ...featuredRow("a"),
+        tags: ["R&amp;D"],
+        installInstructions: "run &quot;npm i&quot;",
+        submitterName: "Ng&#x27;ang&#x27;a",
+        event: { title: "Build &amp; Ship", slug: "e" },
+      },
+    ])
+    const [post] = await listFeaturedSubmissions(1)
+    expect(post).toMatchObject({
+      tags: ["R&D"],
+      installInstructions: 'run "npm i"',
+      authorName: "Ng'ang'a",
+      eventName: "Build & Ship",
+    })
+  })
+})
