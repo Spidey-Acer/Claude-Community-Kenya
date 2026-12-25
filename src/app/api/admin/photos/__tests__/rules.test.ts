@@ -82,6 +82,11 @@ describe("create and update", () => {
     })
   })
 
+  it("saves well-formed text", async () => {
+    await PATCH(request("PATCH", { caption: "Room \uD800" }), context)
+    expect(db.meetupPhoto.update.mock.calls[0][0].data).toStrictEqual({ caption: "Room \uFFFD" })
+  })
+
   // The body PhotoEditForm sends once a person has emptied its fields.
   it("clears what a person empties in the edit form, and keeps the thumbnail it never sends", async () => {
     const form = { caption: null, alt: null, photographer: null, eventId: "evt-1", featured: false, order: 0, takenAt: null }

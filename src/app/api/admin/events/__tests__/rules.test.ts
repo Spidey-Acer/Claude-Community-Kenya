@@ -142,6 +142,23 @@ describe("update", () => {
     })
   })
 
+  it("saves and audits well-formed text, nested values included", async () => {
+    db.event.findUnique.mockResolvedValueOnce({ id: "evt-1", title: "Old \uD800", agenda: ["\uDC00"] })
+    await PATCH(request("PATCH", { title: "New \uD800 name", agenda: ["a\uD800", "\u{1F600}"] }), context)
+    const expected = { title: "New \uFFFD name", agenda: ["a\uFFFD", "\u{1F600}"] }
+    expect(db.event.update.mock.calls[0][0].data).toEqual(expected)
+    expect(audit().changes).toEqual({
+      title: { old: "Old \uFFFD", new: expected.title },
+      agenda: { old: ["\uFFFD"], new: expected.agenda },
+    })
+  })
+
+  it("audits a deleted event's title well formed", async () => {
+    db.event.findUnique.mockResolvedValueOnce({ id: "evt-1", title: "Old \uD800" })
+    await DELETE(request("DELETE"), context)
+    expect(audit().changes).toEqual({ title: "Old \uFFFD" })
+  })
+
   it("leaves changes out when nothing changed", async () => {
     db.event.findUnique.mockResolvedValueOnce({ id: "evt-1", title: "Same" })
     await PATCH(request("PATCH", { title: "Same" }), context)

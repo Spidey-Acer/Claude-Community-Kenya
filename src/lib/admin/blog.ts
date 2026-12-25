@@ -8,6 +8,7 @@ import {
   changedFields,
   recordAudit,
   stillAtLeast,
+  wellFormed,
   type Actor,
   type AdminOptions,
   type Db,
@@ -47,9 +48,9 @@ export type BlogCreateValues = z.output<typeof blogSchema>
 export type BlogUpdateValues = z.output<typeof updateSchema>
 
 /** `data` holds the values createBlogPost saves; it adds the slug, author id and publish date. */
-export const cleanBlogCreate = (body: unknown) => blogSchema.safeParse(body)
+export const cleanBlogCreate = (body: unknown) => blogSchema.transform(wellFormed).safeParse(body)
 /** `data` holds the values updateBlogPost saves; it adds the publish date. */
-export const cleanBlogUpdate = (body: unknown) => updateSchema.safeParse(body)
+export const cleanBlogUpdate = (body: unknown) => updateSchema.transform(wellFormed).safeParse(body)
 
 export async function createBlogPost(
   values: BlogCreateValues,

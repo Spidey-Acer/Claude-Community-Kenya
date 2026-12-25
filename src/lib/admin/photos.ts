@@ -4,7 +4,7 @@ import { deleteImage } from "@/lib/supabase"
 import { deleteObject, deletePhotoObjects } from "@/lib/gallery/r2"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import type { MeetupPhoto } from "@/generated/prisma/client"
-import { recordAudit, type Actor, type AdminOptions, type Db, type NotFound, type Saved } from "./common"
+import { recordAudit, wellFormed, type Actor, type AdminOptions, type Db, type NotFound, type Saved } from "./common"
 
 const createSchema = z.object({
   url: z.string().url().transform(zodSanitizeUrl),
@@ -49,9 +49,9 @@ export type PhotoCreateValues = z.output<typeof createSchema>
 export type PhotoUpdateValues = z.output<typeof updateSchema>
 
 /** `data` holds exactly what createPhoto saves. */
-export const cleanPhotoCreate = (body: unknown) => createSchema.safeParse(body)
+export const cleanPhotoCreate = (body: unknown) => createSchema.transform(wellFormed).safeParse(body)
 /** `data` holds exactly what updatePhoto saves. */
-export const cleanPhotoUpdate = (body: unknown) => updateSchema.safeParse(body)
+export const cleanPhotoUpdate = (body: unknown) => updateSchema.transform(wellFormed).safeParse(body)
 
 /** Writes no audit entry. */
 export async function createPhoto(values: PhotoCreateValues, _actor: Actor, db: Db): Promise<Saved<MeetupPhoto>> {

@@ -7,6 +7,7 @@ import {
   changedFields,
   recordAudit,
   stillAtLeast,
+  wellFormed,
   type Actor,
   type AdminOptions,
   type Db,
@@ -67,9 +68,9 @@ export type EventCreateValues = z.output<typeof eventSchema>
 export type EventUpdateValues = z.output<typeof updateSchema>
 
 /** `data` holds exactly what createEvent saves, apart from the slug and the date's type. */
-export const cleanEventCreate = (body: unknown) => eventSchema.safeParse(body)
+export const cleanEventCreate = (body: unknown) => eventSchema.transform(wellFormed).safeParse(body)
 /** `data` holds exactly what updateEvent saves, apart from the date's type. */
-export const cleanEventUpdate = (body: unknown) => updateSchema.safeParse(body)
+export const cleanEventUpdate = (body: unknown) => updateSchema.transform(wellFormed).safeParse(body)
 
 export async function createEvent(
   values: EventCreateValues,

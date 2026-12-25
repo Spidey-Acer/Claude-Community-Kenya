@@ -76,6 +76,12 @@ describe("create", () => {
     })
   })
 
+  it("saves and audits a well-formed title and tags", async () => {
+    await POST(request("POST", { ...post, title: "Notes \uD800", tags: ["\uDC00x"] }))
+    expect(db.blogPost.create.mock.calls[0][0].data).toMatchObject({ title: "Notes \uFFFD", tags: ["\uFFFDx"] })
+    expect(audit().changes).toEqual({ title: "Notes \uFFFD" })
+  })
+
   it("dates a post created as published, and audits it as CREATE", async () => {
     await POST(request("POST", { ...post, status: "PUBLISHED" }))
     expect(db.blogPost.create.mock.calls[0][0].data.publishedAt).toEqual(new Date())

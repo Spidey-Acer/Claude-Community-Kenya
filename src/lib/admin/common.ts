@@ -49,13 +49,30 @@ export function actorFrom(user: { id: string; name: string; email: string }, req
 
 const AUDIT_TEXT_LIMIT = 2000
 
+/**
+ * Every string in `value`, nested ones included, with unpaired surrogates
+ * replaced: the database refuses them in JSON. Anything else is left as it is.
+ */
+export function wellFormed<T>(value: T): T {
+  if (typeof value === "string") return value.replace(/\p{Surrogate}/gu, "\uFFFD") as T
+  if (Array.isArray(value)) return value.map(wellFormed) as T
+  if (value === null || typeof value !== "object" || value instanceof Date) return value
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, wellFormed(item)])) as T
+}
+
+/** `value` as the audit log stores it: well formed, with long text cut. */
 function forAudit(value: unknown): unknown {
   if (value instanceof Date) return value.toISOString()
   if (Array.isArray(value)) return value.map(forAudit)
-  if (typeof value !== "string" || value.length <= AUDIT_TEXT_LIMIT) return value ?? null
-  // Never end on half a surrogate pair: the database refuses it in JSON.
-  const text = value.slice(0, AUDIT_TEXT_LIMIT).replace(/[\uD800-\uDBFF]$/, "")
-  return { text, length: value.length }
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, forAudit(item)]))
+  }
+  if (typeof value !== "string") return value
+  const whole = wellFormed(value)
+  if (whole.length <= AUDIT_TEXT_LIMIT) return whole
+  // Never end on half a surrogate pair.
+  const text = whole.slice(0, AUDIT_TEXT_LIMIT).replace(/[\uD800-\uDBFF]$/, "")
+  return { text, length: whole.length }
 }
 
 /**
@@ -66,7 +83,7 @@ export function changedFields(before: object, saved: object): Record<string, unk
   const old = before as Record<string, unknown>
   const changes = Object.entries(saved)
     .filter(([key, value]) => value !== undefined && JSON.stringify(value) !== JSON.stringify(old[key] ?? null))
-    .map(([key, value]) => [key, { old: forAudit(old[key]), new: forAudit(value) }])
+    .map(([key, value]) => [key, { old: old[key] ?? null, new: value }])
   return changes.length ? Object.fromEntries(changes) : undefined
 }
 
@@ -77,7 +94,8 @@ export async function recordAudit(
   options: AdminOptions,
 ): Promise<void> {
   const { id, name, email, ...metadata } = actor
-  const full: AuditLogEntry = { userId: id, userName: name, userEmail: email, ...entry, ...metadata }
+  const changes = entry.changes && (forAudit(entry.changes) as Record<string, unknown>)
+  const full: AuditLogEntry = { userId: id, userName: name, userEmail: email, ...entry, changes, ...metadata }
   if (options.auditInTransaction) await writeAudit(full, db)
   else await logAudit(full)
 }
