@@ -126,3 +126,18 @@ describe("public image fallbacks", () => {
     expect(empty).not.toMatch(/<img|<button|<details|photos\/remove/)
   })
 })
+
+describe("Supabase pictures", () => {
+  const picture = (host: string) =>
+    renderToStaticMarkup(
+      createElement(SiteImage, { src: `https://${host}/storage/v1/object/public/b/p.jpg`, alt: "Poster", width: 40, height: 40 }),
+    )
+
+  it("optimises our own project's", () => {
+    expect(picture("wqjtoljjntwvtxfbyfgw.supabase.co")).toContain("/_next/image?url=")
+  })
+
+  it("loads another project's directly, since the optimiser would refuse it", () => {
+    expect(picture("abcdefghijklmnopqrst.supabase.co")).not.toContain("/_next/image")
+  })
+})
