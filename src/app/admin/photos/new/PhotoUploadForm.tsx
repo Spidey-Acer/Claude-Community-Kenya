@@ -118,7 +118,7 @@ export function PhotoUploadForm({ events }: { events: { id: string; title: strin
   }
 
   return (
-    <form className="flex flex-col gap-4" noValidate onSubmit={(e) => (e.preventDefault(), upload())}>
+    <form className="flex flex-col flex-nowrap! gap-4" noValidate onSubmit={(e) => (e.preventDefault(), upload())}>
       <Panel title="Album">
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label="Event" value={eventId} disabled={busy} onChange={(e) => (setEventId(e.target.value), setError(undefined))} options={[{ value: "", label: "Choose an event" }, ...events.map((ev) => ({ value: ev.id, label: ev.title }))]} help="A photo with no event has no page to appear on." />

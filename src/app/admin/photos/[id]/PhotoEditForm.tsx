@@ -76,7 +76,7 @@ export function PhotoEditForm({ photo, events }: { photo: Photo; events: { id: s
         </div>
       }
     >
-      <form className="flex flex-col gap-4" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
+      <form className="flex flex-col flex-nowrap! gap-4" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
         <Panel title="Details">
           <div className="grid gap-4">
             <Select label="Event" value={values.eventId} error={save.fields.eventId} help="A photo with no event has no page to appear on." onChange={(e) => set("eventId", e.target.value)} options={[...(initial.eventId ? [] : [{ value: "", label: "Choose an event" }]), ...events.map((ev) => ({ value: ev.id, label: ev.title }))]} />

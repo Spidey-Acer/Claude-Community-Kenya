@@ -43,7 +43,7 @@ export function BlogForm({ post }: { post?: BlogRecord }) {
   }
 
   return (
-    <form className="adm-content flex! flex-col max-w-4xl!" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="adm-content flex! flex-col flex-nowrap! max-w-4xl!" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
       <PageHeader title={post ? "Edit post" : "New post"} description={post?.title} action={<Link href={back} className="adm-btn" data-variant="ghost">Cancel</Link>} />
       <Panel title="Post">
         <div className="grid gap-4">

@@ -62,7 +62,7 @@ function guideToForm(g: AdminGuide): GuideFormState {
   return {
     title: g.title,
     summary: g.summary,
-    audience: (g.audience as GuideAudience) ?? "BEGINNER",
+    audience: GUIDE_AUDIENCES.find((a) => a === g.audience) ?? "BEGINNER",
     fileUrl: g.fileUrl,
     fileSize: g.fileSize,
     pageCount: g.pageCount ? String(g.pageCount) : "",
@@ -245,7 +245,7 @@ function GuideForm({ guide, onClose, onSaved }: { guide?: AdminGuide; onClose: (
   )
 
   return (
-    <form className="flex max-w-4xl flex-col gap-4" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
+    <form className="flex max-w-4xl flex-col flex-nowrap! gap-4" noValidate onSubmit={(e) => (e.preventDefault(), submit())}>
       <Panel title={guide ? "Edit guide" : "New guide"}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="col-span-full grid gap-4">
