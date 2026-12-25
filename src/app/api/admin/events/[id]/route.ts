@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { checkApiPermission } from "@/lib/rbac"
+import { hasBearerHeader } from "@/lib/service-token"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
@@ -70,6 +71,23 @@ export async function PATCH(
   if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
   const data = validation.data
+
+  // The nightly guest purge follows Event.date, so moving it can delete guest
+  // rows, which the service key may not do. An unreadable count refuses.
+  if (
+    hasBearerHeader(request.headers.get("authorization")) &&
+    data.date &&
+    new Date(data.date).getTime() !== existing.date.getTime()
+  ) {
+    const guests = await prisma.eventGuest.count({ where: { eventId: id } }).catch(() => null)
+    if (guests !== 0) {
+      return NextResponse.json(
+        { success: false, error: "This event's date can only be changed by a signed-in person in the admin." },
+        { status: 403 }
+      )
+    }
+  }
+
   const updated = await prisma.event.update({
     where: { id },
     data: {
