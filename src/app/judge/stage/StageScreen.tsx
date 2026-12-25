@@ -86,7 +86,7 @@ export function StageScreen({
 
   return (
     <main className="karibu flex min-h-screen flex-col justify-between gap-8 bg-paper p-8 lg:p-14">
-      <header className="flex items-baseline justify-between gap-6 font-inter text-xl text-ink-soft">
+      <header className="flex items-baseline justify-between gap-6 font-inter text-2xl lg:text-3xl text-ink-soft">
         <p>{stage?.position ? `Pitch ${stage.position} of ${stage.total}` : "Finals"}</p>
         {problem && (
           <p role="status" className="text-clay">
