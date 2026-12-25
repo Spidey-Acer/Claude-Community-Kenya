@@ -146,14 +146,14 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
   }
 
   if (loadError || !teams || !rubric) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
         {loadError ?? "No data"}
       </div>
     )
@@ -162,10 +162,10 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">
+        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">
           Teams awaiting a score
         </h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
           These teams submitted work but no judge ever reached their table. Without a
           score they would be published with no result at all.
         </p>
@@ -174,14 +174,14 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
       {savedTeams.length > 0 && (
         <div
           role="status"
-          className="rounded border border-[#00ff41]/30 bg-[#00ff41]/10 p-3 text-[11px] font-mono text-[#00ff41]"
+          className="rounded border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-go)]"
         >
           Saved as organiser review: {savedTeams.map((t) => t.teamName).join(", ")}
         </div>
       )}
 
       {teams.length === 0 ? (
-        <p className="p-8 text-center text-sm font-mono text-[#555]">
+        <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
           Every submitted team has a score.
         </p>
       ) : (
@@ -200,19 +200,19 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
           return (
             <div
               key={team.teamId}
-              className="space-y-4 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4"
+              className="space-y-4 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4"
             >
               <div>
-                <p className="text-[12px] font-mono font-semibold text-[#e0e0e0]">
+                <p className="text-[13px] font-mono font-semibold text-[var(--adm-text)]">
                   {team.teamName}
                 </p>
-                <p className="text-[11px] font-mono text-[#888]">{team.projectName}</p>
-                <div className="mt-1 flex flex-wrap gap-3 text-[11px] font-mono">
+                <p className="text-[13px] font-mono text-[var(--adm-text-2)]">{team.projectName}</p>
+                <div className="mt-1 flex flex-wrap gap-3 text-[13px] font-mono">
                   <a
                     href={team.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#00d4ff] underline"
+                    className="text-[var(--adm-info)] underline"
                   >
                     repo
                   </a>
@@ -221,7 +221,7 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                       href={team.demoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#00d4ff] underline"
+                      className="text-[var(--adm-info)] underline"
                     >
                       demo link
                     </a>
@@ -231,11 +231,11 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
 
               <div className="grid gap-2 sm:grid-cols-2">
                 {Object.entries(team.submission).map(([label, value]) => (
-                  <div key={label} className="rounded border border-[#1e1e1e] bg-[#111] p-3">
-                    <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+                  <div key={label} className="rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3">
+                    <p className="text-[13px] font-mono text-[var(--adm-muted)]">
                       {label}
                     </p>
-                    <p className="mt-1 whitespace-pre-wrap text-[11px] font-mono text-[#ccc]">
+                    <p className="mt-1 whitespace-pre-wrap text-[13px] font-mono text-[var(--adm-text)]">
                       {value}
                     </p>
                   </div>
@@ -246,13 +246,13 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                 type="button"
                 onClick={() => void draft(team.teamId)}
                 disabled={state.drafting}
-                className="flex items-center gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+                className="adm-btn"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {state.drafting ? "Drafting…" : "Draft with Claude"}
               </button>
 
-              <p className="text-[11px] font-mono text-[#ffb000]">
+              <p className="text-[13px] font-mono text-[var(--adm-wait)]">
                 Claude drafts. You decide. Nothing is saved until you press Save.
               </p>
 
@@ -264,10 +264,10 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                   >
                     <label
                       htmlFor={`${team.teamId}-${criterion.key}`}
-                      className="text-[11px] font-mono text-[#e0e0e0]"
+                      className="text-[13px] font-mono text-[var(--adm-text)]"
                     >
                       {criterion.label}
-                      <span className="ml-1 text-[#555]">· {criterion.weight}pts</span>
+                      <span className="ml-1 text-[var(--adm-muted)]">· {criterion.weight}pts</span>
                     </label>
                     <input
                       id={`${team.teamId}-${criterion.key}`}
@@ -277,9 +277,9 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                       step={1}
                       value={state.scores[criterion.key] ?? ""}
                       onChange={(e) => setScore(team.teamId, criterion.key, e.target.value)}
-                      className="w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+                      className="adm-input"
                     />
-                    <p className="text-[11px] font-mono text-[#888]">
+                    <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
                       {state.reasoning[criterion.key] ?? ""}
                     </p>
                   </div>
@@ -291,13 +291,13 @@ export function AwaitingScoreSection({ cohort }: { cohort: string }) {
                   type="button"
                   onClick={() => void save(team.teamId)}
                   disabled={!canSave || state.saving}
-                  className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+                  className="adm-btn" data-variant="primary"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {state.saving ? "Saving…" : "Save"}
                 </button>
                 {state.error && (
-                  <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+                  <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
                     {state.error}
                   </span>
                 )}

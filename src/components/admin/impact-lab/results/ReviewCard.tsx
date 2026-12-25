@@ -103,10 +103,10 @@ export function ReviewCard({
   return (
     <div
       className={cn(
-        "relative rounded-lg border bg-[#0d0d0d] transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none",
+        "relative rounded-lg border bg-[var(--adm-l1)] transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none",
         open
-          ? "border-[#D97757]/30 shadow-[0_0_36px_-14px_rgba(217,119,87,0.55)]"
-          : "border-[#1e1e1e] hover:border-[#2a2a2a]"
+          ? "border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] shadow-[0_0_36px_-14px_rgba(217,119,87,0.55)]"
+          : "border-[var(--adm-line)] hover:border-[var(--adm-line-strong)]"
       )}
     >
       <ReviewDivider active={open} />
@@ -118,7 +118,7 @@ export function ReviewCard({
         aria-controls={bodyId}
         className={cn(
           "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-t-lg px-4 py-3 text-left md:grid-cols-[auto_minmax(0,auto)_minmax(0,1fr)_auto]",
-          "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#D97757]/60",
+          "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color-mix(in_srgb,var(--adm-wait)_60%,transparent)]",
           open && "bg-[linear-gradient(180deg,rgba(217,119,87,0.06),transparent_85%)]"
         )}
       >
@@ -126,23 +126,23 @@ export function ReviewCard({
           aria-hidden
           className={cn(
             "h-3.5 w-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none",
-            open ? "rotate-90 text-[#D97757]" : "text-[#555]"
+            open ? "rotate-90 text-[var(--adm-wait)]" : "text-[var(--adm-muted)]"
           )}
         />
         <span className="min-w-0">
           <span
             id={headingId}
-            className="block truncate text-[12px] font-mono font-semibold text-[#e0e0e0]"
+            className="block truncate text-[13px] font-mono font-semibold text-[var(--adm-text)]"
           >
             {team.projectName}
           </span>
-          <span className="block truncate text-[11px] font-mono text-[#888]">{team.teamName}</span>
+          <span className="block truncate text-[13px] font-mono text-[var(--adm-text-2)]">{team.teamName}</span>
         </span>
         <span
           aria-hidden={open}
           className={cn(
-            "hidden min-w-0 truncate text-[11px] font-mono transition-opacity duration-200 motion-reduce:transition-none md:block",
-            excerpt ? "text-[#666]" : "text-[#444]",
+            "hidden min-w-0 truncate text-[13px] font-mono transition-opacity duration-200 motion-reduce:transition-none md:block",
+            excerpt ? "text-[var(--adm-muted)]" : "text-[var(--adm-muted)]",
             open ? "opacity-0" : "opacity-100"
           )}
         >
@@ -150,17 +150,17 @@ export function ReviewCard({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {dirty && (
-            <span className="rounded border border-[#ffb000]/40 bg-[#ffb000]/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
+            <span className="rounded border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-wait)]">
               Unsaved
             </span>
           )}
           <span
             className={
               approved
-                ? "rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#00ff41]"
+                ? "rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-go)]"
                 : team.review
-                  ? "rounded border border-[#ffb000]/40 bg-[#ffb000]/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#ffb000]"
-                  : "rounded border border-[#1e1e1e] bg-[#111] px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#555]"
+                  ? "rounded border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2 py-1 text-[13px] font-mono text-[var(--adm-wait)]"
+                  : "rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] px-2 py-1 text-[13px] font-mono text-[var(--adm-muted)]"
             }
           >
             {approved ? "Approved" : team.review ? (edited ? "Edited draft" : "Draft") : "No review"}
@@ -183,20 +183,20 @@ export function ReviewCard({
             {team.judgeNotes.map((note) => (
               <div
                 key={`${note.judgeName}-${note.text.slice(0, 24)}`}
-                className="rounded border border-[#ffb000]/30 bg-[#ffb000]/5 p-3"
+                className="rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_5%,transparent)] p-3"
               >
-                <p className="text-[10px] font-mono uppercase tracking-wider text-[#ffb000]">
+                <p className="text-[13px] font-mono text-[var(--adm-wait)]">
                   Judge&apos;s note — {note.judgeName} (publishes as a quote under the judge&apos;s
                   name)
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-[11px] font-mono italic text-[#ccc]">
+                <p className="mt-1 whitespace-pre-wrap text-[13px] font-mono italic text-[var(--adm-text)]">
                   &ldquo;{note.text}&rdquo;
                 </p>
               </div>
             ))}
 
             {team.review && (
-              <p className="text-[10px] font-mono text-[#555]">
+              <p className="text-[13px] font-mono text-[var(--adm-muted)]">
                 Drafted by {team.review.generatedBy}
                 {edited ? " · edited by organiser" : ""}
                 {" · "}last updated {new Date(team.review.updatedAt).toLocaleString()}
@@ -209,13 +209,13 @@ export function ReviewCard({
               rows={9}
               placeholder="No draft yet — generate one, or write the review here yourself."
               aria-label={`Impact Lab review for ${team.projectName}`}
-              className="w-full rounded border border-[#1e1e1e] bg-[#111] px-3 py-2 text-[12px] font-mono leading-relaxed text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="adm-input"
             />
 
             {state.confirmRegenerate && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+                className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-wait)]"
               >
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
@@ -231,7 +231,7 @@ export function ReviewCard({
                 type="button"
                 onClick={() => onGenerate(state.confirmRegenerate)}
                 disabled={state.busy !== null || generatingAll}
-                className="flex items-center gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+                className="adm-btn"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {state.busy === "generate"
@@ -246,7 +246,7 @@ export function ReviewCard({
                 type="button"
                 onClick={onSave}
                 disabled={!dirty || text.trim() === "" || state.busy !== null}
-                className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+                className="adm-btn" data-variant="primary"
               >
                 <Save className="h-3.5 w-3.5" />
                 {state.busy === "save" ? "Saving…" : "Save"}
@@ -259,8 +259,8 @@ export function ReviewCard({
                   title={dirty ? "Save your edit first, then approve what you saved." : undefined}
                   className={
                     approved
-                      ? "flex items-center gap-2 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#888] transition-colors hover:bg-[#222] disabled:opacity-40"
-                      : "flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+                      ? "flex items-center gap-2 rounded border border-[var(--adm-line)] bg-[var(--adm-l2)] px-3 py-2 text-[13px] font-mono text-[var(--adm-text-2)] transition-colors hover:bg-[var(--adm-l3)] disabled:opacity-40"
+                      : "flex items-center gap-2 rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-3 py-2 text-[13px] font-mono text-[var(--adm-go)] transition-colors hover:bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] disabled:opacity-40"
                   }
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -272,7 +272,7 @@ export function ReviewCard({
                 </button>
               )}
               {state.error && (
-                <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+                <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
                   {state.error}
                 </span>
               )}

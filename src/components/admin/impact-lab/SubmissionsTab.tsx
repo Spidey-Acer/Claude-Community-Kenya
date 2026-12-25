@@ -109,14 +109,14 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
   }
 
   if (!data) {
     return (
-      <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+      <div className="p-2 bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] rounded text-[13px] font-mono text-[var(--adm-fail)]">
         {error ?? "No data"}
       </div>
     )
@@ -127,7 +127,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+        <div className="p-2 bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] rounded text-[13px] font-mono text-[var(--adm-fail)]">
           {error}
         </div>
       )}
@@ -135,7 +135,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
       {data.staleRunIds.length > 0 && (
         <div
           role="alert"
-          className="flex items-start gap-2 p-2 bg-[#ffb000]/10 border border-[#ffb000]/30 rounded text-[11px] font-mono text-[#ffb000]"
+          className="flex items-start gap-2 p-2 bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] rounded text-[13px] font-mono text-[var(--adm-wait)]"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
@@ -148,13 +148,13 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-end justify-between gap-3 p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg">
+      <div className="flex flex-wrap items-end justify-between gap-3 p-4 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg">
         <div>
-          <div className="text-xl font-mono font-bold text-[#00ff41]">
+          <div className="text-xl font-mono font-bold text-[var(--adm-go)]">
             {forRun.length}
-            <span className="text-[#444]"> / {data.teamCount}</span>
+            <span className="text-[var(--adm-muted)]"> / {data.teamCount}</span>
           </div>
-          <div className="text-[10px] font-mono text-[#555] uppercase tracking-wider">
+          <div className="text-[13px] font-mono text-[var(--adm-muted)] ">
             teams submitted
           </div>
         </div>
@@ -162,7 +162,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
         <div>
           <label
             htmlFor="submissions-deadline"
-            className="block text-[10px] font-mono text-[#555] mb-1 uppercase"
+            className="block text-[13px] font-mono text-[var(--adm-muted)] mb-1 "
           >
             Submissions close
           </label>
@@ -172,79 +172,79 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
               type="datetime-local"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
-              className="bg-[#111] border border-[#1e1e1e] rounded px-2 py-1.5 text-xs font-mono text-[#e0e0e0]"
+              className="adm-input"
             />
             <button
               onClick={saveDeadline}
               disabled={busy || !data.finalRunId}
-              className="px-3 py-1.5 bg-[#161616] hover:bg-[#1e1e1e] border border-[#2a2a2a] rounded text-[11px] font-mono text-[#888] disabled:opacity-40"
+              className="adm-btn"
             >
               Save
             </button>
           </div>
-          <p className="mt-1 text-[10px] font-mono text-[#555]">
+          <p className="mt-1 text-[13px] font-mono text-[var(--adm-muted)]">
             Blank means open with no deadline.
           </p>
         </div>
 
         <a
           href={`/api/admin/impact-lab/submissions/export?cohort=${cohort}`}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#888]"
+          className="adm-btn"
         >
           <Download className="h-3 w-3" /> Download CSV
         </a>
       </div>
 
       {data.missing.length > 0 && (
-        <div className="p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg">
-          <p className="text-[10px] font-mono text-[#555] uppercase tracking-wider mb-2">
+        <div className="p-4 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg">
+          <p className="text-[13px] font-mono text-[var(--adm-muted)] mb-2">
             Not yet submitted ({data.missing.length})
           </p>
           <ul className="space-y-1">
             {data.missing.map((m) => (
-              <li key={m.teamId} className="text-[11px] font-mono text-[#888]">
-                <span className="text-[#e0e0e0]">{m.teamName}</span>
-                <span className="text-[#555]"> — {m.members.join(", ")}</span>
+              <li key={m.teamId} className="text-[13px] font-mono text-[var(--adm-text-2)]">
+                <span className="text-[var(--adm-text)]">{m.teamName}</span>
+                <span className="text-[var(--adm-muted)]"> — {m.members.join(", ")}</span>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-hidden">
+      <div className="bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg overflow-hidden">
         {data.submissions.length === 0 ? (
-          <p className="p-8 text-center text-sm font-mono text-[#555]">
+          <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
             No submissions yet
           </p>
         ) : (
           <div className="overflow-x-auto">
           <table className="w-full min-w-[640px]">
             <thead>
-              <tr className="border-b border-[#1e1e1e]">
+              <tr className="border-b border-[var(--adm-line)]">
                 {["Team", "Project", "Track", "Links", "Status", "Updated", ""].map((h) => (
                   <th
                     key={h}
-                    className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"
+                    className="px-4 py-3 text-left text-[13px] font-mono font-semibold text-[var(--adm-muted)] "
                   >
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#141414]">
+            <tbody className="divide-y divide-[var(--adm-line)]">
               {data.submissions.map((s) => (
-                <tr key={s.id} className="hover:bg-[#111] align-top">
-                  <td className="px-4 py-3 text-[11px] font-mono text-[#e0e0e0]">
+                <tr key={s.id} className="hover:bg-[var(--adm-l1)] align-top">
+                  <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-text)]">
                     {s.teamName}
                     {s.isStale && (
-                      <span className="ml-1.5 text-[9px] uppercase text-[#ffb000]">stale</span>
+                      <span className="ml-1.5 text-[13px] text-[var(--adm-wait)]">stale</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="text-[11px] font-mono text-[#e0e0e0]">{s.projectName}</div>
-                    <div className="text-[10px] font-mono text-[#666]">{s.pitch}</div>
+                    <div className="text-[13px] font-mono text-[var(--adm-text)]">{s.projectName}</div>
+                    <div className="text-[13px] font-mono text-[var(--adm-muted)]">{s.pitch}</div>
                   </td>
-                  <td className="px-4 py-3 text-[10px] font-mono text-[#888]">{s.track}</td>
+                  <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-text-2)]">{s.track}</td>
                   <td className="px-4 py-3 space-y-0.5">
                     {[
                       ["repo", s.repoUrl],
@@ -259,7 +259,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                           href={url as string}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[10px] font-mono text-[#00d4ff] hover:underline"
+                          className="flex items-center gap-1 text-[13px] font-mono text-[var(--adm-info)] hover:underline"
                         >
                           {label} <ExternalLink className="h-2.5 w-2.5" />
                         </a>
@@ -271,7 +271,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                       value={s.status}
                       disabled={busy || s.isStale}
                       onChange={(e) => setStatus(s.id, e.target.value)}
-                      className="bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-1 text-[10px] font-mono text-[#e0e0e0] disabled:opacity-40"
+                      className="adm-input"
                     >
                       {["PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"].map((v) => (
                         <option key={v} value={v}>
@@ -280,20 +280,20 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                       ))}
                     </select>
                     {s.isStale && (
-                      <p className="mt-1 text-[9px] font-mono text-[#ffb000]">
+                      <p className="mt-1 text-[13px] font-mono text-[var(--adm-wait)]">
                         excluded from CSV
                       </p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-[10px] font-mono text-[#555]">
+                  <td className="px-4 py-3 text-[13px] font-mono text-[var(--adm-muted)]">
                     {new Date(s.updatedAt).toLocaleString()}
-                    <div className="text-[9px] text-[#444]">{s.lastEditedByEmail}</div>
+                    <div className="text-[13px] text-[var(--adm-muted)]">{s.lastEditedByEmail}</div>
                   </td>
                   <td className="px-4 py-3">
                     <button
                       onClick={() => setExpanded(expanded === s.id ? null : s.id)}
                       aria-expanded={expanded === s.id}
-                      className="text-[10px] font-mono text-[#666] hover:text-[#999]"
+                      className="text-[13px] font-mono text-[var(--adm-muted)] hover:text-[var(--adm-text-2)]"
                     >
                       {expanded === s.id ? "hide" : "detail"}
                     </button>
@@ -311,8 +311,8 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
           const s = data.submissions.find((x) => x.id === expanded)
           if (!s) return null
           return (
-            <div className="p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg space-y-3">
-              <p className="text-[10px] font-mono text-[#555] uppercase tracking-wider">
+            <div className="p-4 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg space-y-3">
+              <p className="text-[13px] font-mono text-[var(--adm-muted)] ">
                 {s.teamName} — {s.projectName}
               </p>
               {[
@@ -322,8 +322,8 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                 ["How they used Claude", s.claudeUsage],
               ].map(([label, body]) => (
                 <div key={label}>
-                  <p className="text-[10px] font-mono text-[#555] uppercase">{label}</p>
-                  <p className="text-[11px] font-mono leading-relaxed text-[#aaa] whitespace-pre-wrap">
+                  <p className="text-[13px] font-mono text-[var(--adm-muted)] ">{label}</p>
+                  <p className="text-[13px] font-mono leading-relaxed text-[var(--adm-text-2)] whitespace-pre-wrap">
                     {body}
                   </p>
                 </div>

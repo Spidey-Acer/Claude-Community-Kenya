@@ -84,9 +84,9 @@ export function TeamLookup({ cohort }: TeamLookupProps) {
   )
 
   return (
-    <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-3 space-y-2">
+    <div className="bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded-lg p-3 space-y-2">
       <div className="relative">
-        <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-[#444] pointer-events-none" />
+        <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-[var(--adm-muted)] pointer-events-none" />
         <label htmlFor="team-lookup-search" className="sr-only">
           Find a person&apos;s team by name or email
         </label>
@@ -96,55 +96,55 @@ export function TeamLookup({ cohort }: TeamLookupProps) {
           value={rawSearch}
           onChange={(e) => setRawSearch(e.target.value)}
           placeholder="Find a person's team — name or email…"
-          className="pl-7 pr-2 py-2 w-full bg-[#111] border border-[#1e1e1e] rounded text-[13px] font-mono text-[#e0e0e0] placeholder:text-[#444] focus:outline-none focus:border-[#00ff41]/40"
+          className="adm-input"
         />
       </div>
 
       {loading && (
-        <div className="flex items-center gap-2 text-[11px] font-mono text-[#555]">
+        <div className="flex items-center gap-2 text-[13px] font-mono text-[var(--adm-muted)]">
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading teams…
         </div>
       )}
 
       {error && (
-        <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
+        <div className="p-2 bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] rounded text-[13px] font-mono text-[var(--adm-fail)]">
           {error}
         </div>
       )}
 
       {!loading && !error && sourceNote && (
-        <div className="text-[10px] font-mono text-[#ffb000]">{sourceNote}</div>
+        <div className="text-[13px] font-mono text-[var(--adm-wait)]">{sourceNote}</div>
       )}
 
       {!loading && !error && search.trim() && (
         matches.length === 0 ? (
-          <div className="text-[11px] font-mono text-[#555]">No one matches &quot;{search}&quot;.</div>
+          <div className="text-[13px] font-mono text-[var(--adm-muted)]">No one matches &quot;{search}&quot;.</div>
         ) : (
-          <ul className="divide-y divide-[#141414]">
+          <ul className="divide-y divide-[var(--adm-line)]">
             {matches.map((m) => (
               <li key={m.participantId} className="py-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-mono text-[#e0e0e0]">{m.fullName}</span>
-                  <span className="text-[11px] font-mono text-[#555]">{m.email}</span>
+                  <span className="text-sm font-mono text-[var(--adm-text)]">{m.fullName}</span>
+                  <span className="text-[13px] font-mono text-[var(--adm-muted)]">{m.email}</span>
                   {m.onTeam ? (
                     <>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41]">
+                      <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] text-[var(--adm-go)]">
                         {m.table != null ? `Table ${m.table} · ${m.teamName}` : m.teamName}
                       </span>
                       {m.trackKey && (
-                        <span className="rounded border border-[#00d4ff]/30 px-1.5 py-0.5 text-[9px] font-mono text-[#00d4ff]">
+                        <span className="rounded border border-[color-mix(in_srgb,var(--adm-info)_30%,transparent)] px-1.5 py-0.5 text-[13px] font-mono text-[var(--adm-info)]">
                           {m.trackKey}
                         </span>
                       )}
                     </>
                   ) : (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#ffb000]/10 border border-[#ffb000]/30 text-[#ffb000]">
+                    <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] text-[var(--adm-wait)]">
                       Not on a team yet, place at the desk
                     </span>
                   )}
                 </div>
                 {m.onTeam && m.teammates.length > 0 && (
-                  <div className="mt-1 text-[11px] font-mono text-[#888]">
+                  <div className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
                     With: {m.teammates.join(", ")}
                   </div>
                 )}

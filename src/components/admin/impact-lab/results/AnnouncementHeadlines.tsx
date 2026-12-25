@@ -107,20 +107,20 @@ export function AnnouncementHeadlines({
   if (ids.length === 0) return null
 
   return (
-    <div className="space-y-1.5 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-[#00d4ff]">
+    <div className="space-y-1.5 rounded border border-[color-mix(in_srgb,var(--adm-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-info)_10%,transparent)] p-3">
+      <p className="text-[13px] font-mono text-[var(--adm-info)]">
         What each team will be told
       </p>
       {loading && (
-        <p className="text-[11px] font-mono text-[#888]">Reading back each team&apos;s email…</p>
+        <p className="text-[13px] font-mono text-[var(--adm-text-2)]">Reading back each team&apos;s email…</p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+        <p role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
           {error}
         </p>
       )}
       {rows?.map((row) => (
-        <p key={row.teamId} className="text-[11px] font-mono text-[#e0e0e0]">
+        <p key={row.teamId} className="text-[13px] font-mono text-[var(--adm-text)]">
           <span className="font-semibold">{row.projectName}</span> will be told: {row.headline}
         </p>
       ))}

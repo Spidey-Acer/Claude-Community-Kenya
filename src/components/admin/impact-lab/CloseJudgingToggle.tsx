@@ -66,16 +66,16 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
   const closed = closedAt !== null
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-3">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3">
       {loading ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#333]" />
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--adm-muted)]" />
       ) : (
         <>
-          <span className="text-[11px] font-mono text-[#888]">
+          <span className="text-[13px] font-mono text-[var(--adm-text-2)]">
             {closed ? (
               <>
                 Judging closed{" "}
-                <span className="text-[#555]">— no new scores are accepted</span>
+                <span className="text-[var(--adm-muted)]">— no new scores are accepted</span>
               </>
             ) : (
               "Judging is open"
@@ -87,8 +87,8 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
             disabled={busy}
             className={
               closed
-                ? "flex items-center gap-1.5 rounded border border-[#1e1e1e] bg-[#1a1a1a] px-2.5 py-1 text-[11px] font-mono text-[#aaa] hover:bg-[#222] disabled:opacity-40"
-                : "flex items-center gap-1.5 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 px-2.5 py-1 text-[11px] font-mono text-[#ffb000] hover:bg-[#ffb000]/20 disabled:opacity-40"
+                ? "flex items-center gap-1.5 rounded border border-[var(--adm-line)] bg-[var(--adm-l2)] px-2.5 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:bg-[var(--adm-l3)] disabled:opacity-40"
+                : "flex items-center gap-1.5 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] px-2.5 py-1 text-[13px] font-mono text-[var(--adm-wait)] hover:bg-[color-mix(in_srgb,var(--adm-wait)_16%,transparent)] disabled:opacity-40"
             }
           >
             {busy ? (
@@ -103,7 +103,7 @@ export function CloseJudgingToggle({ runId }: { runId: string }) {
         </>
       )}
       {error && (
-        <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+        <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
           {error}
         </span>
       )}

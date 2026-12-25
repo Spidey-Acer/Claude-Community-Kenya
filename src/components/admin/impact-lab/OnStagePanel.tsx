@@ -37,9 +37,9 @@ interface RunPayload {
 }
 
 const BUTTON =
-  "rounded border border-[#1e1e1e] bg-[#111] px-3 py-1.5 text-[11px] font-mono text-[#aaa] hover:bg-[#1a1a1a] disabled:opacity-40"
+  "rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] px-3 py-1.5 text-[13px] font-mono text-[var(--adm-text-2)] hover:bg-[var(--adm-l2)] disabled:opacity-40"
 const PRIMARY_BUTTON =
-  "rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:opacity-40"
+  "rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-3 py-1.5 text-[13px] font-mono text-[var(--adm-go)] hover:bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] disabled:opacity-40"
 
 /**
  * How a team is named in the picker: the table number leads, because that is
@@ -150,30 +150,30 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
   const sorted = [...teams].sort(byTable)
 
   return (
-    <div className="space-y-3 rounded-lg border border-[#00ff41]/30 bg-[#0d0d0d] p-4">
-      <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">On stage</p>
+    <div className="space-y-3 rounded-lg border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] bg-[var(--adm-l1)] p-4">
+      <p className="text-[13px] font-mono text-[var(--adm-muted)]">On stage</p>
 
       {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin text-[#333]" />
+        <Loader2 className="h-4 w-4 animate-spin text-[var(--adm-muted)]" />
       ) : !runId ? (
-        <p className="text-[11px] font-mono text-[#555]">
+        <p className="text-[13px] font-mono text-[var(--adm-muted)]">
           No final run yet — mark a run final before putting a team on stage.
         </p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
             {currentTeam ? (
-              <span className="rounded bg-[#00ff41] px-2 py-0.5 font-mono text-[11px] text-[#0d0d0d]">
+              <span className="rounded bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] px-2 py-0.5 font-mono text-[13px] text-[var(--adm-muted)]">
                 {teamLabel(currentTeam)}
               </span>
             ) : onStage ? (
               // The stored id names nothing in this run — a team dropped after
               // it went on stage. Say so rather than rendering an empty pill.
-              <span className="text-[11px] font-mono text-[#ffb000]">
+              <span className="text-[13px] font-mono text-[var(--adm-wait)]">
                 On stage: a team that is no longer in this run. Clear it.
               </span>
             ) : (
-              <span className="text-[11px] font-mono text-[#555]">Nobody is on stage.</span>
+              <span className="text-[13px] font-mono text-[var(--adm-muted)]">Nobody is on stage.</span>
             )}
           </div>
 
@@ -185,7 +185,7 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
               id="on-stage-team"
               value={choice}
               onChange={(event) => setChoice(event.target.value)}
-              className="min-w-[16rem] rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0]"
+              className="adm-input"
             >
               <option value="">Pick a team…</option>
               {sorted.map((team) => (
@@ -220,7 +220,7 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
             >
               Clear
             </button>
-            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#333]" />}
+            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--adm-muted)]" />}
           </div>
         </>
       )}
@@ -228,7 +228,7 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
       {error && (
         <p
           role="alert"
-          className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+          className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]"
         >
           {error}
         </p>

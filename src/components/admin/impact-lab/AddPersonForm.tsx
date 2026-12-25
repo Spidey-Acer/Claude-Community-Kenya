@@ -30,8 +30,8 @@ interface AddPersonFormProps {
 }
 
 const FIELD_CLASS =
-  "w-full bg-[#111] border border-[#1e1e1e] rounded px-2 py-1 text-[11px] font-mono text-[#ccc] disabled:opacity-40"
-const LABEL_CLASS = "block text-[10px] font-mono uppercase tracking-wider text-[#555] mb-0.5"
+  "w-full bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded px-2 py-1 text-[13px] font-mono text-[var(--adm-text)] disabled:opacity-40"
+const LABEL_CLASS = "block text-[13px] font-mono text-[var(--adm-muted)] mb-0.5"
 const EMPTY_DRAFT: NewPersonDraft = { fullName: "", email: "", primaryRole: "", phone: "" }
 
 /** Form body for adding one person to a team; closes itself on success. */
@@ -67,7 +67,7 @@ export function AddPersonForm(props: AddPersonFormProps) {
         void submit()
       }}
       aria-label={`Add a person to ${teamName}`}
-      className="space-y-2 rounded border border-[#1e1e1e] bg-[#0a0a0a] p-2"
+      className="space-y-2 rounded border border-[var(--adm-line)] bg-[var(--adm-ground)] p-2"
     >
       <div role="group" aria-label="Who to add" className="flex gap-1">
         {(["existing", "new"] as const).map((value) => (
@@ -80,10 +80,10 @@ export function AddPersonForm(props: AddPersonFormProps) {
               setMode(value)
               setError(null)
             }}
-            className={`rounded border px-2 py-0.5 text-[10px] font-mono disabled:opacity-40 ${
+            className={`rounded border px-2 py-0.5 text-[13px] font-mono disabled:opacity-40 ${
               mode === value
-                ? "border-[#00ff41]/40 bg-[#00ff41]/10 text-[#00ff41]"
-                : "border-[#1e1e1e] text-[#777] hover:text-[#aaa]"
+                ? "border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] text-[var(--adm-go)]"
+                : "border-[var(--adm-line)] text-[var(--adm-muted)] hover:text-[var(--adm-text-2)]"
             }`}
           >
             {value === "existing" ? "Unassigned person" : "New person"}
@@ -116,7 +116,7 @@ export function AddPersonForm(props: AddPersonFormProps) {
       )}
 
       {error && (
-        <p role="alert" className="text-[10px] font-mono text-[#ff3333]">
+        <p role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
           {error}
         </p>
       )}
@@ -125,7 +125,7 @@ export function AddPersonForm(props: AddPersonFormProps) {
         <button
           type="submit"
           disabled={disabled}
-          className="flex items-center gap-1.5 rounded border border-[#00ff41]/30 bg-[#00ff41]/10 px-2.5 py-1 text-[10px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:opacity-40"
+          className="adm-btn" data-variant="primary"
         >
           {disabled && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
           Add to team
@@ -134,7 +134,7 @@ export function AddPersonForm(props: AddPersonFormProps) {
           type="button"
           onClick={onClose}
           disabled={disabled}
-          className="px-2.5 py-1 text-[10px] font-mono text-[#888] hover:text-[#ccc] disabled:opacity-40"
+          className="px-2.5 py-1 text-[13px] font-mono text-[var(--adm-text-2)] hover:text-[var(--adm-text)] disabled:opacity-40"
         >
           Cancel
         </button>

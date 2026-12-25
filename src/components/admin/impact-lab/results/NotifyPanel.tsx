@@ -97,14 +97,14 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
   if (published === null && !loadError) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
         {loadError}
       </div>
     )
@@ -112,7 +112,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
 
   if (!published) {
     return (
-      <p className="p-8 text-center text-sm font-mono text-[#555]">
+      <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
         Publish results above to unlock the send panel.
       </p>
     )
@@ -123,8 +123,8 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Send results email</h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">Send results email</h2>
+        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
           Sends the standalone results email — winners and each team&apos;s own scorecard — to
           every published recipient. Resumable: a repeat press only reaches whoever is still
           unsent.
@@ -133,7 +133,7 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
 
       <div
         role="alert"
-        className="flex items-start gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+        className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-wait)]"
       >
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
@@ -153,18 +153,18 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
       {counts && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
-            { label: "Queued", value: counts.queued, color: "#888" },
-            { label: "Sent", value: counts.sent, color: "#00ff41" },
-            { label: "Failed", value: counts.failed, color: "#ff3333" },
+            { label: "Queued", value: counts.queued, color: "var(--adm-text-2)" },
+            { label: "Sent", value: counts.sent, color: "var(--adm-go)" },
+            { label: "Failed", value: counts.failed, color: "var(--adm-fail)" },
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded border border-[#1e1e1e] bg-[#0d0d0d] p-3 text-center"
+              className="rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] p-3 text-center"
             >
               <p className="text-lg font-mono font-bold" style={{ color: stat.color }}>
                 {stat.value}
               </p>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+              <p className="text-[13px] font-mono text-[var(--adm-muted)]">
                 {stat.label}
               </p>
             </div>
@@ -177,30 +177,30 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
           type="button"
           onClick={() => void sendNext()}
           disabled={sending || remaining === 0}
-          className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+          className="adm-btn" data-variant="primary"
         >
           <Send className="h-3.5 w-3.5" />
           {sending ? "Sending…" : "Send next 25"}
         </button>
         {remaining === 0 && counts && (
-          <span className="text-[11px] font-mono text-[#00ff41]">Everyone has been sent.</span>
+          <span className="text-[13px] font-mono text-[var(--adm-go)]">Everyone has been sent.</span>
         )}
         {lastResult && (
-          <span className="text-[11px] font-mono text-[#888]">
+          <span className="text-[13px] font-mono text-[var(--adm-text-2)]">
             Last batch: {lastResult.sent} sent, {lastResult.failed} failed, {lastResult.remaining}{" "}
             remaining.
           </span>
         )}
         {sendError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
             {sendError}
           </span>
         )}
       </div>
 
-      <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+      <div className="space-y-2 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4">
         <label className="block max-w-sm">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+          <span className="text-[13px] font-mono text-[var(--adm-muted)]">
             Send to one address first
           </span>
           <div className="mt-1 flex gap-2">
@@ -209,21 +209,21 @@ export function NotifyPanel({ cohort }: { cohort: string }) {
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="adm-input"
             />
             <button
               type="button"
               onClick={() => void sendTest()}
               disabled={testSending || testEmail.trim() === ""}
-              className="shrink-0 rounded border border-[#00d4ff]/40 bg-[#00d4ff]/10 px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+              className="adm-btn shrink-0"
             >
               {testSending ? "Sending…" : "Send test"}
             </button>
           </div>
         </label>
-        {testResult && <p className="text-[11px] font-mono text-[#00ff41]">{testResult}</p>}
+        {testResult && <p className="text-[13px] font-mono text-[var(--adm-go)]">{testResult}</p>}
         {testError && (
-          <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <p role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
             {testError}
           </p>
         )}

@@ -1,0 +1,20 @@
+/* Impact Lab only. Tokens come from the admin block; no hex here. */
+.lab-phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 768px) { .lab-phases { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.lab-phase { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; min-width: 0; padding: 0 4px; border: 1px solid var(--adm-line); border-radius: 4px; background: var(--adm-l1); color: var(--adm-text-2); font-family: var(--font-mono); font-size: 14px; cursor: pointer; }
+.lab-phase[aria-pressed="true"] { border-color: var(--adm-go); color: var(--adm-go); background: var(--adm-l3); font-weight: 600; }
+.lab-subtabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--adm-line); }
+.lab-subtabs button { min-height: 44px; padding: 0 14px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-mono); font-size: 14px; color: var(--adm-muted); }
+.lab-subtabs button[aria-current="page"] { color: var(--adm-go); box-shadow: inset 0 -2px 0 var(--adm-signal); }
+.lab-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.lab-chips button[aria-pressed="true"] { border-color: var(--adm-go); color: var(--adm-go); }
+.lab-door { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--adm-line); }
+.lab-door > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lab-door strong { display: block; font-size: 16px; font-weight: 600; color: var(--adm-text); }
+.lab-door small { display: block; font-size: 13px; color: var(--adm-muted); }
+.lab-door > .adm-btn { min-height: 48px; flex: none; }
+.lab-door > .adm-btn[aria-pressed] { width: 116px; }
+.lab-door > .adm-btn[aria-pressed="true"] { border-color: var(--adm-go); color: var(--adm-go); }
+.lab-count { font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--adm-go); font-variant-numeric: tabular-nums; }
+.lab-form { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) { .lab-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lab-wide { grid-column: 1 / -1; } }

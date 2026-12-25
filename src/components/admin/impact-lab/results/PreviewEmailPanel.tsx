@@ -127,27 +127,27 @@ export function PreviewEmailPanel({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">
+        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">
           Preview a team&apos;s email
         </h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
           Renders the exact email one team will receive — same template, same numbers — so you
           can check it before any of them go out. Nothing on this screen sends mail.
         </p>
       </div>
 
       {loadError && (
-        <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+        <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
           {loadError}
         </div>
       )}
 
       <label className="block max-w-md">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">Team</span>
+        <span className="text-[13px] font-mono text-[var(--adm-muted)]">Team</span>
         <select
           value={selectedTeamId}
           onChange={(e) => void loadPreview(e.target.value)}
-          className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+          className="adm-input mt-1"
         >
           <option value="">— pick a team —</option>
           {(teams ?? []).map((t) => (
@@ -160,25 +160,25 @@ export function PreviewEmailPanel({
 
       {loadingPreview && (
         <div className="p-8 text-center">
-          <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+          <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
         </div>
       )}
 
       {previewError && (
         <div
           role="alert"
-          className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+          className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]"
         >
           {previewError}
         </div>
       )}
 
       {preview && (
-        <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+        <div className="space-y-3 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4">
           {!preview.published && (
             <div
               role="status"
-              className="flex items-start gap-2 rounded border border-[#ffb000]/30 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+              className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-wait)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-wait)]"
             >
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
@@ -189,13 +189,13 @@ export function PreviewEmailPanel({
           )}
 
           <div className="flex items-center gap-2">
-            <Eye className="h-3.5 w-3.5 shrink-0 text-[#00d4ff]" />
-            <p className="text-[11px] font-mono text-[#888]">
-              Subject: <span className="text-[#e0e0e0]">{preview.subject}</span>
+            <Eye className="h-3.5 w-3.5 shrink-0 text-[var(--adm-info)]" />
+            <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
+              Subject: <span className="text-[var(--adm-text)]">{preview.subject}</span>
             </p>
           </div>
-          <p className="text-[11px] font-mono text-[#888]">
-            <span className="font-semibold text-[#00ff41]">{preview.recipientCount}</span>{" "}
+          <p className="text-[13px] font-mono text-[var(--adm-text-2)]">
+            <span className="font-semibold text-[var(--adm-go)]">{preview.recipientCount}</span>{" "}
             recipient{preview.recipientCount === 1 ? "" : "s"} on {preview.teamName} —{" "}
             {preview.projectName}
           </p>
@@ -204,7 +204,7 @@ export function PreviewEmailPanel({
             title={`Email preview — ${preview.projectName}`}
             srcDoc={preview.html}
             sandbox=""
-            className="h-[640px] w-full rounded border border-[#1e1e1e] bg-[#0a0a0a]"
+            className="h-[640px] w-full rounded border border-[var(--adm-line)] bg-[var(--adm-ground)]"
           />
         </div>
       )}

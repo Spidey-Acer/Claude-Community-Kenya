@@ -45,13 +45,13 @@ function TrackPickerGrid({
         const selected = byTrack[track.label] ?? ""
         return (
           <label key={track.key} className="block">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+            <span className="text-[13px] font-mono text-[var(--adm-muted)]">
               {track.label} — winner
             </span>
             <select
               value={selected}
               onChange={(e) => onSelect(track.label, e.target.value)}
-              className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="adm-input mt-1"
             >
               <option value="">— not announced —</option>
               {options.map((t) => (
@@ -139,10 +139,10 @@ export function AnnouncementSelector({
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+        <span className="text-[13px] font-mono text-[var(--adm-muted)]">
           What was announced
         </span>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[13px] font-mono text-[var(--adm-text)]">
           <input
             type="radio"
             name="announcement-mode"
@@ -152,11 +152,11 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("tracks")
             }}
-            className="accent-[#00ff41]"
+            className="accent-[var(--adm-go)]"
           />
           One winner per track
         </label>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[13px] font-mono text-[var(--adm-text)]">
           <input
             type="radio"
             name="announcement-mode"
@@ -165,11 +165,11 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("podium")
             }}
-            className="accent-[#00ff41]"
+            className="accent-[var(--adm-go)]"
           />
           An overall podium (1st, 2nd, 3rd)
         </label>
-        <label className="flex items-center gap-1.5 text-[11px] font-mono text-[#e0e0e0]">
+        <label className="flex items-center gap-1.5 text-[13px] font-mono text-[var(--adm-text)]">
           <input
             type="radio"
             name="announcement-mode"
@@ -179,12 +179,12 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("champion")
             }}
-            className="accent-[#00ff41]"
+            className="accent-[var(--adm-go)]"
           />
           A champion, plus a winner per track
         </label>
         {tracks.length === 0 && (
-          <span className="text-[10px] font-mono text-[#555]">
+          <span className="text-[13px] font-mono text-[var(--adm-muted)]">
             (no tracks declared for this event — Events tab)
           </span>
         )}
@@ -194,7 +194,7 @@ export function AnnouncementSelector({
         <div className="grid gap-3 sm:grid-cols-3">
           {PODIUM_LABELS.map((label, i) => (
             <label key={label} className="block">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+              <span className="text-[13px] font-mono text-[var(--adm-muted)]">
                 {label}
               </span>
               <select
@@ -204,7 +204,7 @@ export function AnnouncementSelector({
                   next[i] = e.target.value
                   setPodium(next)
                 }}
-                className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+                className="adm-input mt-1"
               >
                 <option value="">— not announced —</option>
                 {eligibleTeams.map((t) => (
@@ -236,13 +236,13 @@ export function AnnouncementSelector({
       {mode === "champion" && (
         <div className="space-y-3">
           <label className="block max-w-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
+            <span className="text-[13px] font-mono text-[var(--adm-muted)]">
               Champion (announced)
             </span>
             <select
               value={champion}
               onChange={(e) => setChampion(e.target.value)}
-              className="mt-1 w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+              className="adm-input mt-1"
             >
               <option value="">— not announced —</option>
               {eligibleTeams.map((t) => (
@@ -264,7 +264,7 @@ export function AnnouncementSelector({
       )}
 
       {mode === "podium" && announcedTeamIds.length !== 3 && (
-        <p className="text-[11px] font-mono text-[#ffb000]">
+        <p className="text-[13px] font-mono text-[var(--adm-wait)]">
           {announcedTeamIds.length} of the usual 3 announced winners selected. Publishing with
           fewer (or none) ranks everyone by score alone — confirm this is intended before
           continuing.
@@ -272,14 +272,14 @@ export function AnnouncementSelector({
       )}
 
       {mode === "champion" && champion === "" && (
-        <p className="text-[11px] font-mono text-[#ffb000]">
+        <p className="text-[13px] font-mono text-[var(--adm-wait)]">
           Pick the announced champion before publishing.
         </p>
       )}
       {mode === "champion" &&
         champion !== "" &&
         byTrack[trackByTeamId.get(champion) ?? ""] !== champion && (
-          <p className="text-[11px] font-mono text-[#ffb000]">
+          <p className="text-[13px] font-mono text-[var(--adm-wait)]">
             The champion&apos;s own track ({trackByTeamId.get(champion) ?? "unknown"}) needs the
             champion picked as its winner above too, or publishing will be refused.
           </p>
@@ -288,7 +288,7 @@ export function AnnouncementSelector({
       {confirmPodium && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff3333]"
+          className="flex items-start gap-2 rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-fail)]"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>

@@ -78,14 +78,14 @@ export function CheckedInField({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-4 text-center">
-        <Loader2 className="mx-auto h-4 w-4 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-4 w-4 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
         {loadError}
       </div>
     )
@@ -93,19 +93,19 @@ export function CheckedInField({ cohort }: { cohort: string }) {
 
   if (!runId) {
     return (
-      <p className="text-[11px] font-mono text-[#555]">
+      <p className="text-[13px] font-mono text-[var(--adm-muted)]">
         Mark a run final to record a door count.
       </p>
     )
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
+    <div className="space-y-2 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4">
       <label htmlFor="checked-in-recorded" className="block">
-        <span className="text-[11px] font-mono font-semibold text-[#e0e0e0]">
+        <span className="text-[13px] font-mono font-semibold text-[var(--adm-text)]">
           Checked in at the door (Luma)
         </span>
-        <span className="mt-1 block text-[11px] font-mono leading-relaxed text-[#888]">
+        <span className="mt-1 block text-[13px] font-mono leading-relaxed text-[var(--adm-text-2)]">
           The platform&apos;s own self-service check-in under-counts a room where people
           walk in and start building without opening the site — this is the number that
           goes on public artefacts.
@@ -123,22 +123,22 @@ export function CheckedInField({ cohort }: { cohort: string }) {
             setSaved(false)
           }}
           placeholder="e.g. 70"
-          className="w-32 rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] focus:border-[#00ff41] focus:outline-none"
+          className="adm-input w-32"
         />
         <button
           type="button"
           onClick={() => void save()}
           disabled={saving}
-          className="flex items-center gap-2 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-40"
+          className="adm-btn" data-variant="primary"
         >
           <Save className="h-3.5 w-3.5" />
           {saving ? "Saving…" : "Save"}
         </button>
         {saved && !saveError && (
-          <span className="text-[11px] font-mono text-[#00ff41]">Saved.</span>
+          <span className="text-[13px] font-mono text-[var(--adm-go)]">Saved.</span>
         )}
         {saveError && (
-          <span role="alert" className="text-[11px] font-mono text-[#ff3333]">
+          <span role="alert" className="text-[13px] font-mono text-[var(--adm-fail)]">
             {saveError}
           </span>
         )}

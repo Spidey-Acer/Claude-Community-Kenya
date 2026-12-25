@@ -202,14 +202,14 @@ export function ReviewsSection({ cohort }: { cohort: string }) {
   if (loading) {
     return (
       <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
   }
 
   if (loadError && !teams) {
     return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+      <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
         {loadError}
       </div>
     )
@@ -218,8 +218,8 @@ export function ReviewsSection({ cohort }: { cohort: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Team reviews</h2>
-        <p className="mt-1 text-[11px] font-mono text-[#888]">
+        <h2 className="text-sm font-mono font-semibold text-[var(--adm-text)]">Team reviews</h2>
+        <p className="mt-1 text-[13px] font-mono text-[var(--adm-text-2)]">
           A written review for every team, signed Claude Community Kenya. The panel returns
           scores and little written feedback, so Claude drafts a review from each team&apos;s
           own submission; you read, edit, and approve. Only approved reviews reach the
@@ -232,14 +232,14 @@ export function ReviewsSection({ cohort }: { cohort: string }) {
           type="button"
           onClick={() => void generateAll()}
           disabled={generatingAll || (teams?.length ?? 0) === 0}
-          className="flex items-center gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-[#00d4ff] transition-colors hover:bg-[#00d4ff]/20 disabled:opacity-40"
+          className="adm-btn"
         >
           <Sparkles className="h-3.5 w-3.5" />
           {generatingAll ? "Generating…" : "Generate missing drafts"}
         </button>
-        <span className="text-[11px] font-mono text-[#888]">
+        <span className="text-[13px] font-mono text-[var(--adm-text-2)]">
           {counts.drafted}/{counts.total} drafted ·{" "}
-          <span className={counts.approved === counts.total && counts.total > 0 ? "text-[#00ff41]" : ""}>
+          <span className={counts.approved === counts.total && counts.total > 0 ? "text-[var(--adm-go)]" : ""}>
             {counts.approved}/{counts.total} approved
           </span>
         </span>
@@ -248,18 +248,18 @@ export function ReviewsSection({ cohort }: { cohort: string }) {
             type="button"
             onClick={() => setOpenIds(expandAll(allIds))}
             disabled={allOpen || allIds.length === 0}
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#888] transition-colors hover:text-[#D97757] disabled:opacity-40 disabled:hover:text-[#888]"
+            className="flex items-center gap-1.5 rounded px-2 py-1 text-[13px] font-mono text-[var(--adm-text-2)] transition-colors hover:text-[var(--adm-wait)] disabled:opacity-40 disabled:hover:text-[var(--adm-text-2)]"
           >
             <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden />
             Expand all
           </button>
-          <span className="h-3 w-px bg-[#1e1e1e]" aria-hidden />
+          <span className="h-3 w-px bg-[var(--adm-l3)]" aria-hidden />
           <button
             type="button"
             onClick={() => setOpenIds(collapseAll(dirtyIds))}
             disabled={collapsibleCount === 0}
             title={dirtyIds.length > 0 ? "Cards with unsaved edits stay open." : undefined}
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[#888] transition-colors hover:text-[#D97757] disabled:opacity-40 disabled:hover:text-[#888]"
+            className="flex items-center gap-1.5 rounded px-2 py-1 text-[13px] font-mono text-[var(--adm-text-2)] transition-colors hover:text-[var(--adm-wait)] disabled:opacity-40 disabled:hover:text-[var(--adm-text-2)]"
           >
             <ChevronsDownUp className="h-3.5 w-3.5" aria-hidden />
             Collapse all
@@ -270,20 +270,20 @@ export function ReviewsSection({ cohort }: { cohort: string }) {
       {generateAllStatus && (
         <div
           role="status"
-          className="rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3 text-[11px] font-mono text-[#00d4ff]"
+          className="rounded border border-[color-mix(in_srgb,var(--adm-info)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-info)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-info)]"
         >
           {generateAllStatus}
         </div>
       )}
 
       {loadError && (
-        <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
+        <div className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]">
           {loadError}
         </div>
       )}
 
       {(teams ?? []).length === 0 ? (
-        <p className="p-8 text-center text-sm font-mono text-[#555]">
+        <p className="p-8 text-center text-sm font-mono text-[var(--adm-muted)]">
           No submitted teams yet — reviews are written about submissions.
         </p>
       ) : (
@@ -305,8 +305,8 @@ export function ReviewsSection({ cohort }: { cohort: string }) {
         </div>
       )}
 
-      <p className="flex items-start gap-2 text-[11px] font-mono text-[#888]">
-        <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00d4ff]" aria-hidden />
+      <p className="flex items-start gap-2 text-[13px] font-mono text-[var(--adm-text-2)]">
+        <MessageSquareText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--adm-info)]" aria-hidden />
         <span>
           Reviews publish signed &ldquo;Claude Community Kenya&rdquo; with a line saying the
           community wrote them — never as a judge&apos;s words. A judge&apos;s own notes publish

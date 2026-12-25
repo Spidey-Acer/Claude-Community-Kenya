@@ -16,14 +16,14 @@ import { clockLabel } from "@/lib/impact-lab/event-format"
 import { nextFinalist } from "@/lib/impact-lab/finals"
 import { apiGet, apiSend } from "./api"
 
-const PANEL = "space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4"
-const LEGEND = "text-[10px] font-mono uppercase tracking-wider text-[#888]"
-const TEXT = "text-[12px] font-mono text-[#aaa]"
+const PANEL = "space-y-3 rounded-lg border border-[var(--adm-line)] bg-[var(--adm-l1)] p-4"
+const LEGEND = "text-[13px] font-mono text-[var(--adm-text-2)]"
+const TEXT = "text-[13px] font-mono text-[var(--adm-text-2)]"
 const BUTTON =
-  "min-h-9 rounded border border-[#333] bg-[#111] px-3 py-1.5 text-[11px] font-mono text-[#ccc] hover:bg-[#1a1a1a] disabled:opacity-40"
+  "min-h-9 rounded border border-[var(--adm-line-strong)] bg-[var(--adm-l1)] px-3 py-1.5 text-[13px] font-mono text-[var(--adm-text)] hover:bg-[var(--adm-l2)] disabled:opacity-40"
 const PRIMARY =
-  "min-h-9 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:opacity-40"
-const WARNING = "rounded border border-[#ffb000]/40 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
+  "min-h-9 rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-3 py-1.5 text-[13px] font-mono text-[var(--adm-go)] hover:bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] disabled:opacity-40"
+const WARNING = "rounded border border-[color-mix(in_srgb,var(--adm-wait)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-wait)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-wait)]"
 
 export function FinalsTab({ cohort }: { cohort: string }) {
   const [data, setData] = useState<FinalsData | null>(null)
@@ -83,10 +83,10 @@ export function FinalsTab({ cohort }: { cohort: string }) {
       await apiSend(`/api/impact-lab/pitch-timer?${query}`, "POST", { seconds })
     })
 
-  if (loading) return <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#555]" />
+  if (loading) return <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
 
   const errorBox = error && (
-    <div role="alert" className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff6666]">
+    <div role="alert" className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-3 text-[13px] font-mono text-[var(--adm-muted)]">
       {error}{" "}
       <button type="button" onClick={() => void load()} className="underline">
         Reload
@@ -114,7 +114,7 @@ export function FinalsTab({ cohort }: { cohort: string }) {
         <p className={LEGEND}>Entry form</p>
         <p className={TEXT}>
           Event code for the screen in the room:{" "}
-          <span className="text-lg font-bold tracking-[0.3em] text-[#00ff41]">{data.eventCode}</span>
+          <span className="text-lg font-bold tracking-[0.3em] text-[var(--adm-go)]">{data.eventCode}</span>
         </p>
         <div className="flex flex-wrap gap-2">
           <a href={`/enter/${cohort}`} target="_blank" rel="noopener noreferrer" className={BUTTON}>
@@ -149,7 +149,7 @@ export function FinalsTab({ cohort }: { cohort: string }) {
       {isLocked && data.runId && (
         <section className={PANEL} aria-label="On stage">
           <p className={LEGEND}>On stage</p>
-          <p className="text-base font-mono text-[#e0e0e0]">
+          <p className="text-base font-mono text-[var(--adm-text)]">
             {onStage ? `${onStage.name}${onStage.projectName ? `, ${onStage.projectName}` : ""}` : "Nobody yet"}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -182,12 +182,12 @@ export function FinalsTab({ cohort }: { cohort: string }) {
             {data.order.map((id, index) => {
               const row = byId.get(id)
               return (
-                <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#1a1a1a] py-1.5">
-                  <span className="w-6 text-right text-[11px] font-mono text-[#888]">{index + 1}</span>
-                  <span className={`text-[13px] font-mono ${id === data.onStageTeamId ? "text-[#00ff41]" : "text-[#e0e0e0]"}`}>
+                <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--adm-line)] py-1.5">
+                  <span className="w-6 text-right text-[13px] font-mono text-[var(--adm-text-2)]">{index + 1}</span>
+                  <span className={`text-[13px] font-mono ${id === data.onStageTeamId ? "text-[var(--adm-go)]" : "text-[var(--adm-text)]"}`}>
                     {row?.name ?? "No longer in this event"}
                   </span>
-                  <span className="text-[11px] font-mono text-[#888]">
+                  <span className="text-[13px] font-mono text-[var(--adm-text-2)]">
                     {row?.average ?? "No score"} · {row?.judgesSinceLock ?? 0} of {data.judgeCount} judges saved since the
                     list was made
                   </span>
@@ -294,22 +294,22 @@ function EntryRow({
   onToggle: () => void
 }) {
   return (
-    <li className="border-t border-[#1a1a1a]">
+    <li className="border-t border-[var(--adm-line)]">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
-        <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-3 text-[13px] font-mono text-[#e0e0e0]">
-          <input type="checkbox" checked={checked} onChange={onToggle} className="h-4 w-4 shrink-0 accent-[#00ff41]" />
-          <span className="w-12 shrink-0 text-right tabular-nums text-[#00ff41]">{row.average ?? "–"}</span>
+        <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-3 text-[13px] font-mono text-[var(--adm-text)]">
+          <input type="checkbox" checked={checked} onChange={onToggle} className="h-4 w-4 shrink-0 accent-[var(--adm-go)]" />
+          <span className="w-12 shrink-0 text-right tabular-nums text-[var(--adm-go)]">{row.average ?? "–"}</span>
           <span className="min-w-0 break-words">
-            {row.name} <span className="text-[#888]">{row.projectName}</span>
+            {row.name} <span className="text-[var(--adm-text-2)]">{row.projectName}</span>
           </span>
         </label>
-        <span className={`text-[11px] font-mono ${row.judgeCount < judgeCount ? "text-[#ffb000]" : "text-[#888]"}`}>
+        <span className={`text-[13px] font-mono ${row.judgeCount < judgeCount ? "text-[var(--adm-wait)]" : "text-[var(--adm-text-2)]"}`}>
           {row.judgeCount} of {judgeCount} judges
         </span>
         {row.editCode && (
-          <details className="text-[11px] font-mono text-[#888]">
+          <details className="text-[13px] font-mono text-[var(--adm-text-2)]">
             <summary className="cursor-pointer">Edit code</summary>
-            <span className="tracking-widest text-[#e0e0e0]">{row.editCode}</span>
+            <span className="text-[var(--adm-text)]">{row.editCode}</span>
           </details>
         )}
       </div>
