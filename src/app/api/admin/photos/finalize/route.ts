@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server"
-import sharp from "sharp"
 import { GetObjectCommand } from "@aws-sdk/client-s3"
 import { z } from "zod"
 import { checkApiPermission } from "@/lib/rbac"
@@ -29,9 +28,11 @@ import { generateAndUploadDerivatives } from "@/lib/gallery/derivatives"
  * with a small amount of concurrency instead.
  */
 
-const NOT_A_PICTURE = "That file is not a JPEG, PNG, WebP, GIF, AVIF or HEIC picture, so it was not kept."
-const HEIC_UNREADABLE =
-  "This HEIC photo could not be processed, so it was not kept. Save or export it as a JPEG and upload that."
+const NOT_A_PICTURE = "That file is not a JPEG, PNG, WebP or GIF picture, so it was not kept."
+// AVIF and HEIC are recognised so they can be refused by name: their reader is
+// off (src/lib/images/sharp.ts).
+const NOT_YET = "This picture format is not accepted yet. Use JPEG, PNG or WebP."
+const NOT_YET_TYPES = new Set(["image/avif", "image/heic", "image/heif"])
 
 const bodySchema = z.object({
   photoId: z.string().min(1),
@@ -84,9 +85,7 @@ export async function POST(request: NextRequest) {
 
     const bytes = Buffer.from(await original.Body.transformToByteArray())
     const type = sniffGalleryType(bytes)
-    const heic = type === "image/heic" || type === "image/heif"
-    // HEIC depends on what the image library can decode, so try it first.
-    const refusal = !type ? NOT_A_PICTURE : heic && !(await canDecode(bytes)) ? HEIC_UNREADABLE : null
+    const refusal = !type ? NOT_A_PICTURE : NOT_YET_TYPES.has(type) ? NOT_YET : null
     if (!type || refusal) {
       // Only a pending upload is removed. A record with its own address did
       // not come from this flow and is left alone.
@@ -126,14 +125,5 @@ export async function POST(request: NextRequest) {
       },
       { status: 500 },
     )
-  }
-}
-
-async function canDecode(bytes: Buffer): Promise<boolean> {
-  try {
-    await sharp(bytes).resize(1).toBuffer()
-    return true
-  } catch {
-    return false
   }
 }

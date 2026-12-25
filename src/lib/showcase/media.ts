@@ -1,3 +1,4 @@
+import { sniffGalleryType } from "@/lib/gallery/sniff"
 import { MAX_DEMO_BYTES, MAX_IMAGE_BYTES } from "@/lib/showcase/constants"
 
 /**
@@ -53,8 +54,9 @@ export function sniffMediaKind(bytes: Uint8Array): MediaKind | null {
     return "image"
   }
 
-  // MP4 and friends: a box-size prefix then "ftyp" at offset 4.
-  if (startsWith(bytes, [0x66, 0x74, 0x79, 0x70], 4)) return "mp4"
+  // MP4 and friends: a box-size prefix then "ftyp" at offset 4. AVIF and HEIC
+  // pictures share that shape and are not videos.
+  if (startsWith(bytes, [0x66, 0x74, 0x79, 0x70], 4)) return sniffGalleryType(bytes) ? null : "mp4"
 
   return null
 }

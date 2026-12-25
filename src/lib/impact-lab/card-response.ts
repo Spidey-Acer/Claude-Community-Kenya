@@ -17,7 +17,7 @@
  * `cardHonours`), the primary by default; past the last one is a 404.
  */
 
-import sharp from "sharp"
+import sharp from "@/lib/images/sharp"
 import { cardFileName, renderCard, type CardSize } from "./card-render"
 import { findResultCardBySlug } from "./result-card-store"
 import { cardHonours, parseHonourIndex, type PublicResultCard } from "./result-card"
