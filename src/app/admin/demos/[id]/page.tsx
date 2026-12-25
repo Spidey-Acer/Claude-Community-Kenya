@@ -31,7 +31,7 @@ export default async function DemoDetailPage({ params }: { params: Promise<{ id:
         ["Presenter", r.name],
         ["Email", <a key="mail" href={`mailto:${r.email}`}>{r.email}</a>],
         ["Length", `${r.estimatedTime} min`],
-        ["Event", event && <a key="event" href={`/events/${event.slug}`}>{event.title}</a>],
+        ["Event", event && <a key="event" className="inline-flex min-h-11 items-center" href={`/events/${event.slug}`}>{event.title}</a>],
         ["Display order", r.displayOrder],
         ["Received", formatDate(r.createdAt.toISOString())],
         ["Reviewed", r.reviewedAt ? formatDate(r.reviewedAt.toISOString()) : null],
