@@ -5,6 +5,9 @@ import { AdminProviders } from "@/components/admin/Providers"
 import type { UserRole } from "@/lib/rbac"
 import { hasPermission, ROLE_LABELS } from "@/lib/rbac"
 import "@/components/admin/ui/admin.css"
+import { PromptLine } from "@/components/admin/ui/PromptLine"
+import { actionsFor, navFor, type Can } from "@/components/admin/ui/nav"
+import { waitingCounts } from "@/components/admin/ui/waiting-counts"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
@@ -70,13 +73,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     )
   }
 
+  const can: Can = (resource, action) => hasPermission(role, resource, action)
+
   return (
     <AdminProviders>
-      {/* Column below md so the mobile top bar stacks above the content;
-        * row from md up where the sticky rail sits beside it. */}
-      <div className="adm flex min-h-screen flex-col md:flex-row">
-        <AdminSidebar />
-        <main className="flex-1 min-w-0">{children}</main>
+      <div className="adm adm-shell">
+        <AdminSidebar groups={navFor(can)} actions={actionsFor(can)} counts={await waitingCounts(can)} />
+        <main className="adm-main">
+          <PromptLine />
+          {children}
+        </main>
       </div>
     </AdminProviders>
   )
