@@ -37,6 +37,7 @@ describe("POST /api/contact and the daily mail total", () => {
     allowPublicFormMail.mockResolvedValue(true)
     expect((await send()).status).toBe(200)
     expect(sendEmail).toHaveBeenCalledTimes(1)
+    expect(allowPublicFormMail).toHaveBeenCalledWith(expect.anything(), "notice")
   })
 
   it("saves, answers the same and sends nothing once it is spent", async () => {

@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
 
   // The row is saved: a mail outage must not become a failure the applicant
   // would retry.
-  if (await allowPublicFormMail(request, 1)) {
+  if (await allowPublicFormMail(request, "notice")) {
     await sendPartnerApplicationNotice({
       id,
       orgName: fields.orgName,

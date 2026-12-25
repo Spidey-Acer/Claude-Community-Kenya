@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    if (await allowPublicFormMail(request, 1)) {
+    if (await allowPublicFormMail(request, "notice")) {
       await sendEmail({
         to: process.env.EMAIL_TO_ADMIN || "claudecommunitykenya@gmail.com",
         subject: `Contact: ${data.subject.slice(0, 100)} — ${data.name}`,

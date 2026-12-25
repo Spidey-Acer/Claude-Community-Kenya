@@ -188,46 +188,59 @@ export async function rateLimit(
   return { ...result, headers }
 }
 
-/** All mail caused by public forms, a day. Reset and verification mail do not pass through here. */
-const PUBLIC_FORM_MAIL: RateLimitConfig = {
-  name: "PUBLIC_FORM_MAIL",
-  maxRequests: 200,
-  windowInSeconds: 86400,
-  analytics: false,
-  failOnTimeout: true,
-  identifier: () => "site",
+/**
+ * Mail caused by public forms, in two daily budgets so one cannot silence the
+ * other: notices to the team and confirmations to applicants. Reset and
+ * verification mail do not pass through here.
+ */
+export type FormMail = "notice" | "confirmation"
+
+const MAIL_PER_DAY = 100
+/** One visitor address, in each budget: a room's worth, well short of the total. */
+const MAIL_PER_ADDRESS = 40
+
+function mailCounter(name: string, maxRequests: number): RateLimitConfig {
+  return { name, maxRequests, windowInSeconds: 86400, analytics: false, failOnTimeout: true }
 }
 
-/** One log line and one audit entry a day once the total is spent. */
-async function reportMailSpent(request: NextRequest): Promise<void> {
-  const first = await rateLimit(request, { ...PUBLIC_FORM_MAIL, name: "PUBLIC_FORM_MAIL_ALERT", maxRequests: 1 })
-  if (!first.success) return
-  console.warn(JSON.stringify({ kind: "public-form-mail-spent", limit: PUBLIC_FORM_MAIL.maxRequests }))
+/** One log line and one audit entry a day for each budget that is spent. */
+async function reportMailSpent(request: NextRequest, budget: FormMail): Promise<void> {
+  const once = { ...mailCounter(`PUBLIC_FORM_MAIL_ALERT_${budget}`, 1), identifier: () => "site" }
+  if (!(await rateLimit(request, once)).success) return
+  console.warn(JSON.stringify({ kind: "public-form-mail-spent", budget, limit: MAIL_PER_DAY }))
   const { logAudit, SYSTEM_USER_ID } = await import("@/lib/audit-log")
   await logAudit({
     userId: SYSTEM_USER_ID,
     action: "REJECT",
     entity: "PublicFormMail",
-    changes: { limit: PUBLIC_FORM_MAIL.maxRequests },
+    changes: { budget, limit: MAIL_PER_DAY },
   })
 }
 
 /**
- * Takes `mails` from the daily total. False means send nothing: the total is
- * spent, or it cannot be read. The caller has already saved the form.
+ * Takes one mail from a budget. False means do not send it: this address or the
+ * site has spent it, or it cannot be read. The caller has already saved the form.
  */
-export async function allowPublicFormMail(request: NextRequest, mails: number): Promise<boolean> {
+export async function allowPublicFormMail(request: NextRequest, budget: FormMail): Promise<boolean> {
   try {
-    for (let i = 0; i < mails; i++) {
-      if (!(await rateLimit(request, PUBLIC_FORM_MAIL)).success) {
-        await reportMailSpent(request)
-        return false
-      }
-    }
-    return true
+    // The address first, so a spent address takes nothing from the total.
+    const own = mailCounter(`PUBLIC_FORM_MAIL_ADDRESS_${budget}`, MAIL_PER_ADDRESS)
+    if (!(await rateLimit(request, own)).success) return false
+    const total = { ...mailCounter(`PUBLIC_FORM_MAIL_${budget}`, MAIL_PER_DAY), identifier: () => "site" }
+    if ((await rateLimit(request, total)).success) return true
+    await reportMailSpent(request, budget)
+    return false
   } catch (error) {
     console.error("[public-form-mail] Counter unreadable, no mail sent:", error)
     return false
+  }
+}
+
+/** For the forms that send both: each budget is asked on its own. */
+export async function allowFormMails(request: NextRequest): Promise<Record<FormMail, boolean>> {
+  return {
+    notice: await allowPublicFormMail(request, "notice"),
+    confirmation: await allowPublicFormMail(request, "confirmation"),
   }
 }
 

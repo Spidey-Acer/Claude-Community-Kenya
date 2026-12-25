@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits, allowPublicFormMail } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, allowFormMails } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { sendSpeakerApplicationNotification } from "@/lib/email"
 import { SpeakerCategory } from "@/generated/prisma/client"
@@ -80,14 +80,12 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    if (await allowPublicFormMail(request, 2)) {
-      await sendSpeakerApplicationNotification({
-        name: data.name,
-        email: data.email,
-        topic: data.topic,
-        category: data.category,
-      }).catch(console.error)
-    }
+    await sendSpeakerApplicationNotification({
+      name: data.name,
+      email: data.email,
+      topic: data.topic,
+      category: data.category,
+    }, await allowFormMails(request)).catch(console.error)
 
     return NextResponse.json(
       {
