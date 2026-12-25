@@ -11,7 +11,10 @@
  */
 
 import { useState } from "react"
-import { Loader2, Trash2, Upload } from "lucide-react"
+import { Trash2, Upload } from "lucide-react"
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { Select, Field } from "@/components/admin/ui/Field"
+import { Panel } from "@/components/admin/ui/Panel"
 import { csrfHeaders } from "@/lib/csrf-client"
 import {
   DEFAULT_APPROVED_VALUE,
@@ -42,10 +45,6 @@ interface ParsedFile {
   dataRows: string[][]
 }
 
-const FIELD = "bg-[#0a0a0a] border border-[#222] rounded px-2 py-1 text-[11px] font-mono text-[#ccc]"
-const BUTTON =
-  "flex items-center gap-1.5 px-3 py-2 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#ccc] disabled:opacity-50"
-
 export function GuestListUpload({ eventId, eventTitle }: GuestListUploadProps) {
   const [file, setFile] = useState<ParsedFile | null>(null)
   const [emailIndex, setEmailIndex] = useState<number | null>(null)
@@ -54,6 +53,7 @@ export function GuestListUpload({ eventId, eventTitle }: GuestListUploadProps) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
 
   const columnsChosen = emailIndex !== null && statusIndex !== null
   const extracted =
@@ -109,7 +109,7 @@ export function GuestListUpload({ eventId, eventTitle }: GuestListUploadProps) {
   }
 
   async function wipe() {
-    if (!window.confirm("Delete the whole guest list for this event now?")) return
+    setConfirming(false)
     try {
       const data = await send("DELETE")
       setMessage(`Deleted ${data.deleted} guest rows.`)
@@ -119,73 +119,59 @@ export function GuestListUpload({ eventId, eventTitle }: GuestListUploadProps) {
   }
 
   return (
-    <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-3">
-      <h2 className="text-[11px] font-mono font-semibold text-[#555] uppercase tracking-wider">
-        Attending card guest list
-      </h2>
-      <p className="text-[11px] font-mono text-[#888]">
-        Upload the Luma guest CSV. Only email and approval status are read; emails are scrambled on
-        the server and deleted 2 days after the event.
-      </p>
-      <label className={`${BUTTON} w-fit cursor-pointer`}>
-        <Upload className="w-3 h-3" />
-        Choose CSV
-        <input
-          type="file"
-          accept=".csv,text/csv"
-          className="sr-only"
-          onChange={(event) => handleFile(event.target.files?.[0])}
-        />
-      </label>
+    <Panel title="Attending card guest list">
+      <div className="grid justify-items-start gap-3 text-sm">
+        <p>
+          Upload the Luma guest CSV. Only email and approval status are read; emails are scrambled on
+          the server and deleted 2 days after the event.
+        </p>
+        <label className="adm-btn focus-within:outline-2">
+          <Upload size={16} aria-hidden="true" />
+          Choose CSV
+          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(event) => handleFile(event.target.files?.[0])} />
+        </label>
 
-      {file && (
-        <div className="space-y-2 text-[11px] font-mono text-[#ccc]">
-          <ColumnPicker
-            headers={file.headers}
-            emailIndex={emailIndex}
-            statusIndex={statusIndex}
-            onEmail={setEmailIndex}
-            onStatus={setStatusIndex}
-          />
-          <label className="flex items-center gap-2">
-            Counted as approved:
-            <input
-              className={FIELD}
-              value={approvedValue}
-              onChange={(event) => setApprovedValue(event.target.value)}
-            />
-          </label>
-          {extracted && (
-            <div className="space-y-2">
-              <p>
-                Event: {eventTitle}. Rows with an email: {extracted.guests.length} (
-                {extracted.skippedNoEmail} skipped, no email). Counted as approved: {summary?.approvedCount ?? 0}.
-              </p>
-              {summary && <StatusSummaryList summary={summary} />}
-              <div className="flex gap-2">
-                <button className={BUTTON} disabled={busy} onClick={() => upload("merge")}>
-                  {busy && <Loader2 className="w-3 h-3 animate-spin" />}Confirm merge
-                </button>
-                <button className={BUTTON} disabled={busy} onClick={() => upload("replace")}>
-                  Confirm replace list
-                </button>
+        {file && (
+          <div className="grid w-full gap-3">
+            <ColumnPicker headers={file.headers} emailIndex={emailIndex} statusIndex={statusIndex} onEmail={setEmailIndex} onStatus={setStatusIndex} />
+            <Field label="Counted as approved" value={approvedValue} onChange={(event) => setApprovedValue(event.target.value)} />
+            {extracted && (
+              <div className="grid gap-2">
+                <p>
+                  Event: {eventTitle}. Rows with an email: {extracted.guests.length} (
+                  {extracted.skippedNoEmail} skipped, no email). Counted as approved: {summary?.approvedCount ?? 0}.
+                </p>
+                {summary && <StatusSummaryList summary={summary} />}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="adm-btn" data-variant="primary" disabled={busy} onClick={() => upload("merge")}>
+                    Confirm merge
+                  </button>
+                  <button type="button" className="adm-btn" disabled={busy} onClick={() => upload("replace")}>
+                    Confirm replace list
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {message && <p className="text-[11px] font-mono text-[#00ff41]">{message}</p>}
-      {error && <p className="text-[11px] font-mono text-[#ff3333]">{error}</p>}
-      <button
-        className={`${BUTTON} text-[#ff3333] border-[#ff3333]/30`}
-        disabled={busy}
-        onClick={wipe}
-      >
-        <Trash2 className="w-3 h-3" />
-        Delete guest list now
-      </button>
-    </div>
+        {message && <p role="status" data-tone="go">{message}</p>}
+        {error && <p role="alert" data-tone="fail">{error}</p>}
+        <button type="button" className="adm-btn" data-variant="danger" disabled={busy} onClick={() => setConfirming(true)}>
+          <Trash2 size={16} aria-hidden="true" />
+          Delete guest list now
+        </button>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        title="Delete the guest list?"
+        description="The whole guest list for this event is deleted now."
+        confirmLabel="Delete"
+        danger
+        onCancel={() => setConfirming(false)}
+        onConfirm={wipe}
+      />
+    </Panel>
   )
 }
 
@@ -216,28 +202,12 @@ interface ColumnPickerProps {
 
 /** Two selects so the organiser can name the columns when headers were not recognised. */
 function ColumnPicker({ headers, emailIndex, statusIndex, onEmail, onStatus }: ColumnPickerProps) {
-  const options = headers.map((header, index) => (
-    <option key={index} value={index}>
-      {header || `(column ${index + 1})`}
-    </option>
-  ))
+  const options = [{ value: "", label: "Choose" }, ...headers.map((header, index) => ({ value: String(index), label: header || `(column ${index + 1})` }))]
   const toIndex = (value: string) => (value === "" ? null : Number(value))
   return (
-    <div className="flex flex-wrap gap-3">
-      <label className="flex items-center gap-2">
-        Email column
-        <select className={FIELD} value={emailIndex ?? ""} onChange={(e) => onEmail(toIndex(e.target.value))}>
-          <option value="">Choose</option>
-          {options}
-        </select>
-      </label>
-      <label className="flex items-center gap-2">
-        Status column
-        <select className={FIELD} value={statusIndex ?? ""} onChange={(e) => onStatus(toIndex(e.target.value))}>
-          <option value="">Choose</option>
-          {options}
-        </select>
-      </label>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Select label="Email column" options={options} value={emailIndex ?? ""} onChange={(e) => onEmail(toIndex(e.target.value))} />
+      <Select label="Status column" options={options} value={statusIndex ?? ""} onChange={(e) => onStatus(toIndex(e.target.value))} />
     </div>
   )
 }
