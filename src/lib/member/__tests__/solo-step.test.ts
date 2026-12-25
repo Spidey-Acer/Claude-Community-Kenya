@@ -45,6 +45,10 @@ describe("solo night", () => {
       expect(s.deadline).toBe(at("2027-01-01T07:00").toISOString());
     }
   });
+  it("a shut window days ahead does not headline the card", () => {
+    expect(step("2026-12-26T12:00", night({}, { stage: "closed" }), { ...event, mine: "registered" }).action?.label).toBe("Make my card");
+    expect(step("2027-01-01T07:30", night({ night: true }, { stage: "closed" }), { ...event, mine: "registered", onDay: true }).title).toBe("Entries are closed");
+  });
   it("then results, once published", () => {
     const s = step("2027-01-03T12:00", night({ publishedAt: at("2027-01-02T12:00"), eventHref: null }, { stage: "published", entered: true }), null);
     expect(s.title).toBe("Results are in");

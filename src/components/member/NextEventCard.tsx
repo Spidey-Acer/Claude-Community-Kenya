@@ -13,7 +13,7 @@ import { eventDateLabel } from "./dates";
 export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
   const { day, month } = eventDayMonth(event.date);
   const page = `/events/${event.slug}`;
-  const state = event.mine === "checked-in" ? "You are checked in" : event.mine === "registered" ? "You are registered" : event.soldOut ? "Sold out" : null;
+  const state = event.mine === "checked-in" ? "You are checked in" : event.mine === "registered" ? "You are registered" : event.soldOut ? "Full" : null;
   return (
     <Ticket shape="side" strong stub={<>{day}<small className="block">{month}</small></>}>
       <p className="font-inter text-caption font-semibold text-clay">

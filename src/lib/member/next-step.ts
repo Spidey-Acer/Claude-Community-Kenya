@@ -50,7 +50,9 @@ function soloStep(solo: SoloNight, now: Date): NextStep | null {
   if (stage === "published") {
     return solo.publishedAt && recent(solo.publishedAt, now) && (solo.registered || entered) ? step(copy.action) : null;
   }
-  if (stage === "closed") return solo.registered || entered ? step(null) : null;
+  // A window shut before the night has come says nothing yet: the member still needs the card and what to bring.
+  const ahead = solo.eventHref !== null && !solo.night && solo.publishedAt === null;
+  if (stage === "closed" && !(ahead && !entered)) return solo.registered || entered ? step(null) : null;
   if (entered) return step(copy.action, { deadline });
   // On the night anyone in the room may enter, registered with us or not.
   if (stage === "open" && solo.night) {
