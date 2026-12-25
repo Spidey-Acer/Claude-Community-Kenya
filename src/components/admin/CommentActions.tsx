@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Check, X, Loader2 } from "lucide-react"
+import { Check, X } from "lucide-react"
+import { adminSend } from "./content/api"
 
 interface CommentActionsProps {
   commentId: string
@@ -12,55 +13,37 @@ interface CommentActionsProps {
 
 export function CommentActions({ commentId, submissionId, currentStatus }: CommentActionsProps) {
   const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
 
-  function handleStatusChange(newStatus: string) {
-    setError(null)
-    startTransition(async () => {
-      try {
-        const csrfRes = await fetch("/api/csrf-token")
-        const { csrfToken } = await csrfRes.json()
-
-        const res = await fetch(`/api/admin/community/${submissionId}/comments/${commentId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-          body: JSON.stringify({ status: newStatus }),
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || "Failed to update comment")
-        router.refresh()
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong")
-      }
-    })
+  async function setStatus(status: string) {
+    setError(undefined)
+    setBusy(true)
+    try {
+      await adminSend(`/api/admin/community/${submissionId}/comments/${commentId}`, "PATCH", { status })
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save.")
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
-    <div className="flex items-center gap-1.5">
-      {error && (
-        <span className="text-[10px] font-mono text-[#ff3333]">{error}</span>
-      )}
+    <div className="flex flex-wrap items-center gap-2">
       {currentStatus !== "APPROVED" && (
-        <button
-          onClick={() => handleStatusChange("APPROVED")}
-          disabled={isPending}
-          className="p-1 bg-[#00ff41]/10 hover:bg-[#00ff41]/20 border border-[#00ff41]/30 rounded text-[#00ff41] transition-all disabled:opacity-50"
-          title="Approve comment"
-        >
-          {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+        <button type="button" className="adm-btn" disabled={busy} onClick={() => setStatus("APPROVED")}>
+          <Check size={16} aria-hidden="true" />
+          Approve
         </button>
       )}
       {currentStatus !== "REJECTED" && (
-        <button
-          onClick={() => handleStatusChange("REJECTED")}
-          disabled={isPending}
-          className="p-1 bg-[#ff3333]/10 hover:bg-[#ff3333]/20 border border-[#ff3333]/30 rounded text-[#ff3333] transition-all disabled:opacity-50"
-          title="Reject comment"
-        >
-          {isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
+        <button type="button" className="adm-btn" disabled={busy} onClick={() => setStatus("REJECTED")}>
+          <X size={16} aria-hidden="true" />
+          Reject
         </button>
       )}
+      {error && <p role="alert" data-tone="fail">{error}</p>}
     </div>
   )
 }
