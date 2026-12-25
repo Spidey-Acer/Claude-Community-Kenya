@@ -13,7 +13,7 @@
 .lab-door strong { display: block; font-size: 16px; font-weight: 600; color: var(--adm-text); }
 .lab-door small { display: block; font-size: 13px; color: var(--adm-muted); }
 .lab-door > .adm-btn { min-height: 48px; flex: none; }
-.lab-door > .adm-btn[aria-pressed] { width: 116px; }
+.lab-door > .adm-btn[aria-pressed] { width: 124px; padding: 0 8px; white-space: nowrap; }
 .lab-door > .adm-btn[aria-pressed="true"] { border-color: var(--adm-go); color: var(--adm-go); }
 .lab-count { font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--adm-go); font-variant-numeric: tabular-nums; }
 .lab-form { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
