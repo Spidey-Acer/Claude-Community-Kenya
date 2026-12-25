@@ -20,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: vi.fn(async () => ({ active: true, emailVerified: new Date() })) },
     meetupPhoto: { findUnique: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
+    communitySubmission: { findFirst: vi.fn(async () => null) },
   },
 }))
 
@@ -180,10 +181,31 @@ describe("showcase finalize", () => {
     expect(removed()).toEqual([key])
   })
 
-  it("keeps an allowed file", async () => {
-    stored = ftyp("isom")
-    expect((await showcaseFinalize(request({ key }))).status).toBe(200)
-    expect(removed()).toEqual([])
+  // The upload address the member holds stays usable after this call, so what
+  // was checked moves to a key they have no address for.
+  it.each([
+    ["video", ftyp("isom")],
+    ["GIF", pad(ascii("GIF89a"))],
+  ])("copies a checked %s to a new key and deletes the pending one", async (_label, bytes) => {
+    stored = bytes
+    const response = await showcaseFinalize(request({ key }))
+    expect(response.status).toBe(200)
+    const { media } = (await response.json()).data
+    expect(media.key).toMatch(/^showcase\/media\/u1\/[0-9a-f-]{36}$/)
+    expect(media.url).toBe(`https://media.invalid/${media.key}`)
+    expect(sent.filter((c) => c.name === "PutObjectCommand").map((c) => c.key)).toEqual([media.key])
+    expect(removed()).toEqual([key])
+  })
+
+  it("leaves a file that a post already shows exactly as it is", async () => {
+    vi.mocked(prisma.communitySubmission.findFirst).mockResolvedValueOnce({ id: "post-1" } as never)
+    stored = PAGE
+    expect((await showcaseFinalize(request({ key }))).status).toBe(409)
+    expect(sent).toEqual([])
+    expect(prisma.communitySubmission.findFirst).toHaveBeenCalledWith({
+      where: { media: { array_contains: [{ key }] } },
+      select: { id: true },
+    })
   })
 
   it("reads the stored file once, so what is checked is what is decoded", async () => {

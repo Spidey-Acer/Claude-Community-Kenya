@@ -146,13 +146,14 @@ export async function POST(request: NextRequest) {
   // to be pinned instead — otherwise `key: "giphy:anything"` becomes a way to
   // put any URL on the internet into an APPROVED post, which is the exact hole
   // the prefix check above exists to close.
-  const pendingPrefix = `showcase/pending/${userId}/`
+  // Only finalize writes here, so these are files that were checked.
+  const mediaPrefix = `showcase/media/${userId}/`
   const isPickedGif = (key: string) => key.startsWith(GIPHY_KEY_PREFIX)
 
   const badMedia = data.media.find(item =>
     isPickedGif(item.key)
       ? item.kind !== "gif" || !isGiphyUrl(item.url)
-      : !item.key.startsWith(pendingPrefix),
+      : !item.key.startsWith(mediaPrefix),
   )
   if (badMedia) {
     return NextResponse.json(
@@ -164,7 +165,7 @@ export async function POST(request: NextRequest) {
   const media = data.media.map(item => ({
     ...item,
     url: isPickedGif(item.key) ? item.url : publicUrl(item.key),
-    posterUrl: item.posterUrl?.startsWith(publicUrl(pendingPrefix)) ? item.posterUrl : undefined,
+    posterUrl: item.posterUrl?.startsWith(publicUrl(mediaPrefix)) ? item.posterUrl : undefined,
   }))
 
   // The cover has to be one of the images just verified, not a free-text URL.
