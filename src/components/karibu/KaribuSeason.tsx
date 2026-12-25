@@ -94,7 +94,7 @@ function EventTickets({ events, strongFirst = false }: { events: readonly Event[
                 stub={<time dateTime={event.date}>{day} <small className="block">{month}</small></time>}
               >
                 <p className={inner.name}>{splitEventTitle(event.title, event.city)}</p>
-                <p className="mt-1 font-inter text-small text-ink-soft">{isOnNow(event) && "On now · "}{event.city} · {TYPE_LABEL[event.type]}</p>
+                <p className="mt-1 font-inter text-small text-ink-soft">{isOnNow(event) && "On now · "}{event.status === "sold-out" && "Sold out · "}{event.city} · {TYPE_LABEL[event.type]}</p>
               </Ticket>
             </Link>
           </li>

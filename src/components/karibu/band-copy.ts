@@ -38,7 +38,7 @@ export interface BandCopyInput {
    * zero submissions.
    */
   teamsSubmitted: number | null;
-  nextEvent: Pick<Event, "slug" | "title" | "date"> & Partial<Pick<Event, "time">> | null;
+  nextEvent: Pick<Event, "slug" | "title" | "date"> & Partial<Pick<Event, "time" | "status">> | null;
   /** SiteSettings.citiesActive, already parsed. */
   citiesActive: string[];
   /** Injected for the tests; defaults to the real clock. */
@@ -203,14 +203,15 @@ function recentEventCopy(
 }
 
 /** Every DB event has a slug, so the link is always its own page, never Luma. */
-function nextEventCopy(event: Pick<Event, "slug" | "title" | "date"> & Partial<Pick<Event, "time">>): BandCopy {
+function nextEventCopy(event: NonNullable<BandCopyInput["nextEvent"]>): BandCopy {
   if (isEventOnNow(event.date, event.time)) {
     return { text: `On now: ${shortEventLabel(event.title)}. `, href: `/events/${event.slug}`, linkText: "See the event" };
   }
+  const soldOut = event.status === "sold-out";
   return {
-    text: `Next: ${shortEventLabel(event.title)}, ${formatDay(event.date, "weekday-short")}. `,
+    text: `Next: ${shortEventLabel(event.title)}, ${formatDay(event.date, "weekday-short")}. ${soldOut ? "Sold out. " : ""}`,
     href: `/events/${event.slug}`,
-    linkText: "Save your seat",
+    linkText: soldOut ? "See the event" : "Save your seat",
   };
 }
 

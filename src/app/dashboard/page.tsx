@@ -197,7 +197,7 @@ export default async function DashboardPage() {
               </div>
               <div className="flex-1">
                 <p className="font-mono text-[11px] uppercase tracking-wider text-green-primary mb-1">
-                  Next event for you
+                  Next event for you{nextEvent.status === "sold-out" && " · Sold out"}
                 </p>
                 <h2 className="font-mono text-base font-bold text-text-primary group-hover:text-green-primary transition-colors">
                   {nextEvent.title}

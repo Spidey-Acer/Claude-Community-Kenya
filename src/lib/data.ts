@@ -268,7 +268,7 @@ export async function getEventBySlug(slug: string): Promise<Event | null> {
 export async function getUpcomingEvents(): Promise<Event[]> {
   const earliest = new Date(startOfTodayEAT().getTime() - MAX_DAYS_PAST_DATE * 24 * 60 * 60 * 1000)
   const rows = await prisma.event.findMany({
-    where: { status: { in: ["UPCOMING", "REGISTRATION_OPEN"] }, date: { gte: earliest } },
+    where: { status: { in: ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT"] }, date: { gte: earliest } },
     orderBy: { date: "asc" },
   })
   return rows.filter((row) => !isEventPast(row.date, row.time)).map(mapPrismaEvent)

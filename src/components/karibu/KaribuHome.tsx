@@ -71,7 +71,7 @@ function Ticket({ event, label, detail, className = "" }: { event: Event; label?
         <div className={styles.ticketFace}>
           <time dateTime={event.date}>{day}<span>{month}</span></time>
           <div>
-            <p className={styles.kicker}>{[isOnNow(event) ? "On now" : label, event.city].filter(Boolean).join(" · ")}</p>
+            <p className={styles.kicker}>{[isOnNow(event) ? "On now" : label, event.status === "sold-out" && "Sold out", event.city].filter(Boolean).join(" · ")}</p>
             <p>{splitEventTitle(event.title, event.city)}</p>
             {detail && <p>{detail}</p>}
           </div>

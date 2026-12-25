@@ -32,7 +32,7 @@ import { APPROVED_STATUS } from "@/lib/attending/parse-guest-csv"
 const IP_LIMIT = { name: "ATTENDING_LOOKUP_IP", maxRequests: 20, windowInSeconds: 3600, analytics: false } as const
 const EVENT_LIMIT = { name: "ATTENDING_LOOKUP_EVENT", maxRequests: 600, windowInSeconds: 3600, analytics: false } as const
 const RETRY_AFTER_SECONDS = "3600"
-const UPCOMING_STATUSES = ["UPCOMING", "REGISTRATION_OPEN"]
+const UPCOMING_STATUSES = ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT"]
 /** Event slugs are lowercase letters, digits and hyphens, 1 to 120 characters. */
 const SLUG_PATTERN = /^[a-z0-9-]{1,120}$/
 
