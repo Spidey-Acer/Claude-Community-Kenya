@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react"
 import { signOut } from "next-auth/react"
-import { Lock, Loader2, CheckCircle, AlertTriangle } from "lucide-react"
+import { Field } from "@/components/admin/ui/Field"
+import { Panel } from "@/components/admin/ui/Panel"
 import { csrfHeaders } from "@/lib/csrf-client"
 
 const SIGNED_OUT_URL = "/admin/login?reason=password-changed"
@@ -61,73 +62,22 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-      <div className="flex items-center gap-2">
-        <Lock className="w-4 h-4 text-[#00ff41]" />
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Change Password</h2>
-      </div>
-
-      <div className="space-y-3 max-w-sm">
-        <div>
-          <label className="block text-[11px] font-mono text-[#555] uppercase tracking-wider mb-1.5">
-            Current Password
-          </label>
-          <input
-            type="password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] placeholder:text-[#333] focus:border-[#00ff41]/50 focus:outline-none focus:ring-1 focus:ring-[#00ff41]/20 transition-colors"
-            placeholder="••••••••"
-          />
-        </div>
-        <div>
-          <label className="block text-[11px] font-mono text-[#555] uppercase tracking-wider mb-1.5">
-            New Password
-          </label>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] placeholder:text-[#333] focus:border-[#00ff41]/50 focus:outline-none focus:ring-1 focus:ring-[#00ff41]/20 transition-colors"
-            placeholder="Min 8 characters"
-          />
-        </div>
-        <div>
-          <label className="block text-[11px] font-mono text-[#555] uppercase tracking-wider mb-1.5">
-            Confirm New Password
-          </label>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full bg-[#0a0a0a] border border-[#222] rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] placeholder:text-[#333] focus:border-[#00ff41]/50 focus:outline-none focus:ring-1 focus:ring-[#00ff41]/20 transition-colors"
-            placeholder="Re-enter new password"
-          />
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <button
-          onClick={handleSave}
-          disabled={isPending || !currentPassword || !newPassword || !confirmPassword}
-          className="flex items-center gap-2 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 text-[#00ff41] rounded text-xs font-mono font-semibold hover:bg-[#00ff41]/20 hover:border-[#00ff41]/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-        >
-          {isPending ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : saved ? (
-            <CheckCircle className="w-3.5 h-3.5" />
-          ) : (
-            <Lock className="w-3.5 h-3.5" />
-          )}
-          {isPending ? "Updating..." : saved ? "Password Changed" : "Update Password"}
+    <Panel title="Change password">
+      <form
+        className="grid max-w-sm justify-items-stretch gap-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          handleSave()
+        }}
+      >
+        <Field label="Current password" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+        <Field label="New password" type="password" autoComplete="new-password" help="At least 8 characters. Changing it signs you out everywhere." value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+        <Field label="New password again" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+        {error && <p role="alert" data-tone="fail">{error}</p>}
+        <button type="submit" className="adm-btn justify-self-start" data-variant="primary" disabled={isPending || !currentPassword || !newPassword || !confirmPassword}>
+          {isPending ? "Updating" : saved ? "Password changed" : "Update password"}
         </button>
-        {error && (
-          <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#ff3333]">
-            <AlertTriangle className="w-3 h-3 flex-shrink-0" />
-            {error}
-          </div>
-        )}
-      </div>
-    </div>
+      </form>
+    </Panel>
   )
 }

@@ -1,34 +1,25 @@
-import { notFound } from "next/navigation"
 import Link from "next/link"
-import { prisma } from "@/lib/prisma"
-import { AdminHeader } from "@/components/admin/AdminHeader"
-import { TeamMemberEditForm } from "./TeamMemberEditForm"
+import { notFound } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
+import { PageHeader } from "@/components/admin/ui/PageHeader"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { prisma } from "@/lib/prisma"
+import { TeamMemberForm } from "../TeamMemberForm"
 
-export default async function EditTeamMemberPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+export default async function EditTeamMemberPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminSession()
   const { id } = await params
   const member = await prisma.teamMember.findUnique({ where: { id } })
   if (!member) notFound()
 
   return (
-    <div>
-      <AdminHeader title={`Edit: ${member.name}`} />
-      <div className="p-6 max-w-2xl">
-        <div className="mb-4">
-          <Link
-            href="/admin/team"
-            className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors"
-          >
-            ← Back to Team
-          </Link>
-        </div>
-        <TeamMemberEditForm member={member} />
-      </div>
+    <div className="adm-content">
+      <Link href="/admin/team" className="adm-btn justify-self-start self-start" data-variant="ghost">
+        <ArrowLeft size={16} aria-hidden="true" />
+        All members
+      </Link>
+      <PageHeader title={member.name} />
+      <TeamMemberForm member={member} />
     </div>
   )
 }

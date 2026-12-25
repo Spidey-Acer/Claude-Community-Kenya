@@ -7,12 +7,13 @@
  * Changing the status sends no email.
  */
 
-import { useEffect, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Trash2 } from "lucide-react"
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { Panel } from "@/components/admin/ui/Panel"
 import { SaveBar, type SaveState } from "@/components/admin/ui/SaveBar"
+import { useUnsavedWarning } from "@/components/admin/use-unsaved-warning"
 import {
   PARTNER_LIMITS,
   PARTNER_STATUSES,
@@ -45,12 +46,7 @@ export function PartnerReviewPanel({ id, orgName, currentStatus, initialNotes, c
   const [savedNotes, setSavedNotes] = useState(initialNotes)
   const dirty = notes !== savedNotes
 
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener("beforeunload", warn)
-    return () => window.removeEventListener("beforeunload", warn)
-  }, [dirty])
+  useUnsavedWarning(dirty)
 
   function send(method: "PATCH" | "DELETE", body: object | undefined, onDone: () => void) {
     setError(null)

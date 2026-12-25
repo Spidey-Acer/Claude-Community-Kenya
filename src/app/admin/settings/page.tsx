@@ -1,14 +1,14 @@
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { AdminHeader } from "@/components/admin/AdminHeader"
+import { PageHeader } from "@/components/admin/ui/PageHeader"
+import { Panel } from "@/components/admin/ui/Panel"
 import { SiteStatsEditor } from "@/components/admin/SiteStatsEditor"
 import { SocialLinksEditor } from "@/components/admin/SocialLinksEditor"
 import { ChangePasswordForm } from "@/components/admin/ChangePasswordForm"
 import { AdminUserManager } from "@/components/admin/AdminUserManager"
 import { MigrationsPanel } from "@/components/admin/MigrationsPanel"
 import { SOCIAL_PLATFORM_DB_FIELD, SOCIAL_PLATFORM_KEYS, type SocialPlatformKey } from "@/lib/social-links-schema"
-import { Settings, ShieldAlert } from "lucide-react"
 import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
@@ -64,9 +64,8 @@ export default async function SettingsPage() {
   })
 
   return (
-    <div>
-      <AdminHeader title="Settings" />
-      <div className="p-6 space-y-6">
+    <div className="adm-content">
+      <PageHeader title="Settings" />
         {/* Community Stats Editor */}
         <SiteStatsEditor
           initialStats={{
@@ -101,32 +100,14 @@ export default async function SettingsPage() {
         {/* Database migrations: status and one-click apply of shipped files */}
         <MigrationsPanel />
 
-        {/* Security Info */}
-        <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <ShieldAlert className="w-4 h-4 text-[#ffb000]" />
-            <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Security</h2>
-          </div>
-          <div className="space-y-2 text-[11px] font-mono text-[#666]">
-            <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-[#00ff41]" />
-              <span>Sessions expire after 24 hours (JWT strategy)</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-[#00ff41]" />
-              <span>All admin actions are recorded in the audit log</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-[#00ff41]" />
-              <span>CSRF protection enabled on all mutation endpoints</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Settings className="w-3 h-3 text-[#00ff41]" />
-              <span>Rate limiting enforced via Upstash Redis</span>
-            </div>
-          </div>
-        </div>
-      </div>
+        <Panel title="Security">
+          <ul className="adm-row-sub grid gap-1">
+            <li>Sessions expire after 24 hours.</li>
+            <li>All admin actions are recorded in the audit log.</li>
+            <li>Every change request is protected against cross-site forgery.</li>
+            <li>Rate limits are enforced through Upstash Redis.</li>
+          </ul>
+        </Panel>
     </div>
   )
 }
