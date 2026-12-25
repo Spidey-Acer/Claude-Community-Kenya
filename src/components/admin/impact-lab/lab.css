@@ -48,3 +48,4 @@
 .lab-box { padding: 12px; border: 1px solid var(--adm-line); border-radius: 4px; background: var(--adm-l2); }
 .lab-check { width: 22px; height: 22px; flex: none; accent-color: var(--adm-go); }
 label:has(> .lab-check) { min-height: 44px; align-items: center; cursor: pointer; }
+.lab-run-name { display: flex; min-height: 44px; min-width: 0; align-items: center; gap: 8px; border: 0; background: transparent; cursor: pointer; text-align: left; font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--adm-text); overflow-wrap: anywhere; }
