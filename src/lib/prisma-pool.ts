@@ -30,7 +30,9 @@ export function discardOpenTransactions(pool: Pool): void {
   pool.on("connect", (client) => {
     // `connection` is pg's protocol stream; it has no public type.
     const { connection } = client as unknown as { connection: NodeJS.EventEmitter }
-    connection.on("readyForQuery", (message: { status: string }) => {
+    // First in line: pg releases a pool.query connection from its own listener on
+    // this message, which would otherwise run while the state is one query old.
+    connection.prependListener("readyForQuery", (message: { status: string }) => {
       if (message.status === "I") inTransaction.delete(client)
       else inTransaction.add(client)
     })

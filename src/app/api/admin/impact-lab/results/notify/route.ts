@@ -19,7 +19,7 @@ import {
   resultCardUrl,
   type Placement,
 } from "@/lib/impact-lab/result-card"
-import { resolveRubric } from "@/lib/impact-lab/rubric-store"
+import { resolveRubric, RUBRIC_UNREADABLE, RubricReadError } from "@/lib/impact-lab/rubric-store"
 import { APP_URL, impactLabResultsEmail, sendEmailBatchTracked, type BatchEmailItem } from "@/lib/email"
 
 /**
@@ -209,7 +209,15 @@ export async function POST(request: NextRequest) {
   // `resolveRubric`, not the code constant: the results already published for
   // this cohort were scored against its own rubric, and every email below
   // must quote them in the same units.
-  const rubric = await resolveRubric(cohort)
+  // A failed read refuses: an email must not quote totals in the wrong units.
+  const rubric = await resolveRubric(cohort, prisma).catch((error: unknown) => {
+    if (error instanceof RubricReadError) return null
+    throw error
+  })
+  if (!rubric) {
+    const { error, code, status } = RUBRIC_UNREADABLE
+    return NextResponse.json({ success: false, error, code }, { status })
+  }
   // The event's display name heads every variant's hero and subject line.
   const event = await getEventByCohort(cohort)
   const eventName = event?.name ?? "Impact Lab"
