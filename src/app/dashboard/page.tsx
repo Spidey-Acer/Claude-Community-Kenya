@@ -9,7 +9,21 @@ import { isEventOnNow } from "@/lib/event-dates";
 import { getSocialLinks } from "@/lib/social-links";
 import { openRegistrationEvent, resolveMemberEvent } from "@/lib/impact-lab/event-store";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
-import { Calendar, MessageSquare, BookOpen, Sparkles, Code2, FlaskConical } from "lucide-react";
+import { Calendar, MessageSquare, BookOpen, Sparkles, Code2, Send } from "lucide-react";
+import {
+  BADGE_SAND,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+  CARD,
+  EYEBROW,
+  H1,
+  LEAD,
+  LINK,
+  META,
+  SUBHEAD,
+  WRAP,
+} from "@/components/karibu/kit/tokens";
+import { dayLabel, eventDateLabel } from "@/components/member/dates";
 import { SignOutButton } from "./SignOutButton";
 import { VerifyEmailBanner } from "./VerifyEmailBanner";
 import { ProfileEditor } from "./ProfileEditor";
@@ -89,7 +103,7 @@ export default async function DashboardPage() {
   // null hides the card entirely: someone with no event of their own and
   // nothing open to register for has no reason to see a hackathon card at
   // all, and every live status ("complete your profile", "teams drop
-  // Saturday") would be a lie.
+  // revealed") would be a lie.
   //
   // Membership decides which event this card is about: a member's own event
   // (LIVE preferred, else their most recent) if they have one, else whatever
@@ -138,30 +152,20 @@ export default async function DashboardPage() {
   }
 
   return (
-    <main className="min-h-[calc(100dvh-4rem)] bg-bg-primary pt-6 pb-16 sm:pt-12 sm:pb-24">
-      <div className="mx-auto max-w-5xl px-4">
-        {/* Header */}
-        <header className="mb-10 flex flex-wrap items-start justify-between gap-4 border-b border-border-default/60 pb-8">
+    <div className="karibu pb-12 pt-6 sm:pt-10">
+      <div className={`${WRAP} !max-w-[900px]`}>
+        <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-green-primary mb-2">
-              $ whoami
-            </p>
-            <h1 className="font-mono text-3xl font-bold text-text-primary sm:text-4xl">
-              Welcome back, {user.firstName}.
-            </h1>
-            <p className="mt-2 font-mono text-sm text-text-dim">
-              <span className="break-all">{user.email}</span> &middot; member since{" "}
-              {formatJoinDate(user.createdAt)}
+            <h1 className={H1}>Welcome back, {user.firstName}.</h1>
+            <p className={`mt-2 ${META}`}>
+              <span className="break-all">{user.email}</span> · member since {formatJoinDate(user.createdAt)}
               {role ? ` · ${role.toLowerCase().replace("_", " ")}` : ""}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {isAdmin && (
-              <Link
-                href="/admin"
-                className="inline-flex min-h-11 items-center rounded border border-amber/40 bg-amber/10 px-4 py-2 text-xs font-mono font-semibold text-amber hover:bg-amber/20 transition-colors"
-              >
-                $ cd /admin
+              <Link href="/admin" className={`${BTN_OUTLINE} !min-h-11 !text-small`}>
+                Open admin
               </Link>
             )}
             <SignOutButton />
@@ -170,119 +174,68 @@ export default async function DashboardPage() {
 
         {REQUIRE_EMAIL_VERIFICATION && !user.emailVerified && <VerifyEmailBanner />}
 
-        {impactLabStatus && (
-          <section className="mb-8" aria-label="Impact Lab hackathon">
-            <ImpactLabCard status={impactLabStatus} />
-          </section>
-        )}
+        <div className="space-y-4">
+          {impactLabStatus && (
+            <section aria-label="Impact Lab hackathon">
+              <ImpactLabCard status={impactLabStatus} />
+            </section>
+          )}
 
-        <section className="mb-8" aria-label="Profile">
-          <ProfileEditor
-            initialFirstName={user.firstName}
-            initialLastName={user.lastName}
-            initialPhone={user.phone}
-            initialImageUrl={user.imageUrl}
-            email={user.email}
-          />
-        </section>
-
-        {/* Next Event */}
-        {nextEvent && (
-          <section className="mb-8" aria-label="Next event">
-            <Link
-              href={`/events/${nextEvent.slug}`}
-              className="group flex flex-wrap items-start gap-4 rounded-lg border border-green-primary/20 bg-bg-secondary p-4 sm:p-6 transition-all hover:border-green-primary/40"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-green-primary/30 bg-green-primary/10">
-                <Calendar className="h-6 w-6 text-green-primary" />
-              </div>
-              <div className="flex-1">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-green-primary mb-1">
-                  {isEventOnNow(nextEvent.date, nextEvent.time) ? "On now" : "Next event for you"}{nextEvent.status === "sold-out" && " · Sold out"}
+          {nextEvent && (
+            <section aria-label="Next event">
+              <Link href={`/events/${nextEvent.slug}`} className={`${CARD} p-4 sm:p-6`}>
+                <p className={EYEBROW}>
+                  {isEventOnNow(nextEvent.date, nextEvent.time) ? "On now" : "Next event for you"}
+                  {nextEvent.status === "sold-out" && " · Sold out"}
                 </p>
-                <h2 className="font-mono text-base font-bold text-text-primary group-hover:text-green-primary transition-colors">
-                  {nextEvent.title}
-                </h2>
-                <p className="mt-1 text-sm text-text-secondary">
-                  {nextEvent.date} &middot; {nextEvent.city} &middot; {nextEvent.venue}
+                <h2 className={`mt-1 ${SUBHEAD}`}>{nextEvent.title}</h2>
+                <p className={`mt-1 ${META}`}>
+                  {eventDateLabel(nextEvent.date)} · {nextEvent.city} · {nextEvent.venue}
                 </p>
-              </div>
-              <span className="font-mono text-sm text-text-dim group-hover:text-green-primary transition-colors">
-                Details &rarr;
-              </span>
-            </Link>
-          </section>
-        )}
+                <p className="mt-3 font-inter text-small font-semibold text-clay">Event details &rarr;</p>
+              </Link>
+            </section>
+          )}
 
-        {/* Quick Links Grid */}
-        <section aria-label="Quick links">
-          <h2 className="mb-4 font-mono text-xs uppercase tracking-wider text-text-dim">
-            {"// ./quick-links"}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <section aria-label="Profile">
+            <ProfileEditor
+              initialFirstName={user.firstName}
+              initialLastName={user.lastName}
+              initialPhone={user.phone}
+              initialImageUrl={user.imageUrl}
+              email={user.email}
+            />
+          </section>
+        </div>
+
+        <section className="mt-10" aria-labelledby="more-heading">
+          <h2 id="more-heading" className={`mb-3 ${SUBHEAD}`}>Around the community</h2>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {socialLinks.discord && (
-              <DashboardCard
-                href={socialLinks.discord}
-                external
-                icon={MessageSquare}
-                title="Discord"
-                description="Real-time chat with the community"
-                accent="green-primary"
-              />
+              <li>
+                <a href={socialLinks.discord} target="_blank" rel="noopener noreferrer" className={TILE}>
+                  <MessageSquare aria-hidden="true" className="size-4 shrink-0 text-clay" />
+                  Discord
+                </a>
+              </li>
             )}
-            <DashboardCard
-              href="/events"
-              icon={Calendar}
-              title="Browse Events"
-              description="Meetups, workshops, hackathons"
-              accent="amber"
-            />
-            <DashboardCard
-              href="/community"
-              icon={Sparkles}
-              title="Tools & Prompts"
-              description="MCP servers, prompts, workflows shared by members"
-              accent="cyan"
-            />
-            <DashboardCard
-              href="/resources"
-              icon={BookOpen}
-              title="Resources"
-              description="Guides, courses, and curated links"
-              accent="green-primary"
-            />
-            <DashboardCard
-              href="/showcase"
-              icon={Code2}
-              title="Showcase"
-              description="See what the community is building"
-              accent="amber"
-            />
-            <DashboardCard
-              href="/submit-project"
-              icon={Code2}
-              title="Submit Your Project"
-              description="Show what you've built with Claude"
-              accent="cyan"
-            />
-          </div>
+            {QUICK_LINKS.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
+                <Link href={href} className={TILE}>
+                  <Icon aria-hidden="true" className="size-4 shrink-0 text-clay" />
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        {/* My Submissions */}
         {totalSubmissions > 0 && (
-          <section className="mt-12" aria-label="My submissions">
-            <h2 className="mb-4 font-mono text-xs uppercase tracking-wider text-text-dim">
-              {"// ./my-submissions"}
-            </h2>
-            <div className="space-y-3">
+          <section className="mt-10" aria-label="My submissions">
+            <h2 className={`mb-3 ${SUBHEAD}`}>My submissions</h2>
+            <div className="space-y-2">
               {myIdeas.map((s) => (
-                <SubmissionRow
-                  key={`idea-${s.id}`}
-                  type="Idea"
-                  title={s.title}
-                  status={s.status}
-                  createdAt={s.createdAt}
-                />
+                <SubmissionRow key={`idea-${s.id}`} type="Idea" title={s.title} status={s.status} createdAt={s.createdAt} />
               ))}
               {myCommunity.map((s) => (
                 <SubmissionRow
@@ -295,53 +248,33 @@ export default async function DashboardPage() {
                 />
               ))}
               {myDemos.map((s) => (
-                <SubmissionRow
-                  key={`demo-${s.id}`}
-                  type="Demo"
-                  title={s.projectTitle}
-                  status={s.status}
-                  createdAt={s.createdAt}
-                />
+                <SubmissionRow key={`demo-${s.id}`} type="Demo" title={s.projectTitle} status={s.status} createdAt={s.createdAt} />
               ))}
             </div>
           </section>
         )}
 
-        {/* Inline footer card — professional, scoped to dashboard */}
-        <section className="mt-12" aria-label="Dashboard notes">
-          <div className="grid gap-3 rounded-lg border border-border-default bg-bg-secondary/60 p-5 sm:grid-cols-2">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim mb-1">
-                {"// roadmap"}
-              </p>
-              <p className="font-mono text-xs text-text-secondary leading-relaxed">
-                Member features in progress: saved events, 2FA for admins, and
-                a richer activity feed.
-              </p>
-            </div>
-            <div className="sm:text-right">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim mb-1">
-                {"// feedback"}
-              </p>
-              <p className="font-mono text-xs text-text-secondary leading-relaxed">
-                Have an idea?{" "}
-                <Link
-                  href="/submit-idea"
-                  className="text-green-primary hover:underline"
-                >
-                  Tell us &rarr;
-                </Link>
-              </p>
-            </div>
-          </div>
-          <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-text-dim">
-            Claude Community Kenya &middot; member workspace
-          </p>
-        </section>
+        <p className={`mt-10 ${LEAD}`}>
+          Have an idea?{" "}
+          <Link href="/submit-idea" className={LINK}>
+            Tell us
+          </Link>
+        </p>
       </div>
-    </main>
+    </div>
   );
 }
+
+const QUICK_LINKS = [
+  { href: "/events", label: "Events", icon: Calendar },
+  { href: "/community", label: "Tools and prompts", icon: Sparkles },
+  { href: "/resources", label: "Resources", icon: BookOpen },
+  { href: "/showcase", label: "Showcase", icon: Code2 },
+  { href: "/submit-project", label: "Submit a project", icon: Send },
+];
+
+const TILE =
+  "flex min-h-ctl items-center gap-2 rounded-card border border-sand bg-paper-card px-3 py-2 font-inter text-small font-semibold text-ink transition-colors hover:border-clay";
 
 type ImpactLabStatus =
   | "verify"
@@ -372,7 +305,7 @@ const IMPACT_LAB_COPY: Record<
   },
   waiting: {
     title: "Profile complete",
-    description: "Teams drop Saturday morning — check back here.",
+    description: "Teams are revealed during the event. Check back here.",
   },
   revealed: {
     title: "Your team is ready",
@@ -390,60 +323,19 @@ const IMPACT_LAB_COPY: Record<
 
 function ImpactLabCard({ status }: { status: ImpactLabStatus }) {
   const copy = IMPACT_LAB_COPY[status];
-
-  // Archived is a record, not a task. Amber reads as "you still need to do
-  // something", which is exactly the wrong signal once the event is over.
-  if (status === "archived") {
-    return (
-      <Link
-        href="/dashboard/impact-lab"
-        className="group flex flex-wrap items-start gap-4 rounded-lg border border-border-default bg-bg-secondary p-4 sm:p-6 transition-all hover:border-text-dim"
-      >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-border-default bg-bg-card">
-          <FlaskConical className="h-6 w-6 text-text-dim" />
-        </div>
-        <div className="flex-1">
-          <p className="mb-1 font-mono text-[11px] uppercase tracking-wider text-text-dim">
-            Impact Lab · archived
-          </p>
-          <h2 className="font-mono text-base font-bold text-text-primary transition-colors group-hover:text-text-secondary">
-            {copy.title}
-          </h2>
-          <p className="mt-1 text-sm text-text-secondary">{copy.description}</p>
-        </div>
-        <span className="font-mono text-sm text-text-dim">View &rarr;</span>
-      </Link>
-    );
-  }
-
-  const green = status === "revealed" || status === "waiting";
-  const cardClass = green
-    ? "group flex flex-wrap items-start gap-4 rounded-lg border border-green-primary/20 bg-bg-secondary p-4 sm:p-6 transition-all hover:border-green-primary/40"
-    : "group flex flex-wrap items-start gap-4 rounded-lg border border-amber/20 bg-bg-secondary p-4 sm:p-6 transition-all hover:border-amber/40";
-  const iconBoxClass = green
-    ? "flex h-12 w-12 shrink-0 items-center justify-center rounded border border-green-primary/30 bg-green-primary/10"
-    : "flex h-12 w-12 shrink-0 items-center justify-center rounded border border-amber/30 bg-amber/10";
-  const eyebrowClass = green
-    ? "font-mono text-[11px] uppercase tracking-wider text-green-primary mb-1"
-    : "font-mono text-[11px] uppercase tracking-wider text-amber mb-1";
+  // Archived is a record, not a task, so it carries no primary action.
+  const archived = status === "archived";
 
   return (
-    <Link href="/dashboard/impact-lab" className={cardClass}>
-      <div className={iconBoxClass}>
-        <FlaskConical
-          className={green ? "h-6 w-6 text-green-primary" : "h-6 w-6 text-amber"}
-        />
-      </div>
-      <div className="flex-1">
-        <p className={eyebrowClass}>Impact Lab hackathon</p>
-        <h2 className="font-mono text-base font-bold text-text-primary group-hover:text-green-primary transition-colors">
-          {copy.title}
-        </h2>
-        <p className="mt-1 text-sm text-text-secondary">{copy.description}</p>
-      </div>
-      <span className="font-mono text-sm text-text-dim group-hover:text-green-primary transition-colors">
-        Open &rarr;
-      </span>
+    <Link href="/dashboard/impact-lab" className={`${CARD} p-4 sm:p-6 ${archived ? "" : "!border-clay"}`}>
+      <p className={EYEBROW}>{archived ? "Impact Lab · archived" : "Impact Lab hackathon"}</p>
+      <h2 className={`mt-1 ${SUBHEAD}`}>{copy.title}</h2>
+      <p className={`mt-1 ${LEAD}`}>{copy.description}</p>
+      {archived ? (
+        <p className="mt-3 font-inter text-small font-semibold text-clay">View &rarr;</p>
+      ) : (
+        <span className={`mt-4 self-stretch sm:self-start ${BTN_PRIMARY}`}>Open Impact Lab</span>
+      )}
     </Link>
   );
 }
@@ -458,76 +350,18 @@ interface SubmissionRowProps {
 
 function SubmissionRow({ type, title, status, createdAt, href }: SubmissionRowProps) {
   const statusColor =
-    status === "APPROVED"
-      ? "text-green-primary border-green-primary/30 bg-green-primary/10"
-      : status === "REJECTED"
-      ? "text-red border-red/30 bg-red/10"
-      : "text-amber border-amber/30 bg-amber/10";
-
-  const dateLabel = createdAt.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+    status === "APPROVED" ? "text-success" : status === "REJECTED" ? "text-error" : "text-clay";
 
   const inner = (
-    <div className="flex flex-col items-start gap-2 rounded border border-border-default bg-bg-secondary px-4 py-3 transition-colors hover:border-border-hover sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-      <span className="rounded border border-border-default bg-bg-card px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-text-dim">
-        {type}
+    <div className="flex flex-col items-start gap-1 rounded-card border border-sand bg-paper-card px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+      <span className={BADGE_SAND}>{type.charAt(0) + type.slice(1).toLowerCase()}</span>
+      <span className="w-full font-inter text-body text-ink sm:flex-1 sm:truncate">{title}</span>
+      <span className={`font-inter text-small font-semibold ${statusColor}`}>
+        {status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, " ")}
       </span>
-      <span className="w-full font-mono text-sm text-text-primary sm:flex-1 sm:truncate">{title}</span>
-      <span className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${statusColor}`}>
-        {status.toLowerCase()}
-      </span>
-      <span className="font-mono text-[11px] text-text-dim">{dateLabel}</span>
+      <span className={META}>{dayLabel(createdAt)}</span>
     </div>
   );
 
   return href ? <Link href={href}>{inner}</Link> : inner;
-}
-
-interface DashboardCardProps {
-  href: string;
-  external?: boolean;
-  icon: React.ElementType;
-  title: string;
-  description: string;
-  accent: "green-primary" | "amber" | "cyan";
-}
-
-function DashboardCard({ href, external, icon: Icon, title, description, accent }: DashboardCardProps) {
-  const accentClass =
-    accent === "green-primary"
-      ? "text-green-primary border-green-primary/30 bg-green-primary/10 group-hover:border-green-primary/60"
-      : accent === "amber"
-      ? "text-amber border-amber/30 bg-amber/10 group-hover:border-amber/60"
-      : "text-cyan border-cyan/30 bg-cyan/10 group-hover:border-cyan/60";
-
-  const linkClass =
-    "group flex flex-col gap-3 rounded-lg border border-border-default bg-bg-secondary p-5 transition-all hover:border-border-hover";
-
-  const content = (
-    <>
-      <div className={`flex h-10 w-10 items-center justify-center rounded border ${accentClass} transition-colors`}>
-        <Icon className="h-5 w-5" />
-      </div>
-      <div>
-        <h3 className="font-mono text-sm font-bold text-text-primary">{title}</h3>
-        <p className="mt-1 text-xs text-text-secondary leading-relaxed">{description}</p>
-      </div>
-    </>
-  );
-
-  if (external) {
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-        {content}
-      </a>
-    );
-  }
-  return (
-    <Link href={href} className={linkClass}>
-      {content}
-    </Link>
-  );
 }

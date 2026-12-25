@@ -228,19 +228,19 @@ export function ImpactLabClient({
   if (phase === "loading") {
     return (
       <p
-        className="font-mono text-sm text-text-dim"
+        className="font-inter text-small text-ink-muted"
         role="status"
         aria-live="polite"
       >
-        $ loading impact-lab<span className="animate-pulse">_</span>
+        Loading your Impact Lab page…
       </p>
     );
   }
 
   if (phase === "error") {
     return (
-      <div className="max-w-3xl rounded-lg border border-red/30 bg-red/10 p-5">
-        <p className="flex items-center gap-2 font-mono text-sm text-red">
+      <div className="max-w-3xl rounded-card border border-error bg-paper-card p-5">
+        <p className="flex items-center gap-2 font-inter text-small text-error">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           Couldn&apos;t load your Impact Lab status.
         </p>
@@ -249,7 +249,7 @@ export function ImpactLabClient({
             setPhase("loading");
             setReloadKey((k) => k + 1);
           }}
-          className="mt-3 inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-card px-4 py-1.5 text-xs font-mono text-text-secondary hover:border-green-primary/40 hover:text-green-primary transition-colors"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-clay transition-colors"
         >
           Try again
         </button>
@@ -345,10 +345,10 @@ export function ImpactLabClient({
       // item cannot leave its own grid row, so the countdown could never
       // stick from a row of its own above NightRail.
       return (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
           <div className="contents lg:col-start-2 lg:row-start-1 lg:block lg:self-start lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain">
             {cohortActive && (
-              <div className="order-1 lg:mb-8">
+              <div className="order-1 sticky top-header z-20 lg:static lg:mb-8">
                 <DeadlineCountdown cohort={cohort} compact />
               </div>
             )}
@@ -416,18 +416,18 @@ export function ImpactLabClient({
     if (!cohortActive) {
       return (
         <section
-          className="rounded-lg border border-border-default bg-bg-secondary p-4 sm:p-6"
+          className="rounded-card border border-sand bg-paper-card p-4 sm:p-6"
           aria-label="Impact Lab archive"
         >
           <div className="flex flex-wrap items-start gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-border-default bg-bg-card">
-              <Clock className="h-5 w-5 text-text-dim" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-sand bg-paper-card">
+              <Clock className="h-5 w-5 text-ink-muted" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="font-mono text-base font-bold text-text-primary">
+              <h2 className="font-inter text-body font-semibold text-ink">
                 Impact Lab has wrapped
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-text-secondary">
+              <p className="mt-2 text-small leading-relaxed text-ink-soft">
                 {profile
                   ? "Thanks for taking part. Your matching profile is kept as part of the event record and is no longer editable."
                   : "There's no Impact Lab running right now. When the next one opens, this is where your matching profile and team will appear."}
@@ -437,7 +437,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-1.5 font-mono text-xs font-semibold text-green-primary transition-colors hover:bg-green-primary/20"
+                  className="inline-flex items-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-4 py-1.5 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover"
                 >
                   Hear about the next one
                 </a>
@@ -451,33 +451,33 @@ export function ImpactLabClient({
     if (phase === "not-registered") {
       return (
         <section
-          className="rounded-lg border border-amber/30 bg-bg-secondary p-4 sm:p-6"
+          className="rounded-card border border-clay bg-paper-card p-4 sm:p-6"
           aria-label="Registration not found"
         >
           <div className="flex flex-wrap items-start gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-amber/30 bg-amber/10">
-              <SearchX className="h-5 w-5 text-amber" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-band-bg bg-band-bg">
+              <SearchX className="h-5 w-5 text-on-band" />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="font-mono text-base font-bold text-text-primary">
+              <h2 className="font-inter text-body font-semibold text-ink">
                 No registration found for {cohortLabel}
               </h2>
-              <p className="mt-2 text-sm text-text-secondary leading-relaxed">
+              <p className="mt-2 text-small text-ink-soft leading-relaxed">
                 We couldn&apos;t find a registration under{" "}
-                <span className="break-all font-mono text-text-primary">{sessionEmail}</span>{" "}
-                for <span className="text-text-primary">{cohortLabel}</span>. If
+                <span className="break-all font-inter text-ink">{sessionEmail}</span>{" "}
+                for <span className="text-ink">{cohortLabel}</span>. If
                 you are attending that event, register here using the same email
                 you gave the organisers. That address is what links this account
                 to your team. Your team leader then adds you to the team.
               </p>
-              <p className="mt-2 text-sm text-text-secondary leading-relaxed">
+              <p className="mt-2 text-small text-ink-soft leading-relaxed">
                 Not attending? Nothing to do. This card only concerns the event
                 currently running.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   onClick={() => setRegistering(true)}
-                  className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-4 py-1.5 text-xs font-mono font-semibold text-green-primary hover:bg-green-primary/20 transition-colors sm:w-auto"
+                  className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-4 py-1.5 text-small font-inter font-semibold text-on-band hover:bg-band-bg-hover transition-colors sm:w-auto"
                 >
                   Register now
                 </button>
@@ -485,7 +485,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.discord}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded border border-border-default bg-bg-card px-4 py-1.5 text-xs font-mono text-text-secondary hover:border-green-primary/40 hover:text-green-primary transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-on-band transition-colors"
                 >
                   Discord
                 </a>
@@ -493,7 +493,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded border border-border-default bg-bg-card px-4 py-1.5 text-xs font-mono text-text-secondary hover:border-green-primary/40 hover:text-green-primary transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-on-band transition-colors"
                 >
                   WhatsApp
                 </a>
@@ -510,21 +510,25 @@ export function ImpactLabClient({
       const hasTracks = Boolean(tracks && tracks.length > 0);
       return (
         <div className="space-y-6">
-          {cohortActive && <DeadlineCountdown cohort={cohort} />}
+          {cohortActive && (
+            <div className="sticky top-header z-20">
+              <DeadlineCountdown cohort={cohort} compact />
+            </div>
+          )}
           {cohortActive && hasTracks && <TrackPicker cohort={cohort} tracks={tracks!} />}
           <section
-            className="rounded-lg border border-amber/30 bg-bg-secondary p-4 sm:p-6"
+            className="rounded-card border border-clay bg-paper-card p-4 sm:p-6"
             aria-label="Team status"
           >
             <div className="flex flex-wrap items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-amber/30 bg-amber/10">
-                <Users className="h-5 w-5 text-amber" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-band-bg bg-band-bg">
+                <Users className="h-5 w-5 text-on-band" />
               </div>
               <div className="flex-1 min-w-0">
-                <h2 className="font-mono text-base font-bold text-text-primary">
+                <h2 className="font-inter text-body font-semibold text-ink">
                   You&apos;re not on a team yet
                 </h2>
-                <p className="mt-2 text-sm text-text-secondary leading-relaxed">
+                <p className="mt-2 text-small text-ink-soft leading-relaxed">
                   {profile.consentToMatch
                     ? "Ask to join a team below to get on one now. The organizers can also place you on a team once they have checked you in at the desk. You can also reach out on "
                     : "You chose to pick your own team: ask to join one below. To be placed by the organizers instead, tick \"Place me on a team\" in your profile. You can also find an organizer at the venue, or reach out on "}
@@ -532,7 +536,7 @@ export function ImpactLabClient({
                     href={SOCIAL_LINKS.discord}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-green-primary hover:underline"
+                    className="text-on-band font-semibold hover:text-on-band-dark"
                   >
                     Discord
                   </a>{" "}
@@ -541,7 +545,7 @@ export function ImpactLabClient({
                     href={SOCIAL_LINKS.whatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-green-primary hover:underline"
+                    className="text-on-band font-semibold hover:text-on-band-dark"
                   >
                     WhatsApp
                   </a>{" "}
@@ -570,21 +574,21 @@ export function ImpactLabClient({
           <JudgesPanel judges={judges} />
 
           <section
-            className="rounded-lg border border-border-default bg-bg-secondary p-5"
+            className="rounded-card border border-sand bg-paper-card p-5"
             aria-label="Your matching profile"
           >
-            <p className="font-mono text-[11px] uppercase tracking-wider text-text-dim mb-2">
-              {"// ./matching-profile"}
+            <p className="font-inter text-caption text-ink-muted mb-2">
+              Your matching profile
             </p>
-            <p className="font-mono text-sm text-text-primary">
+            <p className="font-inter text-small text-ink">
               {profile.fullName}
             </p>
-            <p className="mt-1 font-mono text-xs text-text-dim">
+            <p className="mt-1 font-inter text-caption text-ink-muted">
               {profile.primaryRole} &middot;{" "}
               {profile.experienceLevel.toLowerCase()}
             </p>
             {profile.technicalSkills.length > 0 && (
-              <p className="mt-1 font-mono text-xs text-text-dim">
+              <p className="mt-1 font-inter text-caption text-ink-muted">
                 {profile.technicalSkills.join(", ")}
               </p>
             )}
@@ -603,21 +607,20 @@ export function ImpactLabClient({
       return (
         <div className="space-y-6">
           <section
-            className="rounded-lg border border-green-primary/20 bg-bg-secondary p-4 sm:p-6"
+            className="rounded-card border border-clay bg-paper-card p-4 sm:p-6"
             aria-label="Profile status"
           >
             <div className="flex flex-wrap items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-green-primary/30 bg-green-primary/10">
-                <Clock className="h-5 w-5 text-green-primary" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-clay bg-paper-alt">
+                <Clock className="h-5 w-5 text-clay" />
               </div>
               <div className="flex-1 min-w-0">
-                <h2 className="font-mono text-base font-bold text-text-primary">
+                <h2 className="font-inter text-body font-semibold text-ink">
                   Profile saved. You&apos;re in the matching pool
                 </h2>
-                <p className="mt-1 text-sm text-text-secondary">
-                  Teams drop Saturday morning, during the event. This page
-                  updates itself the moment your team is ready, no need to
-                  refresh on the hour.
+                <p className="mt-1 text-small text-ink-soft">
+                  Teams are revealed during the event. This page updates itself
+                  the moment your team is ready, so there is no need to refresh.
                 </p>
               </div>
             </div>
@@ -627,29 +630,29 @@ export function ImpactLabClient({
 
           <section
             aria-label="What happens next"
-            className="rounded-lg border border-border-default bg-bg-secondary p-5"
+            className="rounded-card border border-sand bg-paper-card p-5"
           >
-            <h3 className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-text-dim">
-              <Sparkles className="h-3.5 w-3.5 text-amber" />
-              {"// ./whats-next"}
+            <h3 className="mb-3 flex items-center gap-2 font-inter text-caption text-ink-muted">
+              <Sparkles className="h-3.5 w-3.5 text-clay" />
+              What happens next
             </h3>
-            <ol className="space-y-2.5 text-sm text-text-secondary">
+            <ol className="space-y-2.5 text-small text-ink-soft">
               <li className="flex items-start gap-2.5">
-                <span className="mt-0.5 font-mono text-xs text-green-primary">1.</span>
+                <span className="mt-0.5 font-inter text-caption text-clay">1.</span>
                 <span>
                   Organizers run the matcher against everyone&apos;s profile:
                   roles, skills, and interests get grouped into balanced teams.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="mt-0.5 font-mono text-xs text-green-primary">2.</span>
+                <span className="mt-0.5 font-inter text-caption text-clay">2.</span>
                 <span>
                   Teams are finalised by the organisers and revealed here on
                   the day.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <span className="mt-0.5 font-mono text-xs text-green-primary">3.</span>
+                <span className="mt-0.5 font-inter text-caption text-clay">3.</span>
                 <span>
                   This page flips straight to your team, teammates, and
                   suggested project direction. No separate announcement to
@@ -661,11 +664,11 @@ export function ImpactLabClient({
 
           <section
             aria-label="What to bring"
-            className="rounded-lg border border-border-default bg-bg-secondary p-5"
+            className="rounded-card border border-sand bg-paper-card p-5"
           >
-            <h3 className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-text-dim">
-              <Laptop className="h-3.5 w-3.5 text-cyan" />
-              {"// ./bring-checklist"}
+            <h3 className="mb-3 flex items-center gap-2 font-inter text-caption text-ink-muted">
+              <Laptop className="h-3.5 w-3.5 text-ink-soft" />
+              What to bring
             </h3>
             <ul className="grid gap-2 sm:grid-cols-2">
               {[
@@ -676,9 +679,9 @@ export function ImpactLabClient({
               ].map((item) => (
                 <li
                   key={item}
-                  className="flex items-start gap-2 text-sm text-text-secondary"
+                  className="flex items-start gap-2 text-small text-ink-soft"
                 >
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-green-primary" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-clay" />
                   {item}
                 </li>
               ))}
@@ -686,36 +689,36 @@ export function ImpactLabClient({
           </section>
 
           <section
-            className="rounded-lg border border-border-default bg-bg-secondary p-5"
+            className="rounded-card border border-sand bg-paper-card p-5"
             aria-label="Your matching profile"
           >
             <div className="flex flex-wrap items-start gap-4">
               <div className="flex-1 min-w-0">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-text-dim mb-2">
-                  {"// ./matching-profile"}
+                <p className="font-inter text-caption text-ink-muted mb-2">
+                  Your matching profile
                 </p>
-                <p className="font-mono text-sm text-text-primary">
+                <p className="font-inter text-small text-ink">
                   {profile.fullName}
                 </p>
-                <p className="mt-1 font-mono text-xs text-text-dim">
+                <p className="mt-1 font-inter text-caption text-ink-muted">
                   {profile.primaryRole} &middot;{" "}
                   {profile.experienceLevel.toLowerCase()}
                 </p>
                 {profile.technicalSkills.length > 0 && (
-                  <p className="mt-1 font-mono text-xs text-text-dim">
+                  <p className="mt-1 font-inter text-caption text-ink-muted">
                     {profile.technicalSkills.join(", ")}
                   </p>
                 )}
               </div>
               <button
                 onClick={() => setEditing(true)}
-                className="inline-flex items-center gap-1.5 rounded border border-border-default bg-bg-card px-3 py-1.5 text-xs font-mono text-text-secondary hover:border-green-primary/40 hover:text-green-primary transition-colors"
+                className="min-h-11 inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-3 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-clay transition-colors"
               >
                 <Pencil className="h-3 w-3" />
                 Edit profile
               </button>
             </div>
-            <p className="mt-3 text-[11px] font-mono text-text-dim">
+            <p className="mt-3 text-caption font-inter text-ink-muted">
               Changed your mind about a skill or track? You can edit up until
               teams are matched.
             </p>
@@ -745,11 +748,11 @@ export function ImpactLabClient({
     <div className={phase === "revealed" ? undefined : "max-w-3xl"}>
       {inviteEvent && (
         <section
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-primary/30 bg-green-primary/5 p-4"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-clay bg-paper-alt p-4"
           aria-label="New event open for registration"
         >
-          <p className="text-sm text-text-secondary">
-            <span className="font-mono font-semibold text-text-primary">
+          <p className="text-small text-ink-soft">
+            <span className="font-inter font-semibold text-ink">
               {inviteEvent.name}
             </span>{" "}
             is open for registration.
@@ -757,7 +760,7 @@ export function ImpactLabClient({
           <button
             type="button"
             onClick={() => setRegistering({ cohort: inviteEvent.cohort })}
-            className="inline-flex items-center gap-1.5 rounded border border-green-primary/40 bg-green-primary/10 px-3 py-1.5 text-xs font-mono font-semibold text-green-primary transition-colors hover:bg-green-primary/20"
+            className="min-h-11 inline-flex items-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-3 py-1.5 text-small font-inter font-semibold text-on-band transition-colors hover:bg-band-bg-hover"
           >
             Register now
           </button>

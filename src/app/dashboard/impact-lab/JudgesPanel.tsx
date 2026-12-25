@@ -14,7 +14,7 @@
 import { JUDGE_KIND_LABEL, judgeInitials, type Judge } from "@/lib/impact-lab/roster";
 
 /** Body copy: slightly larger on phones, which is where this is read. */
-const BODY = "text-[15px] sm:text-sm leading-relaxed text-text-secondary";
+const BODY = "text-body sm:text-small leading-relaxed text-ink-soft";
 
 export function JudgesPanel({
   judges,
@@ -39,17 +39,17 @@ export function JudgesPanel({
             <div className="flex items-start gap-3">
               <Avatar judge={judge} size="sm" />
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-[13px] font-semibold leading-snug text-text-primary break-words">
+                <p className="font-inter text-[13px] font-semibold leading-snug text-ink break-words">
                   {judge.name}
                 </p>
-                <p className="mt-0.5 font-mono text-[13px] leading-relaxed text-text-dim break-words lg:text-xs">
+                <p className="mt-0.5 font-inter text-[13px] leading-relaxed text-ink-muted break-words lg:text-caption">
                   {judge.title}
                   {judge.organisation ? `, ${judge.organisation}` : ""}
                 </p>
               </div>
             </div>
             {judge.bio && (
-              <p className="mt-2 font-mono text-[13px] leading-relaxed text-text-secondary break-words lg:text-xs">
+              <p className="mt-2 font-inter text-[13px] leading-relaxed text-ink-soft break-words lg:text-caption">
                 {judge.bio}
               </p>
             )}
@@ -61,13 +61,13 @@ export function JudgesPanel({
 
   return (
     <section
-      className="rounded-lg border border-border-default bg-bg-secondary p-4 sm:p-5"
+      className="rounded-card border border-sand bg-paper-card p-4 sm:p-5"
       aria-label="Meet the judges"
     >
-      <p className="font-mono text-[11px] uppercase tracking-wider text-text-dim mb-2">
-        {"// ./judges"}
+      <p className="font-inter text-caption text-ink-muted mb-2">
+        Judges
       </p>
-      <h2 className="font-mono text-base font-bold text-text-primary">
+      <h2 className="font-inter text-body font-semibold text-ink">
         Meet the judges
       </h2>
 
@@ -75,23 +75,23 @@ export function JudgesPanel({
         {judges.map((judge) => (
           <li
             key={judge.id}
-            className="rounded-lg border border-border-default bg-bg-primary p-4 sm:p-5"
+            className="rounded-card border border-sand bg-paper p-4 sm:p-5"
           >
             <div className="flex items-start gap-3">
               <Avatar judge={judge} />
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-sm font-bold text-text-primary break-words">
+                <p className="font-inter text-small font-semibold text-ink break-words">
                   {judge.name}
                 </p>
-                <p className="mt-0.5 font-mono text-xs text-text-dim break-words">
+                <p className="mt-0.5 font-inter text-caption text-ink-muted break-words">
                   {judge.title}
                 </p>
                 {judge.organisation && (
-                  <p className="mt-0.5 font-mono text-xs text-text-dim break-words">
+                  <p className="mt-0.5 font-inter text-caption text-ink-muted break-words">
                     {judge.organisation}
                   </p>
                 )}
-                <span className="mt-2 inline-block rounded-full border border-green-primary/30 bg-green-primary/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-green-primary">
+                <span className="mt-2 inline-block rounded-full border border-band-bg bg-band-bg px-2 py-0.5 font-inter text-caption text-on-band">
                   {JUDGE_KIND_LABEL[judge.kind]}
                 </span>
               </div>
@@ -119,16 +119,16 @@ function Avatar({ judge, size = "md" }: { judge: Judge; size?: "md" | "sm" }) {
       <img
         src={judge.photoUrl}
         alt=""
-        className={`${dims} shrink-0 rounded-full border border-border-default object-cover`}
+        className={`${dims} shrink-0 rounded-full border border-sand object-cover`}
       />
     );
   }
   return (
     <span
       aria-hidden="true"
-      className={`flex ${dims} shrink-0 items-center justify-center rounded-full border border-green-primary/30 bg-green-primary/10 font-mono ${
-        size === "sm" ? "text-xs" : "text-sm"
-      } font-bold text-green-primary`}
+      className={`flex ${dims} shrink-0 items-center justify-center rounded-full border border-clay bg-paper-alt font-inter ${
+        size === "sm" ? "text-caption" : "text-small"
+      } font-semibold text-clay`}
     >
       {judgeInitials(judge.name)}
     </span>
