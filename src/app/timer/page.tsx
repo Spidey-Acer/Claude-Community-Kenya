@@ -17,7 +17,7 @@ import { TimerCountdown } from "./TimerCountdown";
  * event, so no event's name is hardcoded in it.
  */
 export const metadata: Metadata = {
-  title: "Time remaining | Claude Community Kenya",
+  title: "Time remaining",
   description: "Countdown to submissions close.",
   robots: { index: false, follow: false },
 };

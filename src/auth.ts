@@ -1,10 +1,18 @@
-import NextAuth from "next-auth"
+import NextAuth, { CredentialsSignin } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import { z } from "zod"
-import bcrypt from "bcryptjs"
 import { cache } from "react"
 import { authConfig } from "./auth.config"
 import { createJwtCallback, signInStamp, type UserStamp } from "@/lib/session-revocation"
+import { checkSignIn } from "@/lib/sign-in"
+
+/** Too many tries: the form reads the wait from `code`. */
+class SignInLocked extends CredentialsSignin {
+  constructor(minutes: number) {
+    super()
+    this.code = `locked-${minutes}`
+  }
+}
 
 async function getPrisma() {
   const { prisma } = await import("@/lib/prisma")
@@ -31,7 +39,7 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         try {
           // Normalise the email exactly as signup and forgot-password store it
           // (sanitizeEmail: lowercase, no whitespace). Without this, a phone
@@ -55,21 +63,12 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
 
           const { email, password } = parsedCredentials.data
 
+          const outcome = await checkSignIn(email, password, request.headers)
+          if (outcome.kind === "locked") throw new SignInLocked(outcome.minutes)
+          if (outcome.kind === "refused") return null
+
+          const { user } = outcome
           const prisma = await getPrisma()
-          // Exact match first (every account created through signup is stored
-          // lowercase); case-insensitive fallback for older accounts created
-          // by admin or seed with mixed case.
-          const user =
-            (await prisma.user.findUnique({ where: { email } })) ??
-            (await prisma.user.findFirst({
-              where: { email: { equals: email, mode: "insensitive" } },
-            }))
-
-          if (!user || !user.active) return null
-
-          const passwordMatch = await bcrypt.compare(password, user.passwordHash)
-
-          if (!passwordMatch) return null
 
           // Update last login (non-blocking)
           prisma.user.update({
@@ -88,6 +87,7 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
             pwdAt: signInStamp(user),
           }
         } catch (error) {
+          if (error instanceof SignInLocked) throw error
           console.error("[auth] Authorize error:", error)
           return null
         }

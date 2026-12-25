@@ -75,7 +75,7 @@ describe("POST /api/events/[slug]/questions — daily cap", () => {
   it("returns 429 once the combined per-IP daily count reaches the cap", async () => {
     vi.mocked(prisma.event.findUnique).mockResolvedValue({ id: "event-1" } as never)
     vi.mocked(prisma.eventQuestionSession.findFirst).mockResolvedValue({ id: "session-1" } as never)
-    vi.mocked(prisma.eventQuestion.count).mockResolvedValue(150) // == DAILY_SUBMISSION_CAP
+    vi.mocked(prisma.eventQuestion.count).mockResolvedValue(400) // == DAILY_SUBMISSION_CAP
     vi.mocked(prisma.eventContribution.count).mockResolvedValue(0)
 
     const request = jsonRequest("/api/events/test-event/questions", {

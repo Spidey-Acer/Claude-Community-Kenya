@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useEffect, Suspense } from "react";
 import { signIn, useSession } from "next-auth/react";
+import { signInErrorMessage } from "@/lib/sign-in-message";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AuthShell } from "@/components/karibu/AuthShell";
@@ -56,7 +57,7 @@ function LoginInner() {
         redirect: false,
       });
       if (result?.error) {
-        setError("Invalid email or password.");
+        setError(signInErrorMessage(result.code));
         return;
       }
       // router.refresh() updates server components and triggers a session

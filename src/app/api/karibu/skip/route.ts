@@ -5,6 +5,7 @@ import { AUDIENCES, EXPERIENCES } from "@/lib/karibu/types";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { rateLimit } from "@/lib/rate-limit";
+import { visitorAddress } from "@/lib/visitor-address";
 
 const scriptedSchema = z.object({
   scripted: z.object({
@@ -25,7 +26,8 @@ export const runtime = "nodejs";
  * receive a fake-success response with no DB write.
  */
 export async function POST(req: NextRequest) {
-  const limit = await rateLimit(req, { name: "KARIBU_SKIP", maxRequests: 10, windowInSeconds: 600 });
+  // 150 in 10 minutes: every first-time visitor in a room may press skip.
+  const limit = await rateLimit(req, { name: "KARIBU_SKIP", maxRequests: 150, windowInSeconds: 600 });
   if (!limit.success) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: limit.headers });
   }
@@ -41,7 +43,7 @@ export async function POST(req: NextRequest) {
   }
 
   const visitorId = await ensureVisitorId();
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  const ip = visitorAddress(req.headers) ?? null;
   const userAgent = req.headers.get("user-agent") ?? null;
 
   function logAudit(action: string, sessionId: string | null, changes: Prisma.InputJsonValue) {

@@ -9,7 +9,7 @@ export interface ClaudeModel {
   id: string;
 }
 
-export const CLAUDE_MODELS_AS_OF = "2026-12-06";
+export const CLAUDE_MODELS_AS_OF = "2026-12-25";
 export const CLAUDE_MODELS_SOURCE_URL =
   "https://platform.claude.com/docs/en/about-claude/models/overview";
 export const CLAUDE_PRICING_URL =
@@ -17,8 +17,8 @@ export const CLAUDE_PRICING_URL =
 
 export const CLAUDE_MODELS = {
   fable: { name: "Claude Fable 5.2", id: "claude-fable-5-2" },
-  opus: { name: "Claude Opus 5.5", id: "claude-opus-5-5" },
-  sonnet: { name: "Claude Sonnet 5.5", id: "claude-sonnet-5-5" },
+  opus: { name: "Claude Opus 5.6", id: "claude-opus-5-6" },
+  sonnet: { name: "Claude Sonnet 5.6", id: "claude-sonnet-5-6" },
   haiku: { name: "Claude Haiku 5.5", id: "claude-haiku-5-5" },
 } as const satisfies Record<string, ClaudeModel>;
 

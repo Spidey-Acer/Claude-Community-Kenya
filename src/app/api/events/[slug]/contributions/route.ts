@@ -10,32 +10,22 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { isConversationOver } from "@/lib/conversations/closing"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { contributionSubmissionSchema } from "@/lib/events/participation-schemas"
 import { hashSubmitterIp } from "@/lib/events/ip-hash"
+import { visitorLimitKey } from "@/lib/visitor-address"
 import type { SubmissionModerationStatus } from "@/generated/prisma/client"
 
 /** Combined daily cap per hashed IP, across questions + contributions. */
-const DAILY_SUBMISSION_CAP = 150 // shared NAT: one venue IP is a whole room
+const DAILY_SUBMISSION_CAP = 400 // 100 people on one venue address, a few each
 const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 /** Public contributions GET never returns more than this many rows. */
 const MAX_PUBLIC_CONTRIBUTIONS = 100
 
 const PUBLIC_STATUSES: SubmissionModerationStatus[] = ["APPROVED", "FEATURED"]
-
-/**
- * Derives the request's originating IP the same way src/lib/rate-limit.ts
- * does, so the daily-cap hash and the rate limiter key off the same address.
- */
-function getSubmitterIp(request: NextRequest): string {
-  const vercelIp = request.headers.get("x-vercel-forwarded-for")
-  if (vercelIp) return vercelIp.split(",")[0]
-  const forwarded = request.headers.get("x-forwarded-for")
-  const realIp = request.headers.get("x-real-ip")
-  return forwarded?.split(",")[0] || realIp || "unknown"
-}
 
 /**
  * Counts this IP's submissions across both submission models in the last
@@ -107,6 +97,8 @@ export async function POST(
     where: { slug },
     select: {
       id: true,
+      date: true,
+      time: true,
       conversationsPage: { select: { contributionsOpen: true, tableQuestions: true } },
     },
   })
@@ -119,7 +111,7 @@ export async function POST(
       { status: 404 }
     )
   }
-  if (!event.conversationsPage.contributionsOpen) {
+  if (!event.conversationsPage.contributionsOpen || isConversationOver(event.date, event.time)) {
     return NextResponse.json(
       { success: false, error: "Contributions are closed for this event" },
       { status: 403 }
@@ -145,7 +137,7 @@ export async function POST(
 
   let ipHash: string
   try {
-    ipHash = hashSubmitterIp(getSubmitterIp(request))
+    ipHash = hashSubmitterIp(visitorLimitKey(request.headers))
   } catch (error) {
     console.error("[EVENT_CONTRIBUTIONS] Failed to hash submitter IP:", error)
     return NextResponse.json(

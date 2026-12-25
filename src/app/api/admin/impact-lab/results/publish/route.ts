@@ -6,6 +6,8 @@ import { checkApiPermission } from "@/lib/rbac"
 import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
+import { validCohort } from "@/lib/impact-lab/event-lifecycle"
+import { NO_COHORT } from "@/lib/impact-lab/require-cohort"
 import { buildResultsInputFromRun, looksLikePerTrackWinners } from "@/lib/impact-lab/results-input"
 import { buildSnapshot, type ResultsInput } from "@/lib/impact-lab/results"
 import { resolveRubric } from "@/lib/impact-lab/rubric-store"
@@ -175,7 +177,8 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const cohort = await resolveAdminCohort(parsed.data.cohort)
+  const cohort = validCohort(parsed.data.cohort)
+  if (!cohort) return NextResponse.json({ success: false, error: NO_COHORT }, { status: 400 })
   const existing = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },

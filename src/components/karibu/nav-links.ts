@@ -35,6 +35,7 @@ export const TAB_NAV: readonly NavItem[] = [
 /** Phone menu sheet rows: the doors that are not tabs. */
 export const SHEET_NAV: readonly NavItem[] = [
   { label: "Reports", href: "/reports", alsoActiveOn: ["/impact-lab", "/conversations"] },
+  { label: "Blog", href: "/blog" },
   { label: "About", href: "/about" },
   { label: "Get involved", href: "/get-involved" },
   { label: "Questions", href: "/faq" },

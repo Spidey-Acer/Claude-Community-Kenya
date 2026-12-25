@@ -4,7 +4,7 @@ import { HEALTH_LAB_COHORT, type StaticPhoto } from "@/components/karibu/photos"
 import objects from "@/components/karibu/objects/Objects.module.css"
 import { ReportBooklet } from "@/components/karibu/objects/ReportBooklet"
 import booklets from "@/components/karibu/objects/ReportBooklet.module.css"
-import { formatDay } from "@/lib/dates"
+import { recapDate } from "@/lib/dates"
 import { loadPublicPhotos, type PublicPhotos } from "@/lib/hidden-photos"
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants"
 import { listPublishedConversationsReports } from "@/lib/conversations/queries"
@@ -71,6 +71,8 @@ interface ReportEntry {
   title: string
   /** ISO date string. */
   date: string
+  /** True when `date` is the publish date, which the line then says. */
+  published?: boolean
 }
 
 /** A PDF is a file, not a page: it opens in a new tab through a plain anchor. */
@@ -85,7 +87,7 @@ function isPdf(href: string): boolean {
 
 /** "Nairobi, 12 November 2026, PDF": the place when the title carries one, the date, and the file type. */
 function reportDetail(entry: ReportEntry, city: string | null): string {
-  return [city, formatDay(entry.date), isPdf(entry.href) && "PDF"].filter(Boolean).join(", ")
+  return [city, recapDate(entry.published ? undefined : entry.date, entry.date), isPdf(entry.href) && "PDF"].filter(Boolean).join(", ")
 }
 
 /** The newest recap by date; entries with an unreadable date never win. */
@@ -187,7 +189,8 @@ export default async function ReportsIndexPage() {
     photo: recapPhoto(r.cohort, photos),
     href: `/impact-lab/${r.cohort}`,
     title: r.eventName,
-    date: r.publishedAt,
+    date: r.eventDate ?? r.publishedAt,
+    published: !r.eventDate,
   }))
   const conversationEntries: ReportEntry[] = conversations.map((r) => ({
     kind: "conversation",

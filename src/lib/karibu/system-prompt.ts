@@ -1,8 +1,11 @@
 import { prisma } from "@/lib/prisma";
+import { getUpcomingEvents } from "@/lib/data";
+import { isEventOnNow, isEventPast } from "@/lib/event-dates";
+import type { Event } from "@/lib/types";
 import { getSocialLinks } from "@/lib/social-links";
 
 interface KaribuContextData {
-  upcomingEvents: Array<{ title: string; date: Date; city: string; audiences: string[] }>;
+  upcomingEvents: Event[];
   topResources: Array<{ title: string; audiences: string[] }>;
 }
 
@@ -24,12 +27,7 @@ async function fetchKaribuContext(): Promise<KaribuContextData> {
   }
 
   const [events, resources] = await Promise.all([
-    prisma.event.findMany({
-      where: { date: { gte: new Date() } },
-      orderBy: { date: "asc" },
-      take: 5,
-      select: { title: true, date: true, city: true, audiences: true },
-    }),
+    getUpcomingEvents(),
     prisma.blogPost.findMany({
       where: { status: "PUBLISHED" },
       orderBy: { publishedAt: "desc" },
@@ -39,7 +37,7 @@ async function fetchKaribuContext(): Promise<KaribuContextData> {
   ]);
 
   const data = {
-    upcomingEvents: events,
+    upcomingEvents: events.slice(0, 5),
     topResources: resources.map((r) => ({ title: r.title, audiences: r.audiences ?? [] })),
   };
   cachedContext = { data, expiresAt: now + CACHE_TTL_MS };
@@ -56,10 +54,12 @@ async function fetchKaribuContext(): Promise<KaribuContextData> {
 export async function buildKaribuPrompt(): Promise<string> {
   const [ctx, socialLinks] = await Promise.all([fetchKaribuContext(), getSocialLinks()]);
 
+  // The context is cached, so whether an event is over or on is read now.
   const eventsBlock = ctx.upcomingEvents
+    .filter((e) => !isEventPast(e.date, e.time))
     .map(
       (e) =>
-        `- "${e.title}" — ${e.city} — ${e.date.toISOString().slice(0, 10)} — for: ${e.audiences.join(", ") || "all"}`
+        `- "${e.title}" — ${e.city} — ${e.date} — for: ${e.audiences?.join(", ") || "all"}${isEventOnNow(e.date, e.time) ? " — on now" : ""}`
     )
     .join("\n");
 

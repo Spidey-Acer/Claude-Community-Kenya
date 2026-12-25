@@ -15,6 +15,7 @@ export const FOOTER_EXPLORE: readonly FooterLink[] = [
   { label: "Learn", href: "/resources" },
   { label: "Showcase", href: "/showcase" },
   { label: "Reports", href: "/reports" },
+  { label: "Blog", href: "/blog" },
   { label: "About", href: "/about" },
 ];
 

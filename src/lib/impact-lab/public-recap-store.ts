@@ -8,6 +8,7 @@
  */
 
 import { prisma } from "@/lib/prisma"
+import { eventDayEAT } from "@/lib/event-dates"
 import { validCohort } from "./event-lifecycle"
 import { getEventByCohort, linkedCohortForPublicEvent } from "./event-store"
 import { extractFrozenTeams } from "./member"
@@ -162,22 +163,39 @@ export async function findPublicEventResults(cohortInput: string): Promise<Event
   return buildEventResults(run.resultsSnapshot, impactLabEvent?.name ?? cohort, cardPathFor)
 }
 
+/** The public event a cohort ran at, by the links `linkedCohortForPublicEvent` reads. */
+async function eventDayFor(cohort: string, lab: Awaited<ReturnType<typeof getEventByCohort>>): Promise<string | undefined> {
+  const links = [
+    lab?.publicEventId && { id: lab.publicEventId },
+    lab?.conversationsEventId && { id: lab.conversationsEventId },
+    { slug: cohort },
+    lab?.name && { title: { equals: lab.name.trim(), mode: "insensitive" as const } },
+  ]
+  for (const where of links) {
+    if (!where) continue
+    const event = await prisma.event.findFirst({ where, select: { date: true } })
+    if (event) return eventDayEAT(event.date)
+  }
+  return undefined
+}
+
 /** Every cohort with a published recap, for the `/reports` index — newest first. */
 export async function listPublishedRecapCohorts(): Promise<
-  { cohort: string; eventName: string; publishedAt: string }[]
+  { cohort: string; eventName: string; publishedAt: string; eventDate?: string }[]
 > {
   const runs = await prisma.impactLabMatchRun.findMany({
     where: { isFinal: true, resultsPublishedAt: { not: null } },
     orderBy: { resultsPublishedAt: "desc" },
     select: { cohort: true, resultsPublishedAt: true },
   })
-  const results: { cohort: string; eventName: string; publishedAt: string }[] = []
+  const results: { cohort: string; eventName: string; publishedAt: string; eventDate?: string }[] = []
   for (const run of runs) {
     const event = await getEventByCohort(run.cohort)
     results.push({
       cohort: run.cohort,
       eventName: event?.name ?? run.cohort,
       publishedAt: (run.resultsPublishedAt as Date).toISOString(),
+      eventDate: await eventDayFor(run.cohort, event),
     })
   }
   return results

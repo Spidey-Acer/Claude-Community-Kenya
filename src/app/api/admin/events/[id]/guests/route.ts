@@ -20,6 +20,7 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit } from "@/lib/rate-limit"
 import { hmacEmail, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { guestUploadSchema, normalizeApprovalStatus } from "@/lib/attending/guest-upload-schema"
+import { GUEST_RETENTION_DAYS, guestRetentionCutoff } from "@/lib/attending/retention"
 
 /** Starting value from the spec; Peter set no number. Per user, per route. */
 const ADMIN_LIMIT = { name: "ADMIN_EVENT_GUESTS", maxRequests: 10, windowInSeconds: 3600 } as const
@@ -97,8 +98,15 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (!parsed.success) return fail("Validation failed", 400)
 
   const { id } = await params
-  const event = await prisma.event.findUnique({ where: { id }, select: { id: true } })
+  const event = await prisma.event.findUnique({ where: { id }, select: { id: true, date: true } })
   if (!event) return fail("Not found", 404)
+  // The same cutoff the nightly purge uses (api/cron/purge-event-guests).
+  if (event.date < guestRetentionCutoff(new Date())) {
+    return fail(
+      `This event's date is more than ${GUEST_RETENTION_DAYS} days past, so its guest list would be deleted tonight. Nothing was saved.`,
+      400,
+    )
+  }
 
   let guests: HashedGuest[]
   try {
