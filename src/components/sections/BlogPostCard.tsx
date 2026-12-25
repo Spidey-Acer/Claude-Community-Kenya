@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { BlogPostView } from "@/lib/data";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Calendar, Clock, User } from "lucide-react";
 import { useSkin } from "@/contexts/SkinContext";
@@ -55,7 +55,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
               </div>
               <div className="flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{formatDate(post.date)}</span>
+                <span>{formatDay(post.date)}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -138,7 +138,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
             </div>
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{formatDate(post.date)}</span>
+              <span>{formatDay(post.date)}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />

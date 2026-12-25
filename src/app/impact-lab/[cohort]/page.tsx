@@ -10,6 +10,7 @@ import { loadPublicPhotos } from "@/lib/hidden-photos"
 import { SITE_CONFIG } from "@/lib/constants"
 import { findPublicRecap } from "@/lib/impact-lab/public-recap-store"
 import type { PublicRecap } from "@/lib/impact-lab/public-recap"
+import { titleStep } from "@/components/karibu/kit/title-step"
 
 /**
  * The public recap of one Impact Lab cohort — the page the winners reel
@@ -68,7 +69,7 @@ function Fact({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col-reverse justify-end">
       <dt className="mt-2 font-inter text-small text-ink-soft">{label}</dt>
-      <dd className={`${inner.heading} text-ink`}>{value}</dd>
+      <dd className={`${inner.heading} figures text-ink`}>{value}</dd>
     </div>
   )
 }
@@ -115,7 +116,7 @@ export default async function ImpactLabRecapPage({ params }: Params) {
       <div className={`${WRAP} pb-16 pt-10 sm:pt-16`}>
           <header className="mb-10">
             <p className={`${inner.kicker} mb-3`}>Impact Lab</p>
-            <h1 className={`${inner.title} mb-5 max-w-[900px] text-ink`}>{title}</h1>
+            <h1 data-title={titleStep(title)} className={`${inner.title} mb-5 max-w-[900px] text-ink`}>{title}</h1>
             <p className={LEAD}>
               {recap.event.dates}
               {recap.event.venue && city ? ` · ${recap.event.venue}, ${city}` : city ? ` · ${city}` : ""}

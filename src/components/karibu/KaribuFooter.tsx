@@ -57,7 +57,7 @@ export function KaribuFooter() {
             />
             <span className="font-display text-body font-medium text-ink">Claude Community Kenya</span>
           </div>
-          <p className="max-w-[460px] font-inter text-small text-ink-soft">
+          <p className="max-w-[460px] font-inter text-body sm:text-small text-ink-soft">
             {SITE_SELF_DESCRIPTION}
           </p>
         </div>

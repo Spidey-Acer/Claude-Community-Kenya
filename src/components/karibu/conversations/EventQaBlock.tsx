@@ -99,7 +99,7 @@ export function EventQaBlock({ eventSlug, session }: EventQaBlockProps) {
           <h3 className="mb-2 font-display text-subtitle font-medium text-ink">
             Thank you &mdash; your question is in review
           </h3>
-          <p className="mx-auto max-w-md px-4 font-inter text-small text-ink-soft">
+          <p className="mx-auto max-w-md px-4 font-inter text-body sm:text-small text-ink-soft">
             Approved questions go into the live session pool and may be read
             from the stage during the session. We don&apos;t publish a public
             list &mdash; they&apos;re for the room, not a wall.

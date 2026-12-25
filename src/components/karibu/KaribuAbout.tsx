@@ -219,7 +219,7 @@ function TimelineList({ entries }: { entries: TimelineEntry[] }) {
           </p>
           <div>
             <h3 className={SUBHEAD}>{t.title}</h3>
-            {t.description && <p className="mt-1 max-w-[65ch] font-inter text-small text-ink-soft">{t.description}</p>}
+            {t.description && <p className="mt-1 max-w-[65ch] font-inter text-body sm:text-small text-ink-soft">{t.description}</p>}
           </div>
         </li>
       ))}

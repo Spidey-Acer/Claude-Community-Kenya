@@ -29,8 +29,3 @@ export function parseEventDate(date: string): Date | null {
   const parsed = new Date(`${date}T00:00:00`);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
-
-/** `toLocaleString` with the en-US locale used across the site. */
-export function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
-  return date.toLocaleString("en-US", options);
-}

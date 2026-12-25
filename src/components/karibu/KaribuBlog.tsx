@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { BlogSummary } from "@/lib/data";
 import { normalizeTag, tagLabel } from "@/lib/blog-tags";
-import { formatDate } from "@/lib/utils";
+import { formatDay } from "@/lib/dates";
 import { CtaBand } from "@/components/karibu/CtaBand";
 import { EmptyState, LEAD, PostCard, Slab, SlabMotion, WRAP } from "@/components/karibu/kit";
 import objects from "@/components/karibu/objects/Objects.module.css";
@@ -79,9 +79,9 @@ function OlderPosts({ posts }: { posts: readonly BlogSummary[] }) {
           <li key={post.slug}>
             <Link
               href={`/blog/${post.slug}`}
-              className="grid min-h-16 content-center gap-x-6 gap-y-1 py-4 text-small text-ink-soft transition-colors hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay md:grid-cols-[10rem_minmax(0,1fr)_6rem] md:items-baseline"
+              className="grid min-h-16 content-center gap-x-6 gap-y-1 py-4 text-small tabular-nums text-ink-soft transition-colors hover:text-clay-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay md:grid-cols-[10rem_minmax(0,1fr)_6rem] md:items-baseline"
             >
-              <span>{formatDate(post.date)}</span>
+              <span>{formatDay(post.date)}</span>
               <h3 className="font-inter text-body font-semibold text-ink [a:hover_&]:text-clay-dark">{post.title}</h3>
               <span className="md:text-right">{post.readingTime} min read</span>
             </Link>
@@ -143,7 +143,7 @@ export function KaribuBlog({
       <SlabMotion />
       <header className={`${WRAP} grid items-center gap-x-14 gap-y-8 pb-8 pt-8 sm:pt-12 ${mastheadPhoto ? "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" : ""}`}>
         <div className="space-y-5">
-          <h1 className={objects.title}>Notes from the community.</h1>
+          <h1 className={objects.title}>Notes from the&nbsp;community.</h1>
           <p className={`${LEAD} max-w-[34rem]`}>
             Tutorials, meetup recaps and developer stories from Kenya&apos;s Claude community, written by the people building with it.
           </p>

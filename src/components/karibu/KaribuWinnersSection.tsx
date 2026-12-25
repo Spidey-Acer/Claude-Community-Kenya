@@ -18,8 +18,7 @@ import { SiteImage } from "./kit/SiteImage";
 import { InitialTile } from "./objects/InitialTile";
 import Link from "next/link";
 import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/event-results";
-
-const HEADING = "font-newsreader text-[24px] font-medium text-ink";
+import { H2 } from "./kit/tokens";
 
 export function KaribuWinnersSection({ results }: { results: EventResults }) {
   const { podium, tracks, commendations, emailedOn } = results;
@@ -28,7 +27,7 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
   return (
     // `scroll-mt` clears the sticky nav when the band's link lands on #results.
     <section id="results" aria-labelledby="results-heading" className="mt-9 scroll-mt-24">
-      <h2 id="results-heading" className={`mb-4 ${HEADING}`}>
+      <h2 id="results-heading" className={`mb-4 ${H2}`}>
         The winners
       </h2>
       <div className="space-y-6">
@@ -39,7 +38,7 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
       {commendations.length > 0 && (
         <ul className="mt-6 space-y-2">
           {commendations.map((c, i) => (
-            <li key={`${c.projectName}-${i}`} className="font-inter text-[15px] leading-[1.6] text-ink-soft">
+            <li key={`${c.projectName}-${i}`} className="font-inter text-body text-ink-soft">
               {/* One string, not three: an interpolation splits the text node,
                 * and the split shows up as a gap before the full stop. */}
               <span className="font-semibold text-ink">{`Judges' commendation: ${c.projectName}.`}</span>{" "}
@@ -49,7 +48,7 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
         </ul>
       )}
 
-      <p className="mt-5 font-inter text-[14px] leading-[1.6] text-ink-muted">
+      <p className="mt-5 font-inter text-small text-ink-muted">
         Every team&apos;s card is on their dashboard; results were emailed on {emailedOn}.
       </p>
     </section>
@@ -61,7 +60,7 @@ function WinnerRow({ label, cells }: { label: string; cells: EventWinnerCard[] }
   if (cells.length === 0) return null;
   return (
     <div>
-      <p className="mb-2.5 font-inter text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+      <p className="mb-2.5 font-inter text-caption font-semibold uppercase tracking-[0.08em] text-ink-muted">
         {label}
       </p>
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -101,7 +100,7 @@ function WinnerCard({ cell }: { cell: EventWinnerCard }) {
       ) : (
         face
       )}
-      <figcaption className="mt-2 break-words font-inter text-[13.5px] text-ink-soft">
+      <figcaption className="mt-2 break-words font-inter text-caption text-ink-soft">
         <span className="font-semibold text-ink">{cell.caption}</span> · {cell.projectName}
       </figcaption>
     </figure>

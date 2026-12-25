@@ -39,7 +39,7 @@ export default function ImpactLabPartnerPage() {
       />
       <div className={`${WRAP} grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]`}>
         <PartnerApplicationForm />
-        <aside className="space-y-3 font-inter text-small text-ink-soft">
+        <aside className="space-y-3 font-inter text-body sm:text-small text-ink-soft">
           <h2 className="font-display text-title font-medium text-ink">What happens next</h2>
           <p>A CCK organiser reads every submission.</p>
           <p>If the problem could suit a Lab, we email you to set up a few short working calls about it.</p>

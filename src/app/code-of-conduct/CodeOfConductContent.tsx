@@ -89,7 +89,7 @@ export function CodeOfConductContent() {
                   </a>
                 </li>
               </ul>
-              <p className="mt-4 font-inter text-small text-ink-muted">
+              <p className="mt-4 font-inter text-body sm:text-small text-ink-muted">
                 All reports will be reviewed and investigated promptly and fairly.
               </p>
             </div>
@@ -108,7 +108,7 @@ export function CodeOfConductContent() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-4 font-inter text-small text-ink-muted">
+              <p className="mt-4 font-inter text-body sm:text-small text-ink-muted">
                 Organizers reserve the right to remove anyone violating this code
                 of conduct.
               </p>
@@ -123,7 +123,7 @@ export function CodeOfConductContent() {
             </div>
 
             <div className="border-t border-sand pt-6">
-              <p className="font-inter text-small text-ink-muted">
+              <p className="font-inter text-body sm:text-small text-ink-muted">
                 Adapted from the{" "}
                 <a
                   href="https://www.contributor-covenant.org/version/2/1/code_of_conduct/"

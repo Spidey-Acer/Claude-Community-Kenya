@@ -489,7 +489,7 @@ function Feedback({ judgeNotes, review }: { judgeNotes?: TeamJudgeNote[]; review
       {judgeNotes?.map((note) => (
         <figure key={`${note.judgeName}-${note.text.slice(0, 24)}`} className="border-l-2 border-amber bg-bg-secondary py-3 pl-4 pr-4">
           <figcaption className={EYEBROW}>Judge&apos;s note &middot; {note.judgeName}</figcaption>
-          <blockquote className="mt-2 whitespace-pre-line font-serif text-base italic leading-relaxed text-text-primary">
+          <blockquote className="mt-2 whitespace-pre-line font-display-italic text-base italic leading-relaxed text-text-primary">
             &ldquo;{note.text}&rdquo;
           </blockquote>
         </figure>

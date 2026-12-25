@@ -125,7 +125,7 @@ export default function ClaudeCodePage() {
 
       <ArticleSection id="installation" title="Installation">
         <CodeBlock code={INSTALL_CODE} label="Install commands" />
-        <p className="text-small text-ink-muted">
+        <p className="text-body sm:text-small text-ink-muted">
           Requires Node.js 18+ and an Anthropic API key or active Claude Pro/Team subscription.
         </p>
       </ArticleSection>
@@ -177,7 +177,7 @@ export default function ClaudeCodePage() {
                 {doc.label}
                 <NewTabNote />
               </a>
-              <span className="block text-small text-ink-muted">{doc.note}</span>
+              <span className="block text-body sm:text-small text-ink-muted">{doc.note}</span>
             </li>
           ))}
         </ul>

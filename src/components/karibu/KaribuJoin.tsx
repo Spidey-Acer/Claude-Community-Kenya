@@ -92,7 +92,7 @@ export function KaribuJoin({
             <li key={c.name} className="flex items-center justify-between gap-4 py-4">
               <div>
                 <h3 className={SUBHEAD}>{c.name}</h3>
-                <p className="font-inter text-small text-ink-soft">{c.note}</p>
+                <p className="font-inter text-body sm:text-small text-ink-soft">{c.note}</p>
               </div>
               <Button href={c.href} external variant="outline">
                 {c.cta}<span className="sr-only"> for {c.name}</span>

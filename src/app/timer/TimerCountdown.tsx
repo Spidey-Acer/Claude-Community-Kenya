@@ -98,14 +98,16 @@ export function TimerCountdown({ deadlineIso, label }: TimerCountdownProps) {
             ? "Submissions are closed"
             : `${left.hours} hours ${left.minutes} minutes remaining`
         }
-        className={`font-mono font-bold tabular-nums leading-none ${colour} ${
+        className={`figures font-semibold leading-none ${colour} ${
           urgent && !reduceMotion ? "animate-pulse" : ""
         }`}
         style={{ fontSize: "clamp(3.5rem, 18vw, 16rem)" }}
       >
-        {closed
-          ? "00:00:00"
-          : `${pad(left.hours)}:${pad(left.minutes)}:${pad(left.seconds)}`}
+        {/* The figure face has digits of different widths, so each one gets a
+            cell of its own and the clock holds still as it counts. */}
+        {[...(closed ? "00:00:00" : `${pad(left.hours)}:${pad(left.minutes)}:${pad(left.seconds)}`)].map((mark, i) => (
+          <span key={i} className={`inline-block text-center ${mark === ":" ? "w-[.3em]" : "w-[.64em]"}`}>{mark}</span>
+        ))}
       </div>
 
       {!closed && (
@@ -120,7 +122,7 @@ export function TimerCountdown({ deadlineIso, label }: TimerCountdownProps) {
         ) : (
           <>
             Submissions close at{" "}
-            <span className="text-text-primary">{deadlineLocal}</span>
+            <span className="tabular-nums text-text-primary">{deadlineLocal}</span>
           </>
         )}
       </p>

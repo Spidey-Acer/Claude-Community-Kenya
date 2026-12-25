@@ -4,6 +4,28 @@ import * as tokens from "../kit/tokens";
 
 const css = readFileSync("src/app/globals.css", "utf8");
 
+describe("figures", () => {
+  const read = (file: string) => readFileSync(`src/components/karibu/${file}`, "utf8");
+
+  it("has one token for the figure face, defined once", () => {
+    expect(css.match(/--font-figure:/g)).toHaveLength(1);
+    expect(css).toMatch(/\.figures \{\s*font-family: var\(--font-figure\);\s*font-variant-numeric: lining-nums tabular-nums;/);
+  });
+
+  it.each([
+    ["objects/Objects.module.css", ".stub {"],
+    ["inner/Inner.module.css", ".stub {"],
+    ["Home.module.css", ".ticketFace time {"],
+    ["Home.module.css", ".numbers dd {"],
+  ])("%s sets %s in the figure face and asks for even-width digits", (file, rule) => {
+    const source = read(file);
+    const at = source.indexOf(`\n${rule}`);
+    const block = source.slice(at, source.indexOf("}", at));
+    expect(block).toContain("var(--font-figure)");
+    expect(block).toContain("tabular-nums");
+  });
+});
+
 describe("type scale", () => {
   it.each([
     ["--text-display", "34px"], ["--text-title", "26px"], ["--text-subtitle", "19px"],

@@ -28,7 +28,7 @@ describe("Impact Lab merch", () => {
     expect(html).toContain('href="#winners"');
     expect(html).toContain('id="winners"');
     expect(html).toContain("Claude Impact Lab: Health");
-    expect(html).toContain("Nairobi · 28–29 Nov 2026");
+    expect(html).toContain("Nairobi · 28 to 29 November 2026");
     expect(html).toMatch(/Overall champion.*Nanak One.*Records track winner.*One month of Claude Max for each team member/);
     expect(html).toMatch(/Nimmi.*Front desk and outreach.*Prize to be announced/);
     expect(html).toMatch(/Oravi.*Clinical and staffing.*Prize to be announced/);

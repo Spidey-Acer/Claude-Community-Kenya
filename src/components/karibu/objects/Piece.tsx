@@ -6,6 +6,8 @@
  */
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { titleStep } from "../kit/title-step";
+import { withArrows } from "../kit/arrows";
 import { Slab } from "../kit/Slab";
 import objects from "./Objects.module.css";
 import styles from "./Piece.module.css";
@@ -30,7 +32,7 @@ export function Piece({ href, title, label, picture, tone, lead = false, childre
           <div className={`${objects.print} ${styles.picture}`}>{picture}</div>
         ) : (
           <div className={`${objects.card} ${styles.card}`} data-tone={tone}>
-            <h3 className={`${objects.words} ${styles.title}`}>{title}</h3>
+            <h3 data-title={titleStep(title)} className={`${objects.words} ${styles.title}`}>{withArrows(title)}</h3>
             <p>{label}</p>
           </div>
         )}
@@ -39,7 +41,7 @@ export function Piece({ href, title, label, picture, tone, lead = false, childre
         {picture && (
           <>
             <p className={objects.kicker}>{label}</p>
-            <h3 className={`${objects.display} ${styles.title}`}>{title}</h3>
+            <h3 data-title={titleStep(title)} className={`${objects.display} ${styles.title}`}>{withArrows(title)}</h3>
           </>
         )}
         {children}
