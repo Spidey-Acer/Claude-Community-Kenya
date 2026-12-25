@@ -13,6 +13,7 @@ import { Button } from "./Button";
 import { Slab } from "./Slab";
 import { eventDayMonth, splitEventTitle } from "./event-title";
 import { formatDay, tieTime } from "@/lib/dates";
+import { isOnNow } from "@/lib/events/event-list";
 import { parseEventDate, TYPE_LABEL } from "./event-format";
 
 interface EventTicketProps {
@@ -33,6 +34,7 @@ export function DateStub({ date }: { date: string }) {
 
 export function EventTicket({ event, href, actionLabel }: EventTicketProps) {
   const title = splitEventTitle(event.title, event.city);
+  const meta = [isOnNow(event) && "On now", event.city, TYPE_LABEL[event.type]].filter(Boolean).join(" · ");
   if (!actionLabel) {
     return (
       <Link href={href} className={styles.ticketLink}>
@@ -41,7 +43,7 @@ export function EventTicket({ event, href, actionLabel }: EventTicketProps) {
             <DateStub date={event.date} />
             <div className={styles.ticketText}>
               <p className={styles.name}>{title}</p>
-              <p>{event.city} · {TYPE_LABEL[event.type]}</p>
+              <p>{meta}</p>
             </div>
           </div>
         </Slab>
@@ -54,7 +56,7 @@ export function EventTicket({ event, href, actionLabel }: EventTicketProps) {
         <div className={styles.face}>
           <DateStub date={event.date} />
           <div className={styles.ticketText}>
-            <p className={styles.kicker}>{event.city} · {TYPE_LABEL[event.type]}</p>
+            <p className={styles.kicker}>{meta}</p>
             <h3 className={styles.name}>{title}</h3>
             {event.time && <p>{tieTime(event.time)}</p>}
             {event.venue && <p>{event.venue}</p>}

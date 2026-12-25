@@ -11,7 +11,7 @@ import { loadHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { publicUrl, variantKey } from "@/lib/gallery/r2"
-import { publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
+import { isEventPast, MAX_DAYS_PAST_DATE, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
 import type { Event } from "@/lib/types"
 import type {
   Event as PrismaEvent,
@@ -263,28 +263,21 @@ export async function getEventBySlug(slug: string): Promise<Event | null> {
 // Status alone is not enough: it is set by hand in admin, so a finished event
 // left as UPCOMING advertises itself forever. Date is the fact that cannot be
 // forgotten to update.
-function upcomingWhere(): Prisma.EventWhereInput {
-  return {
-    status: { in: ["UPCOMING", "REGISTRATION_OPEN"] },
-    date: { gte: startOfTodayEAT() },
-  }
-}
-
+// The query reaches back as far as an event can run past its date; each row's
+// own end then decides.
 export async function getUpcomingEvents(): Promise<Event[]> {
+  const earliest = new Date(startOfTodayEAT().getTime() - MAX_DAYS_PAST_DATE * 24 * 60 * 60 * 1000)
   const rows = await prisma.event.findMany({
-    where: upcomingWhere(),
+    where: { status: { in: ["UPCOMING", "REGISTRATION_OPEN"] }, date: { gte: earliest } },
     orderBy: { date: "asc" },
   })
-  return rows.map(mapPrismaEvent)
+  return rows.filter((row) => !isEventPast(row.date, row.time)).map(mapPrismaEvent)
 }
 
 /** The soonest upcoming event alone, for the sitewide band, which names one. */
 export async function getNextEvent(): Promise<Event | null> {
-  const row = await prisma.event.findFirst({
-    where: upcomingWhere(),
-    orderBy: { date: "asc" },
-  })
-  return row ? mapPrismaEvent(row) : null
+  const [next] = await getUpcomingEvents()
+  return next ?? null
 }
 
 /**
@@ -295,10 +288,13 @@ export async function getNextEvent(): Promise<Event | null> {
  * actually happened.
  */
 export async function getLatestPastEvent(): Promise<Event | null> {
-  const row = await prisma.event.findFirst({
+  // A few rows, because the newest may still be running past midnight.
+  const rows = await prisma.event.findMany({
     where: { date: { lt: startOfTodayEAT() } },
     orderBy: { date: "desc" },
+    take: 5,
   })
+  const row = rows.find((candidate) => isEventPast(candidate.date, candidate.time))
   return row ? mapPrismaEvent(row) : null
 }
 

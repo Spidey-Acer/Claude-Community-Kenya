@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import type { Prisma } from "@/generated/prisma/client"
 
 export type AuditAction =
   | "CREATE"
@@ -30,28 +31,46 @@ export interface AuditLogEntry {
 }
 
 /**
+ * Write an audit entry through `db`, which may be a transaction. Throws on
+ * failure, so the change it records rolls back with it.
+ */
+export async function writeAudit(
+  entry: AuditLogEntry,
+  db: Pick<Prisma.TransactionClient, "auditLog">,
+): Promise<void> {
+  await db.auditLog.create({
+    data: {
+      userId: entry.userId,
+      userName: entry.userName || null,
+      userEmail: entry.userEmail || null,
+      action: entry.action,
+      entity: entry.entity,
+      entityId: entry.entityId || null,
+      changes: entry.changes
+        ? JSON.parse(JSON.stringify(entry.changes))
+        : undefined,
+      ipAddress: entry.ipAddress || null,
+      userAgent: entry.userAgent || null,
+    },
+  })
+}
+
+/**
  * Log an action to the audit log.
  * Non-blocking — errors are caught and logged but never fail the main operation.
+ * If an entry's details cannot be saved, the entry is saved without them.
  */
 export async function logAudit(entry: AuditLogEntry): Promise<void> {
   try {
-    await prisma.auditLog.create({
-      data: {
-        userId: entry.userId,
-        userName: entry.userName || null,
-        userEmail: entry.userEmail || null,
-        action: entry.action,
-        entity: entry.entity,
-        entityId: entry.entityId || null,
-        changes: entry.changes
-          ? JSON.parse(JSON.stringify(entry.changes))
-          : undefined,
-        ipAddress: entry.ipAddress || null,
-        userAgent: entry.userAgent || null,
-      },
-    })
+    await writeAudit(entry, prisma)
   } catch (error) {
     console.error("[AuditLog] Failed to log audit entry:", error)
+    if (!entry.changes) return
+    try {
+      await writeAudit({ ...entry, changes: { detailsNotStored: true } }, prisma)
+    } catch (retryError) {
+      console.error("[AuditLog] Failed to log audit entry without its details:", retryError)
+    }
   }
 }
 

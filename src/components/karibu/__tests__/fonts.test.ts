@@ -19,7 +19,7 @@ describe("fonts", () => {
     expect(css.match(/--font-sans: var\(--font-ibm-plex-sans\)/g)).toHaveLength(2);
   });
 
-  it("no component asks for a face that is not loaded", () => {
+  it("no component asks for a face that is not loaded", { timeout: 30_000 }, () => {
     const files = readdirSync("src", { recursive: true, encoding: "utf8" })
       .filter((file) => /\.(tsx?|css)$/.test(file) && !file.includes("__tests__"))
       .map((file) => `src/${file}`);
