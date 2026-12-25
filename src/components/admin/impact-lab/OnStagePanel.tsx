@@ -22,6 +22,8 @@ import { useCallback, useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
 import type { JudgeTeamRow } from "@/lib/impact-lab/judge-team"
 import { extractOnStage, type OnStage } from "@/lib/impact-lab/roster"
+import { Select } from "@/components/admin/ui/Field"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
 
 /** The slice of the judging payload this panel reads. */
@@ -35,11 +37,6 @@ interface JudgingPayload {
 interface RunPayload {
   result: unknown
 }
-
-const BUTTON =
-  "rounded border border-[var(--adm-line)] bg-[var(--adm-l1)] px-3 py-1.5 text-[13px] font-mono text-[var(--adm-text-2)] hover:bg-[var(--adm-l2)] disabled:opacity-40"
-const PRIMARY_BUTTON =
-  "rounded border border-[color-mix(in_srgb,var(--adm-go)_40%,transparent)] bg-[color-mix(in_srgb,var(--adm-go)_10%,transparent)] px-3 py-1.5 text-[13px] font-mono text-[var(--adm-go)] hover:bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] disabled:opacity-40"
 
 /**
  * How a team is named in the picker: the table number leads, because that is
@@ -150,89 +147,71 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
   const sorted = [...teams].sort(byTable)
 
   return (
-    <div className="space-y-3 rounded-lg border border-[color-mix(in_srgb,var(--adm-go)_30%,transparent)] bg-[var(--adm-l1)] p-4">
-      <p className="text-[13px] font-mono text-[var(--adm-muted)]">On stage</p>
-
-      {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin text-[var(--adm-muted)]" />
-      ) : !runId ? (
-        <p className="text-[13px] font-mono text-[var(--adm-muted)]">
-          No final run yet — mark a run final before putting a team on stage.
-        </p>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
+    <Panel title="On stage">
+      <div className="space-y-3">
+        {loading ? (
+          <div role="status" aria-label="Loading">
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--adm-muted)]" />
+          </div>
+        ) : !runId ? (
+          <p className="lab-note">No final run yet. Mark a run final before putting a team on stage.</p>
+        ) : (
+          <>
             {currentTeam ? (
-              <span className="rounded bg-[color-mix(in_srgb,var(--adm-go)_16%,transparent)] px-2 py-0.5 font-mono text-[13px] text-[var(--adm-muted)]">
-                {teamLabel(currentTeam)}
-              </span>
+              <p className="lab-stage-name">{teamLabel(currentTeam)}</p>
             ) : onStage ? (
-              // The stored id names nothing in this run — a team dropped after
-              // it went on stage. Say so rather than rendering an empty pill.
-              <span className="text-[13px] font-mono text-[var(--adm-wait)]">
-                On stage: a team that is no longer in this run. Clear it.
-              </span>
+              // The stored id names nothing in this run: a team dropped after
+              // it went on stage. Say so rather than rendering an empty name.
+              <p className="lab-warn">On stage is a team that is no longer in this run. Clear it.</p>
             ) : (
-              <span className="text-[13px] font-mono text-[var(--adm-muted)]">Nobody is on stage.</span>
+              <p className="lab-stage-name">Nobody is on stage</p>
             )}
+
+            <div className="lab-stage-actions">
+              <button
+                type="button"
+                onClick={() => upNext && void put(upNext.teamId)}
+                disabled={busy || !upNext}
+                title={upNext ? `Next: ${teamLabel(upNext)}` : "No further table with members"}
+                className="adm-btn"
+                data-variant="primary"
+              >
+                Next table{upNext ? ` (${upNext.table})` : ""}
+              </button>
+              <button type="button" onClick={() => void put(null)} disabled={busy || !onStage} className="adm-btn">
+                Clear
+              </button>
+              {busy && <Loader2 className="h-4 w-4 animate-spin text-[var(--adm-muted)]" />}
+            </div>
+
+            <div className="lab-actions items-end">
+              <div className="min-w-0 flex-1">
+                <Select
+                  label="Team to put on stage"
+                  value={choice}
+                  onChange={(event) => setChoice(event.target.value)}
+                  options={[
+                    { value: "", label: "Pick a team…" },
+                    ...sorted.map((team) => ({ value: team.teamId, label: teamLabel(team) })),
+                  ]}
+                />
+              </div>
+              <button type="button" onClick={() => void put(choice)} disabled={busy || !choice} className="adm-btn">
+                Put on stage
+              </button>
+            </div>
+          </>
+        )}
+
+        {error && (
+          <div role="alert" className="lab-alert">
+            <span>{error}</span>
+            <button type="button" className="adm-btn" onClick={() => void load()}>
+              Reload
+            </button>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="on-stage-team" className="sr-only">
-              Team to put on stage
-            </label>
-            <select
-              id="on-stage-team"
-              value={choice}
-              onChange={(event) => setChoice(event.target.value)}
-              className="adm-input"
-            >
-              <option value="">Pick a team…</option>
-              {sorted.map((team) => (
-                <option key={team.teamId} value={team.teamId}>
-                  {teamLabel(team)}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => void put(choice)}
-              disabled={busy || !choice}
-              className={PRIMARY_BUTTON}
-            >
-              Put on stage
-            </button>
-            <button
-              type="button"
-              onClick={() => upNext && void put(upNext.teamId)}
-              disabled={busy || !upNext}
-              title={upNext ? `Next: ${teamLabel(upNext)}` : "No further table with members"}
-              className={BUTTON}
-            >
-              Next table{upNext ? ` (${upNext.table})` : ""}
-            </button>
-            <button
-              type="button"
-              onClick={() => void put(null)}
-              disabled={busy || !onStage}
-              className={BUTTON}
-            >
-              Clear
-            </button>
-            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--adm-muted)]" />}
-          </div>
-        </>
-      )}
-
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-[color-mix(in_srgb,var(--adm-fail)_30%,transparent)] bg-[color-mix(in_srgb,var(--adm-fail)_10%,transparent)] p-2 text-[13px] font-mono text-[var(--adm-fail)]"
-        >
-          {error}
-        </p>
-      )}
-    </div>
+        )}
+      </div>
+    </Panel>
   )
 }
