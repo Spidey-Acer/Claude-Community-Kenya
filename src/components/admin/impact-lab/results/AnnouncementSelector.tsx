@@ -138,11 +138,11 @@ export function AnnouncementSelector({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex flex-col">
         <span className="text-sm text-[var(--adm-muted)]">
           What was announced
         </span>
-        <label className="flex items-center gap-1.5 text-sm text-[var(--adm-text)]">
+        <label className="flex items-center gap-2 text-sm text-[var(--adm-text)]">
           <input
             type="radio"
             name="announcement-mode"
@@ -152,11 +152,11 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("tracks")
             }}
-            className="accent-[var(--adm-go)]"
+            className="lab-check"
           />
           One winner per track
         </label>
-        <label className="flex items-center gap-1.5 text-sm text-[var(--adm-text)]">
+        <label className="flex items-center gap-2 text-sm text-[var(--adm-text)]">
           <input
             type="radio"
             name="announcement-mode"
@@ -165,11 +165,11 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("podium")
             }}
-            className="accent-[var(--adm-go)]"
+            className="lab-check"
           />
           An overall podium (1st, 2nd, 3rd)
         </label>
-        <label className="flex items-center gap-1.5 text-sm text-[var(--adm-text)]">
+        <label className="flex items-center gap-2 text-sm text-[var(--adm-text)]">
           <input
             type="radio"
             name="announcement-mode"
@@ -179,7 +179,7 @@ export function AnnouncementSelector({
               setModeTouched(true)
               setMode("champion")
             }}
-            className="accent-[var(--adm-go)]"
+            className="lab-check"
           />
           A champion, plus a winner per track
         </label>
