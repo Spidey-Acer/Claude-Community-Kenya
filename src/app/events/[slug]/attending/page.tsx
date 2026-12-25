@@ -9,6 +9,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getEventBySlug } from "@/lib/data"
+import { splitEventTitle } from "@/components/karibu/kit/event-title"
 import { isEventPast } from "@/lib/event-dates"
 import { SITE_CONFIG } from "@/lib/constants"
 import { buildInfoLine, formatCardDate } from "@/lib/attending/card-layout"
@@ -21,10 +22,17 @@ export const dynamic = "force-dynamic"
 const NOTICE =
   "We check your email against this event's Luma guest list and keep nothing you type; your photo stays on your device and is never uploaded."
 
-export const metadata: Metadata = {
-  title: "Make your attending card",
-  openGraph: { title: "Make your attending card", type: "website", siteName: "Claude Community Kenya" },
-  robots: { index: false, follow: false },
+const DESCRIPTION = "Turn your own photo into an \u201cI\u2019m attending\u201d card for this Claude Community Kenya event."
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  return {
+    title: "Make your attending card",
+    description: DESCRIPTION,
+    alternates: { canonical: `${SITE_CONFIG.url}/events/${slug}/attending` },
+    openGraph: { title: "Make your attending card", description: DESCRIPTION, type: "website", siteName: "Claude Community Kenya" },
+    robots: { index: false, follow: false },
+  }
 }
 
 export default async function AttendingPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -38,7 +46,7 @@ export default async function AttendingPage({ params }: { params: Promise<{ slug
     <div className="px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="space-y-2">
-          <h1 className={`${DISPLAY_FONT_CLASS} text-title-sm text-ink`}>I&rsquo;m attending {event.title}</h1>
+          <h1 className={`${DISPLAY_FONT_CLASS} text-title-sm text-ink`}>I&rsquo;m attending {splitEventTitle(event.title, event.city)}</h1>
           <p className="font-inter text-body text-ink-soft">{NOTICE}</p>
         </header>
         <AttendingFlow

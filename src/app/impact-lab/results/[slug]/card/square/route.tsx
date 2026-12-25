@@ -9,5 +9,6 @@ export const dynamic = "force-dynamic"
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  return cardResponseForSlug(slug, "square", { download: true, fallback: false, honour: honourParam(request) })
+  const thumbnail = new URL(request.url).searchParams.has("thumb")
+  return cardResponseForSlug(slug, "square", { download: !thumbnail, fallback: false, honour: honourParam(request), thumbnail })
 }

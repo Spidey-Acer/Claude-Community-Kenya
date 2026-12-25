@@ -59,7 +59,7 @@ export function KaribuAbout({
     <>
       <SlabMotion />
       <Masthead
-        title="We're a free, founder-led community."
+        title={<>We&apos;re a free, <span className="whitespace-nowrap">founder-led</span> community.</>}
         lead={SITE_SELF_DESCRIPTION}
         media={
           <SiteImage
@@ -250,7 +250,7 @@ function TeamCard({ member }: { member: TeamMemberView }) {
       </Slab>
       <h3 className="mt-4 font-inter text-body font-semibold text-ink">{member.name}</h3>
       <div className={META}>{member.role}</div>
-      <div className="-ml-3 mt-1 flex items-center text-ink-muted">
+      <div className="-ml-3 mt-1 flex flex-wrap items-center text-ink-muted">
         {member.github && (
           <SocialLink href={member.github} label={`${member.name} on GitHub`}>
             <Github className="size-4" />
@@ -283,7 +283,7 @@ function SocialLink({ href, label, children }: { href: string; label: string; ch
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className="inline-flex h-11 w-11 items-center justify-center transition-colors hover:text-clay"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center transition-colors hover:text-clay"
     >
       {children}
       <NewTabNote />
