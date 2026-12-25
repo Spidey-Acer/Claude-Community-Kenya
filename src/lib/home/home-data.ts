@@ -10,6 +10,7 @@
 
 import { currentSeason, inSeason, isSeasonLive, type Season } from "@/data/seasons"
 import { getBlogPosts, getEvents, getNextEvent, type BlogSummary } from "@/lib/data"
+import { isOnNow } from "@/lib/events/event-list"
 import type { SeasonRecap } from "@/lib/seasons/queries"
 import { getShowcasePosts, listFeaturedSubmissions, type ShowcasePostView } from "@/lib/showcase/queries"
 import { prisma } from "@/lib/prisma"
@@ -64,11 +65,12 @@ export function nextSeasonDates(events: Event[], today: string, limit: number): 
 
 /**
  * Splits events around `today` (YYYY-MM-DD): `held` is dated before today,
- * newest first; `ahead` is today or later, soonest first.
+ * newest first; `ahead` is today or later, or still on past midnight, soonest first.
  */
 export function seasonProgress(events: Event[], today: string): { held: Event[]; ahead: Event[] } {
-  const held = events.filter((event) => event.date < today).sort((a, b) => b.date.localeCompare(a.date))
-  const ahead = events.filter((event) => event.date >= today).sort((a, b) => a.date.localeCompare(b.date))
+  const isAhead = (event: Event) => event.date >= today || isOnNow(event)
+  const held = events.filter((event) => !isAhead(event)).sort((a, b) => b.date.localeCompare(a.date))
+  const ahead = events.filter(isAhead).sort((a, b) => a.date.localeCompare(b.date))
   return { held, ahead }
 }
 

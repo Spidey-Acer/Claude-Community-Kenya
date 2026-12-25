@@ -9,7 +9,7 @@
 
 import Link from "next/link"
 import type { Season } from "@/data/seasons"
-import { splitEvents, eventAction } from "@/lib/events/event-list"
+import { splitEvents, eventAction, isOnNow } from "@/lib/events/event-list"
 import { signupUrl } from "@/lib/seasons/calendar"
 import type { SeasonData } from "@/lib/seasons/queries"
 import { formatDay } from "@/lib/dates"
@@ -94,7 +94,7 @@ function EventTickets({ events, strongFirst = false }: { events: readonly Event[
                 stub={<time dateTime={event.date}>{day} <small className="block">{month}</small></time>}
               >
                 <p className={inner.name}>{splitEventTitle(event.title, event.city)}</p>
-                <p className="mt-1 font-inter text-small text-ink-soft">{event.city} · {TYPE_LABEL[event.type]}</p>
+                <p className="mt-1 font-inter text-small text-ink-soft">{isOnNow(event) && "On now · "}{event.city} · {TYPE_LABEL[event.type]}</p>
               </Ticket>
             </Link>
           </li>

@@ -615,7 +615,7 @@ describe("agrees with the website", () => {
 
   it("on status and registration, for every kind of event", async () => {
     seedEveryKind()
-    const word = { register: "open", "sold-out": "sold-out", ended: "ended", none: "upcoming" }
+    const word = { register: "open", "sold-out": "sold-out", ended: "ended", "on-now": "on-now", none: "upcoming" }
     const listed = new Map((await list({ when: "all" })).events.map((e) => [e.slug, e]))
     const site = await getEvents()
     expect(site).toHaveLength(45)
