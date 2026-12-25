@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, allowPublicFormMail } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { sendEmail } from "@/lib/email"
 
@@ -61,18 +61,20 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    await sendEmail({
-      to: process.env.EMAIL_TO_ADMIN || "claudecommunitykenya@gmail.com",
-      subject: `Contact: ${data.subject.slice(0, 100)} — ${data.name}`,
-      html: `
-        <div style="font-family:monospace;padding:16px;">
-          <p><strong>From:</strong> ${esc(data.name)} &lt;${esc(data.email)}&gt;</p>
-          <p><strong>Subject:</strong> ${esc(data.subject)}</p>
-          <hr/>
-          <p>${esc(data.message).replace(/\n/g, "<br/>")}</p>
-        </div>
-      `,
-    }).catch(console.error)
+    if (await allowPublicFormMail(request, "notice")) {
+      await sendEmail({
+        to: process.env.EMAIL_TO_ADMIN || "claudecommunitykenya@gmail.com",
+        subject: `Contact: ${data.subject.slice(0, 100)} — ${data.name}`,
+        html: `
+          <div style="font-family:monospace;padding:16px;">
+            <p><strong>From:</strong> ${esc(data.name)} &lt;${esc(data.email)}&gt;</p>
+            <p><strong>Subject:</strong> ${esc(data.subject)}</p>
+            <hr/>
+            <p>${esc(data.message).replace(/\n/g, "<br/>")}</p>
+          </div>
+        `,
+      }).catch(console.error)
+    }
 
     return NextResponse.json({
       success: true,

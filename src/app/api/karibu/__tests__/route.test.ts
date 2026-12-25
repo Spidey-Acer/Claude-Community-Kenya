@@ -28,6 +28,7 @@ vi.mock("ai", () => ({
 }))
 
 import { convertToModelMessages, streamText } from "ai"
+import { rateLimit } from "@/lib/rate-limit"
 import { POST } from "../route"
 
 function chat(messages: unknown[]): NextRequest {
@@ -220,5 +221,15 @@ describe("POST /api/karibu part types", () => {
     )
     expect(res.status).toBe(200)
     expect(streamText).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("POST /api/karibu limit", () => {
+  it("is 5 an hour for one address", async () => {
+    await POST(chat([{ role: "user", parts: [{ type: "text", text: "Hello" }] }]))
+    expect(rateLimit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ maxRequests: 5, windowInSeconds: 3600 }),
+    )
   })
 })

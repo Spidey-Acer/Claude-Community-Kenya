@@ -18,6 +18,7 @@ import { isKaribuEnabled } from "@/lib/karibu/feature-flag";
 import { checkBudget, recordSpend } from "@/lib/karibu/budget";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
+import { visitorAddress } from "@/lib/visitor-address";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -140,7 +141,7 @@ export async function POST(req: NextRequest) {
       return jsonError("Forbidden — cross-origin requests are not allowed.", 403);
     }
 
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const ip = visitorAddress(req.headers) ?? "unknown";
 
     const rateLimitResult = await rateLimit(req, KARIBU_RATE_LIMIT);
     if (!rateLimitResult.success) {

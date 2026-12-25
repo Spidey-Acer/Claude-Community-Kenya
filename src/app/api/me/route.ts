@@ -3,7 +3,7 @@ import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { rateLimit, RateLimits, perMember } from "@/lib/rate-limit"
 import {
   zodSanitizeString,
   zodSanitizePhoneNumber,
@@ -29,17 +29,19 @@ export async function PATCH(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
 
-  const rl = await rateLimit(request, RateLimits.FORM)
+  const session = await auth()
+  if (!session?.user?.email) {
+    return NextResponse.json({ success: false, error: "Not authenticated" }, { status: 401 })
+  }
+
+  // Counted per member: a whole venue shares one address.
+  const memberId = (session.user as { id?: string }).id
+  const rl = await rateLimit(request, memberId ? perMember(RateLimits.FORM, memberId) : RateLimits.FORM)
   if (!rl.success) {
     return NextResponse.json(
       { success: false, error: "Too many requests. Please try again later." },
       { status: 429, headers: rl.headers }
     )
-  }
-
-  const session = await auth()
-  if (!session?.user?.email) {
-    return NextResponse.json({ success: false, error: "Not authenticated" }, { status: 401 })
   }
 
   let body: unknown
