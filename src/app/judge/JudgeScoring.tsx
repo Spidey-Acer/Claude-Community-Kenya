@@ -434,10 +434,8 @@ export function JudgeScoring({
               className={`w-full rounded-card border border-sand bg-paper-card px-3 py-3 text-body text-ink placeholder:text-ink-muted ${FOCUS_RING} focus:border-clay`}
             />
 
-            {/* Scrolls sideways rather than wrapping: with one chip per track
-                the row is wider than 360px, and a wrapping row pushes the
-                first team off a phone screen. */}
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible">
+            {/* Wraps, so no chip hides off the edge of a phone. */}
+            <div className="flex flex-wrap gap-2 pb-1">
               {filters.map((entry) => (
                 <button
                   key={entry.key}

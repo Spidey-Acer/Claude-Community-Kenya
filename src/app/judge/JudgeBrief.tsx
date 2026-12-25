@@ -1,5 +1,6 @@
 "use client";
 
+import { deadlineLabel } from "@/components/member/dates";
 import { ChevronDown } from "lucide-react";
 import {
   criterionDescription,
@@ -13,9 +14,9 @@ import { BODY, CARD, CARD_PAD, EYEBROW, GHOST_BUTTON, TAP } from "./judge-ui";
  * Everything a judge needs that is not the scorecard, on the same screen as
  * the scorecard.
  *
- * Judges take their briefing at 4:45 and start scoring at 5:00 from a phone,
+ * Judges take their briefing and start scoring from a phone,
  * standing up. A briefing sheet that lives in a PDF, a WhatsApp message or the
- * organiser's head is a sheet nobody re-reads at 5:12 when a team says something odd — so
+ * organiser's head is a sheet nobody re-reads mid-demo when a team says something odd — so
  * tonight's flow, the rubric, the fixed track rules, the guardrail fails and
  * the panel rules live here, one tap from the team being scored.
  *
@@ -26,22 +27,33 @@ import { BODY, CARD, CARD_PAD, EYEBROW, GHOST_BUTTON, TAP } from "./judge-ui";
  * show, not a configurable property of the system.
  */
 
-/** Tonight's run of show, from the organiser. */
-const TONIGHT: { time: string; what: string }[] = [
-  {
-    time: "4:45",
-    what: "Judges' call at the judges' table. Briefing, recusals, demo order. Calibration: ten minutes on one July clip.",
-  },
-  {
-    time: "5:00",
-    what: "Submissions lock and presentations start. Every team's written submission is on your scoring screen. Five minutes per team, live demo only. Backup video plays only if the live demo dies in the first minute.",
-  },
-  {
-    time: "After the last demo",
-    what: "Scores lock. The panel settles track winners and the champion.",
-  },
-  { time: "Then", what: "Awards. Track winners, then the champion." },
-];
+/** What the event record says about this night; each part is optional. */
+export interface NightRecord {
+  closeAt: string | null;
+  formatNote: string | null;
+  groundRules: string | null;
+}
+
+/**
+ * The order of the night, with no clock times: those belong to one evening.
+ * A time appears only where the event record gives it.
+ */
+function runOfShow(pitchSeconds: number, closeAt: string | null): { time: string; what: string }[] {
+  const minutes = pitchSeconds / 60;
+  return [
+    { time: "First", what: "Judges' call at the judges' table. Briefing, recusals, demo order and calibration." },
+    {
+      time: closeAt ? deadlineLabel(new Date(closeAt)) : "Then",
+      what: "Submissions close. Every team's written submission is on your scoring screen.",
+    },
+    {
+      time: "Demos",
+      what: `${minutes} ${minutes === 1 ? "minute" : "minutes"} per team, live demo only. Backup video plays only if the live demo dies in the first minute.`,
+    },
+    { time: "After the last demo", what: "Scores lock. The panel settles track winners and the champion." },
+    { time: "Last", what: "Awards. Track winners, then the champion." },
+  ];
+}
 
 /** What a total means, so two judges reading the same demo land in the same band. */
 const BANDS: { range: string; meaning: string }[] = [
@@ -66,7 +78,7 @@ const GUARDRAIL_FAILS: string[] = [
 
 /** How the panel runs itself. */
 const PANEL_RULES: string[] = [
-  "Recusal: if you have a stake in a team, say so at the 4:45 judges' call and skip that team.",
+  "Recusal: if you have a stake in a team, say so at the judges' call and skip that team.",
   "Domain judges score only Impact and Beneficiary clarity.",
   "Anthropic's visiting team, Samari Gilbert, Courtney O'Donnell and Jack Stump, judge alongside the local panel; the same rubric applies to everyone.",
   "The panel's decision is final and the reasons stay in the room.",
@@ -83,6 +95,8 @@ export function JudgeBrief({
   criteria,
   judges,
   copy,
+  pitchSeconds,
+  night,
 }: {
   /** The event's declared tracks. Empty is normal for an event without them. */
   tracks: Track[];
@@ -100,12 +114,15 @@ export function JudgeBrief({
    * whenever an event brings its own.
    */
   copy: JudgeBriefCopy | null;
+  /** The pitch timer's setting for this event. */
+  pitchSeconds: number;
+  night?: NightRecord;
 }) {
   return (
     <div className="space-y-8 pb-4">
       <Section title="Tonight">
         <ol className="space-y-3">
-          {(copy?.tonight ?? TONIGHT).map((slot) => (
+          {(copy?.tonight ?? runOfShow(pitchSeconds, night?.closeAt ?? null)).map((slot) => (
             <li key={slot.time} className="flex flex-col gap-0.5">
               <span className="font-inter text-caption font-semibold text-clay">
                 {slot.time}
@@ -115,6 +132,13 @@ export function JudgeBrief({
           ))}
         </ol>
       </Section>
+
+      {(night?.formatNote || night?.groundRules) && (
+        <Section title="From the organisers">
+          {night.formatNote && <p className={`${BODY} whitespace-pre-line`}>{night.formatNote}</p>}
+          {night.groundRules && <p className={`${BODY} mt-3 whitespace-pre-line`}>{night.groundRules}</p>}
+        </Section>
+      )}
 
       <Section title="How to score">
         {copy ? <Bullets items={copy.howToScore} /> : (

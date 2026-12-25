@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { NightRecord } from "./JudgeBrief";
 import { FormAlert } from "@/components/karibu/auth-form";
 import { Button, Field, H1, INPUT, LEAD } from "@/components/karibu/kit";
 import { EYEBROW } from "./judge-ui";
@@ -30,7 +32,14 @@ function optionValue(cohort: string, judgeId: string): string {
  * other case — including the moment before the roster has loaded — is the
  * typed-name form exactly as it was.
  */
-export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
+export function JudgeGate({
+  initialJudge,
+  nights,
+}: {
+  initialJudge: string | null;
+  nights?: Record<string, NightRecord>;
+}) {
+  const router = useRouter();
   const [judge, setJudge] = useState<string | null>(initialJudge);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -87,6 +96,8 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
         return;
       }
       setJudge(json.judge as string);
+      // The server reads the event record only for a signed-in judge.
+      router.refresh();
     } catch {
       setError("That did not work. Check your connection.");
     } finally {
@@ -106,7 +117,7 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
   // its sticky header carries the judge's name and this sign-out, so a phone
   // never has two stacked headers competing for the top of the viewport.
   if (judge) {
-    return <JudgeEventPicker judgeName={judge} onSignOut={() => void signOut()} />;
+    return <JudgeEventPicker nights={nights} judgeName={judge} onSignOut={() => void signOut()} />;
   }
 
   return (

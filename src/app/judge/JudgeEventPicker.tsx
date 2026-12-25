@@ -11,7 +11,7 @@ import { formatForCohort } from "@/lib/impact-lab/event-format";
 import type { OnStage } from "@/lib/impact-lab/roster";
 import type { Track } from "@/lib/impact-lab/tracks";
 import { CHIP, CHIP_OFF, CHIP_ON, EYEBROW, GHOST_BUTTON } from "./judge-ui";
-import { JudgeBrief, type JudgePanelMember } from "./JudgeBrief";
+import { JudgeBrief, type JudgePanelMember, type NightRecord } from "./JudgeBrief";
 import { JudgeScoring } from "./JudgeScoring";
 import { PitchTimer } from "./PitchTimer";
 
@@ -57,8 +57,11 @@ const TABS: { key: JudgeTab; label: string }[] = [
 export function JudgeEventPicker({
   judgeName,
   onSignOut,
+  nights = {},
 }: {
   judgeName: string;
+  /** Each event's own record, by cohort, read on the server. */
+  nights?: Record<string, NightRecord>;
   /** Clears the judge session. Lives in the header, discreetly. */
   onSignOut: () => void;
 }) {
@@ -265,6 +268,8 @@ export function JudgeEventPicker({
           criteria={selected.criteria ?? []}
           judges={selected.judges ?? []}
           copy={formatForCohort(selected.cohort).brief}
+          pitchSeconds={formatForCohort(selected.cohort).pitchSeconds}
+          night={nights[selected.cohort]}
         />
       </div>
       <div hidden={tab !== "score"}>
