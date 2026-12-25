@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
+import type { SoloState } from "@/components/member/solo-event-copy";
+import { SoloPanel } from "./SoloPanel";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -92,6 +95,7 @@ export function ImpactLabClient({
   conversationsReport,
   eventInfo = null,
   rubric = null,
+  solo = null,
 }: {
   sessionEmail: string;
   cohortActive: boolean;
@@ -122,6 +126,8 @@ export function ImpactLabClient({
   eventInfo?: NightRailEvent | null;
   /** The event's judging rubric, reduced to what a participant is shown. */
   rubric?: NightRailRubric | null;
+  /** Set for a solo event: no profile, pool or team screens. */
+  solo?: SoloState | null;
 }) {
   const router = useRouter();
   const cohortQuery = cohort ? `?cohort=${encodeURIComponent(cohort)}` : "";
@@ -224,6 +230,16 @@ export function ImpactLabClient({
       active = false;
     };
   }, [reloadKey, cohortQuery]);
+
+  // Published results still come through below; everything else is one panel.
+  if (solo && phase !== "results" && phase !== "loading") {
+    return (
+      <div className="max-w-3xl">
+        {conversationsReport && <ConversationsReportCard report={conversationsReport} />}
+        <SoloPanel state={solo} />
+      </div>
+    );
+  }
 
   if (phase === "loading") {
     return (
@@ -759,7 +775,11 @@ export function ImpactLabClient({
           </p>
           <button
             type="button"
-            onClick={() => setRegistering({ cohort: inviteEvent.cohort })}
+            onClick={() =>
+              formatForCohort(inviteEvent.cohort).shortEntry
+                ? router.push(`/enter/${encodeURIComponent(inviteEvent.cohort)}`)
+                : setRegistering({ cohort: inviteEvent.cohort })
+            }
             className="min-h-11 inline-flex items-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-3 py-1.5 text-small font-inter font-semibold text-on-band transition-colors hover:bg-band-bg-hover"
           >
             Register now

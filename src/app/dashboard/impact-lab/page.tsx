@@ -14,12 +14,14 @@ import { H1, LEAD, LINK } from "@/components/karibu/kit/tokens";
 import { VerifyEmailBanner } from "../VerifyEmailBanner";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
 import { isResultsSnapshot, type ResultsSnapshot } from "@/lib/impact-lab/results";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
+import { loadSoloState } from "../solo-state";
 import { ImpactLabClient } from "./ImpactLabClient";
 import { resultsSubtitle } from "./resultsViewCopy";
 
 export const metadata: Metadata = {
   title: "Impact Lab | Claude Community Kenya",
-  description: "Your Impact Lab hackathon matching profile and team.",
+  description: "Your Impact Lab page.",
   robots: { index: false, follow: false },
 };
 
@@ -111,6 +113,15 @@ export default async function ImpactLabPage({
       }
     : null;
 
+  const solo =
+    activeEvent && formatForCohort(activeEvent.cohort).shortEntry
+      ? await loadSoloState(
+          activeEvent,
+          picked?.participantId ?? null,
+          REQUIRE_EMAIL_VERIFICATION && !user.emailVerified,
+        )
+      : null;
+
   return (
     <div className="pb-12 pt-4 sm:pt-8">
       <div className="mx-auto max-w-6xl px-5 md:px-10">
@@ -125,7 +136,7 @@ export default async function ImpactLabPage({
             {cohortActive && activeEvent?.name ? activeEvent.name : "Impact Lab Hackathon"}
           </h1>
           <p className={`mt-2 ${LEAD}`}>
-            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject })}
+            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject, solo: solo !== null })}
           </p>
         </header>
 
@@ -160,7 +171,7 @@ export default async function ImpactLabPage({
             profile. With the cohort closed there is nothing left to gate, and
             asking someone to verify an email to view a finished event's record
             is a dead end. */}
-        {cohortActive && REQUIRE_EMAIL_VERIFICATION && !user.emailVerified ? (
+        {cohortActive && !solo && REQUIRE_EMAIL_VERIFICATION && !user.emailVerified ? (
           <>
             <VerifyEmailBanner />
             <p className="font-inter text-small text-ink-soft">
@@ -188,6 +199,7 @@ export default async function ImpactLabPage({
             conversationsReport={conversationsReport}
             eventInfo={eventInfo}
             rubric={rubric}
+            solo={solo}
           />
         )}
       </div>
