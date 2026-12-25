@@ -119,6 +119,14 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-clock { display: flex; align-items: center; gap: 8px; color: var(--adm-muted); white-space: nowrap; }
 .adm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--adm-signal); box-shadow: var(--adm-glow); }
 
+/* A grid item can only stick inside its own row, so a form holding a save bar stacks as a column. */
+.adm :is(.grid, .adm-content):has(> .adm-savebar) { display: flex; flex-direction: column; flex-wrap: nowrap; }
+.adm :is(.grid, .adm-content):has(> .adm-savebar) > .adm-btn { align-self: flex-start; }
+
+/* Anything else that sticks to the top of a page starts below the 48px prompt line. */
+.adm main .sticky.top-0 { top: 48px; }
+@media (min-width: 1024px) { .adm main .lg\:sticky.lg\:top-0 { top: 48px; } }
+
 .adm-rail {
   display: none; position: sticky; top: 0; height: 100dvh; width: 248px; flex: none;
   flex-direction: column; background: var(--adm-l1); border-right: 1px solid var(--adm-line);
@@ -258,7 +266,7 @@ a.adm-row:active { background: var(--adm-l3); }
 .adm-more > summary:hover { background: var(--adm-l2); }
 .adm-more[open] > summary { border-bottom: 1px solid var(--adm-line); }
 .adm-log { font-family: var(--font-mono); font-size: 13px; padding: 14px 12px 10px; display: grid; gap: 8px; }
-.adm-log li { display: grid; grid-template-columns: 8ch minmax(0, 1fr); gap: 10px; overflow-wrap: anywhere; }
+.adm-log li { display: grid; grid-template-columns: 13ch minmax(0, 1fr); gap: 10px; overflow-wrap: anywhere; }
 .adm-log time { color: var(--adm-muted); }
 .adm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .adm-table th { padding: 10px 12px; text-align: left; font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--adm-muted); border-bottom: 1px solid var(--adm-line); white-space: nowrap; }
@@ -301,7 +309,14 @@ a.adm-row:active { background: var(--adm-l3); }
 .adm-toggle[aria-checked="true"] i::after { transform: translateX(16px); background: var(--adm-on-fill); }
 .adm-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .adm-filter .adm-input { flex: 1 1 220px; width: auto; max-width: 480px; }
-.adm-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--adm-line); }
+.adm-tabs {
+  display: flex; overflow-x: auto; border-bottom: 1px solid var(--adm-line);
+  background:
+    linear-gradient(to right, var(--adm-ground) 60%, transparent) left / 30px 100% no-repeat local,
+    linear-gradient(to left, var(--adm-ground) 60%, transparent) right / 30px 100% no-repeat local,
+    linear-gradient(to right, rgb(99 224 143 / 45%), transparent) left / 18px 100% no-repeat scroll,
+    linear-gradient(to left, rgb(99 224 143 / 45%), transparent) right / 18px 100% no-repeat scroll;
+}
 .adm-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-mono); font-size: 14px; color: var(--adm-muted); white-space: nowrap; }
 .adm-tabs [role="tab"][aria-selected="true"] { color: var(--adm-go); box-shadow: inset 0 -2px 0 var(--adm-signal); }
 .adm-record { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }

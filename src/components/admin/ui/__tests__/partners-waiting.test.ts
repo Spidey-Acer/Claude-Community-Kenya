@@ -11,7 +11,7 @@ const can = (role: UserRole) => (r: Parameters<typeof hasPermission>[1], a: Para
 describe("partner applications in the admin shell", () => {
   it.each(["MODERATOR", "MEMBER"] as const)("%s reads nothing", async (role) => {
     expect(await countNewPartners(can(role))).toBe(0)
-    expect(await oldestNewPartners(can(role), 5)).toEqual([])
+    expect(await oldestNewPartners(can(role))).toEqual([])
     expect(count).not.toHaveBeenCalled()
     expect(findMany).not.toHaveBeenCalled()
   })

@@ -2,9 +2,13 @@
 
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react"
 
-export function Tabs({ label, tabs }: { label: string; tabs: { id: string; label: string; panel: ReactNode }[] }) {
+export function Tabs({ label, tabs, initial }: { label: string; tabs: { id: string; label: string; panel: ReactNode; /** Stays mounted once opened, so typed work survives a switch. */ keep?: boolean }[]; initial?: string }) {
   const base = useId()
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => Math.max(0, tabs.findIndex((t) => t.id === initial)))
+
+  const [opened, setOpened] = useState<string[]>([])
+  const current = tabs[index]?.id
+  if (current && !opened.includes(current)) setOpened([...opened, current])
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
@@ -24,7 +28,13 @@ export function Tabs({ label, tabs }: { label: string; tabs: { id: string; label
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-${tabs[index]?.id}`}>{tabs[index]?.panel}</div>
+      <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-${tabs[index]?.id}`}>
+        {tabs.map((tab, i) =>
+          i === index || (tab.keep && opened.includes(tab.id)) ? (
+            <div key={tab.id} hidden={i !== index}>{tab.panel}</div>
+          ) : null
+        )}
+      </div>
     </div>
   )
 }

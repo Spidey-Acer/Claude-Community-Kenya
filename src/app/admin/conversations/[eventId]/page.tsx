@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { AdminHeader } from "@/components/admin/AdminHeader"
+import { PageHeader } from "@/components/admin/ui/PageHeader"
 import { ConversationsManager } from "@/components/admin/conversations/ConversationsManager"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
@@ -89,20 +89,17 @@ export default async function ConversationsManagePage({
     : null
 
   return (
-    <div>
-      <AdminHeader title={eventFields.title} />
-      <div className="p-4 md:p-6 max-w-5xl space-y-4">
-        <Link href="/admin/conversations" className="flex items-center gap-1.5 text-xs font-mono text-[#555] hover:text-[#ccc] transition-colors">
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Conversations
-        </Link>
-
-        <ConversationsManager
-          event={{ id: eventFields.id, slug: eventFields.slug, title: eventFields.title }}
-          initialPage={page}
-          initialSessions={sessions}
-        />
-      </div>
+    <div className="adm-content">
+      <Link href="/admin/conversations" className="adm-btn justify-self-start self-start" data-variant="ghost">
+        <ArrowLeft size={16} aria-hidden="true" />
+        All conversations
+      </Link>
+      <PageHeader title={eventFields.title} />
+      <ConversationsManager
+        event={{ id: eventFields.id, slug: eventFields.slug, title: eventFields.title }}
+        initialPage={page}
+        initialSessions={sessions}
+      />
     </div>
   )
 }

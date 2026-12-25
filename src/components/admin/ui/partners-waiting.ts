@@ -11,12 +11,11 @@ export async function countNewPartners(can: Can): Promise<number> {
   return prisma.impactLabPartnerApplication.count({ where: { status: "NEW" } })
 }
 
-export async function oldestNewPartners(can: Can, take: number) {
+export async function oldestNewPartners(can: Can) {
   if (!can("partners", "view")) return []
   return prisma.impactLabPartnerApplication.findMany({
     where: { status: "NEW" },
     orderBy: { createdAt: "asc" },
-    take,
     select: { id: true, orgName: true, contactName: true, createdAt: true },
   })
 }
