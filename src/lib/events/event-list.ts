@@ -10,7 +10,7 @@
  */
 
 import { formatMonth } from "@/lib/dates"
-import { isEventOnNow, isEventPast } from "@/lib/event-dates"
+import { isComingUp, isEventOnNow, isEventPast } from "@/lib/event-dates"
 import type { Event } from "@/lib/types"
 
 export type EventAction = "register" | "sold-out" | "ended" | "on-now" | "none"
@@ -116,7 +116,7 @@ export function eventAction(event: Event): EventAction {
   if (isOver(event)) return "ended"
   if (isOnNow(event)) return "on-now"
   if (event.status === "sold-out") return "sold-out"
-  const isOpen = event.status === "upcoming" || event.status === "registration-open"
-  if (isOpen && (event.registrationUrl || event.lumaUrl)) return "register"
+  // Sold out has returned above, so what is left of coming up is open.
+  if (isComingUp(event.status) && (event.registrationUrl || event.lumaUrl)) return "register"
   return "none"
 }

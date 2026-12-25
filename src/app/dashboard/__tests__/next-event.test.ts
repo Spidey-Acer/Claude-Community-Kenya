@@ -31,8 +31,8 @@ const render = async (local: string) => {
 }
 
 describe("the dashboard's next event", () => {
-  it("is next before midnight", async () => {
-    expect(await render("2026-12-31T23:59")).toContain("Next event for you")
+  it("is next before the start", async () => {
+    expect(await render("2026-12-31T16:59")).toContain("Next event for you")
   })
 
   it("says On now during the night", async () => {

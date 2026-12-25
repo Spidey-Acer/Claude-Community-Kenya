@@ -107,8 +107,8 @@ export function KaribuEventDetail({
   const isPast = action === "ended" || event.status === "completed" || isEventPast(event.date, event.time);
   const headline = splitTitleCity(event.title).title;
   const shortDate = formatDay(event.date, "weekday-short");
-  const canMakeAttendingCard =
-    !isPast && (event.status === "upcoming" || event.status === "registration-open" || event.status === "sold-out");
+  // Outlasts a same-day end: people still make their card that evening.
+  const canMakeAttendingCard = Boolean(event.cardOpen);
 
   // The About tab: everything in the body except the winners and judges
   // sections, which get their own tabs below.
