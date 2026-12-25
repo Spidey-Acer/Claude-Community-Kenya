@@ -85,13 +85,13 @@ export function ProfileEditor({
     return (
       <div className="flex flex-wrap items-start gap-4 rounded-card border border-sand bg-paper-card p-5">
         <div className="flex-1 min-w-0">
-          <p className="font-inter text-caption text-ink-muted mb-2">
+          <p className="sr-only">
             Your profile
           </p>
           <p className="font-inter text-small text-ink">
             {initialFirstName} {initialLastName}
           </p>
-          <p className="mt-1 font-inter text-caption text-ink-muted">{email}</p>
+          <p className="mt-1 break-all font-inter text-caption text-ink-muted">{email}</p>
           {initialPhone && (
             <p className="mt-1 font-inter text-caption text-ink-muted">{initialPhone}</p>
           )}
