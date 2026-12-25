@@ -73,7 +73,7 @@ describe.each([
   ["the Finale, across the year", "2026-12-31", FINALE, night("2026-12-31", "2027-01-01", "2027-01-02")],
   ["the Health Lab", "2026-11-28", HEALTH_LAB, night("2026-11-28", "2026-11-29", "2026-11-30")],
 ])("%s", (_name, date, time, moments) => {
-  it.each(moments.map((moment, i) => [moment, i === 1 || i === 2, i >= 3] as const))("at %s", (moment, onNow, over) => {
+  it.each(moments.map((moment, i) => [moment, i <= 2, i >= 3] as const))("at %s", (moment, onNow, over) => {
     at(moment)
     expect(isEventOnNow(date, time)).toBe(onNow)
     expect(isEventPast(date, time)).toBe(over)
@@ -89,13 +89,13 @@ describe.each([
 })
 
 describe.each([
-  ["a same-day text", "5 PM to 8 PM EAT"],
-  ["unreadable text", "All night, bring snacks"],
-])("%s keeps the old rule", (_name, time) => {
+  ["a same-day text", "5 PM to 8 PM EAT", true],
+  ["unreadable text", "All night, bring snacks", false],
+])("%s ends with its day", (_name, time, starts) => {
   it.each(night("2026-12-31", "2027-01-01", "2027-01-02").map((moment, i) => [moment, i >= 1] as const))("at %s", (moment, over) => {
     at(moment)
     expect(isEventPast("2026-12-31", time)).toBe(over)
-    expect(isEventOnNow("2026-12-31", time)).toBe(false)
+    expect(isEventOnNow("2026-12-31", time)).toBe(starts && !over)
   })
 })
 
@@ -163,8 +163,8 @@ describe("the band", () => {
     expect(copy.text).toMatch(/^On now: /)
     expect(copy.linkText).not.toBe("Save your seat")
   })
-  it("is unchanged before midnight", () => {
-    at("2026-12-31T23:59")
+  it("is unchanged before the start", () => {
+    at("2026-12-31T16:59")
     expect(buildBandCopy({ ...input, nextEvent: event("2026-12-31", FINALE) }).linkText).toBe("Save your seat")
   })
 })

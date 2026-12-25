@@ -45,6 +45,31 @@ const NAMED_END = new RegExp(
   "gi",
 )
 
+/**
+ * The start in "5 PM Thu 31 Dec to ...": a time the text opens with, after at
+ * most "from", a weekday and a date. A bare hour ("5-8 pm") is not read.
+ */
+const NAMED_START = new RegExp(
+  [
+    String.raw`^\s*(?:from\s+)?(?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\b\.?,?\s*)?`,
+    String.raw`(?:\d{1,2}\s+(?:${MONTHS.join("|")})[a-z]*\b,?\s*)?`,
+    // Groups: 12-hour hour, minutes, "a" or "p"; else 24-hour hour, minutes.
+    String.raw`(?:(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s?m\b|([01]?\d|2[0-3]):([0-5]\d))`,
+  ].join(""),
+  "i",
+)
+
+/** When the time text says the event starts, or null when it does not say readably. */
+function namedStart(day: number, time: string): number | null {
+  const match = NAMED_START.exec(time)
+  if (!match) return null
+  const [, hour, minute, half, hour24, minute24] = match
+  if (half && (Number(hour) < 1 || Number(hour) > 12)) return null
+  const hours = half ? (Number(hour) % 12) + (half.toLowerCase() === "p" ? 12 : 0) : Number(hour24)
+  const minutes = Number((half ? minute : minute24) ?? 0)
+  return day + hours * HOUR_MS + minutes * 60 * 1000 - EAT_OFFSET_MS
+}
+
 /** Midnight UTC of the event's day in epoch ms; NaN when the date cannot be read. */
 function dayStart(date: string | Date): number {
   if (typeof date === "string") return Date.parse(`${date}T00:00:00Z`)
@@ -70,12 +95,15 @@ function namedEnd(day: number, time: string): number | null {
   return null
 }
 
-/** The Nairobi midnight that closes the event's day, and the instant the event ends. */
-function eventBounds(date: string | Date, time?: string | null): { midnight: number; end: number } | null {
+/**
+ * The instants the event is on between. Without a readable start it is on only
+ * from the Nairobi midnight that closes its day.
+ */
+function eventBounds(date: string | Date, time?: string | null): { from: number; end: number } | null {
   const day = dayStart(date)
   if (Number.isNaN(day)) return null
   const midnight = day + DAY_MS - EAT_OFFSET_MS
-  return { midnight, end: (time ? namedEnd(day, time) : null) ?? midnight }
+  return { from: (time ? namedStart(day, time) : null) ?? midnight, end: (time ? namedEnd(day, time) : null) ?? midnight }
 }
 
 /**
@@ -123,10 +151,10 @@ export function isEventPast(date: string | Date, time?: string | null): boolean 
   return bounds !== null && Date.now() >= bounds.end
 }
 
-/** True from the midnight after the event's day until its later end. */
+/** True from the event's start, when its time text gives one, until its end. */
 export function isEventOnNow(date: string | Date, time?: string | null): boolean {
   const bounds = eventBounds(date, time)
-  return bounds !== null && Date.now() >= bounds.midnight && Date.now() < bounds.end
+  return bounds !== null && Date.now() >= bounds.from && Date.now() < bounds.end
 }
 
 const EVENT_STATUS_MAP: Record<EventRow["status"], Event["status"]> = {
