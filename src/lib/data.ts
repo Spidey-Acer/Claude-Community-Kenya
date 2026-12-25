@@ -374,13 +374,6 @@ export async function getGuideBySlug(slug: string): Promise<GuideView | null> {
   return row ? mapPrismaGuide(row) : null
 }
 
-export async function getPublishedGuideSlugs(): Promise<string[]> {
-  const rows = await prisma.guide.findMany({
-    where: { publishedAt: { not: null } },
-    select: { slug: true },
-  })
-  return rows.map((r) => r.slug)
-}
 
 export async function getProjects(): Promise<ProjectView[]> {
   const rows = await prisma.project.findMany({
