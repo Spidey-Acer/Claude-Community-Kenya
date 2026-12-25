@@ -59,7 +59,7 @@ export async function buildKaribuPrompt(): Promise<string> {
     .filter((e) => !isEventPast(e.date, e.time))
     .map(
       (e) =>
-        `- "${e.title}" — ${e.city} — ${e.date} — for: ${e.audiences?.join(", ") || "all"}${isEventOnNow(e.date, e.time) ? " — on now" : ""}`
+        `- "${e.title}" — ${e.city} — ${e.date} — for: ${e.audiences?.join(", ") || "all"}${e.status === "sold-out" ? " — sold out" : ""}${isEventOnNow(e.date, e.time) ? " — on now" : ""}`
     )
     .join("\n");
 
