@@ -3,7 +3,7 @@ import { ArrowDown } from "lucide-react";
 import type { Event } from "@/lib/types";
 import type { HomeData, LatestReport } from "@/lib/home/home-data";
 import type { PublicPhotos } from "@/lib/hidden-photos";
-import { formatDay } from "@/lib/dates";
+import { formatDay, recapDate } from "@/lib/dates";
 import { isOnNow } from "@/lib/events/event-list";
 import { FaqAccordion } from "./FaqAccordion";
 import { Button, SiteImage, Slab, SlabMotion, TYPE_LABEL, WRAP, eventDayMonth, splitEventTitle, splitTitleCity } from "./kit";
@@ -229,7 +229,7 @@ function Calendar({ nextEvent, seasonLive, season, seasonDates, seasonHeld, last
 
 function Report({ report, healthLabCover }: { report: LatestReport; healthLabCover?: StaticPhoto }) {
   const { title, city } = splitTitleCity(report.title);
-  const date = formatDay(report.date);
+  const date = recapDate(report.published ? undefined : report.date, report.date);
   return (
     <section aria-labelledby="report-title" className={WRAP}>
       <div className={styles.report} data-slab-group>
