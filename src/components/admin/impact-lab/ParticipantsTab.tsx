@@ -8,6 +8,7 @@ import type { ParticipantRow } from "./types"
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
 import { findAtDoor } from "./checkinSearch"
+import { onboardingBody, onboardingConfirmation, type EmailGroup } from "./onboardingMail"
 
 const EXPERIENCE = ["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const
 
@@ -19,8 +20,6 @@ interface Track {
 
 const title = (v: string) => v.charAt(0) + v.slice(1).toLowerCase()
 
-/** Which slice of the cohort a notify blast targets — see /api/admin/impact-lab/notify. */
-type EmailGroup = "all" | "first" | "second"
 const GROUP_LABEL: Record<EmailGroup, string> = { all: "All", first: "1st half", second: "2nd half" }
 
 interface NotifyResult {
@@ -139,6 +138,7 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
   const [notifying, setNotifying] = useState<EmailGroup | null>(null)
   const [notifyResult, setNotifyResult] = useState<NotifyResult | null>(null)
   const [eventTracks, setEventTracks] = useState<Track[]>([])
+  const [eventName, setEventName] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [removing, setRemoving] = useState<ParticipantRow | null>(null)
   const [emailing, setEmailing] = useState<EmailGroup | null>(null)
@@ -147,10 +147,12 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
   // of free-text interests — same source EventsTab's editor writes to.
   useEffect(() => {
     let active = true
-    apiGet<{ events: { cohort: string; tracks?: Track[] }[] }>("/api/admin/impact-lab/events")
+    apiGet<{ events: { cohort: string; name?: string; tracks?: Track[] }[] }>("/api/admin/impact-lab/events")
       .then((data) => {
         if (!active) return
-        setEventTracks(data.events.find((e) => e.cohort === cohort)?.tracks ?? [])
+        const event = data.events.find((e) => e.cohort === cohort)
+        setEventTracks(event?.tracks ?? [])
+        setEventName(event?.name ?? null)
       })
       .catch(() => {
         if (active) setEventTracks([])
@@ -254,17 +256,6 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
     }
   }
 
-  /** Who a group reaches, for the confirmation. */
-  function recipients(group: EmailGroup) {
-    const n = participants.length
-    const firstHalf = Math.ceil(n / 2)
-    return group === "all"
-      ? `all ${n} participants`
-      : group === "first"
-        ? `the first half (about ${firstHalf} of ${n} participants)`
-        : `the second half (about ${n - firstHalf} of ${n} participants)`
-  }
-
   async function sendOnboardingEmails(group: EmailGroup) {
     setEmailing(null)
     setNotifying(group)
@@ -274,7 +265,7 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
       const result = await apiSend<NotifyResult>(
         "/api/admin/impact-lab/notify",
         "POST",
-        { type: "onboarding", group }
+        onboardingBody(cohort, group)
       )
       setNotifyResult(result)
     } catch (e) {
@@ -682,7 +673,7 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
       <ConfirmDialog
         open={emailing !== null}
         title="Send real email?"
-        description={emailing ? `Email account-setup instructions to ${recipients(emailing)}? A sent email cannot be recalled.` : ""}
+        description={emailing ? onboardingConfirmation(cohort, eventName, emailing, participants.length) : ""}
         confirmLabel="Send email"
         onCancel={() => setEmailing(null)}
         onConfirm={() => emailing && void sendOnboardingEmails(emailing)}
