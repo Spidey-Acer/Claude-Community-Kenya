@@ -4,12 +4,21 @@ import { blogCoverSchema } from "@/lib/blog-cover"
 import { zodSanitizeString, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { toSlug } from "@/lib/utils"
 import { BlogStatus, Audience, Intent, type BlogPost } from "@/generated/prisma/client"
-import { recordAudit, type Actor, type AdminOptions, type Db, type NotFound, type Saved } from "./common"
+import {
+  changedFields,
+  recordAudit,
+  stillAtLeast,
+  type Actor,
+  type AdminOptions,
+  type Db,
+  type NotFound,
+  type Saved,
+} from "./common"
 
 const blogSchema = z.object({
-  title: z.string().min(3).max(200).transform(zodSanitizeString),
-  excerpt: z.string().min(10).max(500).transform(zodSanitizeString),
-  content: z.string().min(50).transform(zodSanitizeMultilineText()),
+  title: z.string().min(3).max(200).transform(zodSanitizeString).pipe(stillAtLeast(3)),
+  excerpt: z.string().min(10).max(500).transform(zodSanitizeString).pipe(stillAtLeast(10)),
+  content: z.string().min(50).transform(zodSanitizeMultilineText()).pipe(stillAtLeast(50)),
   coverImage: blogCoverSchema,
   author: z.string().max(100).transform(zodSanitizeString),
   tags: z.array(z.string().max(50).transform(zodSanitizeString)).max(10),
@@ -21,9 +30,9 @@ const blogSchema = z.object({
 })
 
 const updateSchema = z.object({
-  title: z.string().min(3).max(200).transform(zodSanitizeString).optional(),
-  excerpt: z.string().min(10).max(500).transform(zodSanitizeString).optional(),
-  content: z.string().min(50).transform(zodSanitizeMultilineText()).optional(),
+  title: z.string().min(3).max(200).transform(zodSanitizeString).pipe(stillAtLeast(3)).optional(),
+  excerpt: z.string().min(10).max(500).transform(zodSanitizeString).pipe(stillAtLeast(10)).optional(),
+  content: z.string().min(50).transform(zodSanitizeMultilineText()).pipe(stillAtLeast(50)).optional(),
   coverImage: blogCoverSchema,
   author: z.string().max(100).transform(zodSanitizeString).optional(),
   tags: z.array(z.string().max(50).transform(zodSanitizeString)).max(10).optional(),
@@ -81,17 +90,16 @@ export async function updateBlogPost(
 
   const wasPublished = existing.status !== "PUBLISHED" && values.status === "PUBLISHED"
 
-  const updated = await db.blogPost.update({
-    where: { id },
-    data: {
-      ...values,
-      ...(wasPublished ? { publishedAt: new Date() } : {}),
-    },
-  })
+  const data = {
+    ...values,
+    ...(wasPublished ? { publishedAt: new Date() } : {}),
+  }
+  const updated = await db.blogPost.update({ where: { id }, data })
 
+  const action = values.status === "PUBLISHED" ? "PUBLISH" : "UPDATE"
   await recordAudit(
     actor,
-    { action: values.status === "PUBLISHED" ? "PUBLISH" : "UPDATE", entity: "BlogPost", entityId: id },
+    { action, entity: "BlogPost", entityId: id, changes: changedFields(existing, data) },
     db,
     options,
   )

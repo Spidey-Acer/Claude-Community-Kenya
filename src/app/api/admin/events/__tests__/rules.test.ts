@@ -120,7 +120,50 @@ describe("update", () => {
       data: { title: "New name", highlights: [" <b>x</b> "], posterUrl: null, date: new Date(event.date) },
     })
     expect(audit()).toMatchObject({ action: "UPDATE", entity: "Event", entityId: "evt-1" })
+    expect(audit().changes).toEqual({
+      title: { old: "Old title", new: "New name" },
+      highlights: { old: null, new: [" <b>x</b> "] },
+      date: { old: null, new: event.date },
+    })
+  })
+
+  it("audits only what changed, and cuts long text with its full length noted", async () => {
+    db.event.findUnique.mockResolvedValueOnce({
+      id: "evt-1", title: "Same", date: new Date(event.date), agenda: ["Talk"], fullDescription: "a".repeat(2500),
+    })
+    const fullDescription = "b".repeat(1999) + "\u{1F600}" + "c".repeat(100)
+    await PATCH(request("PATCH", { title: "Same", date: event.date, agenda: ["Talk"], fullDescription }), context)
+    expect(audit().changes).toEqual({
+      fullDescription: {
+        old: { text: "a".repeat(2000), length: 2500 },
+        // Cut one short rather than splitting the emoji.
+        new: { text: "b".repeat(1999), length: fullDescription.length },
+      },
+    })
+  })
+
+  it("leaves changes out when nothing changed", async () => {
+    db.event.findUnique.mockResolvedValueOnce({ id: "evt-1", title: "Same" })
+    await PATCH(request("PATCH", { title: "Same" }), context)
     expect(audit().changes).toBeUndefined()
+  })
+
+  it.each([
+    ["title", "<b></b><i></i>"],
+    ["title", "<em>ab</em>"],
+    ["description", "<p></p><br/><br/>"],
+  ])("refuses a %s that cleans down too short: %s", async (field, value) => {
+    for (const response of [
+      await PATCH(request("PATCH", { [field]: value }), context),
+      await POST(request("POST", { ...event, [field]: value })),
+    ]) {
+      expect(response.status).toBe(400)
+      const body = await response.json()
+      expect(body.error).toBe("Validation failed")
+      expect(body.details).toMatchObject([{ code: "too_small", path: [field] }])
+    }
+    expect(db.event.update).not.toHaveBeenCalled()
+    expect(db.event.create).not.toHaveBeenCalled()
   })
 
   it("answers 404 for an unknown event", async () => {

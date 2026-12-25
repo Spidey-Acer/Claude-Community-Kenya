@@ -68,13 +68,25 @@ describe("create and update", () => {
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 
-  it("nulls the text fields a partial update leaves out", async () => {
+  it("changes only the fields a partial update sends", async () => {
     expect((await PATCH(request("PATCH", { featured: true }), context)).status).toBe(200)
-    expect(db.meetupPhoto.update).toHaveBeenCalledWith({
-      where: { id: "p1" },
-      data: { featured: true, thumbnailUrl: null, alt: null, caption: null, photographer: null, takenAt: null },
-    })
+    expect(db.meetupPhoto.update.mock.calls[0][0].data).toStrictEqual({ featured: true })
     expect(logAudit).not.toHaveBeenCalled()
+  })
+
+  it.each([null, ""])("clears the fields sent as %j", async (empty) => {
+    const cleared = { thumbnailUrl: empty, alt: empty, caption: empty, photographer: empty, takenAt: empty }
+    expect((await PATCH(request("PATCH", cleared), context)).status).toBe(200)
+    expect(db.meetupPhoto.update.mock.calls[0][0].data).toStrictEqual({
+      thumbnailUrl: null, alt: null, caption: null, photographer: null, takenAt: null,
+    })
+  })
+
+  // The body PhotoEditForm sends once a person has emptied its fields.
+  it("clears what a person empties in the edit form, and keeps the thumbnail it never sends", async () => {
+    const form = { caption: null, alt: null, photographer: null, eventId: "evt-1", featured: false, order: 0, takenAt: null }
+    expect((await PATCH(request("PATCH", form), context)).status).toBe(200)
+    expect(db.meetupPhoto.update.mock.calls[0][0].data).toStrictEqual(form)
   })
 })
 

@@ -3,11 +3,20 @@ import { z } from "zod"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { toSlug } from "@/lib/utils"
 import { EventType, EventStatus, Audience, Intent, type Event } from "@/generated/prisma/client"
-import { recordAudit, type Actor, type AdminOptions, type Db, type NotFound, type Saved } from "./common"
+import {
+  changedFields,
+  recordAudit,
+  stillAtLeast,
+  type Actor,
+  type AdminOptions,
+  type Db,
+  type NotFound,
+  type Saved,
+} from "./common"
 
 const eventSchema = z.object({
-  title: z.string().min(3).max(200).transform(zodSanitizeString),
-  description: z.string().min(10).max(500).transform(zodSanitizeString),
+  title: z.string().min(3).max(200).transform(zodSanitizeString).pipe(stillAtLeast(3)),
+  description: z.string().min(10).max(500).transform(zodSanitizeString).pipe(stillAtLeast(10)),
   fullDescription: z.string().max(5000).optional().transform(v => v ? zodSanitizeMultilineText(5000)(v) : undefined),
   date: z.string().datetime(),
   time: z.string().max(50).transform(zodSanitizeString),
@@ -31,8 +40,8 @@ const eventSchema = z.object({
 })
 
 const updateSchema = z.object({
-  title: z.string().min(3).max(200).transform(zodSanitizeString).optional(),
-  description: z.string().min(10).max(500).transform(zodSanitizeString).optional(),
+  title: z.string().min(3).max(200).transform(zodSanitizeString).pipe(stillAtLeast(3)).optional(),
+  description: z.string().min(10).max(500).transform(zodSanitizeString).pipe(stillAtLeast(10)).optional(),
   fullDescription: z.string().max(5000).optional().transform(v => v ? zodSanitizeMultilineText(5000)(v) : undefined),
   date: z.string().datetime().optional(),
   time: z.string().max(50).transform(zodSanitizeString).optional(),
@@ -97,15 +106,14 @@ export async function updateEvent(
   const existing = await db.event.findUnique({ where: { id } })
   if (!existing) return { ok: false, reason: "not_found" }
 
-  const updated = await db.event.update({
-    where: { id },
-    data: {
-      ...values,
-      ...(values.date ? { date: new Date(values.date) } : {}),
-    },
-  })
+  const data = {
+    ...values,
+    ...(values.date ? { date: new Date(values.date) } : {}),
+  }
+  const updated = await db.event.update({ where: { id }, data })
 
-  await recordAudit(actor, { action: "UPDATE", entity: "Event", entityId: id }, db, options)
+  const changes = changedFields(existing, data)
+  await recordAudit(actor, { action: "UPDATE", entity: "Event", entityId: id, changes }, db, options)
   return { ok: true, record: updated }
 }
 
@@ -131,31 +139,49 @@ export async function deleteEvent(
 }
 
 export interface EventDeleteImpact {
-  guests: number
-  questionSessions: number
-  questions: number
-  contributions: number
-  conversationsPages: number
-  /** Kept on delete, but no longer tied to an event, so no album shows them. */
-  photos: number
+  /** Removed with the event. */
+  deleted: {
+    guests: number
+    questionSessions: number
+    questions: number
+    contributions: number
+    conversationsPages: number
+  }
+  /** Kept, but no longer tied to an event. */
+  unlinked: {
+    /** No album shows them. */
+    photos: number
+    communitySubmissions: number
+    /** Impact Lab events that report back to this Conversations event. */
+    conversationsLinks: number
+    /** Impact Lab cohorts that ran at this event. */
+    cohortLinks: number
+    /** No foreign key: they keep the id of the event that is gone. */
+    demoRequests: number
+  }
 }
 
-/** The linked rows deleteEvent takes with it. */
+/** The linked rows deleteEvent takes with it, and those it leaves behind. */
 export async function eventDeleteImpact(id: string, db: Db): Promise<Saved<EventDeleteImpact> | NotFound> {
   const existing = await db.event.findUnique({ where: { id }, select: { id: true } })
   if (!existing) return { ok: false, reason: "not_found" }
 
   // One at a time: inside a transaction there is only one connection.
   const where = { eventId: id }
-  const guests = await db.eventGuest.count({ where })
-  const questionSessions = await db.eventQuestionSession.count({ where })
-  const questions = await db.eventQuestion.count({ where: { session: where } })
-  const contributions = await db.eventContribution.count({ where })
-  const conversationsPages = await db.conversationsPage.count({ where })
-  const photos = await db.meetupPhoto.count({ where })
-
-  return {
-    ok: true,
-    record: { guests, questionSessions, questions, contributions, conversationsPages, photos },
+  const deleted = {
+    guests: await db.eventGuest.count({ where }),
+    questionSessions: await db.eventQuestionSession.count({ where }),
+    questions: await db.eventQuestion.count({ where: { session: where } }),
+    contributions: await db.eventContribution.count({ where }),
+    conversationsPages: await db.conversationsPage.count({ where }),
   }
+  const unlinked = {
+    photos: await db.meetupPhoto.count({ where }),
+    communitySubmissions: await db.communitySubmission.count({ where }),
+    conversationsLinks: await db.impactLabEvent.count({ where: { conversationsEventId: id } }),
+    cohortLinks: await db.impactLabEvent.count({ where: { publicEventId: id } }),
+    demoRequests: await db.demoRequest.count({ where }),
+  }
+
+  return { ok: true, record: { deleted, unlinked } }
 }
