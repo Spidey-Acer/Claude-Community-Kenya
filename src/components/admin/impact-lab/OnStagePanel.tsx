@@ -185,7 +185,7 @@ export function OnStagePanel({ cohort }: { cohort: string }) {
             </div>
 
             <div className="lab-actions items-end">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_220px]">
                 <Select
                   label="Team to put on stage"
                   value={choice}

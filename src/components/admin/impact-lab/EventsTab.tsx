@@ -6,7 +6,6 @@ import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
 import { FilterBar } from "@/components/admin/ui/FilterBar"
 import { Panel } from "@/components/admin/ui/Panel"
-import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { apiGet, apiSend } from "./api"
 
 /**
@@ -23,6 +22,14 @@ import { apiGet, apiSend } from "./api"
  */
 
 type EventStatus = "DRAFT" | "LIVE" | "CLOSED" | "ARCHIVED"
+
+// The shared StatusBadge knows none of these but Draft and Archived.
+const STATUS_BADGE: Record<EventStatus, [tone: string, label: string]> = {
+  DRAFT: ["done", "Draft"],
+  LIVE: ["go", "Live"],
+  CLOSED: ["wait", "Closed"],
+  ARCHIVED: ["done", "Archived"],
+}
 
 /** Mirrors src/lib/impact-lab/tracks.ts's `Track` — the client's own copy
  * so this file doesn't need to import the (server-flavoured) zod schema.
@@ -373,7 +380,7 @@ export function EventsTab() {
         <Panel title="New event">
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-org">
                 Organisation
               </label>
@@ -391,7 +398,7 @@ export function EventsTab() {
                 ))}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-cohort">
                 Cohort slug
               </label>
@@ -406,7 +413,7 @@ export function EventsTab() {
                 Lowercase letters, digits and hyphens only.
               </p>
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-name">
                 Name
               </label>
@@ -417,7 +424,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-dates">
                 Dates
               </label>
@@ -429,7 +436,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-title-lead">
                 Title lead
               </label>
@@ -440,7 +447,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-title-accent">
                 Title accent
               </label>
@@ -451,7 +458,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1 sm:col-span-2">
+            <div className="adm-field sm:col-span-2">
               <label className={LEGEND} htmlFor="event-location">
                 Location
               </label>
@@ -462,7 +469,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1 sm:col-span-2">
+            <div className="adm-field sm:col-span-2">
               <label className={LEGEND} htmlFor="event-format-note">
                 Format note
               </label>
@@ -474,7 +481,7 @@ export function EventsTab() {
                 className={`${FIELD} resize-y`}
               />
             </div>
-            <div className="space-y-1 sm:col-span-2">
+            <div className="adm-field sm:col-span-2">
               <label className={LEGEND} htmlFor="event-ground-rules">
                 Ground rules (optional)
               </label>
@@ -538,7 +545,9 @@ export function EventsTab() {
                     {new Date(event.createdAt).toLocaleDateString("en-KE", { dateStyle: "medium" })}
                   </p>
                 </div>
-                <StatusBadge status={event.status} />
+                <span className="adm-badge" data-tone={STATUS_BADGE[event.status][0]}>
+                  {STATUS_BADGE[event.status][1]}
+                </span>
               </div>
 
               <div className="lab-form">

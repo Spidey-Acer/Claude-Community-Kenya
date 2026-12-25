@@ -334,7 +334,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="lab-actions">
         <button
           onClick={numberTables}
           disabled={numberingTables}
@@ -451,8 +451,8 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
 
             <div className="space-y-1">
               {team.memberIds.map((id) => (
-                <div key={id} className="flex items-center justify-between gap-2 text-sm text-[var(--adm-text-2)]">
-                  <span className="min-w-0 flex-1 break-words">{directory.get(id)?.fullName ?? id}</span>
+                <div key={id} className="lab-member text-sm text-[var(--adm-text-2)]">
+                  <span>{directory.get(id)?.fullName ?? id}</span>
                   <select
                     aria-label={`Move ${directory.get(id)?.fullName ?? id}`}
                     value={team.id}
@@ -461,7 +461,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                       const value = e.target.value
                       move(id, value === "__unassign__" ? null : value)
                     }}
-                    className="adm-input max-w-[55%] shrink-0"
+                    className="adm-input"
                   >
                     {result.teams.map((t) => (
                       <option key={t.id} value={t.id}>{t.name}</option>
@@ -506,8 +506,8 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
         <div className="lab-box space-y-2 text-sm text-[var(--adm-text-2)]">
           <span className="text-[var(--adm-muted)]">Unassigned:</span>
           {result.unassignedIds.map((id) => (
-            <div key={id} className="flex items-center justify-between gap-2">
-              <span className="truncate">{directory.get(id)?.fullName ?? id}</span>
+            <div key={id} className="lab-member">
+              <span>{directory.get(id)?.fullName ?? id}</span>
               <select
                 aria-label={`Add ${directory.get(id)?.fullName ?? id} to a team`}
                 value=""
@@ -515,7 +515,7 @@ export function RunDetail({ runId, directory, onChanged }: RunDetailProps) {
                 onChange={(e) => {
                   if (e.target.value) move(id, e.target.value)
                 }}
-                className="adm-input max-w-[55%] shrink-0"
+                className="adm-input"
               >
                 <option value="" disabled>Add to…</option>
                 {result.teams.map((t) => (
