@@ -133,6 +133,28 @@ describe("lookup matching", () => {
   })
 })
 
+describe("lookup through a night that runs past midnight", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each([
+    ["2027-01-01T00:01:00+03:00", true],
+    ["2027-01-01T07:59:00+03:00", true],
+    ["2027-01-01T08:00:00+03:00", false],
+  ])("at %s", async (now, found) => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(now))
+    vi.mocked(prisma.event.findUnique).mockResolvedValue({
+      id: "e-open",
+      status: "UPCOMING",
+      date: new Date("2026-12-31T00:00:00Z"),
+      time: "5 PM Thu 31 Dec to 8 AM Fri 1 Jan EAT",
+    } as never)
+    expect(await (await lookup("night", { email: "ada@example.com" })).json()).toEqual({ found })
+  })
+})
+
 /** Identifiers of every counter spent since the last clear, as the route named them. */
 function spentIdentifiers(request: NextRequest): string[] {
   return vi.mocked(rateLimit).mock.calls.map(([, config]) => config.identifier!(request))

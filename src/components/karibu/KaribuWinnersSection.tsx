@@ -78,15 +78,15 @@ function WinnerRow({ label, cells }: { label: string; cells: EventWinnerCard[] }
 function WinnerCard({ cell }: { cell: EventWinnerCard }) {
   const face = (
     <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-sand">
+      {/* The picture takes a moment to render the first time: the initial holds the square until it covers it. */}
+      <InitialTile name={cell.projectName} />
       <SiteImage
         src={cell.imageUrl}
         alt={`${cell.caption}: ${cell.projectName}`}
         fill
         unoptimized
         className="object-contain"
-        fallback={
-          <InitialTile name={cell.projectName} />
-        }
+        fallback={false}
       />
     </div>
   );

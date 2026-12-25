@@ -12,6 +12,7 @@ vi.mock("@/auth", () => ({
 }))
 vi.mock("next/headers", () => ({ headers: headersMock }))
 vi.mock("@/lib/audit-log", () => ({ logAudit: vi.fn(), getRequestMetadata: vi.fn(() => ({})) }))
+vi.mock("@/lib/supabase", () => ({ deleteImage: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     event: { findUnique: vi.fn(async () => ({ slug: "meetup" })) },
