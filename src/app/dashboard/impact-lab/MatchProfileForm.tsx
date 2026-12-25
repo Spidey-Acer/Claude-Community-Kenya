@@ -313,7 +313,7 @@ export function MatchProfileForm({ profile, onSaved, onCancel, isNew, cohort, tr
             value={projectIdeas}
             onChange={(e) => setProjectIdeas(e.target.value)}
             className={inputClass}
-            placeholder="Anything you'd love to build this weekend"
+            placeholder="Anything you'd love to build at this event"
           />
         </div>
       </div>
