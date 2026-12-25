@@ -119,6 +119,10 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-clock { display: flex; align-items: center; gap: 8px; color: var(--adm-muted); white-space: nowrap; }
 .adm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--adm-signal); box-shadow: var(--adm-glow); }
 
+/* Anything else that sticks to the top of a page starts below the 48px prompt line. */
+.adm main .sticky.top-0 { top: 48px; }
+@media (min-width: 1024px) { .adm main .lg\:sticky.lg\:top-0 { top: 48px; } }
+
 .adm-rail {
   display: none; position: sticky; top: 0; height: 100dvh; width: 248px; flex: none;
   flex-direction: column; background: var(--adm-l1); border-right: 1px solid var(--adm-line);
@@ -258,7 +262,7 @@ a.adm-row:active { background: var(--adm-l3); }
 .adm-more > summary:hover { background: var(--adm-l2); }
 .adm-more[open] > summary { border-bottom: 1px solid var(--adm-line); }
 .adm-log { font-family: var(--font-mono); font-size: 13px; padding: 14px 12px 10px; display: grid; gap: 8px; }
-.adm-log li { display: grid; grid-template-columns: 8ch minmax(0, 1fr); gap: 10px; overflow-wrap: anywhere; }
+.adm-log li { display: grid; grid-template-columns: 13ch minmax(0, 1fr); gap: 10px; overflow-wrap: anywhere; }
 .adm-log time { color: var(--adm-muted); }
 .adm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .adm-table th { padding: 10px 12px; text-align: left; font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--adm-muted); border-bottom: 1px solid var(--adm-line); white-space: nowrap; }
