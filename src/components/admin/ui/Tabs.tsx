@@ -2,9 +2,9 @@
 
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react"
 
-export function Tabs({ label, tabs }: { label: string; tabs: { id: string; label: string; panel: ReactNode }[] }) {
+export function Tabs({ label, tabs, initial }: { label: string; tabs: { id: string; label: string; panel: ReactNode }[]; initial?: string }) {
   const base = useId()
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => Math.max(0, tabs.findIndex((t) => t.id === initial)))
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
