@@ -15,6 +15,26 @@ export const dynamic = "force-dynamic"
 
 const LOG_TIME = new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "short" })
 
+const SHOWN = 8
+
+function WaitingRows({ items }: { items: Awaited<ReturnType<typeof getWaiting>> }) {
+  return (
+    <ul className="adm-rows">
+      {items.map((item) => (
+        <li key={`${item.kind}-${item.id}`}>
+          <Link href={item.href} className="adm-row" data-heat={item.heat}>
+            <span className="adm-row-main">
+              <span className="adm-row-title">{item.title}</span>
+              <span className="adm-row-sub">{item.kind} · {item.detail}</span>
+            </span>
+            <span className="adm-row-end" aria-label={`waiting ${item.age}`}>{item.age}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default async function AdminDashboard() {
   await requireAdminSession()
   const session = await auth()
@@ -37,19 +57,15 @@ export default async function AdminDashboard() {
             {waiting.length === 0 ? (
               <EmptyState message="Nothing is waiting for you." />
             ) : (
-              <ul className="adm-rows">
-                {waiting.map((item) => (
-                  <li key={`${item.kind}-${item.id}`}>
-                    <Link href={item.href} className="adm-row" data-heat={item.heat}>
-                      <span className="adm-row-main">
-                        <span className="adm-row-title">{item.title}</span>
-                        <span className="adm-row-sub">{item.kind} · {item.detail}</span>
-                      </span>
-                      <span className="adm-row-end" aria-label={`waiting ${item.age}`}>{item.age}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <WaitingRows items={waiting.slice(0, SHOWN)} />
+                {waiting.length > SHOWN && (
+                  <details className="adm-more">
+                    <summary>Show all {waiting.length}</summary>
+                    <WaitingRows items={waiting.slice(SHOWN)} />
+                  </details>
+                )}
+              </>
             )}
           </Panel>
 
@@ -83,25 +99,25 @@ export default async function AdminDashboard() {
                 <StatTile key={f.label} label={f.label} value={f.value} href={f.href} weeks={f.weeks} series={f.series} note={`${f.recent} in 8 weeks`} />
               ))}
             </div>
+
+            {log && (
+              <Panel title="Log" flush>
+                {log.length === 0 ? (
+                  <EmptyState message="No activity recorded yet." />
+                ) : (
+                  <ul className="adm-log">
+                    {log.map((entry) => (
+                      <li key={entry.id}>
+                        <time dateTime={entry.createdAt.toISOString()}>{LOG_TIME.format(entry.createdAt)}</time>
+                        <span>{entry.userName ?? "system"}: {entry.action.toLowerCase()} {entry.entity.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            )}
           </div>
         </div>
-
-        {log && (
-          <Panel title="Log" flush>
-            {log.length === 0 ? (
-              <EmptyState message="No activity recorded yet." />
-            ) : (
-              <ul className="adm-log">
-                {log.map((entry) => (
-                  <li key={entry.id}>
-                    <time dateTime={entry.createdAt.toISOString()}>{LOG_TIME.format(entry.createdAt)}</time>
-                    <span>{entry.userName ?? "system"}: {entry.action.toLowerCase()} {entry.entity.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        )}
       </div>
     </>
   )
