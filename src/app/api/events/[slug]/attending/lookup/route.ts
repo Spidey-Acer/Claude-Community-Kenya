@@ -23,7 +23,7 @@ import { SITE_CONFIG } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 import { getRedisClient, rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
 import { visitorAddress } from "@/lib/visitor-address"
-import { eventDayEAT, startOfTodayEAT } from "@/lib/event-dates"
+import { isEventOnNow, isEventPast, isEventToday } from "@/lib/event-dates"
 import { hmacEmail, MAX_EMAIL_LENGTH, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { warnBudgetExhaustedOnce } from "@/lib/attending/warn-once"
 import { ipBucketKey, UNKNOWN_BUCKET } from "@/lib/attending/ip-bucket"
@@ -38,7 +38,6 @@ const IP_LIMIT_ON_DAY = { ...IP_LIMIT, maxRequests: 150 } as const
 // Each address cap is at most a quarter of the event's (150 of 600, 300 of 1200 allowed).
 const EVENT_LIMIT = { name: "ATTENDING_LOOKUP_EVENT", maxRequests: 600, windowInSeconds: 3600, analytics: false } as const
 const EVENT_LIMIT_ON_DAY = { ...EVENT_LIMIT, maxRequests: 1200 } as const
-const ONE_DAY_MS = 24 * 60 * 60 * 1000
 const RETRY_AFTER_SECONDS = "3600"
 const UPCOMING_STATUSES = ["UPCOMING", "REGISTRATION_OPEN"]
 /** Event slugs are lowercase letters, digits and hyphens, 1 to 120 characters. */
@@ -87,20 +86,19 @@ function clientIp(request: NextRequest): string {
 }
 
 /**
- * `openId` is the event's id when it is open for the card (upcoming status, day
- * not yet past). `onDay` picks the larger limits.
+ * `openId` is the event's id when it is open for the card (upcoming status, not
+ * yet ended). `onDay` picks the larger limits: the event's day, and past
+ * midnight until an overnight event ends.
  */
 async function findEvent(slug: string): Promise<{ openId: string | null; onDay: boolean }> {
   const event = await prisma.event.findUnique({
     where: { slug },
-    select: { id: true, status: true, date: true },
+    select: { id: true, status: true, date: true, time: true },
   })
   if (!event || !UPCOMING_STATUSES.includes(event.status)) return { openId: null, onDay: false }
-  // The day after stands for the end of an overnight event until PR #280's rule is on main.
-  const days = [new Date(), new Date(Date.now() - ONE_DAY_MS)].map(eventDayEAT)
   return {
-    openId: event.date >= startOfTodayEAT() ? event.id : null,
-    onDay: days.includes(eventDayEAT(event.date)),
+    openId: isEventPast(event.date, event.time) ? null : event.id,
+    onDay: isEventToday(event.date) || isEventOnNow(event.date, event.time),
   }
 }
 

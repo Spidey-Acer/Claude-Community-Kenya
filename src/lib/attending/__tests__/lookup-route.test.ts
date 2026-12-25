@@ -28,7 +28,7 @@ import { POST } from "@/app/api/events/[slug]/attending/lookup/route"
 
 const FUTURE = new Date(Date.now() + 7 * 24 * 3600 * 1000)
 const PAST = new Date(Date.now() - 7 * 24 * 3600 * 1000)
-const events: Record<string, { id: string; status: string; date: Date }> = {
+const events: Record<string, { id: string; status: string; date: Date; time?: string }> = {
   open: { id: "e-open", status: "UPCOMING", date: FUTURE },
   reg: { id: "e-reg", status: "REGISTRATION_OPEN", date: FUTURE },
   done: { id: "e-done", status: "COMPLETED", date: FUTURE },
@@ -130,6 +130,28 @@ describe("lookup matching", () => {
   it("rejects extra fields and over-long emails with 400", async () => {
     expect((await lookup("open", { email: "ada@example.com", name: "Ada" })).status).toBe(400)
     expect((await lookup("open", { email: `${"a".repeat(260)}@x.com` })).status).toBe(400)
+  })
+})
+
+describe("lookup through a night that runs past midnight", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each([
+    ["2027-01-01T00:01:00+03:00", true],
+    ["2027-01-01T07:59:00+03:00", true],
+    ["2027-01-01T08:00:00+03:00", false],
+  ])("at %s", async (now, found) => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(now))
+    vi.mocked(prisma.event.findUnique).mockResolvedValue({
+      id: "e-open",
+      status: "UPCOMING",
+      date: new Date("2026-12-31T00:00:00Z"),
+      time: "5 PM Thu 31 Dec to 8 AM Fri 1 Jan EAT",
+    } as never)
+    expect(await (await lookup("night", { email: "ada@example.com" })).json()).toEqual({ found })
   })
 })
 
@@ -378,7 +400,7 @@ describe("lookup slug shape and limiter errors", () => {
   })
 })
 
-// An event day runs into the next morning, so both days count as the event.
+// The larger limits last from the start of the event's day until it ends.
 describe("limits on the event's day", () => {
   const HOUR = 3600 * 1000
   const NOW = new Date("2027-03-10T12:00:00+03:00")
@@ -395,7 +417,9 @@ describe("limits on the event's day", () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(NOW)
     events.today = { id: "e-today", status: "UPCOMING", date: day("2027-03-10") }
-    events.overnight = { id: "e-night", status: "UPCOMING", date: day("2027-03-09") }
+    const night = "5 PM Tue 9 Mar to 8 PM Wed 10 Mar EAT"
+    events.overnight = { id: "e-night", status: "UPCOMING", date: day("2027-03-09"), time: night }
+    events.yesterday = { id: "e-yday", status: "UPCOMING", date: day("2027-03-09") }
     events.tomorrow = { id: "e-next", status: "UPCOMING", date: day("2027-03-11") }
   })
   afterEach(() => vi.useRealTimers())
@@ -404,6 +428,7 @@ describe("limits on the event's day", () => {
     ["today", "192.0.2.1", 150],
     ["overnight", "192.0.2.2", 150],
     ["tomorrow", "192.0.2.3", 20],
+    ["yesterday", "192.0.2.9", 20],
   ])("one address gets, for %s, %s: %i an hour", async (slug, ip, cap) => {
     expect(await granted(slug, ip, cap + 5)).toBe(cap)
   })

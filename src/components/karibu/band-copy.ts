@@ -17,6 +17,7 @@
 
 import type { Event } from "@/lib/types";
 import { formatDay } from "@/lib/dates";
+import { isEventOnNow } from "@/lib/event-dates";
 
 /** What the band renders. `href` and `linkText` travel together. */
 export interface BandCopy {
@@ -37,7 +38,7 @@ export interface BandCopyInput {
    * zero submissions.
    */
   teamsSubmitted: number | null;
-  nextEvent: Pick<Event, "slug" | "title" | "date"> | null;
+  nextEvent: Pick<Event, "slug" | "title" | "date"> & Partial<Pick<Event, "time">> | null;
   /** SiteSettings.citiesActive, already parsed. */
   citiesActive: string[];
   /** Injected for the tests; defaults to the real clock. */
@@ -202,7 +203,10 @@ function recentEventCopy(
 }
 
 /** Every DB event has a slug, so the link is always its own page, never Luma. */
-function nextEventCopy(event: Pick<Event, "slug" | "title" | "date">): BandCopy {
+function nextEventCopy(event: Pick<Event, "slug" | "title" | "date"> & Partial<Pick<Event, "time">>): BandCopy {
+  if (isEventOnNow(event.date, event.time)) {
+    return { text: `On now: ${shortEventLabel(event.title)}. `, href: `/events/${event.slug}`, linkText: "See the event" };
+  }
   return {
     text: `Next: ${shortEventLabel(event.title)}, ${formatDay(event.date, "weekday-short")}. `,
     href: `/events/${event.slug}`,

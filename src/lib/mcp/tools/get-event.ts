@@ -9,7 +9,8 @@ const strings = (list: unknown[] | undefined) => (list ?? []).filter((v): v is s
 export const getEvent = defineTool({
   name: "get_event",
   title: "Get an event",
-  description: "Use for one event's description, agenda, highlights and registration link, given its slug.",
+  description: "Use for one event's description, agenda, highlights and registration link, given its slug. " +
+    "Status on-now means it is running past midnight; registration is closed.",
   schema: z.strictObject({ slug: slugInput }),
   async run({ slug }) {
     const event = await getEventBySlug(slug)
