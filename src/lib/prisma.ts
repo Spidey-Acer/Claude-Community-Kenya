@@ -1,14 +1,14 @@
 import { PrismaClient } from "@/generated/prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
+import { createPool, TRANSACTION_MAX_WAIT_MS } from "./prisma-pool"
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
 
 function createPrismaClient() {
-  const connectionString = process.env.DATABASE_URL!
-  const adapter = new PrismaPg({ connectionString, max: 5 })
-  return new PrismaClient({ adapter })
+  const adapter = new PrismaPg(createPool(process.env.DATABASE_URL!))
+  return new PrismaClient({ adapter, transactionOptions: { maxWait: TRANSACTION_MAX_WAIT_MS } })
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient()

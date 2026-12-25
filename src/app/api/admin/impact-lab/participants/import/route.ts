@@ -251,7 +251,7 @@ export async function POST(request: NextRequest) {
         }
       }
     },
-    { timeout: 55_000, maxWait: 10_000 }
+    { timeout: 55_000, maxWait: 25_000 }
   )
 
   const finalRunExists =

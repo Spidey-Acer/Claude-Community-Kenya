@@ -27,7 +27,7 @@ export interface LockedRun {
  * saves at once a waiting transaction passes both limits while nothing is
  * wrong, and the entry is lost. These cover that queue.
  */
-export const RUN_TRANSACTION = { maxWait: 20_000, timeout: 20_000 } as const
+export const RUN_TRANSACTION = { maxWait: 25_000, timeout: 20_000 } as const
 
 /**
  * Run `fn` inside a transaction that already holds the run row's lock. `fn`
