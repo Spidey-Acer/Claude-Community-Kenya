@@ -11,7 +11,7 @@ import { loadHiddenPhotoSrcs } from "@/lib/hidden-photos"
 import { FEED_PAGE_SIZE } from "@/lib/constants"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { publicUrl, variantKey } from "@/lib/gallery/r2"
-import { isEventPast, MAX_DAYS_PAST_DATE, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
+import { COMING_UP_STATUSES, isEventPast, MAX_DAYS_PAST_DATE, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
 import type { Event } from "@/lib/types"
 import type {
   Event as PrismaEvent,
@@ -268,7 +268,7 @@ export async function getEventBySlug(slug: string): Promise<Event | null> {
 export async function getUpcomingEvents(): Promise<Event[]> {
   const earliest = new Date(startOfTodayEAT().getTime() - MAX_DAYS_PAST_DATE * 24 * 60 * 60 * 1000)
   const rows = await prisma.event.findMany({
-    where: { status: { in: ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT"] }, date: { gte: earliest } },
+    where: { status: { in: [...COMING_UP_STATUSES] }, date: { gte: earliest } },
     orderBy: { date: "asc" },
   })
   return rows.filter((row) => !isEventPast(row.date, row.time)).map(mapPrismaEvent)

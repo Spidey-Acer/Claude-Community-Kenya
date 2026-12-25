@@ -40,7 +40,7 @@ import {
 } from "@/components/karibu/kit";
 import { eventAction, type EventAction } from "@/lib/events/event-list";
 import { formatDay, tieTime, timeNamesDay } from "@/lib/dates";
-import { isEventPast } from "@/lib/event-dates";
+import { isComingUp, isEventPast } from "@/lib/event-dates";
 import { EventQaBlock } from "@/components/karibu/conversations/EventQaBlock";
 import { KaribuWinnersSection } from "@/components/karibu/KaribuWinnersSection";
 import { KaribuProjectsSection } from "@/components/karibu/KaribuProjectsSection";
@@ -108,7 +108,7 @@ export function KaribuEventDetail({
   const headline = splitTitleCity(event.title).title;
   const shortDate = formatDay(event.date, "weekday-short");
   const canMakeAttendingCard =
-    !isPast && (event.status === "upcoming" || event.status === "registration-open" || event.status === "sold-out");
+    !isPast && isComingUp(event.status);
 
   // The About tab: everything in the body except the winners and judges
   // sections, which get their own tabs below.

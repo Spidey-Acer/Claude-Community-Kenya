@@ -23,7 +23,7 @@ import { SITE_CONFIG } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 import { getRedisClient, rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
 import { visitorAddress } from "@/lib/visitor-address"
-import { isEventOnNow, isEventPast, isEventToday } from "@/lib/event-dates"
+import { COMING_UP_STATUSES, isEventOnNow, isEventPast, isEventToday } from "@/lib/event-dates"
 import { hmacEmail, MAX_EMAIL_LENGTH, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { warnBudgetExhaustedOnce } from "@/lib/attending/warn-once"
 import { ipBucketKey, UNKNOWN_BUCKET } from "@/lib/attending/ip-bucket"
@@ -39,7 +39,6 @@ const IP_LIMIT_ON_DAY = { ...IP_LIMIT, maxRequests: 150 } as const
 const EVENT_LIMIT = { name: "ATTENDING_LOOKUP_EVENT", maxRequests: 600, windowInSeconds: 3600, analytics: false } as const
 const EVENT_LIMIT_ON_DAY = { ...EVENT_LIMIT, maxRequests: 1200 } as const
 const RETRY_AFTER_SECONDS = "3600"
-const UPCOMING_STATUSES = ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT"]
 /** Event slugs are lowercase letters, digits and hyphens, 1 to 120 characters. */
 const SLUG_PATTERN = /^[a-z0-9-]{1,120}$/
 
@@ -95,7 +94,7 @@ async function findEvent(slug: string): Promise<{ openId: string | null; onDay: 
     where: { slug },
     select: { id: true, status: true, date: true, time: true },
   })
-  if (!event || !UPCOMING_STATUSES.includes(event.status)) return { openId: null, onDay: false }
+  if (!event || !COMING_UP_STATUSES.some((status) => status === event.status)) return { openId: null, onDay: false }
   return {
     openId: isEventPast(event.date, event.time) ? null : event.id,
     onDay: isEventToday(event.date) || isEventOnNow(event.date, event.time),

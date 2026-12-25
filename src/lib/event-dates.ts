@@ -157,12 +157,23 @@ export function isEventOnNow(date: string | Date, time?: string | null): boolean
   return bounds !== null && Date.now() >= bounds.from && Date.now() < bounds.end
 }
 
+/**
+ * The statuses that count as coming up, as the database stores them. Sold out
+ * is one: people are still going.
+ */
+export const COMING_UP_STATUSES = ["UPCOMING", "REGISTRATION_OPEN", "SOLD_OUT"] as const
+
 const EVENT_STATUS_MAP: Record<EventRow["status"], Event["status"]> = {
   UPCOMING: "upcoming",
   REGISTRATION_OPEN: "registration-open",
   COMPLETED: "completed",
   SOLD_OUT: "sold-out",
   CANCELLED: "ended",
+}
+
+/** `COMING_UP_STATUSES`, for the status an `Event` carries in the views. */
+export function isComingUp(status: string): boolean {
+  return COMING_UP_STATUSES.some((stored) => EVENT_STATUS_MAP[stored] === status)
 }
 
 /**

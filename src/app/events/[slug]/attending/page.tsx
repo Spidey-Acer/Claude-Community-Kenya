@@ -10,7 +10,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getEventBySlug } from "@/lib/data"
 import { splitEventTitle } from "@/components/karibu/kit/event-title"
-import { isEventPast } from "@/lib/event-dates"
+import { isComingUp, isEventPast } from "@/lib/event-dates"
 import { SITE_CONFIG } from "@/lib/constants"
 import { buildInfoLine, formatCardDate } from "@/lib/attending/card-layout"
 import { DISPLAY_FONT_CLASS } from "@/lib/attending/display-font"
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function AttendingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const event = await getEventBySlug(slug)
-  const isOpen = event && (event.status === "upcoming" || event.status === "registration-open" || event.status === "sold-out") && !isEventPast(event.date, event.time)
+  const isOpen = event && isComingUp(event.status) && !isEventPast(event.date, event.time)
   if (!event || !isOpen) notFound()
 
   const dateLabel = formatCardDate(event.date)
