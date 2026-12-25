@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
+import { ADMIN_ROLES } from "@/lib/route-gate"
 import type { Session } from "next-auth"
 import { auth } from "@/auth"
 
@@ -16,6 +17,8 @@ import { auth } from "@/auth"
 export async function requireAdminSession(): Promise<Session> {
   const session = await auth()
   if (!session?.user) redirect("/admin/login")
+  const role = (session.user as { role?: string }).role
+  if (!role || !ADMIN_ROLES.has(role)) notFound()
   return session
 }
 

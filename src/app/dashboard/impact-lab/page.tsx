@@ -10,15 +10,18 @@ import { openRegistrationEvent, resolveMemberEvents } from "@/lib/impact-lab/eve
 import { resolveRubric } from "@/lib/impact-lab/rubric-store";
 import { totalOutOf } from "@/lib/impact-lab/judging";
 import { getConversationsReportForEvent } from "@/lib/conversations/queries";
+import { H1, LEAD, LINK } from "@/components/karibu/kit/tokens";
 import { VerifyEmailBanner } from "../VerifyEmailBanner";
 import { extractFrozenTeams } from "@/lib/impact-lab/member";
 import { isResultsSnapshot, type ResultsSnapshot } from "@/lib/impact-lab/results";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
+import { loadSoloState, requestedSoloEvent } from "../solo-state";
 import { ImpactLabClient } from "./ImpactLabClient";
 import { resultsSubtitle } from "./resultsViewCopy";
 
 export const metadata: Metadata = {
   title: "Impact Lab | Claude Community Kenya",
-  description: "Your Impact Lab hackathon matching profile and team.",
+  description: "Your Impact Lab page.",
   robots: { index: false, follow: false },
 };
 
@@ -46,15 +49,19 @@ export default async function ImpactLabPage({
   // returning member who has not yet joined it lands on its registration
   // (its own tracks), not on their previous event with a banner; their older
   // events stay one click away in the switcher below.
-  const picked = pickMemberEvent(
+  const namedSolo = await requestedSoloEvent(
+    validCohort(requestedCohort),
+    memberEvents.map((e) => e.cohort),
+  );
+  const picked = namedSolo ? null : pickMemberEvent(
     memberEvents,
     validCohort(requestedCohort) ?? openEvent?.cohort ?? null
-  ) ?? (openEvent ? null : pickMemberEvent(memberEvents, null));
+  ) ?? (namedSolo || openEvent ? null : pickMemberEvent(memberEvents, null));
   // No event of the member's own: fall back to whatever is currently open
   // for self-registration, so the page still names something and the
   // registration invitation can appear — same fallback the dashboard card
   // and the profile route use.
-  const activeEvent = picked ?? openEvent;
+  const activeEvent = namedSolo ?? picked ?? openEvent;
   const cohortActive = activeEvent?.status === "LIVE";
   // A returning participant — someone with a membership of their own
   // (`picked`, however old or closed) who is not yet a member of the event
@@ -110,27 +117,30 @@ export default async function ImpactLabPage({
       }
     : null;
 
+  const solo =
+    activeEvent && formatForCohort(activeEvent.cohort).shortEntry
+      ? await loadSoloState(
+          activeEvent,
+          picked?.participantId ?? null,
+          REQUIRE_EMAIL_VERIFICATION && !user.emailVerified,
+        )
+      : null;
+
   return (
-    <main className="min-h-[calc(100dvh-4rem)] bg-bg-primary pt-6 pb-16 sm:pt-12 sm:pb-24">
-      <div className="mx-auto max-w-6xl px-4">
-        <header className="mb-8 border-b border-border-default/60 pb-6">
-          <Link
-            href="/dashboard"
-            className="mb-4 inline-flex items-center gap-1.5 font-mono text-xs text-text-dim hover:text-green-primary transition-colors"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            cd ../dashboard
+    <div className="pb-12 pt-4 sm:pt-8">
+      <div className="mx-auto max-w-6xl px-5 md:px-10">
+        <header className="mb-6">
+          <Link href="/dashboard" className={`gap-1.5 ${LINK}`}>
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Dashboard
           </Link>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-green-primary mb-2">
-            $ cat ./impact-lab
-          </p>
           {/* The event's own name while it runs; the generic title once it
               has wrapped, when this page is a record rather than a venue. */}
-          <h1 className="font-mono text-3xl font-bold text-text-primary sm:text-4xl">
+          <h1 className={H1}>
             {cohortActive && activeEvent?.name ? activeEvent.name : "Impact Lab Hackathon"}
           </h1>
-          <p className="mt-2 font-mono text-sm text-text-dim">
-            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject })}
+          <p className={`mt-2 ${LEAD}`}>
+            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject, solo: solo !== null })}
           </p>
         </header>
 
@@ -146,8 +156,8 @@ export default async function ImpactLabPage({
                 href={`/dashboard/impact-lab?cohort=${encodeURIComponent(e.cohort)}`}
                 className={
                   picked?.cohort === e.cohort
-                    ? "rounded border border-green-primary/40 bg-green-primary/10 px-3 py-1.5 font-mono text-xs text-green-primary"
-                    : "rounded border border-border-default px-3 py-1.5 font-mono text-xs text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary"
+                    ? "inline-flex min-h-11 items-center rounded-full border border-band-bg bg-band-bg px-4 py-2 font-inter text-small font-semibold text-on-band"
+                    : "inline-flex min-h-11 items-center rounded-full border border-sand-2 bg-paper-card px-4 py-2 font-inter text-small font-semibold text-ink-soft hover:border-clay"
                 }
               >
                 {e.name}
@@ -165,10 +175,10 @@ export default async function ImpactLabPage({
             profile. With the cohort closed there is nothing left to gate, and
             asking someone to verify an email to view a finished event's record
             is a dead end. */}
-        {cohortActive && REQUIRE_EMAIL_VERIFICATION && !user.emailVerified ? (
+        {cohortActive && !solo && REQUIRE_EMAIL_VERIFICATION && !user.emailVerified ? (
           <>
             <VerifyEmailBanner />
-            <p className="font-mono text-sm text-text-secondary">
+            <p className="font-inter text-small text-ink-soft">
               Verify your email to open your hackathon matching profile. This
               confirms the email you registered with on Luma is really yours.
             </p>
@@ -193,9 +203,10 @@ export default async function ImpactLabPage({
             conversationsReport={conversationsReport}
             eventInfo={eventInfo}
             rubric={rubric}
+            solo={solo}
           />
         )}
       </div>
-    </main>
+    </div>
   );
 }

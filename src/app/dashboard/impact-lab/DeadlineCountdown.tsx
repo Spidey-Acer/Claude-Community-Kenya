@@ -1,5 +1,7 @@
 "use client";
 
+import { deadlineLabel } from "@/components/member/dates";
+
 /**
  * Live countdown to the submission deadline, pinned above the Impact Lab stack.
  *
@@ -54,18 +56,11 @@ interface WindowResponse {
 
 /** Card and digit classes per colour state, using the dashboard's own tokens. */
 const TONE_STYLES: Record<CountdownTone, { card: string; digits: string }> = {
-  calm: { card: "border-border-default", digits: "text-text-primary" },
-  warn: { card: "border-amber/40 bg-amber/5", digits: "text-amber" },
-  urgent: { card: "border-[#ff3333]/40 bg-[#ff3333]/5", digits: "text-[#ff3333]" },
-  closed: { card: "border-border-default", digits: "text-text-dim" },
+  calm: { card: "border-sand", digits: "text-ink" },
+  warn: { card: "border-clay bg-paper-alt", digits: "text-clay" },
+  urgent: { card: "border-error bg-paper-card", digits: "text-error" },
+  closed: { card: "border-sand", digits: "text-ink-muted" },
 };
-
-/** "4:00 pm" in the reader's own timezone — the card only renders client-side. */
-function localCloseTime(closeAt: string): string {
-  return new Date(closeAt)
-    .toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    .toLowerCase();
-}
 
 export function DeadlineCountdown({
   cohort,
@@ -161,38 +156,38 @@ export function DeadlineCountdown({
   return (
     <section
       aria-label="Submission deadline"
-      className={`w-full rounded-lg border bg-bg-secondary p-4 sm:p-5 ${styles.card}`}
+      className={`w-full rounded-card border bg-paper-card ${compact ? "p-3 lg:p-5" : "p-4 sm:p-5"} ${styles.card}`}
     >
       <div
         className={
           compact
-            ? "flex flex-col gap-3"
+            ? "flex items-center justify-between gap-3 lg:flex-col lg:items-start"
             : "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-x-6"
         }
       >
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] uppercase tracking-wider text-text-dim">
-            {"// ./submission-window"}
+          <p className="font-inter text-caption text-ink-muted">
+            Submissions
           </p>
-          <p className="mt-1.5 font-mono text-sm text-text-secondary">
+          <p className="mt-1.5 font-inter text-small text-ink-soft">
             {closed
               ? "Submissions are closed"
-              : `Submissions close at ${localCloseTime(closeAt)}`}
+              : `Submissions close ${deadlineLabel(new Date(closeAt))}`}
           </p>
         </div>
 
         <div className="min-w-0">
           <p
             aria-hidden="true"
-            className={`font-mono tabular-nums font-bold leading-none break-normal ${
-              compact ? "text-4xl" : "text-4xl sm:text-5xl"
+            className={`font-inter tabular-nums font-semibold leading-none break-normal ${
+              compact ? "text-title lg:text-display" : "text-display sm:text-display-sm"
             } ${styles.digits} ${
               pulsing ? "motion-safe:animate-pulse" : ""
             }`}
           >
             {formatRemaining(closed ? 0 : remaining)}
           </p>
-          <p className="mt-1.5 font-mono text-[11px] uppercase tracking-wider text-text-dim">
+          <p className="mt-1.5 font-inter text-caption text-ink-muted">
             {closed ? "submissions are closed" : "left to submit"}
           </p>
         </div>

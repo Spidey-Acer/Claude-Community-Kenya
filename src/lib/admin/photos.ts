@@ -4,7 +4,7 @@ import { deleteImage } from "@/lib/supabase"
 import { deleteObject, deletePhotoObjects } from "@/lib/gallery/r2"
 import { zodSanitizeString, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import type { MeetupPhoto } from "@/generated/prisma/client"
-import { recordAudit, wellFormed, type Actor, type AdminOptions, type Db, type NotFound, type Saved } from "./common"
+import { clearable, recordAudit, wellFormed, type Actor, type AdminOptions, type Db, type NotFound, type Saved } from "./common"
 
 const createSchema = z.object({
   url: z.string().url().transform(zodSanitizeUrl),
@@ -17,14 +17,6 @@ const createSchema = z.object({
   order: z.number().int().min(0).default(0),
   takenAt: z.string().datetime().optional().nullable().transform(v => v ? new Date(v) : null),
 })
-
-/** For an edit: left out stays left out (Prisma skips it); null or "" clears. */
-function clearable(schema: z.ZodString, clean: (value: string) => string) {
-  return z
-    .preprocess(v => (v === "" ? null : v), schema.nullable().optional())
-    .transform(v => (v ? clean(v) : v))
-    .optional()
-}
 
 const updateSchema = z.object({
   url: z.string().url().transform(zodSanitizeUrl).optional(),

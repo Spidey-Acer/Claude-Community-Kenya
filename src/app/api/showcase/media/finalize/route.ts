@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3"
 import { z } from "zod"
-import sharp from "sharp"
+import sharp from "@/lib/images/sharp"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { perMember, rateLimit, RateLimits } from "@/lib/rate-limit"
@@ -21,7 +21,7 @@ import { sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/s
  * in a phone screenshot is a real leak) and gives us true dimensions.
  */
 
-/** Enough to cover every signature we check, and cheap to pull. */
+/** Enough to cover every signature we check. */
 const SNIFF_BYTES = 64
 
 const NOT_ALLOWED = "Unsupported file type, so the file was not kept. Use JPG, PNG, WEBP, GIF or MP4."
@@ -84,21 +84,23 @@ export async function POST(request: NextRequest) {
     const client = r2Client()
     const Bucket = r2Bucket()
 
-    const head = await client.send(
-      new GetObjectCommand({ Bucket, Key: parsed.key, Range: `bytes=0-${SNIFF_BYTES - 1}` }),
-    )
-    const headBytes = new Uint8Array(await head.Body!.transformToByteArray())
+    // One read: the bytes whose kind is checked are the bytes decoded and
+    // written back. A second read could return a different file.
+    const object = await client.send(new GetObjectCommand({ Bucket, Key: parsed.key }))
+    // Nothing allowed is larger than a demo video, so do not pull more.
+    const declared = validateMediaSize("mp4", object.ContentLength ?? 1)
+    if (!declared.ok) {
+      return NextResponse.json({ success: false, error: declared.error }, { status: 400 })
+    }
+    const buffer = Buffer.from(await object.Body!.transformToByteArray())
 
-    const kind = sniffMediaKind(headBytes)
+    const kind = sniffMediaKind(buffer.subarray(0, SNIFF_BYTES))
     if (!kind) {
       await deleteObject(parsed.key)
       return NextResponse.json({ success: false, error: NOT_ALLOWED }, { status: 400 })
     }
 
-    // ContentLength on the ranged GET is the range, not the object, so read
-    // the real size off the same response's content-range total.
-    const total = Number(head.ContentRange?.split("/")[1] ?? 0)
-    const sizeCheck = validateMediaSize(kind, total)
+    const sizeCheck = validateMediaSize(kind, buffer.length)
     if (!sizeCheck.ok) {
       return NextResponse.json({ success: false, error: sizeCheck.error }, { status: 400 })
     }
@@ -107,9 +109,6 @@ export async function POST(request: NextRequest) {
     let height = 0
 
     if (kind === "image") {
-      const full = await client.send(new GetObjectCommand({ Bucket, Key: parsed.key }))
-      const buffer = Buffer.from(await full.Body!.transformToByteArray())
-
       // Re-encode and write back over the original. sharp drops all metadata
       // unless asked to keep it, so this is what actually strips EXIF — reading
       // `.metadata()` alone would leave the GPS coordinates in a phone photo

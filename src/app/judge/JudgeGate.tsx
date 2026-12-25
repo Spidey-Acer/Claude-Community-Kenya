@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FOCUS_RING, PRIMARY_BUTTON, TAP } from "./judge-ui";
+import { useRouter } from "next/navigation";
+import type { NightRecord } from "./JudgeBrief";
+import { FormAlert } from "@/components/karibu/auth-form";
+import { Button, Field, H1, INPUT, LEAD } from "@/components/karibu/kit";
+import { EYEBROW } from "./judge-ui";
 import { JudgeEventPicker } from "./JudgeEventPicker";
 
 /** One live cohort's sign-in list, as GET /api/impact-lab/judge-roster returns it. */
@@ -28,7 +32,14 @@ function optionValue(cohort: string, judgeId: string): string {
  * other case — including the moment before the roster has loaded — is the
  * typed-name form exactly as it was.
  */
-export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
+export function JudgeGate({
+  initialJudge,
+  nights,
+}: {
+  initialJudge: string | null;
+  nights?: Record<string, NightRecord>;
+}) {
+  const router = useRouter();
   const [judge, setJudge] = useState<string | null>(initialJudge);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -85,6 +96,8 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
         return;
       }
       setJudge(json.judge as string);
+      // The server reads the event record only for a signed-in judge.
+      router.refresh();
     } catch {
       setError("That did not work. Check your connection.");
     } finally {
@@ -104,125 +117,91 @@ export function JudgeGate({ initialJudge }: { initialJudge: string | null }) {
   // its sticky header carries the judge's name and this sign-out, so a phone
   // never has two stacked headers competing for the top of the viewport.
   if (judge) {
-    return <JudgeEventPicker judgeName={judge} onSignOut={() => void signOut()} />;
+    return <JudgeEventPicker nights={nights} judgeName={judge} onSignOut={() => void signOut()} />;
   }
 
   return (
-    <div className="mx-auto max-w-sm px-4 py-12 sm:px-6">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-green-primary">
-        Impact Lab
-      </p>
-      <h1 className="mt-2 font-mono text-2xl font-bold text-text-primary">
-        Judging
-      </h1>
-      <p className="mt-2 text-[15px] text-text-secondary">
+    <div className="mx-auto w-full max-w-[420px] px-5 py-10 sm:px-0">
+      <p className={EYEBROW}>Impact Lab</p>
+      <h1 className={`mt-1 ${H1}`}>Judging</h1>
+      <p className={`mt-2 ${LEAD}`}>
         {useRoster
           ? "Find yourself on the list and enter the access code from the organisers."
           : "Enter your name and the access code from the organisers."}
       </p>
 
-      <form onSubmit={enter} className="mt-6 space-y-4">
+      <form onSubmit={enter} className="mt-6 space-y-5">
         {useRoster ? (
-          <div>
-            <label
-              htmlFor="judge-pick"
-              className="font-mono text-xs uppercase tracking-wider text-text-dim"
-            >
-              Who are you?
-            </label>
-            {/* A native select on purpose: it is the one picker that behaves
-                the same on every phone in the room. Grouped by event only when
-                there is more than one, so a single-event night is a flat list. */}
-            <select
-              id="judge-pick"
-              value={picked}
-              onChange={(e) => setPicked(e.target.value)}
-              required
-              className={`mt-2 w-full ${TAP} rounded-lg border border-border-default bg-bg-card px-3 py-3 text-base text-text-primary ${FOCUS_RING} focus:border-green-primary`}
-            >
-              <option value="">Select your name</option>
-              {rosterCohorts.length === 1
-                ? rosterCohorts[0].judges.map((entry) => (
-                    <option
-                      key={entry.id}
-                      value={optionValue(rosterCohorts[0].cohort, entry.id)}
-                    >
-                      {entry.name} — {entry.title}
-                    </option>
-                  ))
-                : rosterCohorts.map((cohortEntry) => (
-                    <optgroup key={cohortEntry.cohort} label={cohortEntry.eventName}>
-                      {cohortEntry.judges.map((entry) => (
-                        <option
-                          key={`${cohortEntry.cohort}-${entry.id}`}
-                          value={optionValue(cohortEntry.cohort, entry.id)}
-                        >
-                          {entry.name} — {entry.title}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-            </select>
-            <p className="mt-2 text-xs text-text-dim">
-              Not on the list? Ask an organiser to add you.
-            </p>
-          </div>
+          <Field label="Who are you?" hint="Not on the list? Ask an organiser to add you.">
+            {(control) => (
+              // A native select on purpose: it is the one picker that behaves
+              // the same on every phone in the room. Grouped by event only when
+              // there is more than one, so a single-event night is a flat list.
+              <select
+                {...control}
+                value={picked}
+                onChange={(e) => setPicked(e.target.value)}
+                required
+                className={INPUT}
+              >
+                <option value="">Select your name</option>
+                {rosterCohorts.length === 1
+                  ? rosterCohorts[0].judges.map((entry) => (
+                      <option key={entry.id} value={optionValue(rosterCohorts[0].cohort, entry.id)}>
+                        {entry.name} — {entry.title}
+                      </option>
+                    ))
+                  : rosterCohorts.map((cohortEntry) => (
+                      <optgroup key={cohortEntry.cohort} label={cohortEntry.eventName}>
+                        {cohortEntry.judges.map((entry) => (
+                          <option
+                            key={`${cohortEntry.cohort}-${entry.id}`}
+                            value={optionValue(cohortEntry.cohort, entry.id)}
+                          >
+                            {entry.name} — {entry.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+              </select>
+            )}
+          </Field>
         ) : (
-          <div>
-            <label
-              htmlFor="judge-name"
-              className="font-mono text-xs uppercase tracking-wider text-text-dim"
-            >
-              Your name
-            </label>
+          // Identity is the slug of this name, so "Jane D." and "Jane Doe"
+          // are two different judges with two separate sets of scores.
+          <Field label="Your name" hint="Type your name exactly the same way every time you sign in.">
+            {(control) => (
+              <input
+                {...control}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                required
+                className={INPUT}
+              />
+            )}
+          </Field>
+        )}
+        <Field label="Access code">
+          {(control) => (
             <input
-              id="judge-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
+              {...control}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              // Numeric keypad on a phone: judges are standing up, one-handed.
+              inputMode="numeric"
+              autoComplete="off"
               required
-              aria-describedby="judge-name-hint"
-              className={`mt-2 w-full ${TAP} rounded-lg border border-border-default bg-bg-card px-3 py-3 text-base text-text-primary ${FOCUS_RING} focus:border-green-primary`}
+              className={`${INPUT} tracking-[0.4em]`}
             />
-            {/* Identity is the slug of this name, so "Jane D." and "Jane Doe"
-                are two different judges with two separate sets of scores. */}
-            <p id="judge-name-hint" className="mt-2 text-xs text-text-dim">
-              Type your name exactly the same way every time you sign in.
-            </p>
-          </div>
-        )}
-        <div>
-          <label
-            htmlFor="judge-code"
-            className="font-mono text-xs uppercase tracking-wider text-text-dim"
-          >
-            Access code
-          </label>
-          <input
-            id="judge-code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            // Numeric keypad on a phone: judges are standing up, one-handed.
-            inputMode="numeric"
-            autoComplete="off"
-            required
-            className={`mt-2 w-full ${TAP} rounded-lg border border-border-default bg-bg-card px-3 py-3 text-base tracking-[0.4em] text-text-primary ${FOCUS_RING} focus:border-green-primary`}
-          />
-        </div>
+          )}
+        </Field>
 
-        {error && (
-          <p role="alert" className="text-[15px] text-red">
-            {error}
-          </p>
-        )}
+        <FormAlert message={error} />
 
-        <button
-          type="submit"
-          disabled={busy}
-          className={PRIMARY_BUTTON}
-        >
+        <Button type="submit" loading={busy} className="w-full">
           {busy ? "Checking…" : "Start judging"}
-        </button>
+        </Button>
       </form>
     </div>
   );

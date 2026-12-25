@@ -1,10 +1,9 @@
 import { prisma } from "@/lib/prisma"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
-import { AdminHeader } from "@/components/admin/AdminHeader"
-import { ReportActions } from "@/components/admin/ReportActions"
+import { age, heat } from "@/components/admin/ui/dashboard-format"
+import { PageHeader } from "@/components/admin/ui/PageHeader"
+import { ReportsTable } from "./ReportsTable"
 import { formatDate } from "@/lib/utils"
-import { ShieldAlert } from "lucide-react"
-import Link from "next/link"
 import { requireAdminSession } from "@/lib/auth-helpers"
 
 export const dynamic = "force-dynamic"
@@ -79,77 +78,29 @@ export default async function ReportsAdminPage() {
     return { label: "Showcase update", href: null }
   }
 
+  const now = new Date()
   return (
-    <div>
-      <AdminHeader title="Reports" />
-      <div className="p-6 space-y-4">
-        <p className="text-xs font-mono text-[#555]">{reports.length} open report{reports.length !== 1 ? "s" : ""}</p>
-
-        <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-x-auto">
-          {reports.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <ShieldAlert className="w-8 h-8 text-[#333] mb-3" />
-              <p className="text-sm font-mono text-[#555]">No open reports</p>
-              <p className="text-xs font-mono text-[#333] mt-1">Flagged content will appear here</p>
-            </div>
-          ) : (
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Target</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Content</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Reason</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Detail</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Reporter</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Date</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">Resolve</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#141414]">
-                {reports.map((report) => {
-                  const target = targetLink(report)
-                  const reporterName = report.reporter
-                    ? decodeHtmlEntities(`${report.reporter.firstName} ${report.reporter.lastName}`)
-                    : "Anonymous"
-                  return (
-                    <tr key={report.id} className="hover:bg-[#111] transition-colors">
-                      <td className="px-4 py-3">
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#1a1a1a] border border-[#222] text-[#888]">
-                          {TARGET_LABELS[report.targetType] ?? report.targetType}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 max-w-xs">
-                        {target.href ? (
-                          <Link href={target.href} className="text-[11px] font-mono text-[#00d4ff] hover:underline truncate block">
-                            {target.label}
-                          </Link>
-                        ) : (
-                          <span className="text-[11px] font-mono text-[#444]">{target.label}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#ff3333]/10 border border-[#ff3333]/30 text-[#ff3333]">
-                          {REASON_LABELS[report.reason] ?? report.reason}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 max-w-xs">
-                        <span className="text-[11px] font-mono text-[#888] truncate block" title={report.detail ?? undefined}>
-                          {report.detail ? decodeHtmlEntities(report.detail) : <span className="text-[#444]">—</span>}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#666]">{reporterName}</td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#444]">{formatDate(report.createdAt.toISOString())}</td>
-                      <td className="px-4 py-3">
-                        <ReportActions id={report.id} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
+    <div className="adm-content">
+      <PageHeader title="Reports" description="Content members have flagged." />
+      <ReportsTable
+        reports={reports.map((report) => {
+          const target = targetLink(report)
+          return {
+            id: report.id,
+            kind: TARGET_LABELS[report.targetType] ?? report.targetType,
+            label: target.label,
+            href: target.href,
+            reason: REASON_LABELS[report.reason] ?? report.reason,
+            detail: report.detail ? decodeHtmlEntities(report.detail) : "\u2014",
+            reporter: report.reporter
+              ? decodeHtmlEntities(`${report.reporter.firstName} ${report.reporter.lastName}`)
+              : "Anonymous",
+            date: formatDate(report.createdAt.toISOString()),
+            age: age(report.createdAt, now),
+            heat: heat(report.createdAt, now),
+          }
+        })}
+      />
     </div>
   )
 }

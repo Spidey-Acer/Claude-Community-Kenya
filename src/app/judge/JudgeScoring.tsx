@@ -16,7 +16,7 @@ import {
   type JudgingRubric,
   type ScoreSheet,
 } from "@/lib/impact-lab/judging";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import { trackTone } from "@/components/member/track-tone";
 import { formatForCohort } from "@/lib/impact-lab/event-format";
 import type { OnStage } from "@/lib/impact-lab/roster";
 import {
@@ -28,6 +28,7 @@ import {
   GHOST_BUTTON,
   ON_STAGE_GLOW,
 } from "./judge-ui";
+import { judgeWords } from "./judge-words";
 import { TeamDetail, type AssistResult } from "./TeamDetail";
 import { TeamListRow } from "./TeamListRow";
 import { useIsDesktop } from "./useIsDesktop";
@@ -107,7 +108,8 @@ export function JudgeScoring({
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<{ teamId: string; message: string } | null>(null);
+  const [assistError, setAssistError] = useState<{ teamId: string; message: string } | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<JudgeListFilter>("all");
   const [assist, setAssist] = useState<Record<string, AssistResult>>({});
@@ -120,6 +122,7 @@ export function JudgeScoring({
   const handledStageSince = useRef<string | null>(null);
 
   const isDesktop = useIsDesktop();
+  const words = judgeWords(cohort);
 
   const load = useCallback(async () => {
     try {
@@ -128,7 +131,7 @@ export function JudgeScoring({
       );
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setLoadError(json.error || "Could not load the teams.");
+        setLoadError(json.error || words.loadError);
         return;
       }
       const payload = json.data as Payload;
@@ -155,8 +158,9 @@ export function JudgeScoring({
       );
       setDirty({});
     } catch {
-      setLoadError("Could not load the teams. Check your connection.");
+      setLoadError(`${words.loadError} Check your connection.`);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `words` follows `cohort`
   }, [cohort]);
 
   useEffect(() => {
@@ -250,7 +254,7 @@ export function JudgeScoring({
    */
   async function askClaude(teamId: string) {
     setAssisting(teamId);
-    setSaveError(null);
+    setAssistError(null);
     try {
       const res = await fetch(`/api/admin/impact-lab/judging/assist?cohort=${encodeURIComponent(cohort)}`, {
         method: "POST",
@@ -259,12 +263,12 @@ export function JudgeScoring({
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setSaveError(json.error || "Could not read that submission.");
+        setAssistError({ teamId, message: json.error || "Could not read that submission." });
         return;
       }
       setAssist((prev) => ({ ...prev, [teamId]: json.data as AssistResult }));
     } catch {
-      setSaveError("Could not read that submission. Check your connection.");
+      setAssistError({ teamId, message: "Could not read that submission. Check your connection." });
     } finally {
       setAssisting(null);
     }
@@ -288,13 +292,13 @@ export function JudgeScoring({
       );
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setSaveError(json.error || "That did not save.");
+        setSaveError({ teamId, message: json.error || "That did not save." });
         return;
       }
       setSavedAt((prev) => ({ ...prev, [teamId]: formatClockTime(new Date()) }));
       setDirty((prev) => ({ ...prev, [teamId]: false }));
     } catch {
-      setSaveError("That did not save. Check your connection.");
+      setSaveError({ teamId, message: "That did not save. Your scores are still here. Check your connection and save again." });
     } finally {
       setSaving(null);
     }
@@ -302,8 +306,8 @@ export function JudgeScoring({
 
   if (loadError && !data) {
     return (
-      <div className="rounded-lg border border-red/30 bg-red/5 p-5">
-        <p className="text-[15px] text-red">{loadError}</p>
+      <div className="rounded-card border border-error bg-paper-card p-5">
+        <p className="text-body text-error">{loadError}</p>
         <button type="button" onClick={() => void load()} className={`mt-3 ${GHOST_BUTTON}`}>
           Try again
         </button>
@@ -312,11 +316,11 @@ export function JudgeScoring({
   }
 
   if (!data) {
-    return <p className="text-[15px] text-text-dim">Loading teams…</p>;
+    return <p className="text-body text-ink-muted">{words.loading}</p>;
   }
 
   if (data.teams.length === 0) {
-    return <p className="text-[15px] text-text-dim">No teams are published yet.</p>;
+    return <p className="text-body text-ink-muted">{words.none}</p>;
   }
 
   // No fallback rubric on purpose. The server always sends one, and guessing
@@ -326,7 +330,7 @@ export function JudgeScoring({
   const rubric = data.rubric;
   if (!rubric) {
     return (
-      <p className="text-[15px] text-red" role="alert">
+      <p className="text-body text-error" role="alert">
         This event&apos;s judging rubric did not load, so scoring is disabled
         rather than risk scoring on the wrong criteria. Reload the page; if it
         keeps happening, tell an organiser before scoring anything.
@@ -395,7 +399,8 @@ export function JudgeScoring({
       savedAtLabel={savedAt[team.teamId] ?? null}
       dirty={Boolean(dirty[team.teamId])}
       saving={saving === team.teamId}
-      error={saveError}
+      error={saveError?.teamId === team.teamId ? saveError.message : null}
+      assistError={assistError?.teamId === team.teamId ? assistError.message : null}
       assist={assist[team.teamId]}
       assisting={assisting === team.teamId}
       onScore={(key, value) => setScore(team.teamId, key, value)}
@@ -409,7 +414,7 @@ export function JudgeScoring({
     <div className={openTeam ? "pb-44 lg:pb-0" : "pb-20 lg:pb-0"}>
       <div className="lg:grid lg:grid-cols-[minmax(420px,5fr)_minmax(0,7fr)] lg:gap-8">
         <div className="lg:h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1">
-          <div className="space-y-2 bg-bg-primary pb-3 lg:sticky lg:top-0 lg:z-10">
+          <div className="space-y-2 bg-paper pb-3 lg:sticky lg:top-0 lg:z-10">
             <div className="flex items-baseline justify-between gap-3">
               <p className={EYEBROW}>
                 Scored {scoredCount} of {data.teams.length}
@@ -420,22 +425,20 @@ export function JudgeScoring({
             </div>
 
             <label htmlFor="judge-team-search" className="sr-only">
-              Search by table, team, project or member
+              Search by {words.search.toLowerCase()}
             </label>
             <input
               id="judge-team-search"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Table, team, project or member"
+              placeholder={words.search}
               autoComplete="off"
-              className={`w-full rounded-lg border border-border-default bg-bg-card px-3 py-3 text-base text-text-primary placeholder:text-text-dim ${FOCUS_RING} focus:border-green-primary`}
+              className={`w-full rounded-card border border-sand bg-paper-card px-3 py-3 text-body text-ink placeholder:text-ink-muted ${FOCUS_RING} focus:border-clay`}
             />
 
-            {/* Scrolls sideways rather than wrapping: with one chip per track
-                the row is wider than 360px, and a wrapping row pushes the
-                first team off a phone screen. */}
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible">
+            {/* Wraps, so no chip hides off the edge of a phone. */}
+            <div className="flex flex-wrap gap-2 pb-1">
               {filters.map((entry) => (
                 <button
                   key={entry.key}
@@ -453,15 +456,15 @@ export function JudgeScoring({
           {stageNotice && (
             <p
               role="status"
-              className="mb-2 rounded-lg border border-green-primary/40 bg-green-primary/10 px-3 py-2 font-mono text-xs uppercase tracking-wider text-green-primary"
+              className="mb-2 rounded-card border border-clay bg-paper-alt px-3 py-2 font-inter text-caption text-clay"
             >
               {stageNotice} — your unsaved scores are still here.
             </p>
           )}
 
           {ordered.length === 0 && (
-            <p className="py-6 text-center text-[15px] text-text-dim">
-              No team matches that.
+            <p className="py-6 text-center text-body text-ink-muted">
+              {words.noMatch}
             </p>
           )}
 
@@ -472,12 +475,13 @@ export function JudgeScoring({
               return (
                 <section
                   key={team.teamId}
-                  className={`overflow-hidden rounded-lg border bg-bg-secondary ${
-                    isSelected ? "border-green-primary/40" : "border-border-default"
+                  className={`overflow-hidden rounded-card border bg-paper-card ${
+                    isSelected ? "border-clay" : "border-sand"
                   } ${isOnStage ? ON_STAGE_GLOW : ""}`}
                 >
                   <TeamListRow
                     team={team}
+                    solo={words.solo}
                     isSelected={isSelected}
                     isOnStage={isOnStage}
                     isDesktop={isDesktop}
@@ -486,7 +490,7 @@ export function JudgeScoring({
                     onSelect={() => setOpenTeam(isSelected ? null : team.teamId)}
                   />
                   {isSelected && !isDesktop && (
-                    <div className="border-t border-border-default px-4 py-5">
+                    <div className="border-t border-sand px-4 py-5">
                       {detailFor(team)}
                     </div>
                   )}
@@ -501,8 +505,8 @@ export function JudgeScoring({
             {openRow ? (
               detailFor(openRow)
             ) : (
-              <p className="pt-10 text-center text-[15px] text-text-dim">
-                Pick a team from the list to score it.
+              <p className="pt-10 text-center text-body text-ink-muted">
+                {words.pick}
               </p>
             )}
           </div>

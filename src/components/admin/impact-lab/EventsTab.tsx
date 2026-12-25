@@ -1,7 +1,11 @@
 "use client"
 
-import { Fragment, useCallback, useEffect, useState } from "react"
-import { AlertTriangle, Loader2, Plus, Trash2, X } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import { Loader2, Plus, Trash2, X } from "lucide-react"
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { FilterBar } from "@/components/admin/ui/FilterBar"
+import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
 
 /**
@@ -18,6 +22,14 @@ import { apiGet, apiSend } from "./api"
  */
 
 type EventStatus = "DRAFT" | "LIVE" | "CLOSED" | "ARCHIVED"
+
+// The shared StatusBadge knows none of these but Draft and Archived.
+const STATUS_BADGE: Record<EventStatus, [tone: string, label: string]> = {
+  DRAFT: ["done", "Draft"],
+  LIVE: ["go", "Live"],
+  CLOSED: ["wait", "Closed"],
+  ARCHIVED: ["done", "Archived"],
+}
 
 /** Mirrors src/lib/impact-lab/tracks.ts's `Track` — the client's own copy
  * so this file doesn't need to import the (server-flavoured) zod schema.
@@ -104,12 +116,6 @@ interface EventsData {
   publicEvents: ConversationsEventOption[]
 }
 
-const STATUS_COLOR: Record<EventStatus, string> = {
-  LIVE: "#00ff41",
-  DRAFT: "#666666",
-  CLOSED: "#ffb000",
-  ARCHIVED: "#ff3333",
-}
 
 const TRANSITIONS: Record<EventStatus, { to: EventStatus; label: string }[]> = {
   DRAFT: [{ to: "LIVE", label: "Launch" }],
@@ -124,9 +130,8 @@ const TRANSITIONS: Record<EventStatus, { to: EventStatus; label: string }[]> = {
   ARCHIVED: [{ to: "CLOSED", label: "Unarchive" }],
 }
 
-const FIELD =
-  "w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] placeholder:text-[#444] focus:border-[#00ff41] focus:outline-none disabled:cursor-not-allowed disabled:text-[#666]"
-const LEGEND = "text-[10px] font-mono uppercase tracking-wider text-[#555]"
+const FIELD = "adm-input"
+const LEGEND = "text-sm text-[var(--adm-text-2)]"
 
 const EMPTY_FORM = {
   organisationId: "",
@@ -141,6 +146,8 @@ const EMPTY_FORM = {
 }
 
 export function EventsTab() {
+  const [search, setSearch] = useState("")
+  const [pending, setPending] = useState<{ cohort: string; name: string; to: Parameters<typeof transition>[1]; label: string } | null>(null)
   const [data, setData] = useState<EventsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -316,8 +323,8 @@ export function EventsTab() {
 
   if (loading) {
     return (
-      <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
+      <div className="p-8 text-center" role="status" aria-label="Loading">
+        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--adm-muted)]" />
       </div>
     )
   }
@@ -326,12 +333,12 @@ export function EventsTab() {
     return (
       <div
         role="alert"
-        className="space-y-2 rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff3333]"
+        className="lab-alert"
       >
         <p>{error ?? "No data"}</p>
         <button
           onClick={() => void load()}
-          className="rounded border border-[#ff3333]/40 px-3 py-1.5 text-[#ff3333] hover:bg-[#ff3333]/10"
+          className="adm-btn" data-variant="danger"
         >
           Try again
         </button>
@@ -339,34 +346,41 @@ export function EventsTab() {
     )
   }
 
+  const needle = search.trim().toLowerCase()
+  const found = data.events.filter((event) => `${event.name} ${event.cohort}`.toLowerCase().includes(needle))
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-mono text-[#555]">
+        <p className="lab-note">
           {data.events.length} event{data.events.length === 1 ? "" : "s"}
         </p>
         <button
           onClick={() => setShowForm((s) => !s)}
-          className="flex items-center gap-1.5 rounded border border-[#00ff41]/30 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20"
+          className="adm-btn" data-variant="primary"
         >
-          <Plus className="h-3 w-3" /> New event
+          <Plus className="h-4 w-4" /> New event
         </button>
       </div>
+
+      {data.events.length > 0 && (
+        <FilterBar search={search} onSearch={setSearch} placeholder="Search events" onClear={() => setSearch("")} />
+      )}
 
       {error && (
         <div
           role="alert"
-          className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+          className="lab-alert"
         >
           {error}
         </div>
       )}
 
       {showForm && (
-        <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
-          <p className={LEGEND}>New event</p>
+        <Panel title="New event">
+        <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-org">
                 Organisation
               </label>
@@ -384,7 +398,7 @@ export function EventsTab() {
                 ))}
               </select>
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-cohort">
                 Cohort slug
               </label>
@@ -395,11 +409,11 @@ export function EventsTab() {
                 placeholder="afretec-makerthon-2026-08"
                 className={FIELD}
               />
-              <p className="text-[10px] font-mono text-[#444]">
+              <p className="text-sm text-[var(--adm-muted)]">
                 Lowercase letters, digits and hyphens only.
               </p>
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-name">
                 Name
               </label>
@@ -410,7 +424,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-dates">
                 Dates
               </label>
@@ -422,7 +436,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-title-lead">
                 Title lead
               </label>
@@ -433,7 +447,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1">
+            <div className="adm-field">
               <label className={LEGEND} htmlFor="event-title-accent">
                 Title accent
               </label>
@@ -444,7 +458,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1 sm:col-span-2">
+            <div className="adm-field sm:col-span-2">
               <label className={LEGEND} htmlFor="event-location">
                 Location
               </label>
@@ -455,7 +469,7 @@ export function EventsTab() {
                 className={FIELD}
               />
             </div>
-            <div className="space-y-1 sm:col-span-2">
+            <div className="adm-field sm:col-span-2">
               <label className={LEGEND} htmlFor="event-format-note">
                 Format note
               </label>
@@ -467,7 +481,7 @@ export function EventsTab() {
                 className={`${FIELD} resize-y`}
               />
             </div>
-            <div className="space-y-1 sm:col-span-2">
+            <div className="adm-field sm:col-span-2">
               <label className={LEGEND} htmlFor="event-ground-rules">
                 Ground rules (optional)
               </label>
@@ -484,7 +498,7 @@ export function EventsTab() {
           {formError && (
             <div
               role="alert"
-              className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]"
+              className="lab-alert"
             >
               {formError}
             </div>
@@ -494,9 +508,9 @@ export function EventsTab() {
             <button
               onClick={createEvent}
               disabled={creating || !formValid}
-              className="flex items-center gap-1.5 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:cursor-not-allowed disabled:opacity-40"
+              className="adm-btn" data-variant="primary"
             >
-              {creating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
+              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               Create draft
             </button>
             <button
@@ -506,152 +520,111 @@ export function EventsTab() {
                 setFormError(null)
               }}
               disabled={creating}
-              className="rounded border border-[#1e1e1e] px-3 py-2 text-[11px] font-mono text-[#666] hover:text-[#e0e0e0] disabled:opacity-40"
+              className="adm-btn" data-variant="ghost"
             >
               Cancel
             </button>
           </div>
         </div>
+        </Panel>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-[#1e1e1e] bg-[#0d0d0d]">
-        {data.events.length === 0 ? (
-          <div className="p-8 text-center text-sm font-mono text-[#555]">
-            No events yet — create one above.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-[#1e1e1e]">
-                  {["Name", "Organisation", "Cohort", "Status", "Tracks", "Report", "Public page", "Created", ""].map((h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-left text-[10px] font-mono font-semibold uppercase tracking-wider text-[#555]"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#141414]">
-                {data.events.map((event) => (
-                  <Fragment key={event.id}>
-                    <tr className="hover:bg-[#111]">
-                      <td className="px-4 py-3 text-sm font-mono text-[#e0e0e0]">{event.name}</td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#888]">
-                        {event.organisationName}
-                      </td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#666]">{event.cohort}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className="rounded border px-2 py-0.5 text-[10px] font-mono"
-                          style={{
-                            color: STATUS_COLOR[event.status],
-                            borderColor: `${STATUS_COLOR[event.status]}40`,
-                          }}
-                        >
-                          {event.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          onClick={() =>
-                            editingTracksCohort === event.cohort
-                              ? cancelEditTracks()
-                              : startEditTracks(event)
-                          }
-                          className="rounded border border-[#1e1e1e] px-2 py-1 text-[10px] font-mono text-[#888] hover:border-[#ffb000]/40 hover:text-[#ffb000]"
-                        >
-                          {event.tracks.length > 0 ? `${event.tracks.length} track${event.tracks.length === 1 ? "" : "s"}` : "None"}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        <select
-                          aria-label={`Linked Conversations event for ${event.name}`}
-                          value={event.conversationsEventId ?? ""}
-                          onChange={(e) =>
-                            void linkEvent(
-                              event.cohort,
-                              { conversationsEventId: e.target.value || null },
-                              "Could not link the report",
-                            )
-                          }
-                          disabled={linking === event.cohort}
-                          className="w-full max-w-[180px] rounded border border-[#1e1e1e] bg-[#111] px-2 py-1 text-[10px] font-mono text-[#888] focus:border-[#00ff41]/50 focus:outline-none disabled:opacity-40"
-                        >
-                          <option value="">None</option>
-                          {data.conversationsEvents.map((ce) => (
-                            <option key={ce.id} value={ce.id}>
-                              {ce.title}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      {/* The public page that may publish this cohort's
-                        * winners. Without it a page can only be matched by
-                        * slug or title, which is how AI Mashinani 02 ended up
-                        * showing another cohort's results. */}
-                      <td className="px-4 py-3">
-                        <select
-                          aria-label={`Public event page for ${event.name}`}
-                          value={event.publicEventId ?? ""}
-                          onChange={(e) =>
-                            void linkEvent(
-                              event.cohort,
-                              { publicEventId: e.target.value || null },
-                              "Could not link the public page",
-                            )
-                          }
-                          disabled={linking === event.cohort}
-                          className="w-full max-w-[180px] rounded border border-[#1e1e1e] bg-[#111] px-2 py-1 text-[10px] font-mono text-[#888] focus:border-[#00ff41]/50 focus:outline-none disabled:opacity-40"
-                        >
-                          <option value="">None</option>
-                          {data.publicEvents.map((pe) => (
-                            <option key={pe.id} value={pe.id}>
-                              {pe.title}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-4 py-3 text-[11px] font-mono text-[#666]">
-                        {new Date(event.createdAt).toLocaleDateString("en-KE", { dateStyle: "medium" })}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {TRANSITIONS[event.status].map(({ to, label }) => (
-                            <button
-                              key={to}
-                              onClick={() => void transition(event.cohort, to)}
-                              disabled={transitioning === event.cohort}
-                              className="rounded border border-[#1e1e1e] px-2.5 py-1 text-[10px] font-mono text-[#888] hover:border-[#00ff41]/40 hover:text-[#00ff41] disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              {transitioning === event.cohort ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                label
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                    {rowErrors[event.cohort] && (
-                      <tr className="bg-[#0a0a0a]">
-                        <td colSpan={9} className="px-4 py-2">
-                          <p
-                            role="alert"
-                            className="flex items-start gap-2 text-[11px] font-mono text-[#ff3333]"
-                          >
-                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-                            {rowErrors[event.cohort]}
-                          </p>
-                        </td>
-                      </tr>
-                    )}
-                    {editingTracksCohort === event.cohort && (
-                      <tr className="bg-[#0a0a0a]">
-                        <td colSpan={9} className="px-4 py-4">
+      {data.events.length === 0 ? (
+        <EmptyState message="No events yet. Use New event to make one." />
+      ) : found.length === 0 ? (
+        <EmptyState kind="nomatch" message="Nothing matches. Try part of a name." />
+      ) : (
+        <ul className="space-y-3">
+          {found.map((event) => (
+            <li key={event.id} className="lab-box space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="break-words text-base font-semibold text-[var(--adm-text)]">{event.name}</p>
+                  <p className="lab-note break-words">
+                    {event.organisationName} · {event.cohort} · created{" "}
+                    {new Date(event.createdAt).toLocaleDateString("en-KE", { dateStyle: "medium" })}
+                  </p>
+                </div>
+                <span className="adm-badge" data-tone={STATUS_BADGE[event.status][0]}>
+                  {STATUS_BADGE[event.status][1]}
+                </span>
+              </div>
+
+              <div className="lab-form">
+                    <label className="adm-field">
+                      <span className={LEGEND}>Report</span>
+                      <select
+                        aria-label={`Linked Conversations event for ${event.name}`}
+                        value={event.conversationsEventId ?? ""}
+                        onChange={(e) =>
+                          void linkEvent(event.cohort, { conversationsEventId: e.target.value || null }, "Could not link the report")
+                        }
+                        disabled={linking === event.cohort}
+                        className="adm-input"
+                      >
+                        <option value="">None</option>
+                        {data.conversationsEvents.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                {/* The public page that may publish this cohort's winners. Without
+                  * it a page can only be matched by slug or title, which is how AI
+                  * Mashinani 02 ended up showing another cohort's results. */}
+                    <label className="adm-field">
+                      <span className={LEGEND}>Public page</span>
+                      <select
+                        aria-label={`Public event page for ${event.name}`}
+                        value={event.publicEventId ?? ""}
+                        onChange={(e) =>
+                          void linkEvent(event.cohort, { publicEventId: e.target.value || null }, "Could not link the public page")
+                        }
+                        disabled={linking === event.cohort}
+                        className="adm-input"
+                      >
+                        <option value="">None</option>
+                        {data.publicEvents.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+              </div>
+
+              <div className="lab-bar">
+                <button
+                  type="button"
+                  aria-expanded={editingTracksCohort === event.cohort}
+                  onClick={() =>
+                    editingTracksCohort === event.cohort ? cancelEditTracks() : startEditTracks(event)
+                  }
+                  className="adm-btn"
+                >
+                  {event.tracks.length > 0 ? `Tracks (${event.tracks.length})` : "Add tracks"}
+                </button>
+                {TRANSITIONS[event.status].map(({ to, label }) => (
+                  <button
+                    key={to}
+                    type="button"
+                    onClick={() => setPending({ cohort: event.cohort, name: event.name, to, label })}
+                    disabled={transitioning === event.cohort}
+                    className="adm-btn"
+                  >
+                    {transitioning === event.cohort ? <Loader2 className="h-4 w-4 animate-spin" /> : label}
+                  </button>
+                ))}
+              </div>
+
+              {rowErrors[event.cohort] && (
+                <p role="alert" className="lab-alert">
+                  {rowErrors[event.cohort]}
+                </p>
+              )}
+
+              {editingTracksCohort === event.cohort && (
                           <div className="space-y-3">
                             <p className={LEGEND}>
                               Tracks for {event.name} — participants pick one at registration;
@@ -660,10 +633,10 @@ export function EventsTab() {
                             {trackDraft.map((track, i) => (
                               <div
                                 key={i}
-                                className="grid grid-cols-1 gap-2 rounded border border-[#1e1e1e] p-3 sm:grid-cols-[1fr_1fr_2fr_auto]"
+                                className="grid grid-cols-1 gap-2 rounded border border-[var(--adm-line)] p-3 md:grid-cols-[1fr_1fr_2fr_auto]"
                               >
-                                <div className="space-y-1">
-                                  <label className={LEGEND}>Key</label>
+                                <label className="adm-field">
+                                  <span className={LEGEND}>Key</span>
                                   <input
                                     value={track.key}
                                     onChange={(e) => {
@@ -674,9 +647,9 @@ export function EventsTab() {
                                     placeholder="jobs"
                                     className={FIELD}
                                   />
-                                </div>
-                                <div className="space-y-1">
-                                  <label className={LEGEND}>Label</label>
+                                </label>
+                                <label className="adm-field">
+                                  <span className={LEGEND}>Label</span>
                                   <input
                                     value={track.label}
                                     onChange={(e) => {
@@ -687,9 +660,9 @@ export function EventsTab() {
                                     placeholder="Work & Jobs"
                                     className={FIELD}
                                   />
-                                </div>
-                                <div className="space-y-1">
-                                  <label className={LEGEND}>Aliases (registration answers, ; or ,)</label>
+                                </label>
+                                <label className="adm-field">
+                                  <span className={LEGEND}>Aliases (registration answers, ; or ,)</span>
                                   <input
                                     value={track.aliases.join(", ")}
                                     onChange={(e) => {
@@ -700,18 +673,18 @@ export function EventsTab() {
                                     placeholder="work-and-jobs, employment"
                                     className={FIELD}
                                   />
-                                </div>
+                                </label>
                                 <div className="flex items-end justify-end">
                                   <button
                                     onClick={() => setTrackDraft(trackDraft.filter((_, j) => j !== i))}
                                     aria-label={`Remove track ${track.label || i + 1}`}
-                                    className="rounded border border-[#1e1e1e] p-2 text-[#ff3333]/70 hover:text-[#ff3333]"
+                                    className="adm-btn" data-variant="danger" data-icon
                                   >
-                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <Trash2 className="h-4 w-4" />
                                   </button>
                                 </div>
-                                <div className="space-y-1 sm:col-span-3">
-                                  <label className={LEGEND}>Description (optional)</label>
+                                <label className="adm-field md:col-span-3">
+                                  <span className={LEGEND}>Description (optional)</span>
                                   <input
                                     value={track.description ?? ""}
                                     onChange={(e) => {
@@ -721,14 +694,14 @@ export function EventsTab() {
                                     }}
                                     className={FIELD}
                                   />
-                                </div>
+                                </label>
 
                                 {/* Participant guide copy — rendered by
                                     TrackGuide on the member dashboard. All
                                     optional; an empty field is simply not
                                     shown to participants. */}
-                                <div className="space-y-1 sm:col-span-3">
-                                  <label className={LEGEND}>English name</label>
+                                <label className="adm-field md:col-span-3">
+                                  <span className={LEGEND}>English name</span>
                                   <input
                                     value={track.englishName ?? ""}
                                     onChange={(e) => {
@@ -739,9 +712,9 @@ export function EventsTab() {
                                     placeholder="Education: the Grade 10 teacher"
                                     className={FIELD}
                                   />
-                                </div>
-                                <div className="space-y-1 sm:col-span-3">
-                                  <label className={LEGEND}>Who it helps</label>
+                                </label>
+                                <label className="adm-field md:col-span-3">
+                                  <span className={LEGEND}>Who it helps</span>
                                   <input
                                     value={track.beneficiary ?? ""}
                                     onChange={(e) => {
@@ -752,9 +725,9 @@ export function EventsTab() {
                                     placeholder="A Grade 10 teacher marking 60 scripts a night"
                                     className={FIELD}
                                   />
-                                </div>
-                                <div className="space-y-1 sm:col-span-3">
-                                  <label className={LEGEND}>The problem</label>
+                                </label>
+                                <label className="adm-field md:col-span-3">
+                                  <span className={LEGEND}>The problem</span>
                                   <textarea
                                     rows={3}
                                     value={track.problem ?? ""}
@@ -765,9 +738,9 @@ export function EventsTab() {
                                     }}
                                     className={`${FIELD} min-h-[80px]`}
                                   />
-                                </div>
-                                <div className="space-y-1 sm:col-span-3">
-                                  <label className={LEGEND}>Fixed rules (one per line, max 8)</label>
+                                </label>
+                                <label className="adm-field md:col-span-3">
+                                  <span className={LEGEND}>Fixed rules (one per line, max 8)</span>
                                   <textarea
                                     rows={4}
                                     value={track.rulesText}
@@ -779,9 +752,9 @@ export function EventsTab() {
                                     placeholder={"Must work offline\nNo learner data leaves the device"}
                                     className={`${FIELD} min-h-[80px]`}
                                   />
-                                </div>
-                                <div className="space-y-1 sm:col-span-3">
-                                  <label className={LEGEND}>One answer, not the answer</label>
+                                </label>
+                                <label className="adm-field md:col-span-3">
+                                  <span className={LEGEND}>One answer, not the answer</span>
                                   <textarea
                                     rows={3}
                                     value={track.build ?? ""}
@@ -792,9 +765,9 @@ export function EventsTab() {
                                     }}
                                     className={`${FIELD} min-h-[80px]`}
                                   />
-                                </div>
-                                <div className="space-y-1 sm:col-span-3">
-                                  <label className={LEGEND}>What the judges ask</label>
+                                </label>
+                                <label className="adm-field md:col-span-3">
+                                  <span className={LEGEND}>What the judges ask</span>
                                   <input
                                     value={track.judgesAsk ?? ""}
                                     onChange={(e) => {
@@ -805,12 +778,12 @@ export function EventsTab() {
                                     placeholder="Would a teacher use this on Monday?"
                                     className={FIELD}
                                   />
-                                </div>
+                                </label>
                               </div>
                             ))}
 
                             {tracksError && (
-                              <p role="alert" className="text-[11px] font-mono text-[#ff3333]">
+                              <p role="alert" className="text-sm text-[var(--adm-fail)]">
                                 {tracksError}
                               </p>
                             )}
@@ -818,37 +791,45 @@ export function EventsTab() {
                             <div className="flex items-center gap-2">
                               <button
                                 onClick={() => setTrackDraft([...trackDraft, { ...EMPTY_TRACK }])}
-                                className="flex items-center gap-1.5 rounded border border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#888] hover:border-[#00ff41]/40 hover:text-[#00ff41]"
+                                className="adm-btn"
                               >
-                                <Plus className="h-3 w-3" /> Add track
+                                <Plus className="h-4 w-4" /> Add track
                               </button>
                               <button
                                 onClick={() => void saveTracks()}
                                 disabled={tracksSaving}
-                                className="flex items-center gap-1.5 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:opacity-40"
+                                className="adm-btn" data-variant="primary"
                               >
-                                {tracksSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                                {tracksSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                                 Save tracks
                               </button>
                               <button
                                 onClick={cancelEditTracks}
                                 disabled={tracksSaving}
-                                className="flex items-center gap-1.5 rounded border border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#666] hover:text-[#e0e0e0] disabled:opacity-40"
+                                className="adm-btn"
                               >
-                                <X className="h-3 w-3" /> Cancel
+                                <X className="h-4 w-4" /> Cancel
                               </button>
                             </div>
                           </div>
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <ConfirmDialog
+        open={pending !== null}
+        title={`${pending?.label ?? ""}: ${pending?.name ?? ""}?`}
+        description={`This changes the event's status to ${pending?.to ?? ""} for everyone, including what members and judges can open.`}
+        confirmLabel={pending?.label ?? "Confirm"}
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          const next = pending
+          setPending(null)
+          if (next) void transition(next.cohort, next.to)
+        }}
+      />
     </div>
   )
 }

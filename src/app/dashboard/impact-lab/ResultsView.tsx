@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { SerializedRubric } from "@/lib/impact-lab/judging";
 import type {
@@ -15,6 +16,7 @@ import { REVIEW_PROVENANCE } from "@/lib/impact-lab/reviews";
 import type { TeamJudgeNote } from "@/lib/impact-lab/reviews";
 import { CopyLinkButton } from "@/app/impact-lab/results/[slug]/CopyLinkButton";
 import { ShowcaseToggle } from "./ShowcaseToggle";
+import { formatForCohort } from "@/lib/impact-lab/event-format";
 import { decidedByNote, didNotSubmitLine, yourTeamStandingLine } from "./resultsViewCopy";
 
 export interface ResultsViewProps {
@@ -102,12 +104,12 @@ const CRITERIA_COUNT_WORDS: Record<number, string> = {
   6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
 };
 
-const SECTION_LABEL = "font-mono text-xs uppercase tracking-wider text-text-dim";
-const EYEBROW = "font-mono text-[11px] uppercase tracking-[0.12em] text-amber";
+const SECTION_LABEL = "font-display text-subtitle font-medium text-ink";
+const EYEBROW = "font-inter text-caption font-semibold text-clay";
 const BUTTON =
-  "inline-flex w-full items-center justify-center whitespace-nowrap rounded border px-3 py-2.5 font-mono text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-primary motion-reduce:transition-none";
-const BUTTON_SECONDARY = `${BUTTON} border-border-default text-text-secondary hover:border-green-primary/40 hover:text-green-primary`;
-const BUTTON_PRIMARY = `${BUTTON} border-green-primary/40 bg-green-primary/10 text-green-primary hover:bg-green-primary/20`;
+  "min-h-11 inline-flex w-full items-center justify-center whitespace-nowrap rounded-ctl border px-3 py-2.5 font-inter text-small transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay motion-reduce:transition-none";
+const BUTTON_SECONDARY = `${BUTTON} border-sand text-ink-soft hover:border-clay hover:text-clay`;
+const BUTTON_PRIMARY = `${BUTTON} border-clay bg-paper-alt text-clay hover:bg-paper-alt`;
 
 /** The square PNG of one of the team's cards, and the download paths beside it. */
 function cardSources(url: string, index: number) {
@@ -133,15 +135,17 @@ function YourTeamCardBlocks({ cards, projectName }: { cards: YourTeamCards; proj
         return (
           <div key={honour.slug}>
             {index > 0 && (
-              <p className="mb-4 text-center font-mono text-sm text-text-primary">Also: {honour.label}</p>
+              <p className="mb-4 text-center font-inter text-small text-ink">Also: {honour.label}</p>
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element -- rendered per request by the card route, never through the optimiser's cache */}
-            <img
+            <CardImage
               src={src.square}
-              width={1080}
-              height={1080}
               alt={`${honour.placingLine}: ${projectName}`}
-              className="mx-auto block aspect-square w-full max-w-[480px] rounded-xl border border-border-default"
+              className="mx-auto block aspect-square w-full max-w-[480px] rounded-xl border border-sand"
+              fallback={
+                <p className="text-center font-inter text-subtitle font-semibold text-ink">
+                  {honour.label}: {projectName}
+                </p>
+              }
             />
             <div className={`mt-4 grid grid-cols-1 gap-2 ${index === 0 ? "md:grid-cols-5" : "md:grid-cols-3"}`}>
               <a href={src.square} download className={BUTTON_SECONDARY}>
@@ -169,27 +173,54 @@ function YourTeamCardBlocks({ cards, projectName }: { cards: YourTeamCards; proj
   );
 }
 
+/** A card picture that leaves its words, not a broken-image box, when it will not load. */
+function CardImage({
+  src,
+  alt,
+  className,
+  lazy = false,
+  fallback = null,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+  lazy?: boolean;
+  fallback?: ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <>{fallback}</>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- rendered per request by the card route, never through the optimiser's cache
+    <img
+      src={src}
+      width={1080}
+      height={1080}
+      loading={lazy ? "lazy" : undefined}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+}
+
 /** One winner's card with its caption; a caption alone when no image URL could be derived. */
 function WinnerCard({ cell }: { cell: WinnerCardCell }) {
   return (
     <figure className="min-w-0">
       {cell.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- rendered per request by the card route, never through the optimiser's cache
-        <img
+        <CardImage
           src={cell.imageUrl}
-          width={1080}
-          height={1080}
-          loading="lazy"
+          lazy
           alt={`${cell.caption}: ${cell.projectName}`}
-          className="block aspect-square w-full rounded-lg border border-border-default"
+          className="block aspect-square w-full rounded-card border border-sand"
         />
       ) : (
-        <div className="flex aspect-square w-full items-center justify-center rounded-lg border border-border-default bg-bg-secondary p-4">
-          <span className="text-center font-mono text-sm font-semibold text-text-primary">{cell.projectName}</span>
+        <div className="flex aspect-square w-full items-center justify-center rounded-card border border-sand bg-paper-card p-4">
+          <span className="text-center font-inter text-small font-semibold text-ink">{cell.projectName}</span>
         </div>
       )}
-      <figcaption className="mt-2 truncate font-mono text-[11px] uppercase tracking-wider text-text-dim">
-        {cell.caption} <span className="text-text-secondary">&middot; {cell.projectName}</span>
+      <figcaption className="mt-2 truncate font-inter text-caption text-ink-muted">
+        {cell.caption} <span className="text-ink-soft">&middot; {cell.projectName}</span>
       </figcaption>
     </figure>
   );
@@ -200,7 +231,7 @@ function WinnerRow({ label, cells }: { label: string; cells: WinnerCardCell[] })
   if (cells.length === 0) return null;
   return (
     <div>
-      <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-text-dim">{label}</p>
+      <p className="mb-2 font-inter text-caption text-ink-muted">{label}</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {cells.map((cell, i) => (
           <WinnerCard key={`${cell.teamId}-${i}`} cell={cell} />
@@ -236,6 +267,8 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
         show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" as const } },
       };
 
+  const solo = Boolean(cohort && formatForCohort(cohort).shortEntry);
+  const yours = solo ? "Your entry" : "Your team";
   const ranked = yourTeam?.card ? yourTeam : undefined;
   const yourRow = ranked ? results.ranking.find((r) => r.teamId === ranked.teamId) : undefined;
   const commendations = results.commendations ?? {};
@@ -254,7 +287,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
   const showFullRanking = results.announcementMode !== "champion";
   const hasAnnouncedOverall = results.overall.length > 0;
   const hasAnnouncedTrackWinner = results.trackWinners.some((w) => w.basis === "announced");
-  const notSubmitted = ranked ? null : didNotSubmitLine(viewerHadTeam || yourTeam !== undefined);
+  const notSubmitted = ranked ? null : didNotSubmitLine(viewerHadTeam || yourTeam !== undefined, solo);
 
   // Winners: the podium row and the track row as cards when the route
   // attached them; otherwise the same two rows from the announced names.
@@ -283,38 +316,38 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
     <motion.div className="space-y-10" variants={container} initial="hidden" animate="show">
       {/* ── 1. Your team ───────────────────────────────────────────────── */}
       {ranked && (
-        <motion.section variants={item} aria-label="Your team's results" className="space-y-6">
-          <h2 className={`${SECTION_LABEL} text-green-primary`}>{"// ./your-team"}</h2>
+        <motion.section variants={item} aria-label={`${yours}: results`} className="space-y-6">
+          <h2 className={SECTION_LABEL}>{yours}</h2>
 
           {ranked.cards ? (
             <YourTeamCardBlocks cards={ranked.cards} projectName={ranked.projectName} />
           ) : (
-            <p className="font-mono text-xl font-bold text-text-primary sm:text-2xl">{ranked.projectName}</p>
+            <p className="font-inter text-xl font-semibold text-ink sm:text-2xl">{ranked.projectName}</p>
           )}
 
-          {standingLine !== null && <p className="text-center font-mono text-sm text-text-secondary">{standingLine}</p>}
+          {standingLine !== null && <p className="text-center font-inter text-small text-ink-soft">{standingLine}</p>}
           {yourCommendation && (
-            <p className="text-center font-mono text-[11px] text-text-dim">
-              <span className="uppercase tracking-wider text-amber">Judges&apos; commendation:</span>{" "}
-              <span className="text-text-secondary">{yourCommendation}</span>
+            <p className="text-center font-inter text-caption text-ink-muted">
+              <span className=" text-clay">Judges&apos; commendation:</span>{" "}
+              <span className="text-ink-soft">{yourCommendation}</span>
             </p>
           )}
 
           {/* Scores, as the results email lays them out: eyebrow, a row per
               criterion, the range. The placing line sits above, under the cards. */}
           {ranked.card && (
-            <div className="rounded-lg border border-border-default bg-bg-secondary p-5">
+            <div className="rounded-card border border-sand bg-paper-card p-5">
               <p className={EYEBROW}>Your scores</p>
 
               {ranked.card.basis === "submission" && (
-                <p className="mt-3 rounded border border-border-default bg-bg-card p-3 text-xs leading-relaxed text-text-secondary">
+                <p className="mt-3 rounded-ctl border border-sand bg-paper-card p-3 text-caption leading-relaxed text-ink-soft">
                   Your project was reviewed from your written submission against{" "}
                   {criteriaPhrase}. A live demo was not part of that review, which
                   is noted against {demoCriterionPhrase} below.
                 </p>
               )}
 
-              <div className="mt-4 divide-y divide-border-default">
+              <div className="mt-4 divide-y divide-sand">
                 {rubric.criteria.map((criterion) => {
                   const value = ranked.card?.criterionAverages[criterion.key] ?? 0;
                   const span = criterion.max - criterion.min;
@@ -325,9 +358,9 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
                   return (
                     <div key={criterion.key} className="py-2.5">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-mono text-xs text-text-secondary">{criterion.label}</span>
-                        <span className="font-mono text-sm text-text-primary">
-                          {value.toFixed(1)} <span className="text-text-dim">/ {criterion.max}</span>
+                        <span className="font-inter text-caption text-ink-soft">{criterion.label}</span>
+                        <span className="font-inter text-small text-ink">
+                          {value.toFixed(1)} <span className="text-ink-muted">/ {criterion.max}</span>
                         </span>
                       </div>
                       <div
@@ -336,9 +369,9 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
                         aria-valuemin={criterion.min}
                         aria-valuemax={criterion.max}
                         aria-valuenow={value}
-                        className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-bg-card"
+                        className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-paper-card"
                       >
-                        <div className="h-full rounded-full bg-amber" style={{ width: `${pct}%` }} />
+                        <div className="h-full rounded-full bg-clay" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -346,7 +379,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
               </div>
 
               {ranked.card.low !== null && ranked.card.high !== null && (
-                <p className="mt-3 font-mono text-[11px] text-text-dim">
+                <p className="mt-3 font-inter text-caption text-ink-muted">
                   Score range across judges: {ranked.card.low.toFixed(1)}–{ranked.card.high.toFixed(1)} / {rubric.totalOutOf}
                 </p>
               )}
@@ -355,22 +388,22 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
 
           <Feedback judgeNotes={ranked.judgeNotes} review={ranked.review} />
 
-          {ranked.showcase && (
+          {ranked.showcase && !solo && (
             <ShowcaseToggle cohort={cohort} initialOn={ranked.showcase.on} initialBy={ranked.showcase.by} />
           )}
         </motion.section>
       )}
 
       {notSubmitted && (
-        <motion.section variants={item} aria-label="Your team">
-          <p className="rounded-lg border border-border-default bg-bg-secondary p-4 font-mono text-sm text-text-secondary">
+        <motion.section variants={item} aria-label={yours}>
+          <p className="rounded-card border border-sand bg-paper-card p-4 font-inter text-small text-ink-soft">
             {notSubmitted}
           </p>
           {/* An unscored team can still have been written to: a judge may
               have left a note without completing a sheet, and the review is
               written after publish. Those words are not withheld. */}
           {yourTeam && <div className="mt-6"><Feedback judgeNotes={yourTeam.judgeNotes} review={yourTeam.review} /></div>}
-          {yourTeam?.showcase && (
+          {yourTeam?.showcase && !solo && (
             <div className="mt-6">
               <ShowcaseToggle cohort={cohort} initialOn={yourTeam.showcase.on} initialBy={yourTeam.showcase.by} />
             </div>
@@ -381,7 +414,7 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
       {/* ── 2. Winners ─────────────────────────────────────────────────── */}
       {(cards.podium.length > 0 || cards.tracks.length > 0) && (
         <motion.section variants={item} aria-label="Winners" className="space-y-5">
-          <h2 className={SECTION_LABEL}>{"// ./winners"}</h2>
+          <h2 className={SECTION_LABEL}>Winners</h2>
           <WinnerRow label={results.announcementMode === "champion" ? "Overall" : "Podium"} cells={cards.podium} />
           <WinnerRow label="Track winners" cells={cards.tracks} />
         </motion.section>
@@ -390,14 +423,14 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
       {/* ── 3. Full ranking ────────────────────────────────────────────── */}
       {showFullRanking && (
       <motion.section variants={item} aria-label="Full ranking">
-        <h2 className={`mb-3 ${SECTION_LABEL}`}>{"// ./full-ranking"}</h2>
+        <h2 className={`mb-3 ${SECTION_LABEL}`}>Full ranking</h2>
         {/* Four columns from sm up. At phone width the track and the track
             position fold into the project cell as a second line, so the
             table needs no sideways scroll and nothing is hidden. */}
-        <div className="overflow-x-auto rounded-lg border border-border-default">
+        <div className="overflow-x-auto rounded-card border border-sand">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="border-b border-border-default bg-bg-secondary">
+              <tr className="border-b border-sand bg-paper-card">
                 {[
                   ["Position", ""],
                   ["Project", ""],
@@ -407,46 +440,46 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
                   <th
                     key={h}
                     scope="col"
-                    className={`whitespace-nowrap px-4 py-2.5 text-left font-mono text-[10px] font-semibold uppercase tracking-wider text-text-dim ${extra}`}
+                    className={`whitespace-nowrap px-4 py-2.5 text-left font-inter text-caption font-semibold text-ink-muted ${extra}`}
                   >
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border-default">
+            <tbody className="divide-y divide-sand">
               {results.ranking.map((row) => {
                 const isSelf = row.teamId === yourTeam?.teamId;
                 const trackPosition = `${ordinal(row.trackPosition)} of ${row.trackOf}`;
                 return (
-                  <tr key={row.teamId} className={isSelf ? "bg-green-primary/10" : undefined}>
-                    <td className="whitespace-nowrap px-4 py-2.5 align-top font-mono text-xs text-text-dim">{row.rank}</td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-text-primary">
+                  <tr key={row.teamId} className={isSelf ? "bg-paper-alt" : undefined}>
+                    <td className="min-h-11 whitespace-nowrap px-4 py-2.5 align-top font-inter text-small text-ink-muted">{row.rank}</td>
+                    <td className="px-4 py-2.5 font-inter text-caption text-ink">
                       <span className="inline-flex flex-wrap items-center gap-2">
                         {row.projectName}
                         {isSelf && (
-                          <span className="rounded border border-green-primary/40 bg-green-primary/10 px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-green-primary">
+                          <span className="rounded-ctl border border-band-bg bg-band-bg px-1.5 py-0.5 font-inter text-caption text-on-band">
                             you
                           </span>
                         )}
                         {row.basis === "submission" && (
-                          <span className="rounded border border-border-default bg-bg-card px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-text-dim">
+                          <span className="rounded-ctl border border-sand bg-paper-card px-1.5 py-0.5 font-inter text-caption text-ink-muted">
                             Reviewed from submission
                           </span>
                         )}
                       </span>
-                      <span className="mt-1 block font-mono text-[11px] text-text-dim sm:hidden">
+                      <span className="mt-1 block font-inter text-caption text-ink-muted sm:hidden">
                         {row.track} &middot; {trackPosition}
                       </span>
                       {commendations[row.teamId] && (
-                        <span className="mt-1 block font-mono text-[11px] text-text-dim">
-                          <span className="uppercase tracking-wider text-amber">Judges&apos; commendation:</span>{" "}
-                          <span className="text-text-secondary">{commendations[row.teamId]}</span>
+                        <span className="mt-1 block font-inter text-caption text-ink-muted">
+                          <span className=" text-clay">Judges&apos; commendation:</span>{" "}
+                          <span className="text-ink-soft">{commendations[row.teamId]}</span>
                         </span>
                       )}
                     </td>
-                    <td className="hidden whitespace-nowrap px-4 py-2.5 font-mono text-xs text-text-secondary sm:table-cell">{row.track}</td>
-                    <td className="hidden whitespace-nowrap px-4 py-2.5 font-mono text-xs text-text-secondary sm:table-cell">{trackPosition}</td>
+                    <td className="min-h-11 hidden whitespace-nowrap px-4 py-2.5 font-inter text-small text-ink-soft sm:table-cell">{row.track}</td>
+                    <td className="min-h-11 hidden whitespace-nowrap px-4 py-2.5 font-inter text-small text-ink-soft sm:table-cell">{trackPosition}</td>
                   </tr>
                 );
               })}
@@ -458,17 +491,17 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
 
       {/* ── 4. The note ────────────────────────────────────────────────── */}
       <motion.section variants={item} aria-label="How these results were decided">
-        <h2 className={`mb-3 ${SECTION_LABEL}`}>{"// ./how-these-results-were-decided"}</h2>
-        <div className="space-y-3 rounded-lg border border-border-default bg-bg-secondary p-5 text-sm leading-relaxed text-text-secondary">
-          <p className="font-mono text-sm font-semibold text-text-primary">How these results were decided</p>
+        <h2 className={`mb-3 ${SECTION_LABEL}`}>How these results were decided</h2>
+        <div className="space-y-3 rounded-card border border-sand bg-paper-card p-5 text-small leading-relaxed text-ink-soft">
           <p>
-            Every project that was submitted has been reviewed against{" "}
+            {solo ? "Every entry that was sent" : "Every project that was submitted"} has been reviewed against{" "}
             {criteriaPhrase}{results.announcementMode === "champion" ? "" : " and ranked"}. Where the panel saw a live demo, their
-            scores are the ones shown. Where a team submitted but the panel did
-            not see it presented, the project was reviewed from the written
-            submission instead.
+            scores are the ones shown.{" "}
+            {solo
+              ? "Where an entry was not shown on stage, it was reviewed from the written entry instead."
+              : "Where a team submitted but the panel did not see it presented, the project was reviewed from the written submission instead."}
           </p>
-          <p>{decidedByNote(hasAnnouncedOverall, hasAnnouncedTrackWinner, results.announcementMode)}</p>
+          <p>{decidedByNote(hasAnnouncedOverall, hasAnnouncedTrackWinner, results.announcementMode, solo)}</p>
           <p>Scores are shown in full because you are entitled to see how your own work was assessed.</p>
         </div>
       </motion.section>
@@ -487,23 +520,23 @@ function Feedback({ judgeNotes, review }: { judgeNotes?: TeamJudgeNote[]; review
   return (
     <div className="space-y-4">
       {judgeNotes?.map((note) => (
-        <figure key={`${note.judgeName}-${note.text.slice(0, 24)}`} className="border-l-2 border-amber bg-bg-secondary py-3 pl-4 pr-4">
+        <figure key={`${note.judgeName}-${note.text.slice(0, 24)}`} className="border-l-2 border-clay bg-paper-card py-3 pl-4 pr-4">
           <figcaption className={EYEBROW}>Judge&apos;s note &middot; {note.judgeName}</figcaption>
-          <blockquote className="mt-2 whitespace-pre-line font-display-italic text-base italic leading-relaxed text-text-primary">
+          <blockquote className="mt-2 whitespace-pre-line font-display-italic text-body italic leading-relaxed text-ink">
             &ldquo;{note.text}&rdquo;
           </blockquote>
         </figure>
       ))}
       {review && (
-        <div className="rounded-lg border border-amber/40 bg-bg-secondary p-5">
+        <div className="rounded-card border border-clay bg-paper-card p-5">
           <p className={EYEBROW}>Community review</p>
-          <div className="mt-3 space-y-3 text-sm leading-relaxed text-text-secondary">
+          <div className="mt-3 space-y-3 text-small leading-relaxed text-ink-soft">
             {review.text.split(/\n\n+/).map((paragraph, i) => (
               <p key={i}>{paragraph}</p>
             ))}
           </div>
-          <p className="mt-4 font-mono text-xs text-text-primary">&mdash; {review.signedBy}</p>
-          <p className="mt-1 font-mono text-[11px] leading-relaxed text-text-dim">{REVIEW_PROVENANCE}</p>
+          <p className="mt-4 font-inter text-caption text-ink">&mdash; {review.signedBy}</p>
+          <p className="mt-1 font-inter text-caption leading-relaxed text-ink-muted">{REVIEW_PROVENANCE}</p>
         </div>
       )}
     </div>

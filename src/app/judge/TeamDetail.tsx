@@ -11,9 +11,11 @@ import {
   type JudgingRubric,
   type ScoreSheet,
 } from "@/lib/impact-lab/judging";
-import type { EventFormat } from "@/lib/impact-lab/event-format";
-import { trackTone } from "@/lib/impact-lab/track-tone";
+import { SEASON_FINALE_COHORT, type EventFormat } from "@/lib/impact-lab/event-format";
+import { judgeWords } from "./judge-words";
+import { trackTone } from "@/components/member/track-tone";
 import { CriterionRadioGroup } from "./CriterionRadioGroup";
+import { saveState, type SaveTone } from "./save-state";
 import {
   BODY,
   CARD,
@@ -54,6 +56,14 @@ function answersFor(format: EventFormat): { key: "pitch" | (typeof WRITTEN_ANSWE
   return format.shortEntry?.questions.map((q) => ({ key: q.field, heading: q.heading })) ?? WRITTEN_ANSWERS;
 }
 
+const STATE_TONE: Record<SaveTone, string> = {
+  failed: "text-error",
+  saving: "text-ink-soft",
+  unsaved: "text-clay",
+  saved: "text-success",
+  none: "text-ink-muted",
+};
+
 /** Claude's optional read of a submission. Observations and questions, never a score. */
 export interface AssistResult {
   readsAs: string;
@@ -73,6 +83,7 @@ export function TeamDetail({
   dirty,
   saving,
   error,
+  assistError,
   assist,
   assisting,
   onScore,
@@ -94,6 +105,7 @@ export function TeamDetail({
   dirty: boolean;
   saving: boolean;
   error: string | null;
+  assistError: string | null;
   assist: AssistResult | undefined;
   assisting: boolean;
   onScore: (criterionKey: string, value: number) => void;
@@ -101,6 +113,7 @@ export function TeamDetail({
   onSave: () => void;
   onAskClaude: () => void;
 }) {
+  const words = judgeWords(format.shortEntry ? SEASON_FINALE_COHORT : "");
   const total = scoreTotal(sheet, rubric);
   const scoredCount = rubric.criteria.filter(
     (criterion) => typeof sheet[criterion.key] === "number"
@@ -118,7 +131,7 @@ export function TeamDetail({
       {team.submission ? (
         <div className="mt-4 space-y-4">
           <div>
-            <h3 className="font-mono text-lg font-bold text-text-primary break-words">
+            <h3 className="font-display text-title font-medium tracking-tight text-ink break-words">
               {team.submission.projectName}
             </h3>
             {/* A short-entry night has its own heading for this answer, below. */}
@@ -144,7 +157,7 @@ export function TeamDetail({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${TAP} ${FOCUS_RING} inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-bg-card px-3 py-2 font-mono text-xs uppercase tracking-wider text-text-secondary transition-colors hover:border-green-primary/40 hover:text-green-primary`}
+                  className={`${TAP} ${FOCUS_RING} inline-flex items-center gap-1.5 rounded-card border border-sand bg-paper-card px-3 py-2 font-inter text-caption text-ink-soft transition-colors hover:border-clay hover:text-clay`}
                 >
                   {link.label}
                   <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
@@ -157,8 +170,7 @@ export function TeamDetail({
         <div className={`mt-4 ${CARD} ${CARD_PAD}`}>
           <p className={EYEBROW}>No written submission</p>
           <p className={`${BODY} mt-1.5`}>
-            This team did not file the form. Score the live demo on what you see
-            and hear — a missing form is not itself a mark against them.
+            {words.noSubmission}
           </p>
         </div>
       )}
@@ -175,6 +187,11 @@ export function TeamDetail({
             hasSubmission={team.submission !== null}
             onAsk={onAskClaude}
           />
+          {assistError && (
+            <p role="alert" className="mt-2 font-inter text-small text-error">
+              {assistError}
+            </p>
+          )}
         </div>
       )}
 
@@ -192,14 +209,14 @@ export function TeamDetail({
 
       <div className="mt-6">
         <label htmlFor={`fb-${team.teamId}`} className={EYEBROW}>
-          What should this team hear? (optional)
+          {format.shortEntry ? "What should this builder hear? (optional)" : "What should this team hear? (optional)"}
         </label>
         <textarea
           id={`fb-${team.teamId}`}
           rows={3}
           value={feedback}
           onChange={(event) => onFeedback(event.target.value)}
-          className={`mt-2 w-full rounded-lg border border-border-default bg-bg-primary px-3 py-2 text-[15px] text-text-primary ${FOCUS_RING} focus:border-green-primary`}
+          className={`mt-2 w-full rounded-card border border-sand bg-paper px-3 py-2 text-body text-ink ${FOCUS_RING} focus:border-clay`}
         />
       </div>
 
@@ -229,16 +246,16 @@ function TeamIdentity({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {isOnStage && <span className={ON_STAGE_PILL}>ON STAGE</span>}
+      {isOnStage && <span className={ON_STAGE_PILL}>On stage</span>}
       {team.table !== null && (
-        <span className="font-mono text-base font-bold text-text-primary">
+        <span className="font-inter text-body font-semibold text-ink">
           Table {team.table}
         </span>
       )}
-      <span className="font-mono text-xs uppercase tracking-wider text-text-dim">
+      <span className="font-inter text-caption text-ink-muted">
         {team.teamName}
       </span>
-      <span className={`rounded-full border px-2 py-0.5 font-mono text-xs uppercase tracking-wider ${trackTone(team.trackKey).pill}`}>
+      <span className={`rounded-full border px-2 py-0.5 font-inter text-caption ${trackTone(team.trackKey).pill}`}>
         {team.trackLabel}
       </span>
     </div>
@@ -271,12 +288,12 @@ function MemberList({ team }: { team: JudgeTeamRow }) {
       <ul className="mt-2 space-y-1.5">
         {team.members.map((member) => (
           <li key={member.id} className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[15px] text-text-primary">{member.fullName}</span>
-            <span className="font-mono text-xs uppercase tracking-wider text-text-dim">
+            <span className="text-body text-ink">{member.fullName}</span>
+            <span className="font-inter text-caption text-ink-muted">
               {member.primaryRole}
             </span>
             {member.isLeader && (
-              <span className="font-mono text-xs uppercase tracking-wider text-green-primary">
+              <span className="font-inter text-caption text-clay">
                 Leader
               </span>
             )}
@@ -308,7 +325,7 @@ function ClaudeAssist({
         type="button"
         onClick={onAsk}
         disabled={assisting || !hasSubmission}
-        className={`w-full ${TAP} ${FOCUS_RING} rounded-lg border border-cyan/30 bg-cyan/5 px-3 py-2.5 font-mono text-xs uppercase tracking-wider text-cyan transition-colors hover:bg-cyan/10 disabled:opacity-40`}
+        className={`w-full ${TAP} ${FOCUS_RING} rounded-card border border-sand-2 bg-paper-card px-3 py-2.5 font-inter text-caption text-ink-soft transition-colors hover:bg-paper-card disabled:opacity-40`}
       >
         {assisting
           ? "Reading the submission…"
@@ -320,31 +337,31 @@ function ClaudeAssist({
   }
 
   return (
-    <div className="rounded-lg border border-cyan/30 bg-cyan/5 p-4">
-      <p className="font-mono text-xs uppercase tracking-wider text-cyan">
+    <div className="rounded-card border border-sand-2 bg-paper-card p-4">
+      <p className="font-inter text-caption text-ink-soft">
         Reading help · not a score
       </p>
-      <p className="mt-2 text-[15px] leading-relaxed text-text-primary">
+      <p className="mt-2 text-body leading-relaxed text-ink">
         {assist.readsAs}
       </p>
       <ul className="mt-3 space-y-2">
         {assist.observations.map((observation) => (
-          <li key={observation.criterion} className="text-sm leading-relaxed">
-            <span className="text-text-dim">{observation.criterion}: </span>
-            <span className="text-text-secondary">{observation.note}</span>
+          <li key={observation.criterion} className="text-small leading-relaxed">
+            <span className="text-ink-muted">{observation.criterion}: </span>
+            <span className="text-ink-soft">{observation.note}</span>
           </li>
         ))}
       </ul>
       <p className={`${EYEBROW} mt-3`}>Ask them</p>
       <ul className="mt-1 list-disc space-y-1 pl-4">
         {assist.questionsToAsk.map((question) => (
-          <li key={question} className="text-sm text-text-secondary">
+          <li key={question} className="text-small text-ink-soft">
             {question}
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-amber">Watch for: {assist.watchFor}</p>
-      <p className="mt-3 text-xs text-text-dim">
+      <p className="mt-3 text-small text-clay">Watch for: {assist.watchFor}</p>
+      <p className="mt-3 text-caption text-ink-muted">
         Claude read only what this team wrote. The score is yours.
       </p>
     </div>
@@ -382,32 +399,24 @@ function SaveBar({
   error: string | null;
   onSave: () => void;
 }) {
-  const state = saving
-    ? "Saving…"
-    : dirty
-      ? "Not saved yet"
-      : savedAtLabel
-        ? `Saved ${savedAtLabel}`
-        : "Not scored";
+  const state = saveState({ saving, failed: error !== null, dirty, savedAtLabel });
 
   return (
-    <div className="fixed inset-x-0 bottom-12 z-20 border-t border-border-default bg-bg-primary/95 px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:px-0">
+    <div className="fixed inset-x-0 bottom-12 z-20 border-t border-sand bg-paper/95 px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:px-0">
       <div className="mx-auto flex max-w-3xl flex-col gap-2 lg:max-w-none">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="font-mono text-xl font-bold tabular-nums text-text-primary">
+          <span className="font-inter text-xl font-semibold tabular-nums text-ink">
             {total} / {totalOutOf}
           </span>
           <span
             aria-live="polite"
-            className={`font-mono text-xs uppercase tracking-wider ${
-              dirty ? "text-amber" : savedAtLabel ? "text-green-primary" : "text-text-dim"
-            }`}
+            className={`font-inter text-small font-semibold ${STATE_TONE[state.tone]}`}
           >
-            {state} · {scoredCount}/{criteriaCount}
+            {state.label} · {scoredCount}/{criteriaCount}
           </span>
         </div>
         {partial && (
-          <p className="font-mono text-xs uppercase tracking-wider text-amber">
+          <p className="font-inter text-caption text-clay">
             {scoredCount} of {criteriaCount} criteria scored
           </p>
         )}
@@ -415,7 +424,7 @@ function SaveBar({
           {saving ? "Saving…" : "Save score"}
         </button>
         {error && (
-          <p role="alert" className="text-sm text-red">
+          <p role="alert" className="text-small text-error">
             {error}
           </p>
         )}

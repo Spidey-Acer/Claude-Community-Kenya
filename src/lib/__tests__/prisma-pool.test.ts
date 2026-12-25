@@ -30,6 +30,27 @@ describe("the connection pool", () => {
     expect(client.end).toHaveBeenCalledTimes(1)
   })
 
+  // pg releases a pool.query connection from its own readyForQuery listener,
+  // which is already there when the guard adds its one.
+  it("sees the state before pg releases on the same message", () => {
+    const client = Object.assign(new EventEmitter(), { connection: new EventEmitter(), end: vi.fn(async () => {}) })
+    const pool = new EventEmitter()
+    client.connection.on("readyForQuery", () => pool.emit("release", undefined, client))
+    discardOpenTransactions(pool as never)
+    pool.emit("connect", client)
+    client.connection.emit("readyForQuery", { status: "T" })
+    expect(client.end).toHaveBeenCalledTimes(1)
+  })
+
+  it("has the guard installed by createPool", () => {
+    const pool = createPool("postgresql://x@127.0.0.1:1/x")
+    const client = Object.assign(new EventEmitter(), { connection: new EventEmitter(), end: vi.fn(async () => {}) })
+    pool.emit("connect", client as never)
+    client.connection.emit("readyForQuery", { status: "T" })
+    pool.emit("release", undefined as never, client as never)
+    expect(client.end).toHaveBeenCalledTimes(1)
+  })
+
   it("keeps a connection released outside one", () => {
     const { client, release, status } = fakeClient()
     status("T")

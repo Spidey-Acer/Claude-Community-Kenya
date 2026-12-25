@@ -28,6 +28,9 @@ const SPARE_ROWS = 10;
 /** Rows on an all-blank sheet, printed before anyone has entered. */
 const BLANK_ROWS = 40;
 
+/** White and black whatever the theme: this page goes to a printer. */
+const PAPER = { background: "#fff", color: "#000" } as const;
+
 const CELL = "border border-black px-2 py-2 text-left align-top";
 
 export default async function ScoreSheetPage({ searchParams }: { searchParams: Promise<{ cohort?: string }> }) {
@@ -36,7 +39,7 @@ export default async function ScoreSheetPage({ searchParams }: { searchParams: P
   const event = cohort && allowed ? await getEventByCohort(cohort) : null;
   if (!event) {
     return (
-      <main className="min-h-screen bg-white p-8 text-black">
+      <main className="karibu min-h-screen p-8" style={PAPER}>
         <p>{allowed ? "There is no event at this address." : "Sign in at /judge or /admin first, then reload."}</p>
       </main>
     );
@@ -104,7 +107,7 @@ export default async function ScoreSheetPage({ searchParams }: { searchParams: P
   );
 
   return (
-    <main className="min-h-screen bg-white p-6 text-black print:p-0">
+    <main className="karibu min-h-screen p-6 font-inter print:p-0" style={PAPER}>
       <div className="mb-4 flex items-start justify-between gap-6">
         <div>
           <h1 className="text-2xl font-bold">

@@ -11,7 +11,8 @@ import { formatForCohort } from "@/lib/impact-lab/event-format";
 import type { OnStage } from "@/lib/impact-lab/roster";
 import type { Track } from "@/lib/impact-lab/tracks";
 import { CHIP, CHIP_OFF, CHIP_ON, EYEBROW, GHOST_BUTTON } from "./judge-ui";
-import { JudgeBrief, type JudgePanelMember } from "./JudgeBrief";
+import { JudgeBrief, type JudgePanelMember, type NightRecord } from "./JudgeBrief";
+import { judgeWords } from "./judge-words";
 import { JudgeScoring } from "./JudgeScoring";
 import { PitchTimer } from "./PitchTimer";
 
@@ -57,8 +58,11 @@ const TABS: { key: JudgeTab; label: string }[] = [
 export function JudgeEventPicker({
   judgeName,
   onSignOut,
+  nights = {},
 }: {
   judgeName: string;
+  /** Each event's own record, by cohort, read on the server. */
+  nights?: Record<string, NightRecord>;
   /** Clears the judge session. Lives in the header, discreetly. */
   onSignOut: () => void;
 }) {
@@ -167,8 +171,8 @@ export function JudgeEventPicker({
   if (error && !events) {
     return (
       <Shell judgeName={judgeName} onSignOut={onSignOut}>
-        <div className="rounded-lg border border-red/30 bg-red/5 p-5">
-          <p className="text-[15px] text-red">{error}</p>
+        <div className="rounded-card border border-error bg-paper-card p-5">
+          <p className="text-body text-error">{error}</p>
           <button type="button" onClick={() => void load()} className={`mt-3 ${GHOST_BUTTON}`}>
             Try again
           </button>
@@ -180,7 +184,7 @@ export function JudgeEventPicker({
   if (!events) {
     return (
       <Shell judgeName={judgeName} onSignOut={onSignOut}>
-        <p className="text-[15px] text-text-dim">Loading events…</p>
+        <p className="text-body text-ink-muted">Loading events…</p>
       </Shell>
     );
   }
@@ -188,7 +192,7 @@ export function JudgeEventPicker({
   if (events.length === 0) {
     return (
       <Shell judgeName={judgeName} onSignOut={onSignOut}>
-        <p className="text-[15px] text-text-dim">
+        <p className="text-body text-ink-muted">
           No events are open for judging right now.
         </p>
       </Shell>
@@ -205,13 +209,13 @@ export function JudgeEventPicker({
               key={event.cohort}
               type="button"
               onClick={() => setSelected(event)}
-              className="block w-full rounded-lg border border-border-default bg-bg-secondary px-4 py-4 text-left transition-colors hover:border-green-primary/40"
+              className="block w-full rounded-card border border-sand bg-paper-card px-4 py-4 text-left transition-colors hover:border-clay"
             >
-              <span className="block font-mono text-[15px] text-text-primary">
+              <span className="block font-inter text-body text-ink">
                 {event.runName}
               </span>
-              <span className="mt-1 block font-mono text-xs text-text-dim">
-                {event.teamCount} team{event.teamCount === 1 ? "" : "s"} ·{" "}
+              <span className="mt-1 block font-inter text-caption text-ink-muted">
+                {judgeWords(event.cohort).count(event.teamCount)} ·{" "}
                 {event.rubricLabel} · out of {event.totalOutOf}
               </span>
             </button>
@@ -242,7 +246,7 @@ export function JudgeEventPicker({
       }
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 truncate font-mono text-xs uppercase tracking-wider text-text-dim">
+        <p className="min-w-0 truncate font-inter text-caption text-ink-muted">
           {selected.runName} · {selected.rubricLabel} · out of {selected.totalOutOf}
         </p>
         {/* Only worth offering when there is somewhere else to go — with one
@@ -265,6 +269,8 @@ export function JudgeEventPicker({
           criteria={selected.criteria ?? []}
           judges={selected.judges ?? []}
           copy={formatForCohort(selected.cohort).brief}
+          pitchSeconds={formatForCohort(selected.cohort).pitchSeconds}
+          night={nights[selected.cohort]}
         />
       </div>
       <div hidden={tab !== "score"}>
@@ -309,14 +315,14 @@ function Shell({
 }) {
   return (
     <div>
-      <header className="sticky top-0 z-30 border-b border-border-default bg-bg-primary/95 backdrop-blur print:static print:border-0">
+      <header className="sticky top-0 z-30 border-b border-sand bg-paper/95 backdrop-blur print:static print:border-0">
         <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-mono text-xs uppercase tracking-[0.3em] text-green-primary">
+              <p className="font-inter text-caption text-clay">
                 Impact Lab · judging
               </p>
-              <p className="truncate font-mono text-base font-bold text-text-primary">
+              <p className="truncate font-inter text-body font-semibold text-ink">
                 {judgeName}
               </p>
             </div>

@@ -4,7 +4,7 @@
  * legacy Terminal Noir chrome; remove an entry when that area is converted.
  */
 
-const LEGACY_CHROME_PREFIXES = ["/dashboard"] as const;
+const LEGACY_CHROME_PREFIXES: readonly string[] = [];
 
 /** True when `pathname` is a legacy prefix or sits under it, matched by whole path segment. */
 export function isLegacyChromePath(pathname: string): boolean {

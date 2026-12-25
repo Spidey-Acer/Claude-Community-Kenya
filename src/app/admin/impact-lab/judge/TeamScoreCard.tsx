@@ -1,6 +1,7 @@
 "use client"
 
-import { ExternalLink, Loader2 } from "lucide-react"
+import { Check, ExternalLink, Loader2 } from "lucide-react"
+import { Notice } from "@/components/admin/impact-lab/Notice"
 import {
   scoreTotal,
   type JudgingCriterion,
@@ -46,10 +47,8 @@ function scaleFor(criterion: JudgingCriterion): number[] {
   )
 }
 
-// The labeled 1–5 Impact Lab scale stays a single stacked column so its
-// anchor text is legible. An unlabeled scale (Afretec, up to 1–10) has no
-// text to make room for, so it packs into a numeric grid instead — capped at
-// 5 columns so it wraps into extra rows rather than overflowing sideways.
+// The labelled 1-5 scale stays one column so its anchor text is legible; an
+// unlabelled one (up to 1-10) packs into a grid of at most 5 columns.
 function gridColsClass(criterion: JudgingCriterion, labeled: boolean): string {
   if (labeled) return "grid-cols-1"
   return criterion.max - criterion.min + 1 <= 4 ? "grid-cols-4" : "grid-cols-5"
@@ -77,40 +76,25 @@ export function TeamScoreCard({
   const totalLabel = rubric.scoring === "points" ? "Total" : "Weighted total"
 
   return (
-    <div className="space-y-5 p-4 sm:p-5">
+    <div className="space-y-5 p-3 sm:p-5">
       <div>
-        <p className="text-sm font-mono font-semibold text-[#e0e0e0]">
-          {team.submission?.projectName ?? "(no submission)"}
-        </p>
-        {team.submission?.pitch && (
-          <p className="mt-1 text-[12px] font-mono leading-relaxed text-[#999]">
-            {team.submission.pitch}
-          </p>
-        )}
-        <p className="mt-1.5 text-[10px] font-mono text-[#555]">
+        <p className="text-base font-semibold text-[var(--adm-text)]">{team.submission?.projectName ?? "No submission"}</p>
+        {team.submission?.pitch && <p className="mt-1 text-sm leading-relaxed text-[var(--adm-text-2)]">{team.submission.pitch}</p>}
+        <p className="lab-meta mt-1.5">
           {team.teamName} · {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
         </p>
         {team.submission && (
-          <div className="mt-2 flex flex-wrap gap-3">
-            {team.submission.repoUrl && (
-              <a
-                href={team.submission.repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] font-mono text-[#00d4ff] hover:underline"
-              >
-                repo <ExternalLink className="h-2.5 w-2.5" />
-              </a>
-            )}
-            {team.submission.demoUrl && (
-              <a
-                href={team.submission.demoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] font-mono text-[#00d4ff] hover:underline"
-              >
-                demo <ExternalLink className="h-2.5 w-2.5" />
-              </a>
+          <div className="flex flex-wrap gap-4">
+            {[
+              ["Repo", team.submission.repoUrl],
+              ["Demo", team.submission.demoUrl],
+            ].map(
+              ([name, url]) =>
+                url && (
+                  <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="adm-link">
+                    {name} <ExternalLink className="h-3 w-3" aria-hidden />
+                  </a>
+                )
             )}
           </div>
         )}
@@ -123,22 +107,12 @@ export function TeamScoreCard({
           return (
             <div key={criterion.key}>
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[12px] font-mono font-semibold text-[#e0e0e0]">
-                  {criterion.label}
-                </p>
-                <span className="shrink-0 text-[10px] font-mono text-[#555]">
-                  {criterion.weight} pts
-                </span>
+                <p className="text-sm font-semibold text-[var(--adm-text)]">{criterion.label}</p>
+                <span className="lab-meta shrink-0">{criterion.weight} pts</span>
               </div>
-              <p className="mt-0.5 text-[11px] font-mono leading-relaxed text-[#888]">
-                {criterion.guidance}
-              </p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--adm-text-2)]">{criterion.guidance}</p>
 
-              <div
-                role="radiogroup"
-                aria-label={criterion.label}
-                className={`mt-2 grid gap-1.5 ${gridColsClass(criterion, !!labels)}`}
-              >
+              <div role="radiogroup" aria-label={criterion.label} className={`mt-2 grid gap-2 ${gridColsClass(criterion, !!labels)}`}>
                 {scaleFor(criterion).map((value) => {
                   const isSelected = selected === value
                   const anchor = labels?.[value]
@@ -148,30 +122,13 @@ export function TeamScoreCard({
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      aria-label={
-                        anchor
-                          ? `${criterion.label}: ${value} — ${anchor}`
-                          : `${criterion.label}: ${value} of ${criterion.max}`
-                      }
+                      aria-label={anchor ? `${criterion.label}: ${value}, ${anchor}` : `${criterion.label}: ${value} of ${criterion.max}`}
                       onClick={() => onScore(criterion.key, value)}
-                      className={`flex items-center gap-2.5 rounded border py-3 text-[12px] font-mono transition-colors ${
-                        labels ? "px-3 text-left" : "justify-center px-1"
-                      } ${
-                        isSelected
-                          ? "border-[#00ff41]/50 bg-[#00ff41]/10 text-[#00ff41]"
-                          : "border-[#1e1e1e] bg-[#111] text-[#999] hover:bg-[#161616]"
-                      }`}
+                      className={`lab-score ${labels ? "lab-score-labelled" : ""}`}
                     >
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${
-                          isSelected
-                            ? "border-[#00ff41] text-[#00ff41]"
-                            : "border-[#333] text-[#666]"
-                        }`}
-                      >
-                        {value}
-                      </span>
-                      {anchor}
+                      <b>{value}</b>
+                      {anchor && <span>{anchor}</span>}
+                      {isSelected && <Check className="h-4 w-4 shrink-0" aria-hidden />}
                     </button>
                   )
                 })}
@@ -181,53 +138,35 @@ export function TeamScoreCard({
         })}
       </div>
 
-      <div className="rounded-lg border border-[#1e1e1e] bg-[#111] p-3 text-center">
-        <p className="text-[10px] font-mono uppercase tracking-wider text-[#555]">
-          {totalLabel}
-        </p>
-        <p className="text-2xl font-mono font-bold text-[#00ff41]">
-          {total}
-          <span className="text-sm text-[#444]"> / {rubric.totalOutOf}</span>
-        </p>
-      </div>
+      <p className="rounded border border-[var(--adm-line)] p-3 text-center">
+        <span className="lab-meta justify-center">{totalLabel}</span>
+        <span className="lab-count">{total}</span>
+        <span className="text-sm text-[var(--adm-muted)]"> / {rubric.totalOutOf}</span>
+      </p>
 
-      <div>
-        <label
-          htmlFor={`feedback-${team.teamId}`}
-          className="block text-[11px] font-mono text-[#888] mb-1"
-        >
-          Feedback for the team (optional)
-        </label>
+      <div className="adm-field">
+        <label htmlFor={`feedback-${team.teamId}`}>Feedback for the team (optional)</label>
         <textarea
           id={`feedback-${team.teamId}`}
           value={draft.feedback}
           onChange={(e) => onFeedback(e.target.value)}
           rows={3}
-          placeholder="What stood out, what to work on…"
-          className="w-full rounded border border-[#1e1e1e] bg-[#0d0d0d] px-3 py-2 text-[12px] font-mono text-[#e0e0e0] placeholder:text-[#444] focus:outline-none focus:border-[#00ff41]/40"
+          placeholder="What stood out, what to work on"
+          className="adm-input"
         />
       </div>
 
-      {saveError && (
-        <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 px-3 py-2 text-[11px] font-mono text-[#ff3333]">
-          {saveError}
-        </div>
-      )}
+      {saveError && <Notice tone="fail">{saveError}</Notice>}
 
-      <button
-        type="button"
-        onClick={onSave}
-        disabled={saving}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#00ff41]/40 bg-[#00ff41]/10 py-3.5 text-[13px] font-mono font-semibold text-[#00ff41] transition-colors hover:bg-[#00ff41]/20 disabled:opacity-50"
-      >
+      <button type="button" onClick={onSave} disabled={saving} className="adm-btn w-full" data-variant={unsaved ? "primary" : undefined}>
         {saving ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Saving…
+            <Loader2 className="h-4 w-4 animate-spin" /> Saving
           </>
         ) : unsaved ? (
           "Save score"
         ) : (
-          "Saved — tap to resave"
+          "Saved. Tap to save again"
         )}
       </button>
     </div>

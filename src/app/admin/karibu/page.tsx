@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/prisma"
-import { AdminHeader } from "@/components/admin/AdminHeader"
+import { DataTable } from "@/components/admin/ui/DataTable"
+import { PageHeader } from "@/components/admin/ui/PageHeader"
+import { Panel } from "@/components/admin/ui/Panel"
+import { StatTile } from "@/components/admin/ui/StatTile"
 import {
   AUDIENCES,
   INTENTS,
@@ -144,7 +147,7 @@ export default async function KaribuAdminPage() {
 
   // ── Relative time helper ──────────────────────────────────────────────────
   function relativeTime(date: Date | null): string {
-    if (!date) return "—"
+    if (!date) return "Unknown"
     // eslint-disable-next-line react-hooks/purity -- server component; "now" is request time
     const diff = Math.floor((Date.now() - date.getTime()) / 1000)
     if (diff < 60) return "just now"
@@ -153,189 +156,71 @@ export default async function KaribuAdminPage() {
     return `${Math.floor(diff / 86400)}d ago`
   }
 
-  // Audience pill colours (cycling through token set)
-  const AUDIENCE_COLORS: Record<Audience, { text: string; border: string; bg: string }> = {
-    dev: { text: "#00ff41", border: "#00ff41", bg: "#00ff41" },
-    non_tech_pro: { text: "#00d4ff", border: "#00d4ff", bg: "#00d4ff" },
-    student: { text: "#ffb000", border: "#ffb000", bg: "#ffb000" },
-    founder: { text: "#a855f7", border: "#a855f7", bg: "#a855f7" },
-    creator: { text: "#ff6b6b", border: "#ff6b6b", bg: "#ff6b6b" },
-  }
+  const share = (count: number) => (totalCompleted === 0 ? 0 : Math.round((count / totalCompleted) * 100))
+  const breakdowns = [
+    ["Audiences, all completions", AUDIENCES.map((a) => ({ label: AUDIENCE_LABELS[a], count: audienceCounts[a] }))],
+    ["Intents, all completions", INTENTS.map((i) => ({ label: INTENT_LABELS[i], count: intentCounts[i] }))],
+  ] as const
 
   return (
-    <div>
-      <AdminHeader title="Karibu" />
-      <div className="p-6 max-w-6xl space-y-4">
-
-        {/* ── Header stat tiles ────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            { label: "Today Started", value: todayStarted, color: "#888" },
-            { label: "Today Completed", value: todayCompleted, color: "#00ff41" },
-            { label: "Completion Rate", value: `${completionRate}%`, color: "#00d4ff" },
-            { label: "Active Personalised", value: activePersonalised, color: "#ffb000" },
-          ].map(({ label, value, color }) => (
-            <div key={label} className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-3">
-              <div className="text-xl font-mono font-bold" style={{ color }}>{value}</div>
-              <div className="text-[10px] font-mono text-[#555] uppercase tracking-wider mt-0.5">{label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Audience + Intent breakdown row ──────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
-          {/* Audience breakdown */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5">
-            <h2 className="text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-3">
-              Audience Breakdown (all-time completions)
-            </h2>
-            <div className="space-y-2">
-              {AUDIENCES.map((aud) => {
-                const count = audienceCounts[aud]
-                const pct = totalCompleted === 0 ? 0 : Math.round((count / totalCompleted) * 100)
-                const c = AUDIENCE_COLORS[aud]
-                return (
-                  <div key={aud}>
-                    <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-[11px] font-mono" style={{ color: c.text }}>
-                        {AUDIENCE_LABELS[aud]}
-                      </span>
-                      <span className="text-[11px] font-mono text-[#555]">{count} · {pct}%</span>
-                    </div>
-                    <div className="h-1 rounded bg-[#1e1e1e] overflow-hidden">
-                      <div
-                        className="h-full rounded transition-all"
-                        style={{ width: `${pct}%`, backgroundColor: c.bg, opacity: 0.7 }}
-                      />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Intent breakdown */}
-          <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5">
-            <h2 className="text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-3">
-              Intent Breakdown (all-time completions)
-            </h2>
-            <div className="space-y-1.5">
-              {INTENTS.map((intent) => {
-                const count = intentCounts[intent]
-                const pct = totalCompleted === 0 ? 0 : Math.round((count / totalCompleted) * 100)
-                return (
-                  <div key={intent} className="flex items-center justify-between py-1 border-b border-[#141414] last:border-0">
-                    <span className="text-[11px] font-mono text-[#888]">{INTENT_LABELS[intent]}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-[#555]">{pct}%</span>
-                      <span className="text-[11px] font-mono font-bold text-[#aaa]">{count}</span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* ── 7-day trend ──────────────────────────────────────────────── */}
-        <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5">
-          <h2 className="text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider mb-3">
-            7-Day Trend
-          </h2>
-          <div className="space-y-1">
-            {/* Header row */}
-            <div className="flex items-center gap-2 px-2 pb-1 border-b border-[#1e1e1e]">
-              <span className="flex-1 text-[10px] font-mono text-[#444] uppercase tracking-wider">Date</span>
-              <span className="w-16 text-right text-[10px] font-mono text-[#444] uppercase tracking-wider">Started</span>
-              <span className="w-16 text-right text-[10px] font-mono text-[#00ff41]/50 uppercase tracking-wider">Done</span>
-              <span className="w-16 text-right text-[10px] font-mono text-[#ff3333]/50 uppercase tracking-wider">Skipped</span>
-            </div>
-            {trendDays.map((day, idx) => (
-              <div
-                key={day.label}
-                className="flex items-center gap-2 px-2 py-1.5 rounded"
-                style={{ backgroundColor: idx % 2 === 0 ? "#111" : "transparent" }}
-              >
-                <span className="flex-1 text-[11px] font-mono text-[#666]">{day.label}</span>
-                <span className="w-16 text-right text-[11px] font-mono text-[#888]">{day.started}</span>
-                <span className="w-16 text-right text-[11px] font-mono text-[#00ff41]">{day.completed}</span>
-                <span className="w-16 text-right text-[11px] font-mono text-[#ff3333]">{day.skipped}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Recent completions ────────────────────────────────────────── */}
-        <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-x-auto">
-          <div className="px-5 py-3 border-b border-[#1e1e1e]">
-            <h2 className="text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider">
-              Recent Completions (last 10)
-            </h2>
-          </div>
-          {recentCompletions.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="text-sm font-mono text-[#444]">No completions yet</p>
-            </div>
-          ) : (
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr className="border-b border-[#1a1a1a]">
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">When</th>
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Audience</th>
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Intent</th>
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">City</th>
-                  <th className="px-4 py-2 text-left text-[10px] font-mono text-[#444] uppercase tracking-wider">Linked?</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#141414]">
-                {recentCompletions.map((s) => {
-                  const aud = s.audience as Audience | null
-                  const c = aud ? AUDIENCE_COLORS[aud] : null
-                  const isLinked = linkedSet.has(s.id)
-                  return (
-                    <tr key={s.id} className="hover:bg-[#111] transition-colors">
-                      <td className="px-4 py-2.5 text-[11px] font-mono text-[#666]">
-                        {relativeTime(s.completedAt)}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {aud && c ? (
-                          <span
-                            className="text-[11px] font-mono px-2 py-0.5 rounded border"
-                            style={{
-                              color: c.text,
-                              borderColor: `${c.border}30`,
-                              backgroundColor: `${c.bg}08`,
-                            }}
-                          >
-                            {AUDIENCE_LABELS[aud]}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] font-mono text-[#444]">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-[11px] font-mono text-[#777]">
-                        {s.intent ? INTENT_LABELS[s.intent as Intent] : "—"}
-                      </td>
-                      <td className="px-4 py-2.5 text-[11px] font-mono text-[#666]">
-                        {s.city ?? "—"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {isLinked ? (
-                          <span className="text-[#00ff41] text-sm">✓</span>
-                        ) : (
-                          <span className="text-[#333] text-sm">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-
+    <div className="adm-content">
+      <PageHeader title="Karibu" description="How people get through the welcome questions." />
+      <div className="adm-stats">
+        <StatTile label="Started today" value={todayStarted} />
+        <StatTile label="Completed today" value={todayCompleted} />
+        <StatTile label="Completion rate (%)" value={completionRate} />
+        <StatTile label="Personalised visitors" value={activePersonalised} />
       </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {breakdowns.map(([title, rows]) => (
+          <Panel key={title} title={title}>
+            <ul className="grid gap-3">
+              {rows.map((row) => (
+                <li key={row.label} className="grid gap-1 text-sm">
+                  <span className="flex justify-between gap-2">
+                    <span>{row.label}</span>
+                    <span className="font-mono tabular-nums">{row.count} · {share(row.count)}%</span>
+                  </span>
+                  <span className="block h-1 rounded" style={{ background: "var(--adm-l3)" }} aria-hidden="true">
+                    <span className="block h-full rounded" style={{ width: `${share(row.count)}%`, background: "var(--adm-go-fill)" }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ))}
+      </div>
+
+      <Panel title="Last 7 days" flush>
+        <DataTable
+          label="Last 7 days"
+          emptyMessage="Nothing in the last 7 days."
+          columns={[{ header: "Day", nowrap: true }, { header: "Started", numeric: true }, { header: "Completed", numeric: true }, { header: "Skipped", numeric: true }]}
+          rows={trendDays.map((day) => ({
+            id: day.label,
+            cells: [<strong key="d">{day.label}</strong>, `${day.started} started`, `${day.completed} done`, `${day.skipped} skipped`],
+          }))}
+        />
+      </Panel>
+
+      <Panel title="Recent completions" flush>
+        <DataTable
+          label="Recent completions"
+          emptyMessage="No completions yet."
+          columns={[{ header: "Audience" }, { header: "Intent" }, { header: "City" }, { header: "When", nowrap: true }, { header: "Application" }]}
+          rows={recentCompletions.map((s) => ({
+            id: s.id,
+            cells: [
+              s.audience ? AUDIENCE_LABELS[s.audience as Audience] : "Unknown",
+              s.intent ? INTENT_LABELS[s.intent as Intent] : "No intent",
+              s.city ?? "No city",
+              relativeTime(s.completedAt),
+              linkedSet.has(s.id) ? "Applied to join" : "Not applied",
+            ],
+          }))}
+        />
+      </Panel>
     </div>
   )
 }

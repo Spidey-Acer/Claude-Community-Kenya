@@ -1,20 +1,16 @@
 "use client"
 
+import { labTime } from "./labDate"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  Info,
-  Loader2,
-  Lock,
-  Plus,
-  RotateCcw,
-  Save,
-  Sparkles,
-  Trash2,
-} from "lucide-react"
+import { ArrowDown, ArrowUp, Loader2, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react"
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { Field, Select } from "@/components/admin/ui/Field"
+import { Panel } from "@/components/admin/ui/Panel"
+import { SaveBar, type SaveState } from "@/components/admin/ui/SaveBar"
 import { apiGet, apiSend, ApiError, type ApiIssue } from "./api"
+import { Loading, Notice } from "./Notice"
+import { useUnsavedWarning } from "./useUnsavedWarning"
 
 /**
  * The rubric an organiser authors for a cohort.
@@ -87,9 +83,6 @@ function anchorsToRecord(rows: AnchorRow[]): Record<string, string> | null {
   return Object.fromEntries(entries.map((r) => [r.value.trim(), r.text]))
 }
 
-const FIELD = "w-full rounded border border-[#1e1e1e] bg-[#111] px-2 py-1.5 text-[11px] font-mono text-[#e0e0e0] placeholder:text-[#444] focus:border-[#00ff41] focus:outline-none disabled:cursor-not-allowed disabled:text-[#666]"
-const LEGEND = "text-[10px] font-mono uppercase tracking-wider text-[#555]"
-
 export function RubricTab({ cohort }: { cohort: string }) {
   const [data, setData] = useState<RubricData | null>(null)
   const [draft, setDraft] = useState<RubricDraft | null>(null)
@@ -106,6 +99,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
   const [extractError, setExtractError] = useState<string | null>(null)
   /** True once a draft on screen came from an extraction, for save provenance. */
   const [fromExtraction, setFromExtraction] = useState(false)
+  const [reverting, setReverting] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -129,6 +123,16 @@ export function RubricTab({ cohort }: { cohort: string }) {
   }, [load])
 
   const frozen = data?.frozen ?? false
+
+  const unsaved = useMemo(
+    () =>
+      Boolean(data && draft) &&
+      (fromExtraction ||
+        JSON.stringify(draft) !== JSON.stringify(data?.rubric) ||
+        JSON.stringify(anchors) !== JSON.stringify(anchorRows(data?.rubric.scoreLabels ?? null))),
+    [data, draft, anchors, fromExtraction]
+  )
+  useUnsavedWarning(unsaved)
 
   const weightSum = useMemo(
     () => (draft ? Math.round(draft.criteria.reduce((s, c) => s + (c.weight || 0), 0) * 100) / 100 : 0),
@@ -272,6 +276,7 @@ export function RubricTab({ cohort }: { cohort: string }) {
   }
 
   const revert = async () => {
+    setReverting(false)
     setSaving(true)
     setError(null)
     try {
@@ -285,345 +290,209 @@ export function RubricTab({ cohort }: { cohort: string }) {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
-      </div>
-    )
-  }
+  if (loading && !data) return <Loading label="Loading the rubric" />
 
   if (!data || !draft) {
-    return (
-      <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
-        {error ?? "No data"}
-      </div>
-    )
+    return <EmptyState kind="failed" message={error ?? "No data"} onRetry={() => void load()} />
   }
+
+  const failed = Boolean(error) || issues.length > 0
+  const saveState: SaveState = saving ? "saving" : unsaved ? (failed ? "failed" : "unsaved") : notice ? "saved" : "clean"
 
   return (
     <div className="space-y-4">
-      {/* ── Frozen state ──────────────────────────────────────────────────── */}
       {frozen ? (
-        <div className="flex items-start gap-2 rounded-lg border border-[#ffb000]/40 bg-[#ffb000]/10 p-4 text-[11px] font-mono text-[#ffb000]">
-          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <div className="space-y-1">
-            <p className="font-semibold uppercase tracking-wider">Structure locked</p>
-            <p className="text-[#e0c080]">
-              {data.scorecardCount > 0
-                ? `${data.scorecardCount} scorecard${data.scorecardCount === 1 ? " has" : "s have"} been recorded for this cohort.`
-                : "Judging is closed for this cohort."}{" "}
-              Totals are recalculated from the rubric every time anyone reads a score, so changing a
-              scale, a weight or the scoring mode would silently rewrite scores that judges already
-              gave. Those fields are read-only.
-            </p>
-            <p className="text-[#e0c080]">
-              Labels, guidance, score anchors and the display order are still editable — they carry
-              no arithmetic.
-            </p>
-          </div>
-        </div>
+        <Notice tone="wait">
+          <strong>Structure locked.</strong>{" "}
+          {data.scorecardCount > 0
+            ? `${data.scorecardCount} scorecard${data.scorecardCount === 1 ? " has" : "s have"} been recorded for this event.`
+            : "Judging is closed for this event."}{" "}
+          Totals are recalculated from the rubric every time anyone reads a score, so changing a scale, a weight or
+          the scoring mode would silently rewrite scores that judges already gave. Those fields are read-only. Labels,
+          guidance, score anchors and the display order can still be edited: they carry no arithmetic.
+        </Notice>
       ) : (
-        <div className="flex items-start gap-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/10 p-3 text-[11px] font-mono text-[#00d4ff]">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            No scores recorded yet, so the whole rubric is editable. It locks to labels-only the
-            moment the first judge saves a card.
-          </span>
-        </div>
+        <Notice tone="info">
+          No scores recorded yet, so the whole rubric is editable. It locks to labels only the moment the first judge
+          saves a card.
+        </Notice>
       )}
 
-      {/* ── Source ────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
-        <div className="space-y-1">
-          <p className={LEGEND}>Live rubric for {cohort}</p>
-          <p className="text-[12px] font-mono text-[#e0e0e0]">
+      <Panel title="Live rubric">
+        <div className="lab-actions justify-between">
+          <p className="min-w-0 text-sm text-[var(--adm-text-2)]">
             {data.source === "database" ? (
               <>
                 Custom rubric
                 {data.provenance && (
-                  <span className="text-[#555]">
+                  <span className="text-[var(--adm-muted)]">
                     {" "}
                     · saved by {data.provenance.updatedByEmail} ·{" "}
-                    {new Date(data.provenance.updatedAt).toLocaleString("en-KE", {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    })}
+                    {labTime(data.provenance.updatedAt)}
                     {data.provenance.source === "extracted" && " · drafted from a paste"}
                   </span>
                 )}
               </>
             ) : (
               <>
-                Built-in rubric &mdash; <span className="text-[#888]">{data.builtInLabel}</span>
-                <span className="text-[#555]"> · saving below overrides it for this cohort</span>
+                Built-in rubric: {data.builtInLabel}
+                <span className="text-[var(--adm-muted)]"> · saving below overrides it for this event</span>
               </>
             )}
           </p>
+          {data.source === "database" && (
+            <button type="button" className="adm-btn" data-variant="danger" onClick={() => setReverting(true)} disabled={saving || frozen}>
+              <RotateCcw className="h-4 w-4" aria-hidden /> Revert to built-in
+            </button>
+          )}
         </div>
-        {data.source === "database" && (
-          <button
-            onClick={revert}
-            disabled={saving || frozen}
-            title={
-              frozen
-                ? "Reverting would recalculate recorded totals against different criteria."
-                : `Revert to the built-in rubric (${data.builtInLabel})`
-            }
-            className="flex items-center gap-1.5 rounded border border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#888] hover:border-[#ff3333]/40 hover:text-[#ff3333] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <RotateCcw className="h-3 w-3" /> Revert to built-in
-          </button>
-        )}
-      </div>
+      </Panel>
 
-      {/* ── Paste and extract ─────────────────────────────────────────────── */}
-      <div className="space-y-3 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
-        <p className={LEGEND}>Paste the panel&apos;s rubric</p>
-        <p className="text-[11px] font-mono text-[#666]">
-          A Google Form, a table from a doc, an email. Claude proposes the structure; nothing is
-          saved until you press Save below.
-        </p>
-        <textarea
-          value={paste}
-          onChange={(e) => setPaste(e.target.value)}
-          rows={5}
-          placeholder="Problem Definition & User Insight — 10 points. Clear articulation of a specific, high-value problem…"
-          className={`${FIELD} resize-y font-mono`}
-        />
-        <div className="flex items-center gap-3">
-          <button
-            onClick={runExtract}
-            disabled={extracting || paste.trim().length < 20}
-            className="flex items-center gap-1.5 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-3 py-1.5 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {extracting ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Sparkles className="h-3 w-3" />
-            )}
-            {extracting ? "Reading…" : "Extract criteria"}
-          </button>
-          <span className="text-[10px] font-mono text-[#444]">
-            {paste.length.toLocaleString()} characters
-          </span>
-        </div>
-
-        {extractError && (
-          <div className="rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-2 text-[11px] font-mono text-[#ff3333]">
-            {extractError}
+      <Panel title="Paste the panel's rubric">
+        <div className="space-y-3">
+          <p className="text-sm text-[var(--adm-muted)]">
+            A Google Form, a table from a doc, an email. Claude proposes the structure; nothing is saved until you press
+            Save.
+          </p>
+          <textarea
+            aria-label="Rubric text to read"
+            value={paste}
+            onChange={(e) => setPaste(e.target.value)}
+            rows={5}
+            placeholder="Problem definition, 10 points. A clear, specific, high-value problem."
+            className="adm-input"
+          />
+          <div className="lab-actions">
+            <button type="button" onClick={runExtract} disabled={extracting || paste.trim().length < 20} className="adm-btn">
+              {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {extracting ? "Reading" : "Extract criteria"}
+            </button>
+            <span className="lab-meta">{paste.length.toLocaleString()} characters</span>
           </div>
-        )}
 
-        {extract && (
-          <div className="space-y-2 rounded border border-[#00d4ff]/30 bg-[#00d4ff]/5 p-3 text-[11px] font-mono">
-            <p className="text-[#00d4ff]">
-              Scoring mode read as <span className="font-semibold">{extract.draft.scoring}</span> —{" "}
-              <span className="text-[#88c8d8]">{extract.scoringReasoning}</span>
-            </p>
-            {extract.notes.length > 0 && (
-              <ul className="ml-4 list-disc space-y-0.5 text-[#888]">
-                {extract.notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            )}
-            {!extract.valid && (
-              <p className="text-[#ffb000]">
-                The draft below needs fixing before it will save — the problems are marked on the
-                fields.
+          {extractError && <Notice tone="fail">{extractError}</Notice>}
+
+          {extract && (
+            <Notice tone="info">
+              <p>
+                Scoring mode read as <strong>{extract.draft.scoring}</strong>. {extract.scoringReasoning}
               </p>
-            )}
-            <p className="text-[#444]">
-              Drafted by {extract.model}. Check every number against the paste before saving.
-            </p>
-          </div>
-        )}
-      </div>
+              {extract.notes.length > 0 && (
+                <ul className="ml-4 list-disc">
+                  {extract.notes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+              )}
+              {!extract.valid && <p>The draft below needs fixing before it will save; the problems are marked on the fields.</p>}
+              <p>Drafted by {extract.model}. Check every number against the paste before saving.</p>
+            </Notice>
+          )}
+        </div>
+      </Panel>
 
-      {/* ── The rubric ────────────────────────────────────────────────────── */}
-      <div className="space-y-4 rounded-lg border border-[#1e1e1e] bg-[#0d0d0d] p-4">
-        <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
-          <div className="space-y-1">
-            <label className={LEGEND} htmlFor="rubric-label">
-              Rubric label (shown to judges)
-            </label>
-            <input
-              id="rubric-label"
+      <Panel title="Scoring">
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label="Rubric label (shown to judges)"
               value={draft.label}
+              error={issueFor("label")}
               onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-              className={FIELD}
             />
-            {issueFor("label") && (
-              <p className="text-[10px] font-mono text-[#ff3333]">{issueFor("label")}</p>
-            )}
-          </div>
-          <div className="space-y-1">
-            <label className={LEGEND} htmlFor="rubric-scoring">
-              Scoring
-            </label>
-            <select
-              id="rubric-scoring"
+            <Select
+              label="Scoring"
               value={draft.scoring}
               disabled={frozen}
               onChange={(e) => setScoring(e.target.value as ScoringMode)}
-              className={FIELD}
-            >
-              <option value="normalized">normalized — weights out of 100</option>
-              <option value="points">points — raw score is the points</option>
-            </select>
-            <p className="text-[10px] font-mono text-[#555]">
-              {draft.scoring === "points"
-                ? "Weight is locked to max: the raw score is the points."
-                : "Bottom of each scale earns zero."}
-            </p>
+              help={draft.scoring === "points" ? "Weight is locked to max: the raw score is the points." : "Bottom of each scale earns zero."}
+              options={[
+                { value: "normalized", label: "Normalized: weights out of 100" },
+                { value: "points", label: "Points: raw score is the points" },
+              ]}
+            />
           </div>
-        </div>
-
-        {/* Live preview */}
-        <div className="flex flex-wrap items-center gap-4 rounded border border-[#1e1e1e] bg-[#111] px-3 py-2 text-[11px] font-mono">
-          <span className="text-[#888]">
-            Maximum total:{" "}
-            <span className="font-semibold text-[#00ff41]">{maxTotal}</span>
-          </span>
-          <span className={weightsOff ? "text-[#ffb000]" : "text-[#888]"}>
-            Weights sum to <span className="font-semibold">{weightSum}</span>
-            {draft.scoring === "normalized" && " (target 100)"}
-          </span>
-          <span className="text-[#555]">
-            {draft.criteria.length} criteri{draft.criteria.length === 1 ? "on" : "a"}
-          </span>
-        </div>
-
-        {weightsOff && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded border border-[#ffb000]/40 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]"
-          >
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>
-              Weights sum to {weightSum}, not 100. Totals are still quoted out of 100, so full marks
-              everywhere would reach {weightSum}. This will save — an intentional {weightSum} is a
-              legitimate rubric, and only you can tell that from a typo.
+          <p className="lab-meta">
+            <span>Maximum total <b>{maxTotal}</b></span>
+            <span data-tone={weightsOff ? "wait" : undefined}>
+              Weights sum to {weightSum}
+              {draft.scoring === "normalized" && " (target 100)"}
             </span>
-          </div>
-        )}
+            <span>
+              {draft.criteria.length} criteri{draft.criteria.length === 1 ? "on" : "a"}
+            </span>
+          </p>
+          {weightsOff && (
+            <Notice tone="wait">
+              Weights sum to {weightSum}, not 100. Totals are still quoted out of 100, so full marks everywhere would reach{" "}
+              {weightSum}. This will save: an intentional {weightSum} is a legitimate rubric, and only you can tell that
+              from a typo.
+            </Notice>
+          )}
+        </div>
+      </Panel>
 
-        {/* Criteria */}
-        <div className="space-y-2">
-          {draft.criteria.map((c, i) => (
-            <div key={i} className="space-y-2 rounded border border-[#1e1e1e] bg-[#111] p-3">
-              <div className="grid gap-2 sm:grid-cols-[140px_1fr_auto]">
-                <div className="space-y-1">
-                  <label className={LEGEND}>Key</label>
-                  <input
-                    value={c.key}
-                    disabled={frozen}
-                    onChange={(e) => setCriterion(i, { key: e.target.value })}
-                    placeholder="problem"
-                    className={FIELD}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className={LEGEND}>Label</label>
-                  <input
-                    value={c.label}
-                    onChange={(e) => setCriterion(i, { label: e.target.value })}
-                    className={FIELD}
-                  />
-                </div>
-                <div className="flex items-end gap-1">
-                  <button
-                    onClick={() => move(i, -1)}
-                    disabled={i === 0}
-                    aria-label={`Move ${c.label || c.key} up`}
-                    className="rounded border border-[#1e1e1e] p-1.5 text-[#666] hover:text-[#00ff41] disabled:opacity-30"
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                  </button>
-                  <button
-                    onClick={() => move(i, 1)}
-                    disabled={i === draft.criteria.length - 1}
-                    aria-label={`Move ${c.label || c.key} down`}
-                    className="rounded border border-[#1e1e1e] p-1.5 text-[#666] hover:text-[#00ff41] disabled:opacity-30"
-                  >
-                    <ArrowDown className="h-3 w-3" />
-                  </button>
-                  <button
-                    onClick={() => removeCriterion(i)}
-                    disabled={frozen}
-                    aria-label={`Remove ${c.label || c.key}`}
-                    title={frozen ? "Removing a criterion would orphan recorded scores." : "Remove"}
-                    className="rounded border border-[#1e1e1e] p-1.5 text-[#666] hover:text-[#ff3333] disabled:opacity-30"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className={LEGEND}>Guidance (what the judge looks at)</label>
-                <textarea
-                  value={c.guidance}
-                  rows={2}
-                  onChange={(e) => setCriterion(i, { guidance: e.target.value })}
-                  className={`${FIELD} resize-y`}
-                />
-              </div>
-
-              <div className="grid gap-2 sm:grid-cols-3">
+      <div className="lab-grid">
+        {draft.criteria.map((c, i) => (
+          <Panel key={i} title={`Criterion ${i + 1}`}>
+            <div className="space-y-3">
+              <Field label="Label" value={c.label} error={issueFor(`criteria.${i}.label`)} onChange={(e) => setCriterion(i, { label: e.target.value })} />
+              <Field
+                label="Key"
+                value={c.key}
+                disabled={frozen}
+                placeholder="problem"
+                error={issueFor(`criteria.${i}.key`)}
+                onChange={(e) => setCriterion(i, { key: e.target.value })}
+              />
+              <label className="adm-field">
+                <span className="text-[13px] font-mono text-[var(--adm-text-2)]">Guidance (what the judge looks at)</span>
+                <textarea className="adm-input" rows={3} value={c.guidance} onChange={(e) => setCriterion(i, { guidance: e.target.value })} />
+                {issueFor(`criteria.${i}.guidance`) && <small role="alert">{issueFor(`criteria.${i}.guidance`)}</small>}
+              </label>
+              <div className="grid grid-cols-3 gap-2">
                 {(
                   [
                     ["min", "Min"],
                     ["max", "Max"],
-                    ["weight", draft.scoring === "points" ? "Points (= max)" : "Weight"],
+                    ["weight", draft.scoring === "points" ? "Points" : "Weight"],
                   ] as const
                 ).map(([field, label]) => (
-                  <div key={field} className="space-y-1">
-                    <label className={LEGEND}>{label}</label>
-                    <input
-                      type="number"
-                      value={c[field]}
-                      disabled={frozen || (field === "weight" && draft.scoring === "points")}
-                      onChange={(e) => setCriterion(i, { [field]: Number(e.target.value) })}
-                      className={FIELD}
-                    />
-                    {issueFor(`criteria.${i}.${field}`) && (
-                      <p className="text-[10px] font-mono text-[#ff3333]">
-                        {issueFor(`criteria.${i}.${field}`)}
-                      </p>
-                    )}
-                  </div>
+                  <Field
+                    key={field}
+                    label={label}
+                    type="number"
+                    value={c[field]}
+                    disabled={frozen || (field === "weight" && draft.scoring === "points")}
+                    error={issueFor(`criteria.${i}.${field}`)}
+                    onChange={(e) => setCriterion(i, { [field]: Number(e.target.value) })}
+                  />
                 ))}
               </div>
-
-              {issueFor(`criteria.${i}.key`) && (
-                <p className="text-[10px] font-mono text-[#ff3333]">{issueFor(`criteria.${i}.key`)}</p>
-              )}
-              {issueFor(`criteria.${i}.label`) && (
-                <p className="text-[10px] font-mono text-[#ff3333]">
-                  {issueFor(`criteria.${i}.label`)}
-                </p>
-              )}
+              <div className="lab-actions">
+                <button type="button" className="adm-btn" data-icon onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${c.label || c.key} up`}>
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+                <button type="button" className="adm-btn" data-icon onClick={() => move(i, 1)} disabled={i === draft.criteria.length - 1} aria-label={`Move ${c.label || c.key} down`}>
+                  <ArrowDown className="h-4 w-4" />
+                </button>
+                <button type="button" className="adm-btn ml-auto" data-variant="danger" onClick={() => removeCriterion(i)} disabled={frozen} aria-label={`Remove ${c.label || c.key}`}>
+                  <Trash2 className="h-4 w-4" /> Remove
+                </button>
+              </div>
             </div>
-          ))}
+          </Panel>
+        ))}
+      </div>
+      <button type="button" onClick={addCriterion} disabled={frozen} className="adm-btn">
+        <Plus className="h-4 w-4" aria-hidden /> Add criterion
+      </button>
 
-          <button
-            onClick={addCriterion}
-            disabled={frozen}
-            title={frozen ? "A new criterion has no value on any existing scorecard." : "Add a criterion"}
-            className="flex items-center gap-1.5 rounded border border-dashed border-[#1e1e1e] px-3 py-2 text-[11px] font-mono text-[#666] hover:border-[#00ff41]/40 hover:text-[#00ff41] disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            <Plus className="h-3 w-3" /> Add criterion
-          </button>
-        </div>
-
-        {/* Score anchors */}
-        <div className="space-y-2 border-t border-[#1e1e1e] pt-3">
-          <p className={LEGEND}>Score anchors (optional)</p>
-          <p className="text-[11px] font-mono text-[#666]">
-            Text shown beside each score so judges calibrate the same way. Leave empty for a long
-            scale — ten anchors on a 1&ndash;10 scale is noise.
+      <Panel title="Score anchors (optional)">
+        <div className="space-y-2">
+          <p className="text-sm text-[var(--adm-muted)]">
+            Text shown beside each score so judges calibrate the same way. Leave empty for a long scale: ten anchors on a
+            1-10 scale is noise.
           </p>
           {anchors.map((row, i) => (
             <div key={i} className="flex gap-2">
@@ -631,87 +500,66 @@ export function RubricTab({ cohort }: { cohort: string }) {
                 type="number"
                 value={row.value}
                 aria-label="Score value"
-                onChange={(e) =>
-                  setAnchors(anchors.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))
-                }
-                className={`${FIELD} w-20`}
+                onChange={(e) => setAnchors(anchors.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))}
+                className="adm-input !w-20 flex-none"
               />
               <input
                 value={row.text}
                 aria-label="Anchor text"
                 placeholder="Not shown / insufficient"
-                onChange={(e) =>
-                  setAnchors(anchors.map((r, j) => (j === i ? { ...r, text: e.target.value } : r)))
-                }
-                className={FIELD}
+                onChange={(e) => setAnchors(anchors.map((r, j) => (j === i ? { ...r, text: e.target.value } : r)))}
+                className="adm-input"
               />
-              <button
-                onClick={() => setAnchors(anchors.filter((_, j) => j !== i))}
-                aria-label="Remove anchor"
-                className="rounded border border-[#1e1e1e] p-1.5 text-[#666] hover:text-[#ff3333]"
-              >
-                <Trash2 className="h-3 w-3" />
+              <button type="button" className="adm-btn flex-none" data-icon onClick={() => setAnchors(anchors.filter((_, j) => j !== i))} aria-label="Remove anchor">
+                <Trash2 className="h-4 w-4" />
               </button>
             </div>
           ))}
-          <button
-            onClick={() => setAnchors([...anchors, { value: "", text: "" }])}
-            className="flex items-center gap-1.5 rounded border border-dashed border-[#1e1e1e] px-3 py-1.5 text-[11px] font-mono text-[#666] hover:border-[#00ff41]/40 hover:text-[#00ff41]"
-          >
-            <Plus className="h-3 w-3" /> Add anchor
+          <button type="button" className="adm-btn" onClick={() => setAnchors([...anchors, { value: "", text: "" }])}>
+            <Plus className="h-4 w-4" aria-hidden /> Add anchor
           </button>
           {issues
             .filter((i) => i.path[0] === "scoreLabels")
             .map((i) => (
-              <p key={i.path.join(".")} className="text-[10px] font-mono text-[#ff3333]">
+              <p key={i.path.join(".")} data-tone="fail" className="text-sm">
                 {i.message}
               </p>
             ))}
         </div>
-      </div>
+      </Panel>
 
-      {/* ── Save ──────────────────────────────────────────────────────────── */}
       {(error || unplacedIssues.length > 0) && (
-        <div
-          role="alert"
-          className="space-y-1 rounded border border-[#ff3333]/30 bg-[#ff3333]/10 p-3 text-[11px] font-mono text-[#ff3333]"
-        >
+        <Notice tone="fail">
           {error && <p>{error}</p>}
           {unplacedIssues.length > 0 && (
-            <ul className="ml-4 list-disc space-y-0.5">
+            <ul className="ml-4 list-disc">
               {unplacedIssues.map((i) => (
                 <li key={`${i.path.join(".")}-${i.message}`}>
-                  {i.path.length > 0 && <span className="text-[#ff8888]">{i.path.join(".")}: </span>}
+                  {i.path.length > 0 && <span>{i.path.join(".")}: </span>}
                   {i.message}
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </Notice>
       )}
-      {notice && (
-        <div className="rounded border border-[#00ff41]/30 bg-[#00ff41]/10 p-3 text-[11px] font-mono text-[#00ff41]">
-          {notice}
-        </div>
-      )}
+      {notice && !unsaved && <Notice tone="go">{notice}</Notice>}
 
-      <div className="flex items-center gap-3">
-        <button
-          onClick={save}
-          disabled={saving}
-          className="flex items-center gap-1.5 rounded border border-[#00ff41]/40 bg-[#00ff41]/10 px-4 py-2 text-[11px] font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
-          Save rubric
-        </button>
-        <button
-          onClick={load}
-          disabled={saving}
-          className="rounded border border-[#1e1e1e] px-3 py-2 text-[11px] font-mono text-[#666] hover:text-[#e0e0e0] disabled:opacity-40"
-        >
-          Discard changes
-        </button>
-      </div>
+      {/* A built-in rubric can be saved unchanged, to pin it to this event. */}
+      {saveState === "clean" && data.source !== "database" && (
+        <button type="button" className="adm-btn" onClick={save}>Save as this event&apos;s rubric</button>
+      )}
+      <SaveBar state={saveState} onSave={save} onDiscard={load} />
+
+      <ConfirmDialog
+        open={reverting}
+        danger
+        title="Revert to the built-in rubric?"
+        description={`The custom rubric for ${cohort} is deleted and judges see "${data.builtInLabel}" instead. This cannot be undone.`}
+        confirmLabel="Revert"
+        onCancel={() => setReverting(false)}
+        onConfirm={() => void revert()}
+      />
     </div>
   )
 }

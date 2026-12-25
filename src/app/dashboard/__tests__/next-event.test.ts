@@ -10,12 +10,14 @@ vi.mock("@/lib/prisma", () => {
   return { prisma: new Proxy({}, { get: () => model }) }
 })
 vi.mock("@/lib/data", () => ({
+  getBlogPosts: async () => [],
   getUpcomingEvents: async () => [
     { slug: "finale", title: "Season Finale", date: "2026-12-31", time: "5 PM Thu 31 Dec to 8 AM Fri 1 Jan EAT", city: "Nairobi", venue: "Hall", status: "registration-open" },
   ],
 }))
-vi.mock("@/lib/social-links", () => ({ getSocialLinks: async () => ({}) }))
-vi.mock("@/lib/impact-lab/event-store", () => ({ resolveMemberEvent: async () => null, openRegistrationEvent: async () => null }))
+vi.mock("@/lib/showcase/queries", () => ({ getShowcasePosts: async () => ({ items: [], total: 0 }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({}), redirect: () => {} }))
+vi.mock("@/lib/impact-lab/event-store", () => ({ resolveMemberEvents: async () => [], openRegistrationEvent: async () => null, linkedCohortForPublicEvent: async () => null }))
 vi.mock("../SignOutButton", () => ({ SignOutButton: () => null }))
 vi.mock("../VerifyEmailBanner", () => ({ VerifyEmailBanner: () => null }))
 vi.mock("../ProfileEditor", () => ({ ProfileEditor: () => null }))

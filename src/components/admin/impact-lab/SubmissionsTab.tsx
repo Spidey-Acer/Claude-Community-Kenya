@@ -1,8 +1,19 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
-import { Loader2, Download, AlertTriangle, ExternalLink } from "lucide-react"
+import { labTime } from "./labDate"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { ArrowLeft, Download, ExternalLink } from "lucide-react"
+import { DataTable } from "@/components/admin/ui/DataTable"
+import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { Field } from "@/components/admin/ui/Field"
+import { FilterBar } from "@/components/admin/ui/FilterBar"
+import { Panel } from "@/components/admin/ui/Panel"
+import { RecordLayout } from "@/components/admin/ui/RecordLayout"
+import { StatusBadge } from "@/components/admin/ui/StatusBadge"
+import { Toast, type ToastMessage } from "@/components/admin/ui/Toast"
 import { apiGet, apiSend } from "./api"
+import { Loading, Notice } from "./Notice"
+import { ShowMore, useSteps } from "./ShowMore"
 
 interface AdminSubmission {
   id: string
@@ -42,6 +53,17 @@ interface SubmissionsData {
   missing: MissingTeam[]
 }
 
+const STATUSES = ["PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"]
+const statusLabel = (v: string) => v.charAt(0) + v.slice(1).toLowerCase().replace("_", " ")
+
+const linksOf = (s: AdminSubmission) =>
+  [
+    ["Repo", s.repoUrl],
+    ["Demo", s.demoUrl],
+    ["Video", s.videoUrl],
+    ["Slides", s.slidesUrl],
+  ].filter((pair): pair is [string, string] => Boolean(pair[1]))
+
 /** ISO → the value a datetime-local input expects, in the browser's zone. */
 function toLocalInput(iso: string | null): string {
   if (!iso) return ""
@@ -57,9 +79,12 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
   const [error, setError] = useState<string | null>(null)
   const [deadline, setDeadline] = useState("")
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
+  const [status, setStatusFilter] = useState("")
+  const [toast, setToast] = useState<ToastMessage | null>(null)
+  const dismiss = useCallback(() => setToast(null), [])
 
   const load = useCallback(async () => {
-    setLoading(true)
     try {
       const res = await apiGet<SubmissionsData>(
         `/api/admin/impact-lab/submissions?cohort=${cohort}`
@@ -86,6 +111,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
         submissionsCloseAt: deadline ? new Date(deadline).toISOString() : null,
       })
       await load()
+      setToast({ tone: "go", text: "Deadline saved" })
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save the deadline")
     } finally {
@@ -99,6 +125,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
     try {
       await apiSend(`/api/admin/impact-lab/submissions/${id}`, "PATCH", { status })
       await load()
+      setToast({ tone: "go", text: "Status saved" })
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to update status")
     } finally {
@@ -106,231 +133,203 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="p-8 text-center">
-        <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#333]" />
-      </div>
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return (data?.submissions ?? []).filter(
+      (s) => (!status || s.status === status) && (!q || `${s.teamName} ${s.projectName} ${s.track}`.toLowerCase().includes(q))
     )
-  }
+  }, [data, search, status])
+  const steps = useSteps(shown, `${status} ${search}`)
 
+  if (loading) return <Loading label="Loading submissions" />
   if (!data) {
-    return (
-      <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
-        {error ?? "No data"}
-      </div>
-    )
+    return <EmptyState kind="failed" message={error ?? "No data"} onRetry={() => void load()} />
   }
 
   const forRun = data.submissions.filter((s) => !s.isStale)
+  const open = data.submissions.find((s) => s.id === expanded)
+
+  const statusSelect = (s: AdminSubmission) => (
+    <select
+      aria-label={`Status for ${s.teamName}`}
+      value={s.status}
+      disabled={busy || s.isStale}
+      onChange={(e) => setStatus(s.id, e.target.value)}
+      className="adm-input"
+    >
+      {STATUSES.map((v) => (
+        <option key={v} value={v}>
+          {statusLabel(v)}
+        </option>
+      ))}
+    </select>
+  )
+
+  const links = (s: AdminSubmission) => (
+    <span className="lab-actions">
+      {linksOf(s).map(([label, url]) => (
+        <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="adm-link">
+          {label} <ExternalLink className="h-3 w-3" aria-hidden />
+        </a>
+      ))}
+    </span>
+  )
+
+  if (open) {
+    return (
+      <div className="space-y-4">
+        <button type="button" className="adm-btn" onClick={() => setExpanded(null)}>
+          <ArrowLeft className="h-4 w-4" aria-hidden /> All submissions
+        </button>
+        {error && <Notice tone="fail">{error}</Notice>}
+        <RecordLayout
+          summary={
+            <Panel title={open.teamName}>
+              <div className="space-y-3">
+                <p className="font-mono text-sm text-[var(--adm-text)]">{open.projectName}</p>
+                <p className="lab-meta">
+                  <StatusBadge status={open.status} />
+                  <span>{open.track}</span>
+                </p>
+                {statusSelect(open)}
+                {open.isStale && <Notice tone="wait">Earlier final run: excluded from the CSV.</Notice>}
+                {links(open)}
+                <p className="text-[13px] text-[var(--adm-muted)]">
+                  Updated {labTime(open.updatedAt)} by {open.lastEditedByEmail}
+                </p>
+              </div>
+            </Panel>
+          }
+        >
+          <div className="lab-stack">
+            {[
+              ["Pitch", open.pitch],
+              ["Problem", open.problemTackled],
+              ["What it does", open.description],
+              ["Works vs mocked", open.worksVsMocked],
+              ["How they used Claude", open.claudeUsage],
+            ].map(([label, body]) => (
+              <Panel key={label} title={label}>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--adm-text-2)] [overflow-wrap:anywhere]">{body}</p>
+              </Panel>
+            ))}
+          </div>
+        </RecordLayout>
+        <Toast message={toast} onDismiss={dismiss} />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
-      {error && (
-        <div className="p-2 bg-[#ff3333]/10 border border-[#ff3333]/30 rounded text-[11px] font-mono text-[#ff3333]">
-          {error}
-        </div>
-      )}
+      {error && <Notice tone="fail">{error}</Notice>}
 
       {data.staleRunIds.length > 0 && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 p-2 bg-[#ffb000]/10 border border-[#ffb000]/30 rounded text-[11px] font-mono text-[#ffb000]"
-        >
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            {data.submissions.filter((s) => s.isStale).length} submission(s) belong to an
-            earlier final run and are detached from the teams currently published. Re-marking
-            a run final does not move submissions — check before judging. These submissions
-            are excluded from the judging CSV download; the teams that made them need to
-            resubmit or be re-added before judging.
-          </span>
-        </div>
+        <Notice tone="wait">
+          {data.submissions.filter((s) => s.isStale).length} submission(s) belong to an earlier final run and are
+          detached from the teams currently published. Re-marking a run final does not move submissions, so check
+          before judging. These submissions are excluded from the judging CSV download; the teams that made them
+          need to resubmit or be re-added before judging.
+        </Notice>
       )}
 
-      <div className="flex flex-wrap items-end justify-between gap-3 p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg">
-        <div>
-          <div className="text-xl font-mono font-bold text-[#00ff41]">
-            {forRun.length}
-            <span className="text-[#444]"> / {data.teamCount}</span>
-          </div>
-          <div className="text-[10px] font-mono text-[#555] uppercase tracking-wider">
-            teams submitted
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="submissions-deadline"
-            className="block text-[10px] font-mono text-[#555] mb-1 uppercase"
-          >
-            Submissions close
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="submissions-deadline"
-              type="datetime-local"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-              className="bg-[#111] border border-[#1e1e1e] rounded px-2 py-1.5 text-xs font-mono text-[#e0e0e0]"
-            />
-            <button
-              onClick={saveDeadline}
-              disabled={busy || !data.finalRunId}
-              className="px-3 py-1.5 bg-[#161616] hover:bg-[#1e1e1e] border border-[#2a2a2a] rounded text-[11px] font-mono text-[#888] disabled:opacity-40"
-            >
+      <Panel title="Deadline">
+        <div className="space-y-3">
+          <p className="lab-meta">
+            <span className="lab-count">{forRun.length}</span>
+            <span>of {data.teamCount} teams submitted</span>
+          </p>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1 md:max-w-xs">
+              <Field
+                label="Submissions close"
+                type="datetime-local"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                help="Blank means open with no deadline."
+              />
+            </div>
+            <button type="button" onClick={saveDeadline} disabled={busy || !data.finalRunId} className="adm-btn mb-6">
               Save
             </button>
           </div>
-          <p className="mt-1 text-[10px] font-mono text-[#555]">
-            Blank means open with no deadline.
-          </p>
+          <a href={`/api/admin/impact-lab/submissions/export?cohort=${cohort}`} className="adm-btn">
+            <Download className="h-4 w-4" aria-hidden /> Download CSV
+          </a>
         </div>
-
-        <a
-          href={`/api/admin/impact-lab/submissions/export?cohort=${cohort}`}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a1a1a] hover:bg-[#222] border border-[#1e1e1e] rounded text-[11px] font-mono text-[#888]"
-        >
-          <Download className="h-3 w-3" /> Download CSV
-        </a>
-      </div>
+      </Panel>
 
       {data.missing.length > 0 && (
-        <div className="p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg">
-          <p className="text-[10px] font-mono text-[#555] uppercase tracking-wider mb-2">
-            Not yet submitted ({data.missing.length})
-          </p>
-          <ul className="space-y-1">
-            {data.missing.map((m) => (
-              <li key={m.teamId} className="text-[11px] font-mono text-[#888]">
-                <span className="text-[#e0e0e0]">{m.teamName}</span>
-                <span className="text-[#555]"> — {m.members.join(", ")}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Panel title={`Not yet submitted (${data.missing.length})`}>
+          <details className="lab-fold">
+            <summary>Show the teams and their members</summary>
+            <ul className="space-y-2">
+              {data.missing.map((m) => (
+                <li key={m.teamId} className="text-sm text-[var(--adm-text-2)]">
+                  <span className="text-[var(--adm-text)]">{m.teamName}</span>
+                  <span className="text-[var(--adm-muted)]">: {m.members.join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Panel>
       )}
 
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg overflow-hidden">
-        {data.submissions.length === 0 ? (
-          <p className="p-8 text-center text-sm font-mono text-[#555]">
-            No submissions yet
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px]">
-            <thead>
-              <tr className="border-b border-[#1e1e1e]">
-                {["Team", "Project", "Track", "Links", "Status", "Updated", ""].map((h) => (
-                  <th
-                    key={h}
-                    className="px-4 py-3 text-left text-[10px] font-mono font-semibold text-[#555] uppercase tracking-wider"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#141414]">
-              {data.submissions.map((s) => (
-                <tr key={s.id} className="hover:bg-[#111] align-top">
-                  <td className="px-4 py-3 text-[11px] font-mono text-[#e0e0e0]">
-                    {s.teamName}
-                    {s.isStale && (
-                      <span className="ml-1.5 text-[9px] uppercase text-[#ffb000]">stale</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-[11px] font-mono text-[#e0e0e0]">{s.projectName}</div>
-                    <div className="text-[10px] font-mono text-[#666]">{s.pitch}</div>
-                  </td>
-                  <td className="px-4 py-3 text-[10px] font-mono text-[#888]">{s.track}</td>
-                  <td className="px-4 py-3 space-y-0.5">
-                    {[
-                      ["repo", s.repoUrl],
-                      ["demo", s.demoUrl],
-                      ["video", s.videoUrl],
-                      ["slides", s.slidesUrl],
-                    ]
-                      .filter(([, url]) => Boolean(url))
-                      .map(([label, url]) => (
-                        <a
-                          key={label}
-                          href={url as string}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-[10px] font-mono text-[#00d4ff] hover:underline"
-                        >
-                          {label} <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
-                      ))}
-                  </td>
-                  <td className="px-4 py-3">
-                    <select
-                      aria-label={`Status for ${s.teamName}`}
-                      value={s.status}
-                      disabled={busy || s.isStale}
-                      onChange={(e) => setStatus(s.id, e.target.value)}
-                      className="bg-[#111] border border-[#1e1e1e] rounded px-1.5 py-1 text-[10px] font-mono text-[#e0e0e0] disabled:opacity-40"
-                    >
-                      {["PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"].map((v) => (
-                        <option key={v} value={v}>
-                          {v.toLowerCase().replace("_", " ")}
-                        </option>
-                      ))}
-                    </select>
-                    {s.isStale && (
-                      <p className="mt-1 text-[9px] font-mono text-[#ffb000]">
-                        excluded from CSV
-                      </p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-[10px] font-mono text-[#555]">
-                    {new Date(s.updatedAt).toLocaleString()}
-                    <div className="text-[9px] text-[#444]">{s.lastEditedByEmail}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => setExpanded(expanded === s.id ? null : s.id)}
-                      aria-expanded={expanded === s.id}
-                      className="text-[10px] font-mono text-[#666] hover:text-[#999]"
-                    >
-                      {expanded === s.id ? "hide" : "detail"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
-      </div>
+      {data.submissions.length > 0 && (
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Team, project or track"
+          chips={status ? [{ id: "status", label: statusLabel(status), onRemove: () => setStatusFilter("") }] : []}
+          onClear={() => {
+            setSearch("")
+            setStatusFilter("")
+          }}
+        >
+          <select aria-label="Status" value={status} onChange={(e) => setStatusFilter(e.target.value)} className="adm-input !w-auto">
+            <option value="">Any status</option>
+            {STATUSES.map((v) => (
+              <option key={v} value={v}>
+                {statusLabel(v)}
+              </option>
+            ))}
+          </select>
+        </FilterBar>
+      )}
+      <p className="lab-meta" aria-live="polite">
+        <span>{shown.length} of {data.submissions.length} submissions</span>
+      </p>
 
-      {expanded &&
-        (() => {
-          const s = data.submissions.find((x) => x.id === expanded)
-          if (!s) return null
-          return (
-            <div className="p-4 bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg space-y-3">
-              <p className="text-[10px] font-mono text-[#555] uppercase tracking-wider">
-                {s.teamName} — {s.projectName}
-              </p>
-              {[
-                ["Problem", s.problemTackled],
-                ["What it does", s.description],
-                ["Works vs mocked", s.worksVsMocked],
-                ["How they used Claude", s.claudeUsage],
-              ].map(([label, body]) => (
-                <div key={label}>
-                  <p className="text-[10px] font-mono text-[#555] uppercase">{label}</p>
-                  <p className="text-[11px] font-mono leading-relaxed text-[#aaa] whitespace-pre-wrap">
-                    {body}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )
-        })()}
+      <Panel title="Submissions" flush>
+        <DataTable
+          label="Submissions"
+          emptyMessage="No submissions yet."
+          filtered={Boolean(search || status)}
+          columns={[{ header: "Project" }, { header: "Track" }, { header: "Links" }, { header: "Status" }, { header: "Updated", hideOnPhone: true }, { header: "Open" }]}
+          rows={steps.visible.map((s) => ({
+            id: s.id,
+            cells: [
+              <div key="p">
+                <strong className="block text-[var(--adm-text)]">{s.projectName}</strong>
+                <span className="block text-[13px] text-[var(--adm-muted)]">
+                  {s.teamName}
+                  {s.isStale && <span data-tone="wait"> · earlier run, excluded from CSV</span>}
+                </span>
+                <span className="block text-[13px]">{s.pitch}</span>
+              </div>,
+              s.track,
+              links(s),
+              <div key="st" className="min-w-[10rem]">{statusSelect(s)}</div>,
+              labTime(s.updatedAt),
+              <button key="o" type="button" className="adm-btn" onClick={() => setExpanded(s.id)} aria-label={`Read ${s.projectName}`}>
+                Read
+              </button>,
+            ],
+          }))}
+        />
+      </Panel>
+      <ShowMore {...steps} />
+      <Toast message={toast} onDismiss={dismiss} />
     </div>
   )
 }

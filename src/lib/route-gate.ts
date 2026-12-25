@@ -9,7 +9,7 @@
  * accepts too, and no redirect chain between them can loop.
  */
 
-const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
+export const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"])
 
 /** The slice of an Auth.js session the gate reads. */
 export type GateSession = { user?: { role?: string } | null } | null | undefined

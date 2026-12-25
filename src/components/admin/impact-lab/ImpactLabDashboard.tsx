@@ -2,24 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import {
-  Users,
-  Network,
-  Save,
-  FileText,
-  UserCheck,
-  Trophy,
-  Gavel,
-  ListChecks,
-  SlidersHorizontal,
-  CalendarDays,
-  IdCard,
-  UsersRound,
-  Info,
-  Mic,
-} from "lucide-react"
-import { cn } from "@/lib/utils"
-import { CohortSelector } from "./CohortSelector"
+import { PageHeader } from "@/components/admin/ui/PageHeader"
+import { CohortDetails, CohortSelector } from "./CohortSelector"
 import { useCohorts } from "./useCohorts"
 import { ParticipantsTab } from "./ParticipantsTab"
 import { MatchingTab } from "./MatchingTab"
@@ -35,29 +19,15 @@ import { RubricTab } from "./RubricTab"
 import { EventsTab } from "./EventsTab"
 import { CardsTab } from "./CardsTab"
 import { type Tab, tabFromQuery } from "./tabUrl"
+import { LAST_TAB_KEY, openingTab, PHASES, phaseOf } from "./phases"
+import { useWaiting } from "./useWaiting"
+import "./lab.css"
 
-const TABS: { key: Tab; label: string; icon: typeof Users }[] = [
-  // First: events span organisations and aren't scoped to the selected
-  // cohort below, unlike every other tab here.
-  { key: "events", label: "Events", icon: CalendarDays },
-  { key: "participants", label: "Participants", icon: Users },
-  { key: "matching", label: "Matching", icon: Network },
-  { key: "runs", label: "Runs", icon: Save },
-  { key: "teams", label: "Teams", icon: UsersRound },
-  { key: "submissions", label: "Submissions", icon: FileText },
-  { key: "checkin", label: "Check-in", icon: UserCheck },
-  // Before Leaderboard: the rubric is what the leaderboard's numbers mean, and
-  // it has to be settled before judges start scoring — after that its structure
-  // locks.
-  { key: "rubric", label: "Rubric", icon: SlidersHorizontal },
-  { key: "leaderboard", label: "Leaderboard", icon: Trophy },
-  { key: "judges", label: "Judges", icon: Gavel },
-  { key: "finals", label: "Finals", icon: Mic },
-  { key: "results", label: "Results", icon: ListChecks },
-  // After Results: the share cards are what publishing produces, previewed
-  // here before the results email carries them out.
-  { key: "cards", label: "Cards", icon: IdCard },
-]
+/** On a phone the phases scroll sideways: the open one must not be cut off. */
+function keepInView(button: HTMLButtonElement | null) {
+  const strip = button?.parentElement
+  if (button && strip) strip.scrollLeft = button.offsetLeft - strip.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2
+}
 
 /**
  * `initialCohort` seeds the selector — the server passes the admin default
@@ -90,6 +60,7 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
   const setTab = useCallback(
     (next: Tab) => {
       setTabState(next)
+      window.localStorage.setItem(LAST_TAB_KEY, next)
       updateQuery({ tab: next })
     },
     [updateQuery]
@@ -109,7 +80,9 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
   useEffect(() => {
     if (searchParams.has("tab") && searchParams.has("cohort")) return
     const params = new URLSearchParams(searchParams.toString())
-    if (!params.has("tab")) params.set("tab", tab)
+    const opening = openingTab(params.get("tab"), window.localStorage.getItem(LAST_TAB_KEY), tabFromQuery)
+    setTabState(opening)
+    if (!params.has("tab")) params.set("tab", opening)
     if (!params.has("cohort")) params.set("cohort", cohort)
     router.replace(`?${params.toString()}`, { scroll: false })
     // Mount-only by design — re-running on every tab/cohort change would
@@ -117,58 +90,42 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Only trust "not live" once the list has actually loaded — before that,
-  // `cohorts` is empty and every cohort would look inactive.
-  const selectedSummary = cohorts.find((c) => c.cohort === cohort)
-  const isArchiveView = !cohortsLoading && !cohortsError && selectedSummary != null && !selectedSummary.isActive
+  const waiting = useWaiting(cohort, tab)
+  const phase = phaseOf(tab)
+  const current = PHASES.find((p) => p.key === phase) ?? PHASES[0]
 
   return (
-    <div className="space-y-5">
-      {/*
-       * Worded to cover both kinds of event this dashboard now serves: a
-       * cohort that gets matched into teams here (Matching tab, Explain,
-       * freeze a run) and a cohort whose teams already exist and only needs
-       * check-in, judging, and results. Naming the selected cohort — not a
-       * hardcoded default — keeps this line honest after a switch.
-       */}
-      <p className="text-xs font-mono text-[#555]">
-        Managing <span className="text-[#00ff41]">{cohort}</span> — participants, teams, submissions,
-        judging, and results, all scoped to this event.
-      </p>
+    <div className="adm-content">
+      <div className="lab-top space-y-2">
+        <PageHeader
+          title="Impact Lab"
+          action={
+            <CohortSelector cohorts={cohorts} loading={cohortsLoading} error={cohortsError} selected={cohort} onChange={setCohort} />
+          }
+        />
+        <CohortDetails cohorts={cohorts} loading={cohortsLoading} error={cohortsError} selected={cohort} />
 
-      <CohortSelector
-        cohorts={cohorts}
-        loading={cohortsLoading}
-        error={cohortsError}
-        selected={cohort}
-        onChange={setCohort}
-      />
-
-      {isArchiveView && (
-        <div className="flex items-start gap-2 rounded border border-[#ffb000]/40 bg-[#ffb000]/10 p-3 text-[11px] font-mono text-[#ffb000]">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            Viewing <span className="font-semibold">{cohort}</span> — not the live event. Admin actions
-            here still write to this cohort; participants aren&apos;t interacting with it anymore.
-          </span>
-        </div>
-      )}
-
-      <div className="flex items-center gap-1 border-b border-[#1e1e1e] overflow-x-auto">
-        {TABS.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            className={cn(
-              "flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 text-xs font-mono transition-all border-b-2 -mb-px",
-              tab === key
-                ? "border-[#00ff41] text-[#00ff41]"
-                : "border-transparent text-[#666] hover:text-[#999]"
-            )}
-          >
-            <Icon className="w-3.5 h-3.5" /> {label}
-          </button>
-        ))}
+        <nav aria-label="Phase of the night">
+          <div className="lab-phases">
+            {PHASES.map((p) => (
+              <button key={p.key} type="button" className="lab-phase" ref={p.key === phase ? keepInView : undefined} aria-pressed={p.key === phase} onClick={() => p.key !== phase && setTab(p.tabs[0].key)}>
+                {p.label}
+                {waiting[p.key] ? (
+                  <span className="adm-count" title={`${waiting[p.key]} waiting`}>{waiting[p.key]}</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          {current.tabs.length > 1 && (
+            <div className="lab-subtabs">
+              {current.tabs.map((t) => (
+                <button key={t.key} type="button" aria-current={t.key === tab ? "page" : undefined} onClick={() => setTab(t.key)}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </nav>
       </div>
 
       {/*

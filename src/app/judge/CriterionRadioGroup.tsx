@@ -89,16 +89,16 @@ export function CriterionRadioGroup({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span id={labelId} className="font-mono text-sm font-bold text-text-primary">
+        <span id={labelId} className="font-inter text-small font-semibold text-ink">
           {criterion.label}
         </span>
-        <span className="shrink-0 font-mono text-xs uppercase tracking-wider text-green-primary">
+        <span className="shrink-0 font-inter text-caption text-clay">
           {criterion.weight} pts
         </span>
       </div>
 
       {criterion.guidance && (
-        <p id={guidanceId} className="mt-1 text-sm leading-relaxed text-text-dim">
+        <p id={guidanceId} className="mt-1 text-small leading-relaxed text-ink-muted">
           {criterion.guidance}
         </p>
       )}
@@ -131,10 +131,10 @@ export function CriterionRadioGroup({
                   ? `${criterion.label}: ${option} — ${scoreLabels[option]}`
                   : `${criterion.label}: ${option} of ${criterion.max}`
               }
-              className={`min-h-12 ${FOCUS_RING} rounded-lg border font-mono text-lg transition-colors ${
+              className={`min-h-12 ${FOCUS_RING} rounded-card border font-inter text-subtitle transition-colors ${
                 active
-                  ? "border-green-primary bg-green-primary text-bg-primary"
-                  : "border-border-default bg-bg-primary text-text-secondary hover:border-green-primary/40"
+                  ? "border-clay bg-band-bg text-on-band"
+                  : "border-sand bg-paper text-ink-soft hover:border-clay"
               }`}
             >
               {option}
@@ -143,7 +143,7 @@ export function CriterionRadioGroup({
         })}
       </div>
 
-      {anchor && <p className="mt-2 text-sm text-text-dim">{anchor}</p>}
+      {anchor && <p className="mt-2 text-small text-ink-muted">{anchor}</p>}
     </div>
   );
 }

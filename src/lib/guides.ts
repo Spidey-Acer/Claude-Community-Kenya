@@ -91,7 +91,18 @@ export const createGuideSchema = z.object({
   published: z.boolean().optional().default(false),
 })
 
-export const updateGuideSchema = createGuideSchema.partial()
+export const updateGuideSchema = createGuideSchema.partial().extend({
+  // On an edit null or "" clears; a field left out stays as it was.
+  pageCount: z.number().int().min(1).nullable().optional(),
+  coverUrl: z
+    .string()
+    .max(500)
+    .refine((v) => v === "" || isSupabaseHttpsUrl(v), { message: "coverUrl must be an https Supabase Storage URL" })
+    .transform((v) => v || null)
+    .nullable()
+    .optional(),
+  eventSlug: z.string().max(200).transform((v) => zodSanitizeString(v) || null).nullable().optional(),
+})
 
 // ─── Slugs ───────────────────────────────────────────────────────────────────
 
