@@ -4,6 +4,7 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar"
 import { AdminProviders } from "@/components/admin/Providers"
 import type { UserRole } from "@/lib/rbac"
 import { hasPermission, ROLE_LABELS } from "@/lib/rbac"
+import "@/components/admin/ui/admin.css"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
@@ -13,7 +14,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // lets /admin/login through)
   // Render children without sidebar so login page gets a clean full-screen layout
   if (!session?.user) {
-    return <AdminProviders>{children}</AdminProviders>
+    return (
+      <AdminProviders>
+        <div className="adm">{children}</div>
+      </AdminProviders>
+    )
   }
 
   // RBAC: ensure user has permission to access admin dashboard.
@@ -24,7 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!role || !hasPermission(role, "dashboard", "view")) {
     return (
       <AdminProviders>
-        <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6">
+        <div className="adm flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-bg-secondary border border-border-default rounded-lg p-6 space-y-4">
             <h1 className="font-mono text-base font-semibold text-red">
               Admin access denied
@@ -69,7 +74,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <AdminProviders>
       {/* Column below md so the mobile top bar stacks above the content;
         * row from md up where the sticky rail sits beside it. */}
-      <div className="flex min-h-screen flex-col bg-[#0a0a0a] md:flex-row">
+      <div className="adm flex min-h-screen flex-col md:flex-row">
         <AdminSidebar />
         <main className="flex-1 min-w-0">{children}</main>
       </div>
