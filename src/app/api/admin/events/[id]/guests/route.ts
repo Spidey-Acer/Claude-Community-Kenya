@@ -4,6 +4,8 @@
  * POST   merge or replace the event's Luma guest list (permission events:edit)
  * DELETE wipe every guest row for the event          (permission events:delete)
  *
+ * Both need a signed-in person: the shared service key never reaches guest lists.
+ *
  * Status is normalised to approved or other. Emails are hashed here and the raw value is discarded in the same request:
  * only the HMAC is written, and neither the audit entry nor any response
  * carries a row, only counts. A missing ATTENDING_HMAC_KEY fails closed
@@ -11,6 +13,7 @@
  */
 import { NextRequest, NextResponse } from "next/server"
 import { checkApiPermission } from "@/lib/rbac"
+import { hasBearerHeader } from "@/lib/service-token"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
@@ -54,7 +57,7 @@ function groupByStatus(guests: HashedGuest[]): Map<string, string[]> {
   return groups
 }
 
-/** Shared guards: CSRF, permission, per-user rate limit. Returns a response to send, or the admin. */
+/** Shared guards: CSRF, permission, signed-in person, per-user rate limit. Returns a response to send, or the admin. */
 async function guard(
   request: NextRequest,
   action: "edit" | "delete",
@@ -65,6 +68,10 @@ async function guard(
 
   const check = await checkApiPermission("events", action)
   if (!check.authorized) return { response: check.response }
+  // After the permission check, so a wrong key is still a 401 there.
+  if (hasBearerHeader(request.headers.get("authorization"))) {
+    return { response: fail("Forbidden: guest lists need a signed-in admin", 403) }
+  }
 
   const limit = await rateLimit(request, {
     ...ADMIN_LIMIT,

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { buildStorageKey, r2Bucket, r2Client, variantKey } from "@/lib/gallery/r2"
+import { GALLERY_CONTENT_TYPES } from "@/lib/gallery/content-types"
 import { extensionOf } from "@/lib/gallery/derivatives"
 
 /**
@@ -44,7 +45,7 @@ const bodySchema = z.object({
     .array(
       z.object({
         fileName: z.string().min(1).max(255),
-        contentType: z.string().regex(/^image\//, "Only image uploads are allowed"),
+        contentType: z.enum(GALLERY_CONTENT_TYPES, { message: "Only JPEG, PNG, WebP, GIF, AVIF or HEIC pictures are allowed" }),
         size: z.number().int().positive().max(MAX_FILE_SIZE),
         alt: z.string().max(500).optional(),
         caption: z.string().max(500).optional(),

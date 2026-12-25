@@ -60,12 +60,19 @@ export async function writeAudit(
 /**
  * Log an action to the audit log.
  * Non-blocking — errors are caught and logged but never fail the main operation.
+ * If an entry's details cannot be saved, the entry is saved without them.
  */
 export async function logAudit(entry: AuditLogEntry): Promise<void> {
   try {
     await writeAudit(entry, prisma)
   } catch (error) {
     console.error("[AuditLog] Failed to log audit entry:", error)
+    if (!entry.changes) return
+    try {
+      await writeAudit({ ...entry, changes: { detailsNotStored: true } }, prisma)
+    } catch (retryError) {
+      console.error("[AuditLog] Failed to log audit entry without its details:", retryError)
+    }
   }
 }
 

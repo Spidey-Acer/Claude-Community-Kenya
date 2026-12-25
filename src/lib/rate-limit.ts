@@ -337,6 +337,10 @@ const PRESETS = {
   // Public MCP endpoint. Claude's servers share addresses between users, so a
   // small limit would lock everybody out.
   MCP: { maxRequests: 600, windowInSeconds: 60 },
+  // Keyed connector: one person's Claude, so far below the public endpoint.
+  // Accepted calls count per key, refused ones per address, never together.
+  CONNECTOR: { maxRequests: 120, windowInSeconds: 60 },
+  CONNECTOR_REFUSED: { maxRequests: 120, windowInSeconds: 60 },
   // CCK-specific
   // 30/day on the next three, IDEA and COMMUNITY_SUBMIT: a few from one room.
   SPEAKER_APPLY: { maxRequests: 30, windowInSeconds: 86400 },

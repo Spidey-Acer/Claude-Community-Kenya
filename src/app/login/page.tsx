@@ -9,22 +9,9 @@ import { AuthShell } from "@/components/karibu/AuthShell";
 import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
 import { PasswordInput } from "@/components/karibu/PasswordInput";
 import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
+import { safeReturnPath } from "@/lib/safe-return-path";
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
-
-/** Only trust same-origin relative callback paths — never full https:// URLs. */
-function safeCallbackPath(raw: string | null): string | null {
-  if (!raw) return null;
-  try {
-    // NextAuth sometimes encodes a full URL — extract just the pathname+search
-    const url = new URL(raw, window.location.origin);
-    if (url.origin !== window.location.origin) return null;
-    return url.pathname + url.search;
-  } catch {
-    // Already a relative path like "/admin"
-    return raw.startsWith("/") ? raw : null;
-  }
-}
 
 function LoginInner() {
   const router = useRouter();
@@ -40,7 +27,7 @@ function LoginInner() {
   useEffect(() => {
     if (status !== "authenticated") return;
     const role = (session?.user as { role?: string } | undefined)?.role;
-    const safePath = safeCallbackPath(rawCallback);
+    const safePath = safeReturnPath(rawCallback, window.location.origin);
     const dest = safePath ?? (role && ADMIN_ROLES.has(role) ? "/admin" : "/dashboard");
     router.replace(dest);
   }, [status, session, rawCallback, router]);
