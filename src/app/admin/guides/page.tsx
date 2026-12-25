@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { AdminHeader } from "@/components/admin/AdminHeader"
 import { GuidesManager } from "@/components/admin/GuidesManager"
 import { hasPermission, type UserRole } from "@/lib/rbac"
 import { requireAdminSession } from "@/lib/auth-helpers"
@@ -28,12 +27,5 @@ export default async function GuidesAdminPage() {
     publishedAt: g.publishedAt ? g.publishedAt.toISOString() : null,
   }))
 
-  return (
-    <div>
-      <AdminHeader title="Guides" />
-      <div className="p-6">
-        <GuidesManager initialGuides={serialized} />
-      </div>
-    </div>
-  )
+  return <GuidesManager initialGuides={serialized} />
 }

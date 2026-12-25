@@ -19,6 +19,14 @@ export function stillAtLeast(min: number) {
   })
 }
 
+/** For an edit: left out stays left out (Prisma skips it); null or "" clears. */
+export function clearable(schema: z.ZodString, clean: (value: string) => string) {
+  return z
+    .preprocess(v => (v === "" ? null : v), schema.nullable().optional())
+    .transform(v => (v ? clean(v) : v))
+    .optional()
+}
+
 /** The plain client or an open transaction. */
 export type Db = Prisma.TransactionClient
 

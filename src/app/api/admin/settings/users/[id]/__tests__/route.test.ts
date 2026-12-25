@@ -67,4 +67,17 @@ describe("PATCH /api/admin/settings/users/[id]", () => {
     expect(res.status).toBe(200)
     expect(updateData()).not.toHaveProperty("passwordChangedAt")
   })
+
+  it.each([
+    [{ role: "ADMIN" }, "You cannot change your own role"],
+    [{ active: false }, "You cannot deactivate your own account"],
+  ])("refuses to let a super admin apply %o to themselves", async (body, error) => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "admin1", email: "admin@example.com", role: "SUPER_ADMIN", active: true } as never)
+
+    const res = await patch(body)
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe(error)
+    expect(prisma.user.update).not.toHaveBeenCalled()
+  })
 })

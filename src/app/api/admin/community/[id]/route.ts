@@ -9,7 +9,7 @@ import { zodSanitizeString, zodSanitizeMultilineText } from "@/lib/input-sanitiz
 const updateSchema = z.object({
   title: z.string().min(5).max(150).transform(zodSanitizeString).optional(),
   shortDescription: z.string().min(20).max(300).transform(zodSanitizeString).optional(),
-  fullDescription: z.string().max(5000).optional().transform(v => v ? zodSanitizeMultilineText(5000)(v) : undefined),
+  fullDescription: z.string().max(5000).optional().transform(v => v === undefined ? undefined : v ? zodSanitizeMultilineText(5000)(v) : ""),
   url: z.string().url().optional().nullable(),
   repoUrl: z.string().url().optional().nullable(),
   installInstructions: z.string().max(3000).optional().nullable(),

@@ -1,34 +1,12 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import {
-  Link2,
-  Save,
-  Loader2,
-  CheckCircle,
-  MessageCircle,
-  MessageSquare,
-  Twitter,
-  Linkedin,
-  Instagram,
-  Youtube,
-  Github,
-  Calendar,
-} from "lucide-react"
+import { Field } from "@/components/admin/ui/Field"
+import { Panel } from "@/components/admin/ui/Panel"
+import { SaveBar, type SaveState } from "@/components/admin/ui/SaveBar"
+import { useUnsavedWarning } from "@/components/admin/use-unsaved-warning"
 import { csrfHeaders } from "@/lib/csrf-client"
 import { SOCIAL_PLATFORM_META, type SocialPlatformKey } from "@/lib/social-links-schema"
-
-const PLATFORM_ICON: Record<SocialPlatformKey, typeof Link2> = {
-  whatsapp: MessageCircle,
-  discord: MessageSquare,
-  twitter: Twitter,
-  linkedin: Linkedin,
-  instagram: Instagram,
-  youtube: Youtube,
-  github: Github,
-  lumaNairobi: Calendar,
-  lumaMombasa: Calendar,
-}
 
 type LinksState = Record<SocialPlatformKey, string>
 type ErrorsState = Partial<Record<SocialPlatformKey, string>>
@@ -44,6 +22,9 @@ export function SocialLinksEditor({ initialLinks }: SocialLinksEditorProps) {
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [stored, setStored] = useState<LinksState>(initialLinks)
+  const dirty = JSON.stringify(links) !== JSON.stringify(stored)
+  useUnsavedWarning(dirty)
 
   function handleChange(key: SocialPlatformKey, value: string) {
     setLinks((prev) => ({ ...prev, [key]: value }))
@@ -77,6 +58,7 @@ export function SocialLinksEditor({ initialLinks }: SocialLinksEditorProps) {
           return
         }
 
+        setStored(links)
         setSaved(true)
         setTimeout(() => setSaved(false), 3000)
       } catch {
@@ -85,65 +67,36 @@ export function SocialLinksEditor({ initialLinks }: SocialLinksEditorProps) {
     })
   }
 
+  const state: SaveState = isPending ? "saving" : saveError ? "failed" : dirty ? "unsaved" : saved ? "saved" : "clean"
+
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-4">
-        <Link2 className="w-4 h-4 text-[#00ff41]" />
-        <h2 className="text-sm font-mono font-semibold text-[#e0e0e0]">Social Links</h2>
-        <span className="text-[10px] font-mono text-[#444] ml-auto">
-          Empty = not configured, falls back to the site default
-        </span>
-      </div>
-
-      <div className="bg-[#0d0d0d] border border-[#1e1e1e] rounded-lg p-5 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {SOCIAL_PLATFORM_META.map((meta) => {
-            const Icon = PLATFORM_ICON[meta.key]
-            const error = errors[meta.key]
-            return (
-              <div key={meta.key}>
-                <label
-                  htmlFor={`social-${meta.key}`}
-                  className="text-[11px] font-mono text-[#666] mb-1 flex items-center gap-1.5"
-                >
-                  <Icon className="w-3 h-3 text-[#00ff41]" />
-                  {meta.label}
-                </label>
-                <input
-                  id={`social-${meta.key}`}
-                  type="url"
-                  value={links[meta.key]}
-                  onChange={(e) => handleChange(meta.key, e.target.value)}
-                  placeholder={meta.placeholder}
-                  className={`w-full bg-[#0a0a0a] border rounded px-3 py-2 text-sm font-mono text-[#e0e0e0] focus:outline-none transition-colors ${
-                    error ? "border-[#ff3333] focus:border-[#ff3333]" : "border-[#222] focus:border-[#00ff41]"
-                  }`}
-                />
-                {error && <p className="mt-1 text-[10px] font-mono text-[#ff3333]">{error}</p>}
-              </div>
-            )
-          })}
+    <div className="grid min-w-0 gap-4">
+      <Panel title="Social links">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {SOCIAL_PLATFORM_META.map((meta) => (
+            <Field
+              key={meta.key}
+              label={meta.label}
+              type="url"
+              placeholder={meta.placeholder}
+              error={errors[meta.key]}
+              value={links[meta.key]}
+              onChange={(e) => handleChange(meta.key, e.target.value)}
+            />
+          ))}
         </div>
-
-        {/* Save */}
-        <div className="flex items-center gap-3 pt-2 border-t border-[#1a1a1a]">
-          <button
-            onClick={handleSave}
-            disabled={isPending}
-            className="flex items-center gap-2 px-4 py-2 bg-[#00ff41]/10 border border-[#00ff41]/30 rounded text-sm font-mono text-[#00ff41] hover:bg-[#00ff41]/20 disabled:opacity-50 transition-all"
-          >
-            {isPending ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : saved ? (
-              <CheckCircle className="w-3.5 h-3.5" />
-            ) : (
-              <Save className="w-3.5 h-3.5" />
-            )}
-            {isPending ? "Saving..." : saved ? "Saved!" : "Save Social Links"}
-          </button>
-          {saveError && <span className="text-[11px] font-mono text-[#ff3333]">{saveError}</span>}
-        </div>
-      </div>
+        <p className="adm-row-sub mt-3">An empty link falls back to the site default.</p>
+      </Panel>
+      <SaveBar
+        state={state}
+        detail={saveError ?? undefined}
+        onSave={handleSave}
+        onDiscard={() => {
+          setLinks(stored)
+          setErrors({})
+          setSaveError(null)
+        }}
+      />
     </div>
   )
 }
