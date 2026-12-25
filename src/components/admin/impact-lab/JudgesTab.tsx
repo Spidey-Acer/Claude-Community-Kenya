@@ -1,14 +1,16 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, type ComponentProps } from "react"
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Minus, Trash2 } from "lucide-react"
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { DataTable } from "@/components/admin/ui/DataTable"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
+import { FilterBar } from "@/components/admin/ui/FilterBar"
 import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
 import { CloseJudgingToggle } from "./CloseJudgingToggle"
 import { Loading, Notice } from "./Notice"
+import { ShowMore, useSteps } from "./ShowMore"
 import { OnStagePanel } from "./OnStagePanel"
 
 interface AuditCriterion {
@@ -82,6 +84,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [search, setSearch] = useState("")
 
   // Which judge the organiser has clicked "Remove scores" on, awaiting the
   // confirmation.
@@ -204,6 +207,10 @@ export function JudgesTab({ cohort }: { cohort: string }) {
     })
   }
 
+  const q = search.trim().toLowerCase()
+  const matches = (row: { teamName: string; projectName: string | null }) =>
+    !q || `${row.teamName} ${row.projectName ?? ""}`.toLowerCase().includes(q)
+
   const byMean = [...data.judges].sort((a, b) => b.mean - a.mean)
   const highest = byMean[0]
   const lowest = byMean[byMean.length - 1]
@@ -217,6 +224,8 @@ export function JudgesTab({ cohort }: { cohort: string }) {
           lowest {lowest.judgeName} ({lowest.mean}).
         </Notice>
       )}
+
+      <FilterBar search={search} onSearch={setSearch} placeholder="Team or project" onClear={() => setSearch("")} />
 
       {data.judges.map((judge) => {
         const isOpen = expanded.has(judge.judgeEmail)
@@ -251,7 +260,9 @@ export function JudgesTab({ cohort }: { cohort: string }) {
               </div>
               {isOpen && (
                 <div className="lab-scroll">
-                  <DataTable
+                  <SteppedTable
+                    resetKey={search}
+                    filtered={Boolean(q)}
                     label={`Scores by ${judge.judgeName}`}
                     emptyMessage="No scores."
                     columns={[
@@ -260,7 +271,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                       { header: "Total", numeric: true },
                       { header: "Basis" },
                     ]}
-                    rows={judge.sheets.map((sheet) => ({
+                    rows={judge.sheets.filter(matches).map((sheet) => ({
                       id: sheet.teamId,
                       cells: [
                         <span key="t">
@@ -333,7 +344,9 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                   {preview.orphaned.length === 1 ? "" : "s"} with no scores at all: {preview.orphaned.join(", ")}
                 </Notice>
               )}
-              <DataTable
+              <SteppedTable
+                resetKey={search}
+                filtered={Boolean(q)}
                 label="Ranking with those judges left out"
                 emptyMessage="No scores recorded yet."
                 columns={[
@@ -344,7 +357,7 @@ export function JudgesTab({ cohort }: { cohort: string }) {
                   { header: "Base avg", numeric: true },
                   { header: "Preview avg", numeric: true },
                 ]}
-                rows={preview.rows.map((row) => ({
+                rows={preview.rows.filter(matches).map((row) => ({
                   id: row.teamId,
                   cells: [
                     <span key="t">
@@ -364,6 +377,17 @@ export function JudgesTab({ cohort }: { cohort: string }) {
         </div>
       </Panel>
     </div>
+  )
+}
+
+/** A table of teams, 25 at a time. */
+function SteppedTable({ rows, resetKey, ...table }: ComponentProps<typeof DataTable> & { resetKey: string }) {
+  const steps = useSteps(rows, resetKey)
+  return (
+    <>
+      <DataTable {...table} rows={steps.visible} />
+      <ShowMore {...steps} />
+    </>
   )
 }
 
