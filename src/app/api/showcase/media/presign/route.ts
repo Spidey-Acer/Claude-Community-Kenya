@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
-import { PutObjectCommand } from "@aws-sdk/client-s3"
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { randomUUID } from "crypto"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { perMember, rateLimit, RateLimits } from "@/lib/rate-limit"
 import { getSessionUserId } from "@/lib/auth-helpers"
-import { r2Bucket, r2Client } from "@/lib/gallery/r2"
+import { signedPutUrl } from "@/lib/gallery/signed-put"
 import {
   MAX_DEMO_BYTES,
   MAX_MEDIA_PER_POST,
@@ -23,8 +21,8 @@ import {
  * its cover image is being uploaded, so the key lands under a pending prefix
  * and is only claimed when the post is created.
  *
- * The declared size and content type here only gate the signature. What the
- * file actually IS gets decided from its bytes in finalize. The content type is
+ * The declared size and content type are signed into the upload address, so
+ * storage accepts nothing else under it. What the file actually IS gets decided from its bytes in finalize. The content type is
  * still allowlisted rather than trusted, because it is baked into the signature
  * and stored on a publicly served object — see UPLOAD_CONTENT_TYPES.
  */
@@ -88,9 +86,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: message }, { status: 400 })
   }
 
-  const client = r2Client()
-  const Bucket = r2Bucket()
-
   const uploads = await Promise.all(
     parsed.files.map(async (file) => {
       const uploadId = randomUUID()
@@ -98,13 +93,14 @@ export async function POST(request: NextRequest) {
       // by age without touching anything a live post references.
       const key = `showcase/pending/${userId}/${uploadId}`
 
-      const uploadUrl = await getSignedUrl(
-        client,
-        new PutObjectCommand({ Bucket, Key: key, ContentType: file.contentType }),
-        { expiresIn: URL_TTL_SECONDS },
-      )
+      const uploadUrl = await signedPutUrl({
+        key,
+        contentType: file.contentType,
+        contentLength: file.size,
+        expiresIn: URL_TTL_SECONDS,
+      })
 
-      return { uploadId, uploadUrl, key }
+      return { uploadId, uploadUrl, key, contentType: file.contentType }
     }),
   )
 
