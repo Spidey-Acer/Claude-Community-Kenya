@@ -5,6 +5,7 @@ import { AUDIENCES, EXPERIENCES } from "@/lib/karibu/types";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { rateLimit } from "@/lib/rate-limit";
+import { visitorAddress } from "@/lib/visitor-address";
 
 const scriptedSchema = z.object({
   scripted: z.object({
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
   }
 
   const visitorId = await ensureVisitorId();
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  const ip = visitorAddress(req.headers) ?? null;
   const userAgent = req.headers.get("user-agent") ?? null;
 
   function logAudit(action: string, sessionId: string | null, changes: Prisma.InputJsonValue) {

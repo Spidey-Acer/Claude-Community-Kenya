@@ -22,6 +22,7 @@ import { z } from "zod"
 import { SITE_CONFIG } from "@/lib/constants"
 import { prisma } from "@/lib/prisma"
 import { getRedisClient, rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
+import { visitorAddress } from "@/lib/visitor-address"
 import { startOfTodayEAT } from "@/lib/event-dates"
 import { hmacEmail, MAX_EMAIL_LENGTH, MissingHmacKeyError } from "@/lib/attending/hmac-email"
 import { warnBudgetExhaustedOnce } from "@/lib/attending/warn-once"
@@ -67,18 +68,15 @@ function rejectBadShape(request: NextRequest): NextResponse | null {
 }
 
 /**
- * Client IP for the abuse limit. Only the platform-set `x-vercel-forwarded-for`
- * is trusted. In production without it, `x-forwarded-for` is client-controlled
- * and would let a caller mint a fresh budget per request, so everything shares
- * the single `unknown` bucket. Outside production the other headers are read so
- * local runs work.
+ * Client address for the abuse limit. In production without Vercel's own
+ * header every other header is client-controlled and would let a caller mint a
+ * fresh budget per request, so everything shares the single `unknown` bucket.
  */
 function clientIp(request: NextRequest): string {
-  const vercelIp = request.headers.get("x-vercel-forwarded-for")
-  if (vercelIp) return vercelIp.split(",")[0].trim()
-  if (process.env.NODE_ENV === "production") return UNKNOWN_BUCKET
-  const forwarded = request.headers.get("x-forwarded-for")
-  return forwarded?.split(",")[0].trim() || request.headers.get("x-real-ip") || "unknown"
+  if (process.env.NODE_ENV === "production" && !request.headers.get("x-vercel-forwarded-for")) {
+    return UNKNOWN_BUCKET
+  }
+  return visitorAddress(request.headers) ?? UNKNOWN_BUCKET
 }
 
 /** Event id when the event is open for the card (upcoming status, day not yet past), else null. */

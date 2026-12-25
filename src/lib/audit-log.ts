@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { visitorAddress } from "@/lib/visitor-address"
 
 export type AuditAction =
   | "CREATE"
@@ -60,10 +61,7 @@ export function getRequestMetadata(request: Request): {
   userAgent: string | undefined
 } {
   return {
-    ipAddress:
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      undefined,
+    ipAddress: visitorAddress(request.headers),
     userAgent: request.headers.get("user-agent") || undefined,
   }
 }

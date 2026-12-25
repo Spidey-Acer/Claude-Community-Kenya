@@ -4,6 +4,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
+import { visitorAddress } from "@/lib/visitor-address"
 import { getSessionUserId } from "@/lib/auth-helpers"
 import { zodSanitizeMultilineText } from "@/lib/input-sanitization"
 import { ReportReason, ReportTarget } from "@/generated/prisma/client"
@@ -45,10 +46,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Invalid request" }, { status: 400 })
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
+  const ip = visitorAddress(request.headers) ?? "unknown"
 
   try {
     await prisma.contentReport.create({
