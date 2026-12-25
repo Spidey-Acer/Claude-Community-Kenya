@@ -14,7 +14,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
-import { hasBearerHeader } from "@/lib/service-token"
+import { hasBearerHeader, isServiceTokenRequest, logRefusedServiceKey } from "@/lib/service-token"
 import { actorFrom } from "@/lib/admin/common"
 import { cleanHiddenPhoto, setPhotoHidden } from "@/lib/admin/hidden-photos"
 
@@ -27,7 +27,9 @@ async function authorize(
   const csrfError = withCsrfProtection(request)
   if (csrfError) return { error: csrfError }
 
-  if (hasBearerHeader(request.headers.get("authorization"))) {
+  const authorization = request.headers.get("authorization")
+  if (hasBearerHeader(authorization)) {
+    if (!isServiceTokenRequest(authorization)) logRefusedServiceKey()
     return {
       error: NextResponse.json(
         { success: false, error: "Forbidden: hiding a photo needs a signed-in admin" },

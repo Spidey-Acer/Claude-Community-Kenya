@@ -272,30 +272,19 @@ describe("service token against the guest routes (real rbac and csrf)", () => {
     process.env.CCK_SERVICE_TOKEN = SERVICE_TOKEN
   })
 
-  it("a valid bearer passes without a CSRF token and without a session (events:edit is allowed)", async () => {
-    vi.mocked(auth).mockResolvedValue(null as never)
-    const response = await POST(request("POST", validBody, false, bearer), context)
-    expect(response.status).toBe(200)
+  it.each([
+    ["merge", () => POST(request("POST", validBody, false, bearer), context)],
+    ["replace", () => POST(request("POST", { ...validBody, mode: "replace" }, false, bearer), context)],
+    ["wipe", () => DELETE(request("DELETE", undefined, false, bearer), context)],
+    ["merge beside an admin session", () => POST(request("POST", validBody, true, bearer), context)],
+  ])("the right key is refused on %s", async (_label, send) => {
+    signIn("SUPER_ADMIN")
+    const response = await send()
+    expect(response.status).toBe(403)
     expect(auth).not.toHaveBeenCalled()
-    expect(vi.mocked(logAudit).mock.calls[0][0].userId).toBe("mcp-service")
-  })
-
-  it("a valid bearer may replace and wipe (events:edit and events:delete are allowed)", async () => {
-    const replace = await POST(request("POST", { ...validBody, mode: "replace" }, false, bearer), context)
-    expect(replace.status).toBe(200)
-    expect(prisma.eventGuest.deleteMany).toHaveBeenCalledWith({ where: { eventId: EVENT_ID } })
-    const wipe = await DELETE(request("DELETE", undefined, false, bearer), context)
-    expect(wipe.status).toBe(200)
-    expect(await wipe.json()).toEqual({ success: true, deleted: 3 })
-  })
-
-  it("the per-user rate limit still applies, keyed on the fixed id mcp-service", async () => {
-    const statuses: number[] = []
-    for (let i = 0; i < 11; i++) {
-      statuses.push((await POST(request("POST", validBody, false, bearer), context)).status)
-    }
-    expect(statuses.filter((status) => status === 200).length).toBeLessThanOrEqual(10)
-    expect(statuses[statuses.length - 1]).toBe(429)
+    expect(prisma.eventGuest.createMany).not.toHaveBeenCalled()
+    expect(prisma.eventGuest.deleteMany).not.toHaveBeenCalled()
+    expect(logAudit).not.toHaveBeenCalled()
   })
 
   it("a wrong bearer is a 401 and never falls back to a valid admin cookie session", async () => {
