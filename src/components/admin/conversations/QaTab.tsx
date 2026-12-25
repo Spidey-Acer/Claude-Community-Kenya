@@ -199,7 +199,7 @@ export function QaTab({
 
                   <div className="flex items-center gap-1.5 bg-[var(--adm-l1)] border border-[var(--adm-line)] rounded px-2 py-1.5">
                     <span className="text-[13px] font-mono text-[var(--adm-muted)] shrink-0">Submit at:</span>
-                    <span className="text-[13px] font-mono text-[var(--adm-info)] break-words flex-1">{publicUrl}</span>
+                    <span className="min-w-0 flex-1 break-all text-[13px] text-[var(--adm-info)]">{publicUrl}</span>
                     <button
                       onClick={() => copyToClipboard(urlKey, publicUrl)}
                       className="adm-btn shrink-0" data-variant="ghost"

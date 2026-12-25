@@ -248,14 +248,14 @@ function TableQuestionsEditor({ items, onChange }: { items: TableQuestion[]; onC
                 onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, key: e.target.value } : it)))}
                 placeholder="key"
                 maxLength={40}
-                className="adm-input w-24"
+                className="adm-input !w-24 shrink-0"
               />
               <input
                 value={item.label}
                 onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, label: e.target.value } : it)))}
                 placeholder="Label"
                 maxLength={120}
-                className="adm-input flex-1"
+                className="adm-input min-w-0 flex-1"
               />
             </div>
             <input
@@ -294,14 +294,14 @@ function SeedProblemsEditor({ items, onChange }: { items: SeedProblem[]; onChang
                 onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, title: e.target.value } : it)))}
                 placeholder="Title"
                 maxLength={150}
-                className="adm-input flex-1"
+                className="adm-input min-w-0 flex-1"
               />
               <input
                 value={item.questionKey}
                 onChange={(e) => onChange(items.map((it, j) => (j === i ? { ...it, questionKey: e.target.value } : it)))}
                 placeholder="key"
                 maxLength={40}
-                className="adm-input w-24"
+                className="adm-input !w-24 shrink-0"
               />
             </div>
             <textarea

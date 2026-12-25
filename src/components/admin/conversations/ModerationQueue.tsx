@@ -92,7 +92,7 @@ export function ModerationQueue({ eventId, kindFilter }: { eventId: string; kind
             className="adm-btn" data-variant={status === tab.value ? "primary" : "ghost"}
           >
             {tab.label}
-            {counts[tab.value] ? <span className="ml-1 text-[var(--adm-muted)]">({counts[tab.value]})</span> : null}
+            {counts[tab.value] ? <span className="ml-1">({counts[tab.value]})</span> : null}
           </button>
         ))}
         <button
