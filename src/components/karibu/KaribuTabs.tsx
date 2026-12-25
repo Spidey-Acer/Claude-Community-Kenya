@@ -12,6 +12,7 @@ import type { KeyboardEvent, MouseEvent, Ref } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, CalendarDays, Home, LayoutGrid, Menu, type LucideIcon } from "lucide-react";
+import { NavPending } from "@/components/karibu/NavPending";
 import { SHEET_NAV, TAB_NAV, isNavActive } from "@/components/karibu/nav-links";
 
 const TAB_ICONS: Record<string, LucideIcon> = {
@@ -63,12 +64,13 @@ export function KaribuTabs({ menuOpen, onOpenMenu, menuTabRef }: KaribuTabsProps
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`${CELL} ${active ? "font-semibold text-clay" : "font-medium text-ink-muted"}`}
+                className={`relative ${CELL} ${active ? "font-semibold text-clay" : "font-medium text-ink-muted"}`}
               >
                 <span className={`${WELL} ${active ? "bg-clay/10" : ""}`}>
                   <Icon size={22} aria-hidden="true" />
                 </span>
                 {item.label}
+                <NavPending href={item.href} label={item.label} />
               </Link>
             </li>
           );

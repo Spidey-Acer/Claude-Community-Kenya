@@ -15,8 +15,8 @@
   --adm-go: #63e08f;
   --adm-go-fill: #3fcf7a;
   --adm-on-fill: #04130a;
-  --adm-wait: #f2b84b;
-  --adm-fail: #ff8278;
+  --adm-wait: #ff8a4c; /* the brand's clay, lit: what waits */
+  --adm-fail: #ff5c5c;
   --adm-info: #74d2ea;
   --adm-done: #a3b3aa;
   --adm-scrim: rgb(2 6 4 / 76%);
@@ -34,7 +34,7 @@
   --green-dim: var(--adm-go-fill);
   --green-muted: #123320;
   --amber: var(--adm-wait);
-  --amber-dim: #c9932f;
+  --amber-dim: #d97757;
   --red: var(--adm-fail);
   --cyan: var(--adm-info);
   --text-primary: var(--adm-text);
@@ -113,6 +113,7 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-prompt ol { display: flex; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; align-items: center; }
 .adm-prompt a { display: inline-flex; align-items: center; min-height: 44px; min-width: 24px; justify-content: center; padding: 0 2px; color: var(--adm-text-2); }
 .adm-prompt a:hover, .adm-prompt a[aria-current] { color: var(--adm-go); }
+.adm-prompt li:last-child:not(:first-child) a[aria-current] { color: var(--adm-wait); }
 .adm-prompt li { display: flex; align-items: center; color: var(--adm-muted); min-width: 0; }
 .adm-prompt li:last-child a { display: block; line-height: 44px; overflow: hidden; text-overflow: ellipsis; }
 .adm-clock { display: flex; align-items: center; gap: 8px; color: var(--adm-muted); white-space: nowrap; }
@@ -157,14 +158,14 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 
 .adm-bottom {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  display: flex;
   background: var(--adm-l1); border-top: 1px solid var(--adm-line);
   padding-bottom: env(safe-area-inset-bottom);
 }
 @media (min-width: 768px) { .adm-bottom { display: none; } }
 .adm-tab {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-height: var(--adm-bar); min-width: 0; border: 0; background: transparent; cursor: pointer;
+  flex: 1 1 auto; min-height: var(--adm-bar); min-width: 44px; padding: 0 2px; border: 0; background: transparent; cursor: pointer;
   font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); white-space: nowrap;
 }
 .adm-tab:active { background: var(--adm-l3); }
@@ -184,10 +185,18 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 
 /* ── Panel, header, buttons ── */
 .adm-panel { position: relative; min-width: 0; border: 1px solid var(--adm-line); border-radius: 4px; background: var(--adm-l1); margin-top: 10px; }
-.adm-panel::before, .adm-panel::after { content: ""; position: absolute; left: -1px; right: -1px; height: 10px; pointer-events: none;
-  background: linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) left / 10px 1px no-repeat, linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) right / 10px 1px no-repeat; }
-.adm-panel::before { top: -1px; background-position: left top, right top; }
-.adm-panel::after { bottom: -1px; background-position: left bottom, right bottom; }
+.adm-panel::after {
+  content: ""; position: absolute; inset: -1px; pointer-events: none;
+  background:
+    linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) left top / 10px 1px no-repeat,
+    linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) left top / 1px 10px no-repeat,
+    linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) right top / 10px 1px no-repeat,
+    linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) right top / 1px 10px no-repeat,
+    linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) left bottom / 10px 1px no-repeat,
+    linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) left bottom / 1px 10px no-repeat,
+    linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) right bottom / 10px 1px no-repeat,
+    linear-gradient(var(--adm-line-strong), var(--adm-line-strong)) right bottom / 1px 10px no-repeat;
+}
 .adm-panel-title { position: absolute; top: -0.75em; left: 12px; max-width: calc(100% - 24px); padding: 0 6px; background: var(--adm-l1); font-size: 13px; line-height: 1.5; color: var(--adm-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .adm-panel-body { padding: 14px 12px 12px; }
 .adm-panel-flush { padding: 10px 0 0; }
@@ -227,6 +236,14 @@ a.adm-stat:hover { border-color: var(--adm-line-strong); background: var(--adm-l
 .adm-stat-figure { font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .adm-stat-note { font-size: 13px; color: var(--adm-muted); }
 .adm-spark { width: 100%; height: 28px; fill: none; stroke: var(--adm-go); stroke-width: 1.5; }
+.adm-spark[data-series="wait"] { stroke: var(--adm-wait); }
+/* Heat by age: grey under a week, orange from 7 days, red from 21. */
+.adm-row[data-heat] { box-shadow: inset 3px 0 0 var(--adm-line-strong); }
+.adm-row[data-heat] .adm-row-end { color: var(--adm-muted); }
+.adm-row[data-heat="wait"] { box-shadow: inset 3px 0 0 var(--adm-wait); }
+.adm-row[data-heat="wait"] .adm-row-end { color: var(--adm-wait); }
+.adm-row[data-heat="fail"] { box-shadow: inset 3px 0 0 var(--adm-fail); }
+.adm-row[data-heat="fail"] .adm-row-end { color: var(--adm-fail); font-weight: 700; }
 
 /* ── Rows and table ── */
 .adm-rows > li + li { border-top: 1px solid var(--adm-line); }
@@ -237,6 +254,9 @@ a.adm-row:active { background: var(--adm-l3); }
 .adm-row-title { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 .adm-row-sub { font-size: 13px; color: var(--adm-muted); overflow-wrap: anywhere; }
 .adm-row-end { font-family: var(--font-mono); font-size: 13px; color: var(--adm-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.adm-more > summary { display: flex; align-items: center; justify-content: center; min-height: 44px; border-top: 1px solid var(--adm-line); cursor: pointer; font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--adm-go); }
+.adm-more > summary:hover { background: var(--adm-l2); }
+.adm-more[open] > summary { border-bottom: 1px solid var(--adm-line); }
 .adm-log { font-family: var(--font-mono); font-size: 13px; padding: 14px 12px 10px; display: grid; gap: 8px; }
 .adm-log li { display: grid; grid-template-columns: 8ch minmax(0, 1fr); gap: 10px; overflow-wrap: anywhere; }
 .adm-log time { color: var(--adm-muted); }
@@ -280,7 +300,7 @@ a.adm-row:active { background: var(--adm-l3); }
 .adm-toggle[aria-checked="true"] i { background: var(--adm-go-fill); border-color: var(--adm-go-fill); }
 .adm-toggle[aria-checked="true"] i::after { transform: translateX(16px); background: var(--adm-on-fill); }
 .adm-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.adm-filter .adm-input { flex: 1 1 220px; width: auto; }
+.adm-filter .adm-input { flex: 1 1 220px; width: auto; max-width: 480px; }
 .adm-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--adm-line); }
 .adm-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; background: transparent; cursor: pointer; font-family: var(--font-mono); font-size: 14px; color: var(--adm-muted); white-space: nowrap; }
 .adm-tabs [role="tab"][aria-selected="true"] { color: var(--adm-go); box-shadow: inset 0 -2px 0 var(--adm-signal); }

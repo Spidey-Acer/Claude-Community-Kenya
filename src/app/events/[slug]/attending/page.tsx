@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 export default async function AttendingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const event = await getEventBySlug(slug)
-  const isOpen = event && (event.status === "upcoming" || event.status === "registration-open") && !isEventPast(event.date)
+  const isOpen = event && (event.status === "upcoming" || event.status === "registration-open") && !isEventPast(event.date, event.time)
   if (!event || !isOpen) notFound()
 
   const dateLabel = formatCardDate(event.date)

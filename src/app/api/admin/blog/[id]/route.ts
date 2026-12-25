@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
-import { z } from "zod"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
-import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
-import { blogCoverSchema } from "@/lib/blog-cover"
-import { zodSanitizeString, zodSanitizeMultilineText } from "@/lib/input-sanitization"
-import { BlogStatus, Audience, Intent } from "@/generated/prisma/client"
+import { actorFrom } from "@/lib/admin/common"
+import { cleanBlogUpdate, updateBlogPost, deleteBlogPost } from "@/lib/admin/blog"
 
 export async function GET(
   _request: NextRequest,
@@ -21,20 +18,6 @@ export async function GET(
 
   return NextResponse.json({ success: true, data: post })
 }
-
-const updateSchema = z.object({
-  title: z.string().min(3).max(200).transform(zodSanitizeString).optional(),
-  excerpt: z.string().min(10).max(500).transform(zodSanitizeString).optional(),
-  content: z.string().min(50).transform(zodSanitizeMultilineText()).optional(),
-  coverImage: blogCoverSchema,
-  author: z.string().max(100).transform(zodSanitizeString).optional(),
-  tags: z.array(z.string().max(50).transform(zodSanitizeString)).max(10).optional(),
-  status: z.nativeEnum(BlogStatus).optional(),
-  featured: z.boolean().optional(),
-  readingTime: z.number().int().min(1).optional(),
-  audiences: z.array(z.nativeEnum(Audience)).optional(),
-  intents: z.array(z.nativeEnum(Intent)).optional(),
-})
 
 export async function PATCH(
   request: NextRequest,
@@ -52,36 +35,15 @@ export async function PATCH(
   try { body = await request.json() }
   catch { return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 }) }
 
-  const validation = updateSchema.safeParse(body)
+  const validation = cleanBlogUpdate(body)
   if (!validation.success) {
     return NextResponse.json({ success: false, error: "Validation failed", details: validation.error.issues }, { status: 400 })
   }
 
-  const existing = await prisma.blogPost.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
+  const result = await updateBlogPost(id, validation.data, actorFrom(check.user, request), prisma)
+  if (!result.ok) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
-  const data = validation.data
-  const wasPublished = existing.status !== "PUBLISHED" && data.status === "PUBLISHED"
-
-  const updated = await prisma.blogPost.update({
-    where: { id },
-    data: {
-      ...data,
-      ...(wasPublished ? { publishedAt: new Date() } : {}),
-    },
-  })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: data.status === "PUBLISHED" ? "PUBLISH" : "UPDATE",
-    entity: "BlogPost",
-    entityId: id,
-    ...getRequestMetadata(request),
-  })
-
-  return NextResponse.json({ success: true, data: updated })
+  return NextResponse.json({ success: true, data: result.record })
 }
 
 export async function DELETE(
@@ -95,21 +57,8 @@ export async function DELETE(
   if (!check.authorized) return check.response
 
   const { id } = await params
-  const existing = await prisma.blogPost.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
-
-  await prisma.blogPost.delete({ where: { id } })
-
-  await logAudit({
-    userId: check.user.id,
-    userName: check.user.name,
-    userEmail: check.user.email,
-    action: "DELETE",
-    entity: "BlogPost",
-    entityId: id,
-    changes: { title: existing.title },
-    ...getRequestMetadata(request),
-  })
+  const result = await deleteBlogPost(id, actorFrom(check.user, request), prisma)
+  if (!result.ok) return NextResponse.json({ success: false, error: "Not found" }, { status: 404 })
 
   return NextResponse.json({ success: true, message: "Post deleted" })
 }

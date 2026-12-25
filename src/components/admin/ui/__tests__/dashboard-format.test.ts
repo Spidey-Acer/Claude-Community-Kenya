@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { age, weeklyCounts } from "../dashboard-format"
+import { heat, age, weeklyCounts } from "../dashboard-format"
 
 const now = new Date("2026-12-25T12:00:00Z")
 const ago = (hours: number) => new Date(now.getTime() - hours * 3_600_000)
@@ -13,5 +13,13 @@ describe("dashboard figures", () => {
   })
   it("buckets rows by week, oldest first, and ignores anything older", () => {
     expect(weeklyCounts([ago(1), ago(2), ago(24 * 8), ago(24 * 90)], now, 3)).toEqual([0, 1, 2])
+  })
+})
+
+describe("heat", () => {
+  const now = new Date("2026-12-25T12:00:00Z")
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000)
+  it("turns orange at 7 days and red at 21", () => {
+    expect([0, 6.9, 7, 20.9, 21].map((d) => heat(daysAgo(d), now))).toEqual(["calm", "calm", "wait", "wait", "fail"])
   })
 })

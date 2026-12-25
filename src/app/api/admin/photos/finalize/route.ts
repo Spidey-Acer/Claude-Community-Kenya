@@ -5,6 +5,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { r2Bucket, r2Client, variantKey } from "@/lib/gallery/r2"
+import { GALLERY_CONTENT_TYPES } from "@/lib/gallery/content-types"
 import { generateAndUploadDerivatives } from "@/lib/gallery/derivatives"
 
 /**
@@ -25,7 +26,7 @@ import { generateAndUploadDerivatives } from "@/lib/gallery/derivatives"
 const bodySchema = z.object({
   photoId: z.string().min(1),
   ext: z.string().min(1).max(10),
-  contentType: z.string().regex(/^image\//),
+  contentType: z.enum(GALLERY_CONTENT_TYPES),
 })
 
 export async function POST(request: NextRequest) {

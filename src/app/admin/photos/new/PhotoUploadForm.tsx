@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { AlertTriangle, Loader2, CheckCircle2 } from "lucide-react"
+import { GALLERY_CONTENT_TYPES } from "@/lib/gallery/content-types"
 import { csrfToken } from "@/lib/csrf-client"
 
 interface EventOption {
@@ -192,7 +193,7 @@ export function PhotoUploadForm({ events }: { events: EventOption[] }) {
           id="photo-files"
           name="files"
           type="file"
-          accept="image/*"
+          accept={GALLERY_CONTENT_TYPES.join(",")}
           multiple
           required
           onChange={(e) => onFilesPicked(e.currentTarget.files)}
