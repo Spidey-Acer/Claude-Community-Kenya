@@ -18,7 +18,6 @@ export interface Decision {
   mail: MailType
   name: string
   email: string
-  note: string
   canApprove: boolean
   /** The next waiting record, or null when this was the last. */
   nextHref: string | null
@@ -27,9 +26,9 @@ export interface Decision {
 
 type Action = "APPROVED" | "REJECTED" | "UNDER_REVIEW"
 
-export function DecisionBar({ id, status, api, mail, name, email, note: saved, canApprove, nextHref, listHref }: Decision) {
+export function DecisionBar({ id, status, api, mail, name, email, canApprove, nextHref, listHref }: Decision) {
   const router = useRouter()
-  const [note, setNote] = useState(saved)
+  const [note, setNote] = useState("")
   const [ask, setAsk] = useState<"APPROVED" | "REJECTED" | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")

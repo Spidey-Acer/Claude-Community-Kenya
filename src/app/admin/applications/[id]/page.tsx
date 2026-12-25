@@ -53,8 +53,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
         api: "/api/admin/applications",
         mail: "join",
         name: r.name,
-        email: r.email,
-        note: r.reviewNotes ?? "",
+        email: r.email,
         canApprove: hasPermission(role, "applications", "approve"),
         nextHref: nextId ? `/admin/applications/${nextId}` : null,
       }}

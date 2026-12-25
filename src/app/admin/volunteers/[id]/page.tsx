@@ -47,8 +47,7 @@ export default async function VolunteerDetailPage({ params }: { params: Promise<
         api: "/api/admin/volunteers",
         mail: "volunteer",
         name: r.name,
-        email: r.email,
-        note: r.reviewNotes ?? "",
+        email: r.email,
         canApprove: hasPermission(role, "volunteers", "approve"),
         nextHref: nextId ? `/admin/volunteers/${nextId}` : null,
       }}

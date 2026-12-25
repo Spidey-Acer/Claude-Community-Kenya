@@ -51,8 +51,7 @@ export default async function IdeaDetailPage({ params }: { params: Promise<{ id:
         api: "/api/admin/ideas",
         mail: "idea",
         name: r.contactName,
-        email: r.contactEmail,
-        note: r.reviewNotes ?? "",
+        email: r.contactEmail,
         canApprove: hasPermission(role, "ideas", "approve"),
         nextHref: nextId ? `/admin/ideas/${nextId}` : null,
       }}

@@ -47,8 +47,7 @@ export default async function DemoDetailPage({ params }: { params: Promise<{ id:
         api: "/api/admin/demos",
         mail: "demo",
         name: r.name,
-        email: r.email,
-        note: r.reviewNotes ?? "",
+        email: r.email,
         canApprove: hasPermission(role, "demos", "approve"),
         nextHref: nextId ? `/admin/demos/${nextId}` : null,
       }}

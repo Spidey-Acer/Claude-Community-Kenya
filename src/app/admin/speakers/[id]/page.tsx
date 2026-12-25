@@ -56,8 +56,7 @@ export default async function SpeakerDetailPage({ params }: { params: Promise<{ 
         api: "/api/admin/speakers",
         mail: "speaker",
         name: r.name,
-        email: r.email,
-        note: r.reviewNotes ?? "",
+        email: r.email,
         canApprove: hasPermission(role, "speakers", "approve"),
         nextHref: nextId ? `/admin/speakers/${nextId}` : null,
       }}

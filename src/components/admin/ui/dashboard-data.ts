@@ -24,31 +24,31 @@ export async function getWaiting(can: Can, now: Date) {
 
   const lists = await Promise.all([
     source("applications", async () =>
-      (await prisma.joinApplication.findMany({ where: { status: "PENDING" }, orderBy: oldest })).map((r) => ({
+      (await prisma.joinApplication.findMany({ where: { status: "PENDING" }, orderBy: oldest, select: { id: true, name: true, email: true, createdAt: true } })).map((r) => ({
         id: r.id, kind: "Join application", title: r.name, detail: r.email, href: `/admin/applications/${r.id}`, since: r.createdAt,
       }))),
     source("speakers", async () =>
-      (await prisma.speakerApplication.findMany({ where: { status: "PENDING" }, orderBy: oldest })).map((r) => ({
+      (await prisma.speakerApplication.findMany({ where: { status: "PENDING" }, orderBy: oldest, select: { id: true, name: true, topic: true, createdAt: true } })).map((r) => ({
         id: r.id, kind: "Speaker", title: r.name, detail: r.topic, href: `/admin/speakers/${r.id}`, since: r.createdAt,
       }))),
     source("demos", async () =>
-      (await prisma.demoRequest.findMany({ where: { status: "PENDING" }, orderBy: oldest })).map((r) => ({
+      (await prisma.demoRequest.findMany({ where: { status: "PENDING" }, orderBy: oldest, select: { id: true, projectTitle: true, name: true, createdAt: true } })).map((r) => ({
         id: r.id, kind: "Demo", title: r.projectTitle, detail: r.name, href: `/admin/demos/${r.id}`, since: r.createdAt,
       }))),
     source("ideas", async () =>
-      (await prisma.ideaSubmission.findMany({ where: { status: "PENDING" }, orderBy: oldest })).map((r) => ({
+      (await prisma.ideaSubmission.findMany({ where: { status: "PENDING" }, orderBy: oldest, select: { id: true, title: true, contactName: true, createdAt: true } })).map((r) => ({
         id: r.id, kind: "Idea", title: r.title, detail: r.contactName, href: `/admin/ideas/${r.id}`, since: r.createdAt,
       }))),
     source("volunteers", async () =>
-      (await prisma.volunteerApplication.findMany({ where: { status: "PENDING" }, orderBy: oldest })).map((r) => ({
+      (await prisma.volunteerApplication.findMany({ where: { status: "PENDING" }, orderBy: oldest, select: { id: true, name: true, role: true, createdAt: true } })).map((r) => ({
         id: r.id, kind: "Volunteer", title: r.name, detail: r.role.replace(/_/g, " ").toLowerCase(), href: `/admin/volunteers/${r.id}`, since: r.createdAt,
       }))),
     source("contact", async () =>
-      (await prisma.contactMessage.findMany({ where: { status: "UNREAD" }, orderBy: oldest })).map((r) => ({
+      (await prisma.contactMessage.findMany({ where: { status: "UNREAD" }, orderBy: oldest, select: { id: true, subject: true, name: true, createdAt: true } })).map((r) => ({
         id: r.id, kind: "Message", title: r.subject, detail: r.name, href: "/admin/contact", since: r.createdAt,
       }))),
     source("reports", async () =>
-      (await prisma.contentReport.findMany({ where: { status: "OPEN" }, orderBy: oldest })).map((r) => ({
+      (await prisma.contentReport.findMany({ where: { status: "OPEN" }, orderBy: oldest, select: { id: true, targetType: true, reason: true, createdAt: true } })).map((r) => ({
         id: r.id, kind: "Report", title: `Reported ${r.targetType.replace(/_/g, " ").toLowerCase()}`, detail: r.reason.replace(/_/g, " ").toLowerCase(), href: "/admin/reports", since: r.createdAt,
       }))),
     source("partners", async () =>

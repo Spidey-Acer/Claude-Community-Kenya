@@ -405,7 +405,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: "Judging is closed — results have been published.",
+        error: "Judging is closed. No new scores are accepted.",
         code: "JUDGING_CLOSED",
       },
       { status: 409 }
@@ -520,7 +520,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: "Judging is closed — results have been published.",
+        error: "Judging is closed. No new scores are accepted.",
         code: "JUDGING_CLOSED",
       },
       { status: 409 }
