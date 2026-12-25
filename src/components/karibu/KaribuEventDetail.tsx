@@ -104,7 +104,7 @@ export function KaribuEventDetail({
   const registerUrl = event.registrationUrl || event.lumaUrl;
   // Status alone is not enough: it is set by hand in admin. `eventAction` decides by date first.
   const action = eventAction(event);
-  const isPast = action === "ended" || event.status === "completed" || isEventPast(event.date);
+  const isPast = action === "ended" || event.status === "completed" || isEventPast(event.date, event.time);
   const headline = splitTitleCity(event.title).title;
   const shortDate = formatDay(event.date, "weekday-short");
   const canMakeAttendingCard =
@@ -315,7 +315,7 @@ export function KaribuEventDetail({
         <div data-hero-rise="" className={`min-w-0 ${styles.lead} lg:col-start-1 lg:row-start-1`}>
           <div className="mb-4 flex flex-wrap gap-2">
             {STATUS_CHIP[action] && (
-              <span className={action === "register" ? BADGE_CLAY : BADGE_SAND}>{STATUS_CHIP[action]}</span>
+              <span className={action === "register" || action === "on-now" ? BADGE_CLAY : BADGE_SAND}>{STATUS_CHIP[action]}</span>
             )}
             <span className={BADGE_SAND}>{event.city}</span>
             <span className={BADGE_SAND}>{TYPE_LABEL[event.type]}</span>
@@ -440,6 +440,7 @@ const STATUS_CHIP: Record<EventAction, string | null> = {
   register: "Registration open",
   "sold-out": "Sold out",
   ended: "This event has ended",
+  "on-now": "On now",
   none: null,
 };
 

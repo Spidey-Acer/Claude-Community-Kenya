@@ -13,7 +13,7 @@
 
 import { prisma } from "@/lib/prisma"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
-import { eventDayEAT, isEventPast, isEventToday, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
+import { eventDayEAT, isEventOnNow, isEventPast, isEventToday, publicEventRegistration, startOfTodayEAT } from "@/lib/event-dates"
 import type { SubmissionModerationStatus } from "@/generated/prisma/client"
 
 /** Mirrors MAX_PUBLIC_CONTRIBUTIONS in the contributions API route. */
@@ -218,8 +218,8 @@ export async function getConversationsEvents(): Promise<ConversationsEventSummar
     time: e.time,
     venue: decodeHtmlEntities(e.venue),
     city: e.city,
-    isPast: isEventPast(e.date),
-    isLiveToday: isEventToday(e.date),
+    isPast: isEventPast(e.date, e.time),
+    isLiveToday: isEventToday(e.date) || isEventOnNow(e.date, e.time),
     result: parseResult(e.conversationsPage?.result),
   }))
 
