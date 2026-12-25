@@ -17,7 +17,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
-import { hasBearerHeader } from "@/lib/service-token"
+import { hasBearerHeader, isServiceTokenRequest, logRefusedServiceKey } from "@/lib/service-token"
 import { isPublicStaticPhoto } from "@/lib/hidden-photos"
 
 const bodySchema = z.object({
@@ -33,7 +33,9 @@ async function authorize(
   const csrfError = withCsrfProtection(request)
   if (csrfError) return { error: csrfError }
 
-  if (hasBearerHeader(request.headers.get("authorization"))) {
+  const authorization = request.headers.get("authorization")
+  if (hasBearerHeader(authorization)) {
+    if (!isServiceTokenRequest(authorization)) logRefusedServiceKey()
     return {
       error: NextResponse.json(
         { success: false, error: "Forbidden: hiding a photo needs a signed-in admin" },

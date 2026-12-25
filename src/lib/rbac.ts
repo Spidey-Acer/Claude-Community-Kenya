@@ -1,7 +1,7 @@
 import { auth } from "@/auth"
 import { headers } from "next/headers"
 import { NextResponse } from "next/server"
-import { hasBearerHeader, isServiceTokenRequest } from "@/lib/service-token"
+import { hasBearerHeader, isServiceTokenRequest, logRefusedServiceKey } from "@/lib/service-token"
 import type { NextRequest } from "next/server"
 
 export type UserRole = "SUPER_ADMIN" | "ADMIN" | "MODERATOR" | "MEMBER"
@@ -176,14 +176,14 @@ const SERVICE_IDENTITY: ApiUser = {
 }
 
 /**
- * Least privilege: the service token reaches content resources only, and does
- * NOT inherit its reported role's permissions (ADMIN holds more than this).
+ * Least privilege: the service token views, creates and edits events and blog
+ * posts and uploads photos. It deletes nothing and reads no community data. It
+ * does NOT inherit its reported role's permissions (ADMIN holds more).
  */
 const servicePermissions: Partial<Record<AdminResource, Action[]>> = {
-  events: ["view", "create", "edit", "delete"],
-  blog: ["view", "create", "edit", "delete"],
-  photos: ["view", "create", "edit", "delete"],
-  community: ["view"],
+  events: ["view", "create", "edit"],
+  blog: ["view", "create", "edit"],
+  photos: ["create"],
 }
 
 export { isServiceTokenRequest }
@@ -201,6 +201,7 @@ export async function checkApiPermission(
   // token is a 401 on its own: it must never be rescued by a cookie session.
   if (hasBearerHeader(authorization)) {
     if (!isServiceTokenRequest(authorization)) {
+      logRefusedServiceKey()
       return {
         authorized: false,
         response: NextResponse.json(
