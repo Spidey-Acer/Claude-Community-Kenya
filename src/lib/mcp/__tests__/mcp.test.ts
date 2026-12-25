@@ -48,12 +48,14 @@ const results = vi.hoisted(() => ({
   cohorts: vi.fn(),
   projects: vi.fn(),
   recap: vi.fn(),
+  eventResults: vi.fn(),
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: db.prisma }))
 vi.mock("@/lib/impact-lab/public-recap-store", () => ({
   listPublishedRecapCohorts: results.cohorts,
   findPublicRecap: results.recap,
+  findPublicEventResults: results.eventResults,
 }))
 vi.mock("@/lib/impact-lab/event-projects", () => ({ loadEventProjects: results.projects }))
 
@@ -153,6 +155,8 @@ function seed() {
       ? { ...LEAK, event: { name: "Lab One" }, champion: { projectName: "Shamba" }, trackWinners: [{ track: "Health", projectName: "Shamba", basisLabel: "Announced by the panel" }] }
       : null,
   )
+  results.eventResults.mockReset()
+  results.eventResults.mockResolvedValue(null)
   results.projects.mockImplementation(async (cohort: string) =>
     cohort === "lab-1"
       ? [{ ...LEAK, teamId: CUID, name: "Shamba", track: "Health", honour: "Champion", members: "Jane D" }]
@@ -735,6 +739,50 @@ describe("agrees with the website", () => {
         expect(res.isError).toBe(true)
         expect(res.text).not.toMatch(/Hidden|Finale/)
       }
+    })
+
+    const FINALE = "impact-lab-season-finale-2026-12"
+    const publish = (...cohorts: string[]) => {
+      results.cohorts.mockResolvedValue(cohorts.map((cohort, i) => ({ cohort, eventName: cohort, publishedAt: `2026-12-${20 - i}` })))
+      clearReaderCache()
+    }
+    const winnersPanel = { podium: [{ teamId: "t1", projectName: "Hidden" }], tracks: [], commendations: [], emailedOn: "20 December 2026" }
+
+    it.each([["secret-night"], [FINALE], [undefined]])("points a private night with published winners to its event page (%s)", async (event) => {
+      publish(FINALE, "lab-1")
+      results.eventResults.mockImplementation(async (cohort: string) => (cohort === FINALE ? winnersPanel : null))
+      const res = await tool("get_impact_lab_results", event ? { event } : {})
+      expect(res.isError).toBe(false)
+      expect(res.data).toMatchObject({ event: "secret-night", eventPage: "https://www.claudekenya.org/events/secret-night" })
+      expect(res.data.note).toMatch(/on the event page/)
+      expect(res.data).not.toHaveProperty("results")
+      expect(res.text).not.toContain("Hidden")
+      expect(res.text).not.toContain("Shamba")
+    })
+
+    it("keeps the newer lab as the latest when the private night is the older one", async () => {
+      publish("lab-1", FINALE)
+      results.eventResults.mockResolvedValue(winnersPanel)
+      expect((await tool("get_impact_lab_results")).data.event).toBe("lab-1")
+    })
+
+    it("answers a private night without published winners like any event without results", async () => {
+      publish(FINALE, "lab-1")
+      const quiet = await tool("get_impact_lab_results", { event: "quiet-lab" })
+      const bySlug = await tool("get_impact_lab_results", { event: "secret-night" })
+      expect(bySlug.message).toBe(quiet.message.replaceAll("quiet-lab", "secret-night"))
+      const unknown = await tool("get_impact_lab_results", { event: "nothing" })
+      expect((await tool("get_impact_lab_results", { event: FINALE })).message).toBe(unknown.message)
+      expect((await tool("get_impact_lab_results")).data.event).toBe("lab-1")
+    })
+
+    it("never points at an event page that is not a hackathon's", async () => {
+      db.state.tables.impactLabEvent = [lab("lab-1", { publicEventId: "event-1" }), lab(FINALE, { publicEventId: "event-4" })]
+      add("social-night", -4, { id: "event-4", type: "MEETUP", status: "COMPLETED" })
+      publish(FINALE, "lab-1")
+      results.eventResults.mockResolvedValue(winnersPanel)
+      expect((await tool("get_impact_lab_results", { event: "social-night" })).message).toMatch(/no published results/i)
+      expect((await tool("get_impact_lab_results")).data.event).toBe("lab-1")
     })
 
     it("reading the links once a minute", async () => {

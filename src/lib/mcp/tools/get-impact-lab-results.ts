@@ -1,6 +1,18 @@
 import { z } from "zod"
-import { readEventCohorts, readEvents, readRecaps } from "./readers"
+import { readEventCohorts, readEvents, readPrivateWinnerPages, readPublished, readRecaps } from "./readers"
 import { defineTool, page, slugInput, ToolError } from "./shared"
+
+/**
+ * The private night to point at: the one named by event slug or cohort, or,
+ * with no event, one published more recently than the newest open recap.
+ */
+async function privateWinnerPage(event: string | undefined, newestOpen: string | undefined) {
+  const pages = await readPrivateWinnerPages()
+  if (event) return pages.find((p) => p.slug === event || p.cohort === event)
+  const published = (await readPublished()).map((p) => p.cohort)
+  const newest = published.find((c) => c === newestOpen || pages.some((p) => p.cohort === c))
+  return pages.find((p) => p.cohort === newest)
+}
 
 export const getImpactLabResults = defineTool({
   name: "get_impact_lab_results",
@@ -10,6 +22,16 @@ export const getImpactLabResults = defineTool({
   schema: z.strictObject({ event: slugInput.optional() }),
   async run({ event }) {
     const recaps = await readRecaps()
+    const pointer = await privateWinnerPage(event, recaps[0]?.cohort)
+    if (pointer) {
+      return {
+        event: pointer.slug,
+        eventName: pointer.title,
+        eventPage: page(`/events/${pointer.slug}`),
+        note: "The winners of this event are on the event page.",
+        otherEvents: recaps.map((r) => ({ event: r.cohort, eventName: r.recap.event.name })),
+      }
+    }
     const byCohort = event ? recaps.find((r) => r.cohort === event) : recaps[0]
     const cohort = event && !byCohort ? (await readEventCohorts()).get(event) : null
     const found = byCohort ?? recaps.find((r) => r.cohort === cohort)

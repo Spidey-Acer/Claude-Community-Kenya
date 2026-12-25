@@ -2,7 +2,7 @@
 import { getBlogPosts, getEvents, getPublishedGuides } from "@/lib/data"
 import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { linkedCohortForPublicEvent } from "@/lib/impact-lab/event-store"
-import { findPublicRecap, listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
+import { findPublicEventResults, findPublicRecap, listPublishedRecapCohorts } from "@/lib/impact-lab/public-recap-store"
 import { prisma } from "@/lib/prisma"
 import { getShowcasePosts } from "@/lib/showcase/queries"
 import { cached } from "./cache"
@@ -20,9 +20,12 @@ export const readCancelledSlugs = cached(async () => {
   return new Set(rows.map((row) => row.slug))
 })
 
+/** Every cohort with published results, newest first. */
+export const readPublished = cached(() => listPublishedRecapCohorts())
+
 /** Exactly what each public recap page prints, newest first. Private nights are not offered. */
 export const readRecaps = cached(async () => {
-  const published = await listPublishedRecapCohorts()
+  const published = await readPublished()
   const cohorts = [...new Set(published.map((c) => c.cohort))].filter((c) => !formatForCohort(c).privateEntries)
   const recaps = await Promise.all(cohorts.map(async (cohort) => ({ cohort, recap: await findPublicRecap(cohort) })))
   return recaps.flatMap(({ cohort, recap }) => (recap ? [{ cohort, recap }] : []))
@@ -35,4 +38,26 @@ export const readEventCohorts = cached(async () => {
     hackathons.map(async (e) => [e.slug, e.id ? await linkedCohortForPublicEvent(e.id, e.slug, e.title) : null] as const),
   )
   return new Map(links)
+})
+
+/**
+ * Private nights whose public event page shows winners, newest first. Only
+ * where that page is: no project, track or cohort leaves this reader's users.
+ */
+export const readPrivateWinnerPages = cached(async () => {
+  const published = await readPublished()
+  const cohorts = [...new Set(published.map((c) => c.cohort))].filter((c) => formatForCohort(c).privateEntries)
+  if (cohorts.length === 0) return []
+  const links = [...(await readEventCohorts())]
+  const events = await readEvents()
+  const pages = await Promise.all(
+    cohorts.map(async (cohort) => {
+      const slug = links.find(([, linked]) => linked === cohort)?.[0]
+      const title = events.find((e) => e.slug === slug)?.title
+      if (!slug || title === undefined) return null
+      const results = await findPublicEventResults(cohort)
+      return results && results.podium.length + results.tracks.length > 0 ? { cohort, slug, title } : null
+    }),
+  )
+  return pages.filter((p) => p !== null)
 })
