@@ -49,7 +49,7 @@ async function questions(): Promise<CommunityItem[]> {
 async function story(): Promise<CommunityItem[]> {
   const [post] = await getBlogPosts({ limit: 1 });
   if (!post) return [];
-  return [{ kind: "story", at: new Date(post.publishedAt ?? 0).toISOString(), slug: post.slug, title: post.title, summary: post.excerpt }];
+  return [{ kind: "story", at: post.date, slug: post.slug, title: post.title, summary: post.excerpt }];
 }
 
 /** Newest first. One kind failing leaves the others; only all of them failing is a failure. */

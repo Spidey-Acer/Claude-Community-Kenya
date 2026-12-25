@@ -31,7 +31,7 @@ const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/email-verification", () => ({ get REQUIRE_EMAIL_VERIFICATION() { return flag.on; } }));
 const events = vi.hoisted(() => ({ byEmail: {} as Record<string, Row[]> }));
 vi.mock("@/lib/impact-lab/event-store", () => ({ resolveMemberEvents: async (email: string) => events.byEmail[email] ?? [] }));
-vi.mock("@/lib/data", () => ({ getBlogPosts: async () => [{ slug: "s", title: "Story", excerpt: "e", publishedAt: "2026-12-01" }] }));
+vi.mock("@/lib/data", () => ({ getBlogPosts: async () => [{ slug: "s", title: "Story", excerpt: "e", date: "2026-12-01" }] }));
 vi.mock("@/lib/showcase/queries", () => ({ getShowcasePosts: async () => { throw new Error("down"); } }));
 
 import type { Account } from "../account";
