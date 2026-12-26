@@ -40,8 +40,12 @@ import {
  * together with its edit code.
  */
 
-/** Sized for a full room behind one venue IP saving and re-saving all night. */
-const ROOM_LIMIT: RateLimitConfig = { name: "impact-lab-entry", maxRequests: 1200, windowInSeconds: 600 }
+/**
+ * Sized for a full room behind one venue IP. Opening, joining, saving, fixing
+ * a typo and reloading is about ten requests each, all in the last ten minutes
+ * before closing, so 150 people need 1,500; this is twice that.
+ */
+const ROOM_LIMIT: RateLimitConfig = { name: "impact-lab-entry", maxRequests: 3000, windowInSeconds: 600 }
 
 /** Guesses at one person's edit code. Keyed on the email, so a room is not affected. */
 function editCodeLimit(cohort: string, email: string): RateLimitConfig {
