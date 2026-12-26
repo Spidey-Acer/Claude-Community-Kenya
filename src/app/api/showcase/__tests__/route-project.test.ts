@@ -25,9 +25,9 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection }))
-vi.mock("@/lib/rate-limit", () => ({ rateLimit, perMember, RateLimits: { SHOWCASE_POST } }))
+vi.mock("@/lib/rate-limit", () => ({ rateLimit, perMember, RateLimits: { SHOWCASE_POST, SHOWCASE_UPLOAD: {} } }))
 vi.mock("@/lib/auth-helpers", () => ({ getSessionUserId }))
-vi.mock("@/lib/gallery/r2", () => ({ publicUrl: (key: string) => `https://cdn.test/${key}` }))
+vi.mock("@/lib/gallery/r2", () => ({ publicUrl: (key: string) => `https://cdn.test/${key}`, objectExists: async () => true }))
 
 import { POST } from "../route"
 

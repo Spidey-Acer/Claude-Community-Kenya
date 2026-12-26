@@ -18,7 +18,8 @@ import {
   MAX_MEDIA_PER_POST,
   GIPHY_KEY_PREFIX,
 } from "@/lib/showcase/constants"
-import { publicUrl } from "@/lib/gallery/r2"
+import { objectExists, publicUrl } from "@/lib/gallery/r2"
+import { isFinalMediaKey } from "@/lib/showcase/media"
 
 /**
  * POST /api/showcase — publish a showcase post.
@@ -37,7 +38,6 @@ const mediaSchema = z.object({
   width: z.number().int().nonnegative(),
   height: z.number().int().nonnegative(),
   kind: z.enum(["image", "gif", "mp4"]),
-  posterUrl: z.string().url().optional(),
   alt: z.string().max(500).optional(),
 })
 
@@ -80,6 +80,35 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  // Storage is asked about the files before the daily limit, so a storage fault
+  // does not use up one of the day's posts. The upload limit covers the asking.
+  const body: unknown = await request.json().catch(() => undefined)
+  const validation = bodySchema.safeParse(body)
+  const isPickedGif = (key: string) => key.startsWith(GIPHY_KEY_PREFIX)
+  const ownKeys = validation.success
+    ? validation.data.media.map((item) => item.key).filter((key) => !isPickedGif(key) && isFinalMediaKey(key, userId))
+    : []
+  // Only finalize writes under that prefix, so a stored object there was checked.
+  let stored: boolean[] = []
+  if (ownKeys.length > 0) {
+    const checks = await rateLimit(request, perMember(RateLimits.SHOWCASE_UPLOAD, userId))
+    if (!checks.success) {
+      return NextResponse.json(
+        { success: false, error: "Too many attempts. Please try again shortly." },
+        { status: 429, headers: checks.headers },
+      )
+    }
+    try {
+      stored = await Promise.all(ownKeys.map((key) => objectExists(key)))
+    } catch (error) {
+      console.error("[SHOWCASE] Could not check the stored media:", error instanceof Error ? error.name : "error")
+      return NextResponse.json(
+        { success: false, error: "Your files could not be checked just now. Please try again." },
+        { status: 503 },
+      )
+    }
+  }
+
   // Per member, after sign-in: per IP, one venue's Wi-Fi shared 3 posts a day
   // across the whole room (incident 2026-11-29).
   const rateLimitResult = await rateLimit(request, perMember(RateLimits.SHOWCASE_POST, userId))
@@ -104,14 +133,10 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
+  if (body === undefined) {
     return NextResponse.json({ success: false, error: "Invalid request body" }, { status: 400 })
   }
 
-  const validation = bodySchema.safeParse(body)
   if (!validation.success) {
     const details: Record<string, string> = {}
     for (const issue of validation.error.issues) {
@@ -146,15 +171,12 @@ export async function POST(request: NextRequest) {
   // to be pinned instead — otherwise `key: "giphy:anything"` becomes a way to
   // put any URL on the internet into an APPROVED post, which is the exact hole
   // the prefix check above exists to close.
-  const pendingPrefix = `showcase/pending/${userId}/`
-  const isPickedGif = (key: string) => key.startsWith(GIPHY_KEY_PREFIX)
-
   const badMedia = data.media.find(item =>
     isPickedGif(item.key)
       ? item.kind !== "gif" || !isGiphyUrl(item.url)
-      : !item.key.startsWith(pendingPrefix),
+      : !isFinalMediaKey(item.key, userId),
   )
-  if (badMedia) {
+  if (badMedia || stored.includes(false)) {
     return NextResponse.json(
       { success: false, error: "Validation failed", details: { media: "Unknown upload" } },
       { status: 400 },
@@ -164,7 +186,6 @@ export async function POST(request: NextRequest) {
   const media = data.media.map(item => ({
     ...item,
     url: isPickedGif(item.key) ? item.url : publicUrl(item.key),
-    posterUrl: item.posterUrl?.startsWith(publicUrl(pendingPrefix)) ? item.posterUrl : undefined,
   }))
 
   // The cover has to be one of the images just verified, not a free-text URL.
