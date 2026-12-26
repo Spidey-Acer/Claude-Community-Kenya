@@ -7,8 +7,8 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { perMember, rateLimit, RateLimits } from "@/lib/rate-limit"
 import { getSessionUserId } from "@/lib/auth-helpers"
-import { deleteObject, publicUrl, r2Bucket, r2Client } from "@/lib/gallery/r2"
-import { finalMediaPrefix, sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/showcase/media"
+import { deleteObject, isMissingObject, publicUrl, r2Bucket, r2Client } from "@/lib/gallery/r2"
+import { finalMediaPrefix, isPendingMediaKey, sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/showcase/media"
 
 /**
  * POST /api/showcase/media/finalize — decide what an uploaded object actually is.
@@ -79,9 +79,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Invalid request" }, { status: 400 })
   }
 
-  // A member may only finalize keys under their own pending prefix. Without
-  // this, a signed-in user could point finalize at anyone else's object.
-  if (!parsed.key.startsWith(`showcase/pending/${userId}/`)) {
+  // A member may only finalize their own pending uploads, by the exact key.
+  // This route copies and deletes, so a key that storage could read as another
+  // path ("..") must not get through.
+  if (!isPendingMediaKey(parsed.key, userId)) {
     return NextResponse.json({ success: false, error: "Unknown upload" }, { status: 403 })
   }
 
@@ -103,7 +104,15 @@ export async function POST(request: NextRequest) {
 
     // One read: the bytes whose kind is checked are the bytes decoded and
     // written back. A second read could return a different file.
-    const object = await client.send(new GetObjectCommand({ Bucket, Key: parsed.key }))
+    const object = await client
+      .send(new GetObjectCommand({ Bucket, Key: parsed.key }))
+      .catch((error: unknown) => {
+        if (isMissingObject(error)) return null
+        throw error
+      })
+    if (!object) {
+      return NextResponse.json({ success: false, error: "Unknown upload" }, { status: 400 })
+    }
     // Nothing allowed is larger than a demo video, so do not pull more.
     const declared = validateMediaSize("mp4", object.ContentLength ?? 1)
     if (!declared.ok) {

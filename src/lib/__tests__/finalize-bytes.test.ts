@@ -165,7 +165,8 @@ describe("gallery finalize", () => {
 })
 
 describe("showcase finalize", () => {
-  const key = "showcase/pending/u1/abc"
+  const uuid = "0b8e6f2a-91c4-4d7e-a3b1-5c6d7e8f9a0b"
+  const key = `showcase/pending/u1/${uuid}`
 
   it.each([
     ["a web page", PAGE],
@@ -214,9 +215,31 @@ describe("showcase finalize", () => {
     expect(sent.filter((c) => c.name === "GetObjectCommand")).toHaveLength(1)
   })
 
+  it.each([
+    `showcase/pending/u1/../../media/u2/${uuid}`,
+    "showcase/pending/u1/%2e%2e/x",
+    `showcase/pending/u1/${uuid}/..`,
+    `${key}?x=1`,
+    "showcase/pending/u1/abc",
+  ])("refuses %s before touching storage", async (bad) => {
+    stored = ftyp("isom")
+    expect((await showcaseFinalize(request({ key: bad }))).status).toBe(403)
+    expect(sent).toEqual([])
+  })
+
+  it.each([404, 403])("calls a storage %s for the file an unknown upload", async (status) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined)
+    vi.mocked(S3Client.prototype.send).mockRejectedValueOnce(
+      Object.assign(new Error("no"), { $metadata: { httpStatusCode: status } }) as never,
+    )
+    const response = await showcaseFinalize(request({ key }))
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toBe("Unknown upload")
+  })
+
   it("removes nothing under another member's prefix", async () => {
     stored = PAGE
-    expect((await showcaseFinalize(request({ key: "showcase/pending/u2/abc" }))).status).toBe(403)
+    expect((await showcaseFinalize(request({ key: `showcase/pending/u2/${uuid}` }))).status).toBe(403)
     expect(sent).toEqual([])
   })
 })

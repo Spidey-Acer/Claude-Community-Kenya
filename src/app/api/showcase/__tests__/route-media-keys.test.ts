@@ -12,9 +12,10 @@ vi.mock("@/lib/prisma", () => ({
   },
 }))
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection: () => null }))
+const rateLimit = vi.hoisted(() => vi.fn<(request: unknown, config: unknown) => Promise<{ success: boolean; headers: object }>>(async () => ({ success: true, headers: {} })))
 vi.mock("@/lib/rate-limit", () => ({
-  rateLimit: async () => ({ success: true, headers: {} }),
-  RateLimits: {},
+  rateLimit,
+  RateLimits: { SHOWCASE_POST: { name: "post" }, SHOWCASE_UPLOAD: { name: "upload" } },
   perMember: (x: unknown) => x,
 }))
 vi.mock("@/lib/auth-helpers", () => ({ getSessionUserId: async () => "u1" }))
@@ -70,6 +71,17 @@ describe("post media keys", () => {
   it("refuses a well-formed key that finalize never wrote", async () => {
     objectExists.mockResolvedValue(false)
     expect((await post(KEY)).status).toBe(400)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it("answers a storage fault plainly and leaves the day's posts alone", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined)
+    rateLimit.mockClear()
+    objectExists.mockRejectedValue(new Error("socket hang up"))
+    const response = await post(KEY)
+    expect(response.status).toBe(503)
+    expect((await response.json()).error).toBe("Your files could not be checked just now. Please try again.")
+    expect(rateLimit.mock.calls.map((c) => c[1])).toEqual([{ name: "upload" }])
     expect(create).not.toHaveBeenCalled()
   })
 
