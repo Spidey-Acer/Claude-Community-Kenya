@@ -21,6 +21,8 @@ import { CardsTab } from "./CardsTab"
 import { type Tab, tabFromQuery } from "./tabUrl"
 import { LAST_TAB_KEY, openingTab, PHASES, phaseOf } from "./phases"
 import { useWaiting } from "./useWaiting"
+import { BandToggle, LabBand, useBandFold } from "./band/LabBand"
+import type { LabBandData } from "./band/band-data"
 import "./lab.css"
 
 /** On a phone the phases scroll sideways: the open one must not be cut off. */
@@ -34,7 +36,8 @@ function keepInView(button: HTMLButtonElement | null) {
  * cohort so the page opens on the live event, but the organiser can switch
  * to any cohort the system knows about without a redeploy.
  */
-export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }) {
+export function ImpactLabDashboard({ cohort: initialCohort, band }: { cohort: string; band: Promise<LabBandData | null> }) {
+  const fold = useBandFold()
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -100,10 +103,14 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
         <PageHeader
           title="Impact Lab"
           action={
-            <CohortSelector cohorts={cohorts} loading={cohortsLoading} error={cohortsError} selected={cohort} onChange={setCohort} />
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+              <CohortSelector cohorts={cohorts} loading={cohortsLoading} error={cohortsError} selected={cohort} onChange={setCohort} />
+              <BandToggle {...fold} />
+            </div>
           }
         />
         <CohortDetails cohorts={cohorts} loading={cohortsLoading} error={cohortsError} selected={cohort} />
+        <LabBand data={band} cohort={cohort} open={fold.open} />
 
         <nav aria-label="Phase of the night">
           <div className="lab-phases">
