@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { requireAdminSession } from "@/lib/auth-helpers"
-import { decodeHtmlEntities } from "@/lib/input-sanitization"
+import { decodeForEdit } from "@/lib/input-sanitization"
 import { prisma } from "@/lib/prisma"
 import { CommunityForm } from "./CommunityForm"
 
@@ -11,7 +11,7 @@ export default async function EditCommunityPage({ params }: { params: Promise<{ 
   const { id } = await params
   const s = await prisma.communitySubmission.findUnique({ where: { id } })
   if (!s) notFound()
-  const text = (value: string | null) => (value ? decodeHtmlEntities(value) : "")
+  const text = (value: string | null) => (value ? decodeForEdit(value) : "")
 
   return (
     <CommunityForm
@@ -23,7 +23,7 @@ export default async function EditCommunityPage({ params }: { params: Promise<{ 
         url: s.url ?? "",
         repoUrl: s.repoUrl ?? "",
         installInstructions: text(s.installInstructions),
-        tags: ((s.tags as string[] | null) ?? []).map((t) => decodeHtmlEntities(t)).join(", "),
+        tags: ((s.tags as string[] | null) ?? []).map((t) => decodeForEdit(t)).join(", "),
         status: s.status,
         reviewNotes: s.reviewNotes ?? "",
       }}

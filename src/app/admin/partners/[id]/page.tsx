@@ -23,7 +23,7 @@ import {
   type PartnerAvailability,
   type PartnerSector,
 } from "@/lib/impact-lab/partner-application"
-import { decodeStored } from "@/lib/input-sanitization"
+import { decodeForEdit, decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -91,7 +91,7 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
             id={app.id}
             orgName={app.orgName}
             currentStatus={app.status}
-            initialNotes={app.adminNotes ?? ""}
+            initialNotes={decodeForEdit(row.adminNotes ?? "")}
             canDelete={hasPermission(role, "partners", "delete")}
           />
         </div>

@@ -5,14 +5,14 @@ import { PageHeader } from "@/components/admin/ui/PageHeader"
 import { requireAdminSession } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
 import { TeamMemberForm } from "../TeamMemberForm"
-import { decodeStored } from "@/lib/input-sanitization"
+import { decodeForEdit } from "@/lib/input-sanitization"
 
 export default async function EditTeamMemberPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminSession()
   const { id } = await params
   const row = await prisma.teamMember.findUnique({ where: { id } })
   if (!row) notFound()
-  const member = decodeStored(row)
+  const member = decodeForEdit(row)
 
   return (
     <div className="adm-content">
