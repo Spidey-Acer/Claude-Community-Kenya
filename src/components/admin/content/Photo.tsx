@@ -3,14 +3,15 @@
 import { useState } from "react"
 import { ImageOff } from "lucide-react"
 
-/** A picture that shows a quiet frame with an icon when it cannot load. */
+/** A picture that shows a quiet frame that says so when it cannot load. */
 export function Photo({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
   const [broken, setBroken] = useState<string | null>(null)
 
   if (!src || broken === src) {
     return (
-      <span role="img" aria-label={alt || "No picture"} className={`grid min-h-14 place-items-center border ${className}`} style={{ borderColor: "var(--adm-line)", color: "var(--adm-muted)" }}>
+      <span role="img" aria-label={src ? [alt, "Picture not found"].filter(Boolean).join(": ") : alt || "No picture"} className={`grid min-h-14 place-items-center border ${className}`} style={{ borderColor: "var(--adm-line)", color: "var(--adm-muted)" }}>
         <ImageOff size={18} aria-hidden="true" />
+        {src && <span className="px-1 text-center text-xs">Picture not found</span>}
       </span>
     )
   }

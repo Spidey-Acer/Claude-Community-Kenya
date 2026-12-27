@@ -165,14 +165,15 @@ export function AdminUserManager({
   }
 
   const resetting = users.find((u) => u.id === resetPasswordFor)
+  const admins = users.filter((u) => u.role === "ADMIN" || u.role === "SUPER_ADMIN").length
   const roleOptions = (list: readonly string[]) => list.map((value) => ({ value, label: ROLE_LABELS[value] }))
   const add = (key: "firstName" | "lastName" | "email" | "password" | "role", value: string) => setAddForm((p) => ({ ...p, [key]: value }))
 
   return (
     <div className="grid min-w-0 gap-4">
-      <Panel title={`${users.length} admin users`} flush>
+      <Panel title={`${users.length} accounts, ${admins} ${admins === 1 ? "admin" : "admins"}`} flush>
         <DataTable
-          label="Admin users"
+          label="Accounts"
           emptyMessage="No users."
           columns={[{ header: "User" }, { header: "Role" }, { header: "Status", nowrap: true }, { header: "Last sign-in", nowrap: true }, { header: "Actions" }]}
           rows={users.map((user) => ({
