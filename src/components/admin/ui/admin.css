@@ -363,3 +363,9 @@ a.adm-row:active { background: var(--adm-l3); }
   .adm { --adm-glow: none; }
   .adm-input:focus { box-shadow: none; }
 }
+
+/* A thumbnail has no room for words: the frame's icon and its label say it. */
+.adm .adm-nophoto { container-type: inline-size; }
+@container (max-width: 96px) {
+  .adm .adm-nophoto-said { display: none; }
+}

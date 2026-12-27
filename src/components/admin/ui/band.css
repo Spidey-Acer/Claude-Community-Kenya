@@ -32,6 +32,12 @@
 .adm .adm-band .adm-flow-stage { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 8px; }
 .adm .adm-band .adm-flow-value { font-size: 22px; }
 
+/* Four states side by side fit a phone's card. */
+@media (max-width: 767px) {
+  .adm .adm-band .adm-flow { gap: 4px; }
+  .adm .adm-band .adm-flow-stage { padding: 6px 3px; }
+}
+
 /* The small dial: ring on the left, its readout beside it. */
 .adm .adm-band .adm-dial-small { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 10px; }
 .adm .adm-band .adm-dial-small svg { max-width: 128px; }

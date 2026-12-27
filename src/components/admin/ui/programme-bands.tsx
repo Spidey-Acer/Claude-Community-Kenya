@@ -111,6 +111,7 @@ export function PartnersBand({ now, counts, open }: { now: Date; counts: Record<
         body: (
           <AgeMatrix
             label="Open partner applications by age"
+            corner="State"
             rows={(["NEW", "CONTACTED"] as const).map((status) => ({
               label: PARTNER_STATUS_LABELS[status],
               href: `/admin/partners?status=${status}`,
@@ -127,7 +128,8 @@ export function PhotosBand({ titles, photos, hidden }: { titles: Map<string, str
   return (
     <Band label="Photos at a glance">
       {item(photos, "Per event, top 8", "The photo counts", (rows) => ranked("Photos per event", rows, (id) => (id ? (titles.get(id) ?? "Unknown event") : "No event"), "photo", "photos", 8), true)}
-      {item(hidden, "Hidden site photos", "The hidden photos", (value) => ({
+      {/* With nothing hidden the header's link says all there is. */}
+      {!(hidden.ok && hidden.value?.hidden === 0) && item(hidden, "Hidden site photos", "The hidden photos", (value) => ({
         body: <Readout label="Hidden" value={value.hidden} note={`of ${value.of} site photos`} href="/admin/photos/hidden" />,
       }))}
     </Band>

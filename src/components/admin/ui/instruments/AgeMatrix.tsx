@@ -81,6 +81,6 @@ const AGES: MatrixColumn[] = [
 ]
 
 /** What is waiting, by kind and age. `counts` comes from `ageCounts`. */
-export function AgeMatrix({ label, rows, empty }: { label: string; rows: { label: string; href: string; counts: number[] }[]; empty?: string }) {
-  return <Matrix label={label} corner="Kind" columns={AGES} rows={rows.map((r) => ({ label: r.label, href: r.href, cells: r.counts }))} empty={empty} />
+export function AgeMatrix({ label, rows, empty, corner = "Kind" }: { label: string; rows: { label: string; href: string; counts: number[] }[]; empty?: string; corner?: string }) {
+  return <Matrix label={label} corner={corner} columns={AGES} rows={rows.map((r) => ({ label: r.label, href: r.href, cells: r.counts }))} empty={empty} />
 }

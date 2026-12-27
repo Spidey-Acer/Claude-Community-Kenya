@@ -86,3 +86,14 @@ describe("what the bands say", () => {
     expect(box.innerHTML).toBe("")
   })
 })
+
+describe("what says nothing is left out", () => {
+  it("drops the hidden-photos figure when nothing is hidden", () => {
+    render(h(PhotosBand, { titles, photos: ok(counts(3, 2)), hidden: ok({ hidden: 0, of: 9 }) }))
+    expect(panels()).toEqual(["Per event, top 8"])
+  })
+  it("heads the partner ages with State, not Kind", () => {
+    render(h(PartnersBand, { now, counts: partners(3), open: ok(applications(3)) }))
+    expect(box.querySelector(".adm-matrix thead th")!.textContent).toBe("State")
+  })
+})

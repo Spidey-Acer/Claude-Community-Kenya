@@ -9,9 +9,9 @@ export function Photo({ src, alt, className = "" }: { src: string; alt: string; 
 
   if (!src || broken === src) {
     return (
-      <span role="img" aria-label={src ? [alt, "Picture not found"].filter(Boolean).join(": ") : alt || "No picture"} className={`grid min-h-14 place-items-center border ${className}`} style={{ borderColor: "var(--adm-line)", color: "var(--adm-muted)" }}>
+      <span role="img" aria-label={src ? [alt, "Picture not found"].filter(Boolean).join(": ") : alt || "No picture"} className={`adm-nophoto grid min-h-14 place-items-center border ${className}`} style={{ borderColor: "var(--adm-line)", color: "var(--adm-muted)" }}>
         <ImageOff size={18} aria-hidden="true" />
-        {src && <span className="px-1 text-center text-xs">Picture not found</span>}
+        {src && <span className="adm-nophoto-said px-1 text-center text-xs">Picture not found</span>}
       </span>
     )
   }
