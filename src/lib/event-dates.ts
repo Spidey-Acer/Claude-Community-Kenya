@@ -160,6 +160,17 @@ export function eventEnd(date: string | Date, time?: string | null): Date | null
 }
 
 /**
+ * When an event starts: the start its time text gives, else the Nairobi
+ * midnight that opens its day (`timed` false). Null when the date cannot be read.
+ */
+export function eventStart(date: string | Date, time?: string | null): { at: Date; timed: boolean } | null {
+  const day = dayStart(date)
+  if (Number.isNaN(day)) return null
+  const start = time ? namedStart(day, time) : null
+  return { at: new Date(start ?? day - EAT_OFFSET_MS), timed: start !== null }
+}
+
+/**
  * True while the attending card and the guest lookup are open: all of the
  * event's day, and on to a later day's end. They outlast a same-day end.
  */

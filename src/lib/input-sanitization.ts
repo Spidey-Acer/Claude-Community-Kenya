@@ -207,6 +207,34 @@ export function decodeHtmlEntities(input: string): string {
     .replace(/&#x2F;/g, "/")
 }
 
+function mapStrings<T>(value: T, decode: (text: string) => string): T {
+  if (typeof value === "string") return decode(value) as T
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, decode)) as T
+  // Dates and other class instances pass through untouched.
+  if (value === null || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return value
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mapStrings(item, decode)])) as T
+}
+
+/** decodeHtmlEntities over every string of a stored row or list, for display. */
+export function decodeStored<T>(value: T): T {
+  return mapStrings(value, decodeHtmlEntities)
+}
+
+/**
+ * The decoder for edit forms. What the form shows is saved back through a
+ * clean-up that strips anything between < and >, so &lt; and &gt; stay as
+ * they are, and so does an &amp; that another entity follows.
+ */
+export function decodeForEdit<T>(value: T): T {
+  return mapStrings(value, (text) =>
+    text
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;/g, "'")
+      .replace(/&#x2F;/g, "/")
+      .replace(/&amp;(?!(?:amp|lt|gt|quot|#x27|#x2F);)/g, "&"),
+  )
+}
+
 // Zod transform helpers
 export const zodSanitizeString = (val: string) => sanitizeString(val)
 export const zodSanitizeEmail = (val: string) => sanitizeEmail(val)

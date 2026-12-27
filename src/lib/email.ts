@@ -4,6 +4,7 @@
  */
 
 import { Resend } from "resend"
+import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { VOLUNTEER_ROLE_LABELS as SHARED_VOLUNTEER_ROLE_LABELS } from "@/lib/volunteer-roles"
 import type { JudgingRubric } from "@/lib/impact-lab/judging"
 import type { AnnouncedWinner, ResultsTrackWinner } from "@/lib/impact-lab/results"
@@ -1271,10 +1272,13 @@ export async function sendApplicationReviewEmail(data: {
       ? "Demo Request"
       : "Join Application"
 
+  // Older rows hold the name encoded; decode first so it is escaped exactly once.
+  const name = decodeHtmlEntities(data.name)
+
   const html = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid ${statusColor};">
       <h2 style="color:${statusColor};">Your ${typeLabel}: ${statusWord}</h2>
-      <p>Hi ${esc(data.name)},</p>
+      <p>Hi ${esc(name)},</p>
       ${
         data.status === "approved"
           ? `<p>Great news! Your ${typeLabel.toLowerCase()} has been approved. We'll be in touch with next steps.</p>`

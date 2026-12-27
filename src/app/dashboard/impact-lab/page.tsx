@@ -20,7 +20,7 @@ import { ImpactLabClient } from "./ImpactLabClient";
 import { resultsSubtitle } from "./resultsViewCopy";
 
 export const metadata: Metadata = {
-  title: "Impact Lab | Claude Community Kenya",
+  title: "Impact Lab",
   description: "Your Impact Lab page.",
   robots: { index: false, follow: false },
 };

@@ -1,12 +1,15 @@
-import { eventDayEAT, eventEnd, startOfTodayEAT } from "@/lib/event-dates"
 import { prisma } from "@/lib/prisma"
 import type { AdminResource } from "@/lib/rbac"
-import { age, heat, weeklyCounts } from "./dashboard-format"
+import { age, heat } from "./dashboard-format"
+import { monthlyTotals, nextEvent } from "./instruments/math"
 import type { Can } from "./nav"
 import { oldestNewPartners } from "./partners-waiting"
+import { decodeStored } from "@/lib/input-sanitization"
 
-const LOG_ROWS = 12
-const WEEKS = 8
+const LOG_ROWS = 8
+const LABS = 12
+const DAY = 86_400_000
+export const PULSE_WEEKS = 26
 const oldest = { createdAt: "asc" as const }
 
 export interface Waiting {
@@ -57,49 +60,70 @@ export async function getWaiting(can: Can, now: Date) {
       }))),
   ])
 
-  return lists
-    .flat()
+  return decodeStored(lists.flat())
     .sort((a, b) => a.since.getTime() - b.since.getTime())
     .map((item) => ({ ...item, age: age(item.since, now), heat: heat(item.since, now) }))
 }
 
-/** The first event that has not ended: one running past midnight stays until it does. */
-export async function getNextEvent(now: Date) {
-  const today = startOfTodayEAT()
-  const soonest = await prisma.event.findMany({
-    // Seven days back covers the longest run an event's time text can name.
-    where: { date: { gte: new Date(today.getTime() - 7 * 86_400_000) }, status: { notIn: ["CANCELLED", "COMPLETED"] } },
-    orderBy: { date: "asc" },
-    include: { _count: { select: { guests: true, impactLabCohorts: true } } },
-  })
-  const event = soonest.find((e) => e.date >= today || (eventEnd(e.date, e.time)?.getTime() ?? 0) > now.getTime())
-  if (!event) return null
-  const days = Math.round((Date.parse(eventDayEAT(event.date)) - Date.parse(eventDayEAT(now))) / 86_400_000)
-  return { ...event, days }
+/** A year and a week back: enough for the dial's calendar year or its rolling twelve months. */
+const SEASON_BACK = 372 * DAY
+
+/** The dial's events, and the first of them that has not ended. */
+export async function getSeason(can: Can, now: Date) {
+  if (!can("events", "view")) return null
+  const events = decodeStored(
+    await prisma.event.findMany({
+      where: { date: { gte: new Date(now.getTime() - SEASON_BACK) } },
+      orderBy: { date: "asc" },
+      select: {
+        id: true, title: true, city: true, venue: true, date: true, time: true, status: true, capacity: true,
+        _count: { select: { guests: true, impactLabCohorts: true } },
+      },
+    }),
+  )
+  return { events, next: nextEvent(events, now) }
 }
 
-export async function getFigures(can: Can, now: Date) {
-  const where = { createdAt: { gte: new Date(now.getTime() - WEEKS * 7 * 86_400_000) } }
-  const select = { createdAt: true }
-  const weeks = (rows: { createdAt: Date }[]) => weeklyCounts(rows.map((r) => r.createdAt), now, WEEKS)
-  const figures = await Promise.all(
-    [
-      { resource: "applications" as const, label: "Join applications", href: "/admin/applications",
-        read: () => Promise.all([prisma.joinApplication.count(), prisma.joinApplication.findMany({ where, select })]) },
-      { resource: "speakers" as const, label: "Speakers", href: "/admin/speakers",
-        read: () => Promise.all([prisma.speakerApplication.count(), prisma.speakerApplication.findMany({ where, select })]) },
-      { resource: "contact" as const, label: "Messages", href: "/admin/contact", series: "wait" as const,
-        read: () => Promise.all([prisma.contactMessage.count(), prisma.contactMessage.findMany({ where, select })]) },
-      { resource: "events" as const, label: "Events", href: "/admin/events",
-        read: () => Promise.all([prisma.event.count(), prisma.event.findMany({ where, select })]) },
-    ]
-      .filter((f) => can(f.resource, "view"))
-      .map(async ({ label, href, read, ...rest }) => {
-        const [value, rows] = await read()
-        return { label, href, series: "series" in rest ? rest.series : undefined, value, weeks: weeks(rows), recent: rows.length }
-      }),
-  )
-  return figures
+/** Members and subscribers need the accounts permission; posts and reactions the community one. */
+export async function getCommunity(can: Can, now: Date) {
+  const accounts = can("users", "view")
+  const community = can("community", "view")
+  const [months, newsletter, posts, reactions] = await Promise.all([
+    accounts
+      ? prisma.$queryRaw<{ month: string; n: number }[]>`SELECT to_char("createdAt" + interval '3 hours', 'YYYY-MM') AS month, count(*)::int AS n FROM users WHERE role = 'MEMBER' GROUP BY 1`
+      : null,
+    accounts ? prisma.newsletterSubscriber.count() : null,
+    community ? prisma.communitySubmission.count({ where: { status: "APPROVED" } }) : null,
+    community ? prisma.showcaseReaction.count() : null,
+  ])
+  return { members: months && monthlyTotals(months, now), newsletter, posts, reactions }
+}
+
+/** One row per lab: registered, checked in, projects handed in. Counted in the database. */
+export async function getLabs(can: Can) {
+  if (!can("impact-lab", "view")) return null
+  const [labs, people, projects] = await Promise.all([
+    prisma.impactLabEvent.findMany({ where: { status: { not: "ARCHIVED" } }, orderBy: { createdAt: "desc" }, take: LABS, select: { cohort: true, name: true, status: true } }),
+    // `_count` of a column counts its filled rows: those who checked in.
+    prisma.impactLabParticipant.groupBy({ by: ["cohort"], _count: { _all: true, checkedInAt: true } }),
+    prisma.impactLabSubmission.groupBy({ by: ["cohort"], _count: { _all: true } }),
+  ])
+  return decodeStored(labs).map((lab) => {
+    const found = people.find((p) => p.cohort === lab.cohort)
+    return {
+      ...lab,
+      registered: found?._count._all ?? 0,
+      checkedIn: found?._count.checkedInAt ?? 0,
+      projects: projects.find((p) => p.cohort === lab.cohort)?._count._all ?? 0,
+    }
+  })
+}
+
+/** Admin changes per Nairobi day over 26 weeks. Only for roles that may see the team's accounts. */
+export async function getActivity(can: Can, now: Date) {
+  if (!can("users", "view")) return null
+  const since = new Date(now.getTime() - PULSE_WEEKS * 7 * DAY)
+  return prisma.$queryRaw<{ day: string; n: number }[]>`SELECT to_char("createdAt" + interval '3 hours', 'YYYY-MM-DD') AS day, count(*)::int AS n FROM audit_logs WHERE "createdAt" >= ${since} GROUP BY 1`
 }
 
 /** Admin names and what they changed. Only for roles that may see the team's accounts. */

@@ -52,7 +52,7 @@ function soloStep(solo: SoloNight, now: Date): NextStep | null {
   }
   // A window shut before the night has come says nothing yet: the member still needs the card and what to bring.
   const ahead = solo.eventHref !== null && !solo.night && solo.publishedAt === null;
-  if (stage === "closed" && !(ahead && !entered)) return solo.registered || entered ? step(null) : null;
+  if (stage === "closed" && !(ahead && !entered)) return solo.registered || entered || (solo.night && solo.full) ? step(null) : null;
   if (entered) return step(copy.action, { deadline });
   // On the night anyone in the room may enter, unless the event is full.
   if (stage === "open" && solo.night && (solo.registered || !solo.full)) {

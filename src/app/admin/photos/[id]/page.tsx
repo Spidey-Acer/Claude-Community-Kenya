@@ -5,6 +5,7 @@ import { requireAdminSession } from "@/lib/auth-helpers"
 import { resolvePhotoUrls } from "@/lib/data"
 import { prisma } from "@/lib/prisma"
 import { PhotoEditForm } from "./PhotoEditForm"
+import { decodeForEdit, decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -24,8 +25,8 @@ export default async function EditPhotoPage({ params }: { params: Promise<{ id: 
     <div className="adm-content">
       <PageHeader title="Edit photo" action={<Link href="/admin/photos" className="adm-btn" data-variant="ghost">Back to photos</Link>} />
       <PhotoEditForm
-        events={events}
-        photo={{ ...photo, url: resolved.url, thumbnailUrl: resolved.thumbnailUrl, takenAt: photo.takenAt?.toISOString() ?? null }}
+        events={decodeStored(events)}
+        photo={{ ...decodeForEdit(photo), url: resolved.url, thumbnailUrl: resolved.thumbnailUrl, takenAt: photo.takenAt?.toISOString() ?? null }}
       />
     </div>
   )

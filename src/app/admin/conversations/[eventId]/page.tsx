@@ -5,6 +5,7 @@ import { ConversationsManager } from "@/components/admin/conversations/Conversat
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { decodeForEdit } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -22,14 +23,15 @@ export default async function ConversationsManagePage({
   await requireAdminSession()
   const { eventId } = await params
 
-  const event = await prisma.event.findUnique({
+  const row = await prisma.event.findUnique({
     where: { id: eventId },
     include: {
       conversationsPage: true,
       questionSessions: { orderBy: { createdAt: "desc" } },
     },
   })
-  if (!event) notFound()
+  if (!row) notFound()
+  const event = decodeForEdit(row)
 
   const { conversationsPage, questionSessions, ...eventFields } = event
 

@@ -32,6 +32,7 @@ const nextConfig: NextConfig = {
     // runtime readdir, which tracing cannot follow.
     "/api/admin/db/migrations": ["./prisma/migrations/**"],
     "/api/admin/ops/health": ["./prisma/migrations/**"],
+    "/admin/settings": ["./prisma/migrations/**"],
   },
   experimental: {
     optimizePackageImports: ["framer-motion", "lucide-react"],

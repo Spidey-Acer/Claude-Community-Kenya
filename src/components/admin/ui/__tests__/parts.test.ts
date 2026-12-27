@@ -31,6 +31,14 @@ const key = (el: Element, name: string, extra: KeyboardEventInit = {}) =>
   act(() => void el.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...extra })))
 const button = (text: string) => Array.from(box.querySelectorAll("button")).find((b) => b.textContent === text)!
 
+const dashes = () =>
+  h(DataTable, {
+    label: "d",
+    emptyMessage: "none",
+    columns: [{ header: "A" }, { header: "B" }, { header: "C" }],
+    rows: [{ id: "1", cells: ["Ann", "\u2014", h("span", null, "\u2014")] }],
+  })
+
 const table = (extra: object) =>
   h(DataTable, {
     label: "Events",
@@ -132,5 +140,12 @@ describe("Tabs that keep a panel", () => {
     click(button("Form"))
     expect(box.querySelector<HTMLInputElement>("#kept")!.value).toBe("typed")
     expect(box.querySelector("#fresh")).toBeNull()
+  })
+})
+
+describe("an empty value", () => {
+  it("is marked, so a stacked row on a phone can leave it out", () => {
+    render(dashes())
+    expect(Array.from(box.querySelectorAll("td"), (td) => td.hasAttribute("data-empty"))).toEqual([false, true, true])
   })
 })

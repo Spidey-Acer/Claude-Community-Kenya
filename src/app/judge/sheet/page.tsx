@@ -17,7 +17,7 @@ import { PrintButton } from "./PrintButton";
  * because it is meant for a printer.
  */
 export const metadata: Metadata = {
-  title: "Score sheet | Claude Community Kenya",
+  title: "Score sheet",
   robots: { index: false, follow: false },
 };
 

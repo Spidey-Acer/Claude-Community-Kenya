@@ -70,7 +70,7 @@ export function MigrationsPanel() {
   ]
 
   return (
-    <Panel title="Database migrations">
+    <Panel title="Database changes">
       <div className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="adm-row-sub">

@@ -2,6 +2,9 @@ import { prisma } from "@/lib/prisma"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { age, heat } from "@/components/admin/ui/dashboard-format"
 import { PageHeader } from "@/components/admin/ui/PageHeader"
+import { auth } from "@/auth"
+import { canFor, inboxBand } from "@/components/admin/ui/people-bands"
+import { InboxBandView } from "@/components/admin/ui/PeopleBands"
 import { ReportsTable } from "./ReportsTable"
 import { formatDate } from "@/lib/utils"
 import { requireAdminSession } from "@/lib/auth-helpers"
@@ -35,6 +38,7 @@ const REASON_LABELS: Record<string, string> = {
  */
 export default async function ReportsAdminPage() {
   await requireAdminSession()
+  const bandRead = inboxBand("reports", canFor(await auth()), new Date())
   const reports = await prisma.contentReport.findMany({
     where: { status: "OPEN" },
     orderBy: { createdAt: "desc" },
@@ -79,9 +83,11 @@ export default async function ReportsAdminPage() {
   }
 
   const now = new Date()
+  const band = await bandRead
   return (
     <div className="adm-content">
       <PageHeader title="Reports" description="Content members have flagged." />
+      <InboxBandView data={band} now={now} />
       <ReportsTable
         reports={reports.map((report) => {
           const target = targetLink(report)

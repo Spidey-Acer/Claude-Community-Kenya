@@ -23,6 +23,15 @@
   --adm-glow: 0 0 10px rgb(0 255 65 / 45%);
   --adm-bar: 64px;
 
+  /* Instruments: series in this fixed order, and one green ramp for amounts. */
+  --adm-s1: #25a861;
+  --adm-s2: #4a9fd0;
+  --adm-s3: #d9632a;
+  --adm-l-1: #1b4a30;
+  --adm-l-2: #22703f;
+  --adm-l-3: #2c9c5a;
+  --adm-l-lit: #2c9c5a;
+
   /* Old names, mapped to the new layers inside the admin only. */
   --bg-primary: var(--adm-ground);
   --bg-secondary: var(--adm-l1);
@@ -234,6 +243,8 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm [data-tone="fail"] { color: var(--adm-fail); }
 .adm [data-tone="info"] { color: var(--adm-info); }
 .adm [data-tone="done"] { color: var(--adm-done); }
+/* A job that failed or is late must not draw a green strip. */
+.adm .adm-bar-track:is([data-tone="fail"], [data-tone="wait"]) > span { background: currentColor; }
 .adm-empty { display: grid; justify-items: center; gap: 10px; padding: 36px 16px; text-align: center; color: var(--adm-text-2); font-size: 14px; }
 .adm-empty img { filter: brightness(0) saturate(100%) invert(82%) sepia(31%) saturate(792%) hue-rotate(82deg) brightness(94%); }
 .adm-stats { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -289,7 +300,7 @@ a.adm-row:active { background: var(--adm-l3); }
   .adm-table td.adm-num { text-align: left; }
   .adm-table td:first-child { flex-basis: 100%; }
   .adm-table td:first-child a { display: block; min-height: 44px; }
-  .adm-table td[data-phone="hide"] { display: none; }
+  .adm-table td[data-phone="hide"], .adm-table td[data-empty] { display: none; }
 }
 
 /* ── Forms, filters, tabs, save bar, toast ── */
@@ -329,15 +340,15 @@ a.adm-row:active { background: var(--adm-l3); }
 
 /* ── Bridge: unconverted screens on a phone. Goes with the old names. ── */
 @media (max-width: 767px) {
-  .adm main table:not(.adm-table) { display: block; width: 100%; min-width: 0; }
-  .adm main table:not(.adm-table) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .adm main table:not(.adm-table) tbody { display: block; }
-  .adm main table:not(.adm-table) tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--adm-line); }
-  .adm main table:not(.adm-table) tbody td { display: block; width: auto; max-width: none; min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
-  .adm main table:not(.adm-table) tbody td:first-child, .adm main table:not(.adm-table) tbody td[colspan] { grid-column: 1 / -1; }
-  .adm main table:not(.adm-table) tbody td[data-label]:not([data-label=""], :first-child)::before { content: attr(data-label); display: block; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
-  .adm main table:not(.adm-table) tbody td * { max-width: 100%; }
-  .adm main table:not(.adm-table) tbody td a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) { display: block; width: 100%; min-width: 0; }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) tbody { display: block; }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--adm-line); }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) tbody td { display: block; width: auto; max-width: none; min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) tbody td:first-child, .adm main table:not(.adm-table, .adm-matrix, .adm-sr) tbody td[colspan] { grid-column: 1 / -1; }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) tbody td[data-label]:not([data-label=""], :first-child)::before { content: attr(data-label); display: block; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) tbody td * { max-width: 100%; }
+  .adm main table:not(.adm-table, .adm-matrix, .adm-sr) tbody td a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   .adm main .truncate { white-space: normal; overflow-wrap: anywhere; }
   .adm main .flex:has(> :is(a, button) + :is(a, button)) { flex-wrap: wrap; }
   .adm main a:is(.flex, .inline-flex), .adm main a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 44px; }
@@ -353,4 +364,10 @@ a.adm-row:active { background: var(--adm-l3); }
   .adm *, .adm *::before, .adm *::after { animation: none !important; transition: none !important; }
   .adm { --adm-glow: none; }
   .adm-input:focus { box-shadow: none; }
+}
+
+/* A thumbnail has no room for words: the frame's icon and its label say it. */
+.adm .adm-nophoto { container-type: inline-size; }
+@container (max-width: 96px) {
+  .adm .adm-nophoto-said { display: none; }
 }

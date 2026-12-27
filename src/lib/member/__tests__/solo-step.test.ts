@@ -88,3 +88,12 @@ describe("solo night", () => {
     expect(step("2027-01-01T08:00", null, teamEvent, [lab(false)]).kind).toBe("team");
   });
 });
+
+describe("a full solo night after entries close", () => {
+  it("says they are closed and results follow, with no waitlist", () => {
+    const s = step("2027-01-01T07:30", night({ night: true, full: true, registered: false }, { registered: false, stage: "closed" }), { ...event, soldOut: true, onNow: true }, []);
+    expect(s.title).toBe("Entries are closed");
+    expect(s.body).toContain("Results appear here");
+    expect(s.action).toBeNull();
+  });
+});
