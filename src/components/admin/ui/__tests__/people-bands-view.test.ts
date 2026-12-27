@@ -45,7 +45,7 @@ describe("bands", () => {
 
   it("handles 0, 1 and many in the inbox, team and account bands", () => {
     const inbox = (n: number) => renderToStaticMarkup(h(InboxBandView, { now, data: { ages: ok<[number, number, number]>([n, 0, 0]), weeks: ok(n ? [{ day: "2026-12-21", n }] : []) } }))
-    const team = (n: number) => renderToStaticMarkup(h(TeamBandView, { data: { roles: ok(n ? [{ label: "Lead", value: n }] : []) } }))
+    const team = (n: number) => renderToStaticMarkup(h(TeamBandView, { data: { roles: ok(n ? [{ label: "Lead", value: n }, ...(n > 1 ? [{ label: "Host", value: 1 }] : [])] : []) } }))
     const accounts = (n: number) =>
       renderToStaticMarkup(h(AccountsBandView, { now, data: { roles: ok(n ? [{ role: "MEMBER", n }] : []), months: ok(n ? [{ month: "2026-12", n }] : []) } }))
     expect(inbox(0)).toContain("Nothing received in the last 26 weeks.")
@@ -57,6 +57,10 @@ describe("bands", () => {
     expect(accounts(0)).toContain("No accounts yet.")
     expect(accounts(1)).toContain("1 account: Member.")
     expect(accounts(6)).toContain("<svg")
+  })
+
+  it("leaves the team band out when everyone has the same role", () => {
+    expect(renderToStaticMarkup(h(TeamBandView, { data: { roles: ok([{ label: "Lead", value: 6 }]) } }))).toBe("")
   })
 
   it("names what did not load and keeps the rest", () => {

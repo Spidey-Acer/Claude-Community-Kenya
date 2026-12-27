@@ -29,7 +29,7 @@ export function Matrix({ label, corner, columns, rows, empty = "Nothing to count
   if (!rows.length) return <p className="adm-none">{empty}</p>
   const max = Math.max(0, ...rows.flatMap((r) => r.cells))
   return (
-    <table className="adm-matrix" data-cols={columns.length}>
+    <table className="adm-matrix" data-cols={columns.length} data-rows={rows.length}>
       <caption className="adm-sr">{label}</caption>
       <thead>
         <tr>
@@ -75,9 +75,9 @@ export function Matrix({ label, corner, columns, rows, empty = "Nothing to count
 }
 
 const AGES: MatrixColumn[] = [
-  { label: "Under 1 week", short: "< 1 wk", tone: "calm" },
-  { label: "1 to 3 weeks", short: "1–3 wk", tone: "wait" },
-  { label: "Over 3 weeks", short: "> 3 wk", tone: "fail" },
+  { label: "Under 1 week", short: "Under 1\u00a0wk", tone: "calm" },
+  { label: "1 to 3 weeks", short: "1 to 3\u00a0wk", tone: "wait" },
+  { label: "Over 3 weeks", short: "Over 3\u00a0wk", tone: "fail" },
 ]
 
 /** What is waiting, by kind and age. `counts` comes from `ageCounts`. */

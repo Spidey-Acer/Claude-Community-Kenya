@@ -4,8 +4,12 @@ import { formatDate } from "@/lib/utils"
 
 const WEEKS = 26
 
+const SHORT = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" })
+
 export interface Point {
   label: string
+  /** A shorter name for the ends of an axis. */
+  axis?: string
   value: number
 }
 
@@ -18,7 +22,7 @@ export function monthPoints(rows: { month: string; n: number }[], now: Date): Po
 export function weekPoints(rows: { day: string; n: number }[], now: Date): Point[] {
   return weeklySeries(rows.map((r) => ({ day: r.day, started: r.n, finished: 0 })), now)
     .slice(-WEEKS)
-    .map((w) => ({ label: `Week of ${formatDate(w.week)}`, value: w.started }))
+    .map((w) => ({ label: `Week of ${formatDate(w.week)}`, axis: SHORT.format(new Date(w.week)), value: w.started }))
 }
 
 /** The sentence that stands in for a trend with 0 or 1 row in it. */

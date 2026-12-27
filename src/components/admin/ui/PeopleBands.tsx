@@ -66,6 +66,8 @@ export function TeamBandView({ data }: { data: Data<typeof teamBand> }) {
   if (!data) return null
   const { roles } = data
   const total = roles.ok ? roles.value.reduce((n, r) => n + r.value, 0) : 0
+  // One bar says nothing a list of the team does not.
+  if (roles.ok && roles.value.length === 1 && total > 1) return null
   const sparse = !roles.ok || total > 1 ? null : total ? `1 member: ${roles.value[0].label}.` : "No members yet."
   return (
     <Band label="At a glance">

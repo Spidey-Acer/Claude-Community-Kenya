@@ -66,7 +66,7 @@ export function AreaTrend({ label, points, unit, series = 1, empty = "Nothing in
           ))}
         </svg>
         <p className="adm-trend-x" aria-hidden="true">
-          {(points.length <= 8 ? points : [points[0], last]).map((p) => (
+          {(points.length <= 8 && points.every((p) => (p.axis ?? p.label).length <= 6) ? points : [points[0], last]).map((p) => (
             <span key={p.label}>{p.axis ?? p.label}</span>
           ))}
         </p>

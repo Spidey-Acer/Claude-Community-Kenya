@@ -142,6 +142,9 @@ a.adm-flow-stage:hover { border-color: var(--adm-muted); }
 .adm-matrix-cell[data-level="4"] { background: var(--adm-l-3); color: var(--adm-on-fill); }
 .adm-matrix a:hover .adm-matrix-cell { background: var(--adm-l3); }
 
+/* One row needs no row names: its title already says what it is. */
+.adm .adm-band .adm-matrix[data-rows="1"] tr > :first-child { display: none; }
+
 /* ── Readout ── */
 .adm-readout { display: grid; gap: 2px; min-width: 0; }
 .adm-readout-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin: 0; }

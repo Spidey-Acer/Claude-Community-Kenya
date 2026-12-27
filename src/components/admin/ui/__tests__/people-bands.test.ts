@@ -99,6 +99,8 @@ describe("band arithmetic", () => {
     const points = weekPoints([{ day: "2025-01-06", n: 4 }, { day: "2026-12-21", n: 2 }], now)
     expect(points).toHaveLength(26)
     expect(points[25].value).toBe(2)
+    // The axis is short so the ends never wrap.
+    expect(points[25].axis).toBe("21 Dec")
     expect(points.reduce((n, p) => n + p.value, 0)).toBe(2)
   })
 
