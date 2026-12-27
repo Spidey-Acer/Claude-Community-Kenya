@@ -20,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: vi.fn(async () => ({ active: true, emailVerified: new Date() })) },
     meetupPhoto: { findUnique: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
+    communitySubmission: { findFirst: vi.fn(async () => null) },
   },
 }))
 
@@ -164,7 +165,8 @@ describe("gallery finalize", () => {
 })
 
 describe("showcase finalize", () => {
-  const key = "showcase/pending/u1/abc"
+  const uuid = "0b8e6f2a-91c4-4d7e-a3b1-5c6d7e8f9a0b"
+  const key = `showcase/pending/u1/${uuid}`
 
   it.each([
     ["a web page", PAGE],
@@ -180,10 +182,31 @@ describe("showcase finalize", () => {
     expect(removed()).toEqual([key])
   })
 
-  it("keeps an allowed file", async () => {
-    stored = ftyp("isom")
-    expect((await showcaseFinalize(request({ key }))).status).toBe(200)
-    expect(removed()).toEqual([])
+  // The upload address the member holds stays usable after this call, so what
+  // was checked moves to a key they have no address for.
+  it.each([
+    ["video", ftyp("isom")],
+    ["GIF", pad(ascii("GIF89a"))],
+  ])("copies a checked %s to a new key and deletes the pending one", async (_label, bytes) => {
+    stored = bytes
+    const response = await showcaseFinalize(request({ key }))
+    expect(response.status).toBe(200)
+    const { media } = (await response.json()).data
+    expect(media.key).toMatch(/^showcase\/media\/u1\/[0-9a-f-]{36}$/)
+    expect(media.url).toBe(`https://media.invalid/${media.key}`)
+    expect(sent.filter((c) => c.name === "PutObjectCommand").map((c) => c.key)).toEqual([media.key])
+    expect(removed()).toEqual([key])
+  })
+
+  it("leaves a file that a post already shows exactly as it is", async () => {
+    vi.mocked(prisma.communitySubmission.findFirst).mockResolvedValueOnce({ id: "post-1" } as never)
+    stored = PAGE
+    expect((await showcaseFinalize(request({ key }))).status).toBe(409)
+    expect(sent).toEqual([])
+    expect(prisma.communitySubmission.findFirst).toHaveBeenCalledWith({
+      where: { media: { array_contains: [{ key }] } },
+      select: { id: true },
+    })
   })
 
   it("reads the stored file once, so what is checked is what is decoded", async () => {
@@ -192,9 +215,31 @@ describe("showcase finalize", () => {
     expect(sent.filter((c) => c.name === "GetObjectCommand")).toHaveLength(1)
   })
 
+  it.each([
+    `showcase/pending/u1/../../media/u2/${uuid}`,
+    "showcase/pending/u1/%2e%2e/x",
+    `showcase/pending/u1/${uuid}/..`,
+    `${key}?x=1`,
+    "showcase/pending/u1/abc",
+  ])("refuses %s before touching storage", async (bad) => {
+    stored = ftyp("isom")
+    expect((await showcaseFinalize(request({ key: bad }))).status).toBe(403)
+    expect(sent).toEqual([])
+  })
+
+  it.each([404, 403])("calls a storage %s for the file an unknown upload", async (status) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined)
+    vi.mocked(S3Client.prototype.send).mockRejectedValueOnce(
+      Object.assign(new Error("no"), { $metadata: { httpStatusCode: status } }) as never,
+    )
+    const response = await showcaseFinalize(request({ key }))
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toBe("Unknown upload")
+  })
+
   it("removes nothing under another member's prefix", async () => {
     stored = PAGE
-    expect((await showcaseFinalize(request({ key: "showcase/pending/u2/abc" }))).status).toBe(403)
+    expect((await showcaseFinalize(request({ key: `showcase/pending/u2/${uuid}` }))).status).toBe(403)
     expect(sent).toEqual([])
   })
 })
