@@ -89,8 +89,8 @@ export async function POST(request: NextRequest) {
   const uploads = await Promise.all(
     parsed.files.map(async (file) => {
       const uploadId = randomUUID()
-      // Pending prefix: an object whose post is never created stays sweepable
-      // by age without touching anything a live post references.
+      // Pending prefix: finalize copies the checked file elsewhere. Do not sweep
+      // this prefix by age alone: posts made before that still show files here.
       const key = `showcase/pending/${userId}/${uploadId}`
 
       const uploadUrl = await signedPutUrl({

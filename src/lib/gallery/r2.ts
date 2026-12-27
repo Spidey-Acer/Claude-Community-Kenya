@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import { DeleteObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3"
 
 /**
  * Cloudflare R2 client and key layout for gallery media.
@@ -139,4 +139,26 @@ export async function deletePhotoObjects(storageKey: string, originalExt: string
     variantKey(storageKey, "thumb"),
   ]
   await Promise.all(keys.map(Key => client.send(new DeleteObjectCommand({ Bucket, Key }))))
+}
+
+/**
+ * True when storage says there is no such file. A key without the right to list
+ * the bucket gets 403 for a missing one, so 403 counts too, and is logged: it
+ * can also mean the credentials are wrong.
+ */
+export function isMissingObject(error: unknown): boolean {
+  const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
+  if (status === 403) console.error("[R2] storage answered 403: a missing file, or a permission fault")
+  return status === 404 || status === 403
+}
+
+/** Whether an object is stored under this key. Any other failure is thrown. */
+export async function objectExists(key: string): Promise<boolean> {
+  try {
+    await r2Client().send(new HeadObjectCommand({ Bucket: r2Bucket(), Key: key }))
+    return true
+  } catch (error) {
+    if (isMissingObject(error)) return false
+    throw error
+  }
 }
