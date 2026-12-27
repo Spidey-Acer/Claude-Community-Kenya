@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { rejectUnlessCron } from "@/lib/cron-auth"
+import { runRecorded } from "@/lib/ops/job-run"
 import { PHOTO_REMOVAL_SUBJECT, photoRequestRetentionCutoff } from "@/lib/photo-removal"
 
 /**
@@ -17,13 +18,16 @@ export async function GET(request: NextRequest) {
   const rejected = rejectUnlessCron(request)
   if (rejected) return rejected
 
-  const cutoff = photoRequestRetentionCutoff(new Date())
-  const { count } = await prisma.contactMessage.deleteMany({
-    where: {
-      subject: PHOTO_REMOVAL_SUBJECT,
-      status: { in: ["REPLIED", "ARCHIVED"] },
-      updatedAt: { lt: cutoff },
-    },
+  return runRecorded("purge-photo-requests", async (run) => {
+    const cutoff = photoRequestRetentionCutoff(new Date())
+    const { count } = await prisma.contactMessage.deleteMany({
+      where: {
+        subject: PHOTO_REMOVAL_SUBJECT,
+        status: { in: ["REPLIED", "ARCHIVED"] },
+        updatedAt: { lt: cutoff },
+      },
+    })
+    run.counts({ deleted: count })
+    return NextResponse.json({ success: true, deleted: count })
   })
-  return NextResponse.json({ success: true, deleted: count })
 }

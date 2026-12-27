@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
 vi.mock("@/lib/prisma", () => ({ prisma: { eventGuest: { deleteMany: vi.fn() } } }))
+// The purge counts what is left on a connection of its own (job-run-db.ts).
+vi.mock("@/lib/ops/job-run-db", () => ({ writeRecord: vi.fn(async () => undefined), onFreshConnection: vi.fn(async () => 0) }))
 
 import { prisma } from "@/lib/prisma"
 import { GET } from "@/app/api/cron/purge-event-guests/route"
