@@ -6,6 +6,7 @@ import { Panel } from "@/components/admin/ui/Panel"
 import { RecordLayout } from "@/components/admin/ui/RecordLayout"
 import { safeLinkTarget } from "@/lib/safe-link"
 import { DecisionBar, type Decision } from "./DecisionBar"
+import { decodeStored } from "@/lib/input-sanitization"
 
 interface Props {
   title: string
@@ -16,7 +17,9 @@ interface Props {
   decision: Omit<Decision, "listHref">
 }
 
-export function ReviewRecord({ title, back, facts, links = [], sections, decision }: Props) {
+export function ReviewRecord({ back, links = [], decision, ...stored }: Props) {
+  // Elements in facts and sections are not plain objects, so they pass through.
+  const { title, facts, sections } = decodeStored(stored)
   const shown = links.flatMap(([label, url]) => {
     const href = url ? safeLinkTarget(url, false) : null
     return href ? [[label, href] as const] : []
@@ -60,7 +63,7 @@ export function ReviewRecord({ title, back, facts, links = [], sections, decisio
           ))}
         </div>
       </RecordLayout>
-      <DecisionBar key={decision.id} {...decision} listHref={back.href} />
+      <DecisionBar key={decision.id} {...decision} name={decodeStored(decision.name)} listHref={back.href} />
     </div>
   )
 }

@@ -207,6 +207,15 @@ export function decodeHtmlEntities(input: string): string {
     .replace(/&#x2F;/g, "/")
 }
 
+/** decodeHtmlEntities over every string of a stored row or list, for display. */
+export function decodeStored<T>(value: T): T {
+  if (typeof value === "string") return decodeHtmlEntities(value) as T
+  if (Array.isArray(value)) return value.map(decodeStored) as T
+  // Dates and other class instances pass through untouched.
+  if (value === null || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return value
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, decodeStored(item)])) as T
+}
+
 // Zod transform helpers
 export const zodSanitizeString = (val: string) => sanitizeString(val)
 export const zodSanitizeEmail = (val: string) => sanitizeEmail(val)

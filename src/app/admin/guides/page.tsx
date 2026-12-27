@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { GuidesManager } from "@/components/admin/GuidesManager"
 import { hasPermission, type UserRole } from "@/lib/rbac"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -27,5 +28,5 @@ export default async function GuidesAdminPage() {
     publishedAt: g.publishedAt ? g.publishedAt.toISOString() : null,
   }))
 
-  return <GuidesManager initialGuides={serialized} />
+  return <GuidesManager initialGuides={decodeStored(serialized)} />
 }

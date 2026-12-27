@@ -14,6 +14,7 @@ import { Toast, type ToastMessage } from "@/components/admin/ui/Toast"
 import { csrfHeaders, csrfToken } from "@/lib/csrf-client"
 import { PHOTO_REMOVAL_SUBJECT } from "@/lib/photo-removal"
 import { formatDate } from "@/lib/utils"
+import { decodeStored } from "@/lib/input-sanitization"
 
 interface ContactMessage {
   id: string
@@ -60,7 +61,7 @@ export default function ContactAdminPage() {
         const res = await fetch(`/api/admin/contact?${params}`)
         if (!res.ok) throw new Error("The messages did not load.")
         const json = await res.json()
-        setMessages(json.data)
+        setMessages(decodeStored(json.data))
         setPages(json.pagination)
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : "The messages did not load.")
@@ -85,7 +86,7 @@ export default function ContactAdminPage() {
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || "The change was not saved.")
-      setOpened((m) => (m?.id === id ? json.data : m))
+      setOpened((m) => (m?.id === id ? decodeStored(json.data) : m))
       if (replyText) setReply("")
       // Opening a message marks it read; that needs no announcement.
       if (next !== "READ") setToast({ tone: "go", text: next === "REPLIED" ? "Reply saved. It was not emailed." : "Message archived" })

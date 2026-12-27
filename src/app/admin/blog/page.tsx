@@ -5,6 +5,7 @@ import { requireAdminSession } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
 import { formatDate } from "@/lib/utils"
 import { BlogTable } from "./BlogTable"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -27,7 +28,7 @@ export default async function BlogAdminPage() {
         }
       />
       <BlogTable
-        posts={posts.map((p) => ({
+        posts={decodeStored(posts).map((p) => ({
           ...p,
           tags: Array.isArray(p.tags) ? (p.tags as string[]) : [],
           publishedAt: p.publishedAt ? formatDate(p.publishedAt.toISOString()) : "Not published",

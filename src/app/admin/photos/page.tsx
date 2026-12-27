@@ -5,6 +5,7 @@ import { requireAdminSession } from "@/lib/auth-helpers"
 import { resolvePhotoUrls } from "@/lib/data"
 import { prisma } from "@/lib/prisma"
 import { PhotosTable } from "./PhotosTable"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -32,9 +33,9 @@ export default async function PhotosAdminPage({ searchParams }: { searchParams: 
         }
       />
       <PhotosTable
-        events={events}
+        events={decodeStored(events)}
         initialEvent={event}
-        photos={photos.map((photo) => {
+        photos={decodeStored(photos).map((photo) => {
           const resolved = resolvePhotoUrls(photo)
           return {
             id: photo.id,

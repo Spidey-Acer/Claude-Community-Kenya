@@ -23,6 +23,7 @@ import {
   type PartnerAvailability,
   type PartnerSector,
 } from "@/lib/impact-lab/partner-application"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -49,8 +50,9 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
   }
 
   const { id } = await params
-  const app = await prisma.impactLabPartnerApplication.findUnique({ where: { id } })
-  if (!app) notFound()
+  const row = await prisma.impactLabPartnerApplication.findUnique({ where: { id } })
+  if (!row) notFound()
+  const app = decodeStored(row)
 
   return (
     <div className="adm-content">

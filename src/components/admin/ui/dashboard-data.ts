@@ -4,6 +4,7 @@ import type { AdminResource } from "@/lib/rbac"
 import { age, heat, weeklyCounts } from "./dashboard-format"
 import type { Can } from "./nav"
 import { oldestNewPartners } from "./partners-waiting"
+import { decodeStored } from "@/lib/input-sanitization"
 
 const LOG_ROWS = 12
 const WEEKS = 8
@@ -57,8 +58,7 @@ export async function getWaiting(can: Can, now: Date) {
       }))),
   ])
 
-  return lists
-    .flat()
+  return decodeStored(lists.flat())
     .sort((a, b) => a.since.getTime() - b.since.getTime())
     .map((item) => ({ ...item, age: age(item.since, now), heat: heat(item.since, now) }))
 }
@@ -75,7 +75,7 @@ export async function getNextEvent(now: Date) {
   const event = soonest.find((e) => e.date >= today || (eventEnd(e.date, e.time)?.getTime() ?? 0) > now.getTime())
   if (!event) return null
   const days = Math.round((Date.parse(eventDayEAT(event.date)) - Date.parse(eventDayEAT(now))) / 86_400_000)
-  return { ...event, days }
+  return { ...decodeStored(event), days }
 }
 
 export async function getFigures(can: Can, now: Date) {

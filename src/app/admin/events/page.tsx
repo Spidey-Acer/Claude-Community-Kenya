@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/utils"
 import { Plus } from "lucide-react"
 import Link from "next/link"
 import { EventsTable } from "./EventsTable"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -35,7 +36,7 @@ export default async function EventsAdminPage() {
         }
       />
       <EventsTable
-        events={events.map((e) => ({
+        events={decodeStored(events).map((e) => ({
           id: e.id,
           title: e.title,
           slug: e.slug,

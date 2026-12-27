@@ -20,6 +20,7 @@ import {
   type PartnerSector,
   type PartnerStatus,
 } from "@/lib/impact-lab/partner-application"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -85,7 +86,7 @@ export default async function PartnersAdminPage({ searchParams }: { searchParams
       </nav>
       <PartnersTable
         emptyMessage={filter ? `No ${PARTNER_STATUS_LABELS[filter].toLowerCase()} applications.` : "No partner applications yet."}
-        partners={applications.map((app) => ({
+        partners={decodeStored(applications).map((app) => ({
           id: app.id,
           name: app.orgName,
           sector: sectorLabel(app.sector),

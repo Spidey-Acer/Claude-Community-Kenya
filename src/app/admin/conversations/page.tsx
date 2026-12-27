@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/admin/ui/PageHeader"
 import { formatDate } from "@/lib/utils"
 import { ConversationsTable } from "./ConversationsTable"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -35,7 +36,7 @@ export default async function ConversationsAdminPage() {
     },
   })
 
-  const sorted = [...events].sort((a, b) => {
+  const sorted = decodeStored(events).sort((a, b) => {
     if (a.type === "CONVERSATIONS" && b.type !== "CONVERSATIONS") return -1
     if (a.type !== "CONVERSATIONS" && b.type === "CONVERSATIONS") return 1
     return 0

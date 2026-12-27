@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/admin/ui/PageHeader"
 import { requireAdminSession } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
 import { TeamTable } from "./TeamTable"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -25,7 +26,7 @@ export default async function TeamAdminPage() {
           </Link>
         }
       />
-      <TeamTable members={members} />
+      <TeamTable members={decodeStored(members)} />
     </div>
   )
 }

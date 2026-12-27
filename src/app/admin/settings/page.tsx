@@ -10,6 +10,7 @@ import { AdminUserManager } from "@/components/admin/AdminUserManager"
 import { MigrationsPanel } from "@/components/admin/MigrationsPanel"
 import { SOCIAL_PLATFORM_DB_FIELD, SOCIAL_PLATFORM_KEYS, type SocialPlatformKey } from "@/lib/social-links-schema"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -89,7 +90,7 @@ export default async function SettingsPage() {
 
         {/* Admin User Management */}
         <AdminUserManager
-          initialUsers={users.map((u) => ({
+          initialUsers={decodeStored(users).map((u) => ({
             ...u,
             lastLogin: u.lastLogin?.toISOString() ?? null,
             createdAt: u.createdAt.toISOString(),
