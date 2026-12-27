@@ -6,7 +6,6 @@ import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { DataTable } from "@/components/admin/ui/DataTable"
 import { Field, Select } from "@/components/admin/ui/Field"
 import { Panel } from "@/components/admin/ui/Panel"
-import { formatDate } from "@/lib/utils"
 import { csrfHeaders } from "@/lib/csrf-client"
 
 interface AdminUser {
@@ -27,6 +26,9 @@ const ROLE_LABELS: Record<string, string> = {
   MODERATOR: "Moderator",
   MEMBER: "Member",
 }
+
+// A fixed zone, so the server's HTML and the browser's first render agree.
+const SIGN_IN_DAY = new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", year: "numeric", month: "long", day: "numeric" })
 
 const ASSIGNABLE_ROLES = ["ADMIN", "MODERATOR", "MEMBER"] as const
 
@@ -200,7 +202,7 @@ export function AdminUserManager({
                 </select>
               ),
               <span key="status" data-tone={user.active ? "go" : "fail"}>{user.active ? "Active" : "Inactive"}</span>,
-              user.lastLogin ? formatDate(user.lastLogin) : "Never",
+              user.lastLogin ? SIGN_IN_DAY.format(new Date(user.lastLogin)) : "Never",
               user.id === currentUserId ? (
                 "\u2014"
               ) : (
