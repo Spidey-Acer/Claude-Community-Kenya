@@ -7,10 +7,11 @@ import { StageFlow } from "@/components/admin/ui/instruments/StageFlow"
 import { PageHeader } from "@/components/admin/ui/PageHeader"
 import { Panel } from "@/components/admin/ui/Panel"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { isKaribuEnabled, karibuCanaryPct } from "@/lib/karibu/feature-flag"
 import { AUDIENCES, AUDIENCE_LABELS, INTENTS, INTENT_LABELS, type Audience, type Intent } from "@/lib/karibu/types"
 import { prisma } from "@/lib/prisma"
 import { formatDate } from "@/lib/utils"
-import { headline, stages } from "./summary"
+import { headline, stages, switchLine } from "./summary"
 
 export const dynamic = "force-dynamic"
 
@@ -51,6 +52,7 @@ export default async function KaribuAdminPage() {
     where: { karibuSessionId: { in: recent.map((s) => s.id) } },
     select: { karibuSessionId: true },
   })
+  const lamp = switchLine(isKaribuEnabled(), karibuCanaryPct(), days)
   const applied = new Set(linked.map((a) => a.karibuSessionId))
 
   const finished = pairs.reduce((sum, p) => sum + p._count._all, 0)
@@ -70,7 +72,13 @@ export default async function KaribuAdminPage() {
   return (
     <div className="adm-content">
       <PageHeader title="Karibu" description="How people get through the welcome questions." />
-      <p className="adm-headline">{headline(days, now)}</p>
+      <p className="adm-headline" data-on={lamp.on}>
+        <span className="adm-lamp" aria-hidden="true" />
+        <span>
+          {lamp.text}
+          {lamp.on && <small>{headline(days, now)}</small>}
+        </span>
+      </p>
 
       <Panel title="From start to joining">
         <StageFlow label="Welcome questions, all time" stages={stages({ started, finished, skipped, joined })} />

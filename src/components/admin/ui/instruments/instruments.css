@@ -177,4 +177,8 @@ a.adm-readout-label { color: var(--adm-go); }
 .adm-room-people .adm-readout + .adm-readout { border-top: 1px solid var(--adm-line); padding-top: 12px; }
 
 /* ── The one plain sentence above a screen's instruments ── */
-.adm .adm-headline { margin: 0; padding: 10px 12px; border-left: 2px solid var(--adm-go); background: var(--adm-l1); font-size: 16px; }
+.adm .adm-headline { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 10px 12px; border-left: 2px solid var(--adm-line-strong); background: var(--adm-l1); font-size: 16px; }
+.adm .adm-headline[data-on="true"] { border-left-color: var(--adm-go); }
+.adm-headline small { display: block; font-size: 13px; color: var(--adm-muted); }
+.adm-lamp { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--adm-muted); }
+.adm-headline[data-on="true"] .adm-lamp { background: var(--adm-signal); box-shadow: var(--adm-glow); }

@@ -8,6 +8,12 @@ export function isKaribuEnabled(): boolean {
   return TRUE_VALUES.has((process.env.KARIBU_ENABLED ?? "").toLowerCase());
 }
 
+/** The share of visitors who get Karibu when it is on: 0 to 100, everyone by default. */
+export function karibuCanaryPct(): number {
+  const raw = Number(process.env.KARIBU_CANARY_PCT ?? "100");
+  return Number.isNaN(raw) ? 100 : Math.max(0, Math.min(100, raw));
+}
+
 /**
  * Deterministically buckets a visitor into the canary cohort using a
  * 32-bit polynomial hash of the cookie id modulo 100.
@@ -17,8 +23,7 @@ export function isKaribuEnabled(): boolean {
  */
 export function isKaribuCanaryHit(visitorCookieId: string): boolean {
   if (!visitorCookieId) return false;
-  const raw = Number(process.env.KARIBU_CANARY_PCT ?? "100");
-  const pct = Number.isNaN(raw) ? 100 : Math.max(0, Math.min(100, raw));
+  const pct = karibuCanaryPct();
   if (pct === 0) return false;
   if (pct >= 100) return true;
   let hash = 0;
