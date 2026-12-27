@@ -79,7 +79,7 @@ export function DashboardView({ now, power, labCheckIn, waiting, season, communi
   const members = people?.members ?? null
   const counts = [
     { label: "Newsletter subscribers", value: people?.newsletter ?? null },
-    { label: "Published posts", value: people?.posts ?? null, href: "/admin/community" },
+    { label: "Community posts", value: people?.posts ?? null, href: "/admin/community" },
     { label: "Reactions", value: people?.reactions ?? null },
   ].filter((c): c is { label: string; value: number; href?: string } => c.value !== null)
 

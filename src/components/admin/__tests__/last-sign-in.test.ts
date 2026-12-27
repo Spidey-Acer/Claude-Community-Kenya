@@ -5,7 +5,9 @@ import { AdminUserManager } from "../AdminUserManager"
 
 const zone = process.env.TZ
 afterEach(() => {
-  process.env.TZ = zone
+  // Assigning undefined would set the text "undefined".
+  if (zone === undefined) delete process.env.TZ
+  else process.env.TZ = zone
 })
 
 const user = { id: "u", firstName: "Made", lastName: "Up", email: "u@example.test", role: "MEMBER", active: true, emailVerified: true, lastLogin: "2026-12-27T22:30:00.000Z", createdAt: "2026-01-01T00:00:00.000Z" }

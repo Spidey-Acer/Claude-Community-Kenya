@@ -103,12 +103,12 @@ export async function getCommunity(can: Can, now: Date) {
 export async function getLabs(can: Can) {
   if (!can("impact-lab", "view")) return null
   const [labs, people, projects] = await Promise.all([
-    prisma.impactLabEvent.findMany({ where: { status: { not: "ARCHIVED" } }, orderBy: { createdAt: "desc" }, take: LABS, select: { cohort: true, name: true, status: true } }),
+    prisma.impactLabEvent.findMany({ where: { status: { not: "ARCHIVED" } }, orderBy: { createdAt: "desc" }, select: { cohort: true, name: true, status: true } }),
     // `_count` of a column counts its filled rows: those who checked in.
     prisma.impactLabParticipant.groupBy({ by: ["cohort"], _count: { _all: true, checkedInAt: true } }),
     prisma.impactLabSubmission.groupBy({ by: ["cohort"], _count: { _all: true } }),
   ])
-  return decodeStored(labs).map((lab) => {
+  const rows = decodeStored(labs).map((lab) => {
     const found = people.find((p) => p.cohort === lab.cohort)
     return {
       ...lab,
@@ -117,6 +117,8 @@ export async function getLabs(can: Can) {
       projects: projects.find((p) => p.cohort === lab.cohort)?._count._all ?? 0,
     }
   })
+  // A draft nobody has registered for yet is not worth a row.
+  return rows.filter((lab) => lab.status !== "DRAFT" || lab.registered > 0).slice(0, LABS)
 }
 
 /** Admin changes per Nairobi day over 26 weeks. Only for roles that may see the team's accounts. */
