@@ -2,6 +2,9 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { GuidesManager } from "@/components/admin/GuidesManager"
+import { settle } from "@/components/admin/ui/settle"
+import { GuidesBand } from "@/components/admin/ui/programme-bands"
+import { guidesByMonth, guidesByState } from "@/components/admin/ui/programme-data"
 import { hasPermission, type UserRole } from "@/lib/rbac"
 import { requireAdminSession } from "@/lib/auth-helpers"
 import { decodeStored } from "@/lib/input-sanitization"
@@ -19,14 +22,17 @@ export default async function GuidesAdminPage() {
     redirect("/admin")
   }
 
-  const guides = await prisma.guide.findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-  })
+  const can = (resource: Parameters<typeof hasPermission>[1], action: Parameters<typeof hasPermission>[2]) => hasPermission(role, resource, action)
+  const [guides, state, months] = await Promise.all([
+    prisma.guide.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }),
+    settle(guidesByState(can)),
+    settle(guidesByMonth(can, new Date())),
+  ])
 
   const serialized = guides.map((g) => ({
     ...g,
     publishedAt: g.publishedAt ? g.publishedAt.toISOString() : null,
   }))
 
-  return <GuidesManager initialGuides={decodeStored(serialized)} />
+  return <GuidesManager initialGuides={decodeStored(serialized)} band={<GuidesBand state={state} months={months} />} />
 }

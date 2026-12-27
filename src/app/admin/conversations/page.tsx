@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma"
 import { PageHeader } from "@/components/admin/ui/PageHeader"
+import { adminCan } from "@/components/admin/ui/admin-can"
+import { settle } from "@/components/admin/ui/settle"
+import { ConversationsBand } from "@/components/admin/ui/programme-bands"
+import { contributionsByEvent, questionsWaiting } from "@/components/admin/ui/programme-data"
 import { formatDate } from "@/lib/utils"
 import { ConversationsTable } from "./ConversationsTable"
 import { requireAdminSession } from "@/lib/auth-helpers"
@@ -24,17 +28,22 @@ const TYPE_LABELS: Record<string, string> = {
  */
 export default async function ConversationsAdminPage() {
   await requireAdminSession()
-  const events = await prisma.event.findMany({
-    orderBy: { date: "desc" },
-    select: {
-      id: true,
-      title: true,
-      date: true,
-      type: true,
-      conversationsPage: { select: { id: true, result: true } },
-      _count: { select: { questionSessions: true } },
-    },
-  })
+  const can = await adminCan()
+  const [events, contributions, waiting] = await Promise.all([
+    prisma.event.findMany({
+      orderBy: { date: "desc" },
+      select: {
+        id: true,
+        title: true,
+        date: true,
+        type: true,
+        conversationsPage: { select: { id: true, result: true } },
+        _count: { select: { questionSessions: true } },
+      },
+    }),
+    settle(contributionsByEvent(can)),
+    settle(questionsWaiting(can)),
+  ])
 
   const sorted = decodeStored(events).sort((a, b) => {
     if (a.type === "CONVERSATIONS" && b.type !== "CONVERSATIONS") return -1
@@ -45,6 +54,7 @@ export default async function ConversationsAdminPage() {
   return (
     <div className="adm-content">
       <PageHeader title="Conversations" description="Attach a page to run open participation, or open a question session for any event." />
+      <ConversationsBand titles={new Map(sorted.map((e) => [e.id, e.title]))} contributions={contributions} waiting={waiting} />
       <ConversationsTable
         events={sorted.map((event) => ({
           id: event.id,

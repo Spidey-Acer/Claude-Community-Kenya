@@ -71,6 +71,12 @@ export function expandHiddenPhotos(direct: ReadonlySet<string>): Set<string> {
   return hidden
 }
 
+/** How many of the site's own photos are hidden, out of all of them (admin figure). */
+export async function countHiddenSitePhotos(): Promise<{ hidden: number; of: number }> {
+  const hidden = expandHiddenPhotos(await getDirectHiddenPhotoSrcs())
+  return { hidden: PUBLIC_STATIC_PHOTOS.filter((src) => hidden.has(src)).length, of: PUBLIC_STATIC_PHOTOS.length }
+}
+
 /** Public readers must honour the full set, including legacy album references. */
 export async function getHiddenPhotoSrcs(): Promise<Set<string>> {
   return expandHiddenPhotos(await getDirectHiddenPhotoSrcs())
