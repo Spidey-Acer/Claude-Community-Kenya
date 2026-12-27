@@ -246,3 +246,7 @@ a.adm-flow-stage:hover { border-color: var(--adm-muted); }
 .adm-pair .adm-panel-body { flex: 1; align-content: center; }
 .adm-pair > :first-child .adm-panel-body { display: grid; justify-content: stretch; }
 @media (min-width: 1024px) { .adm-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); } }
+/* With no member figures the three counts take the whole column between them. */
+.adm-room-people .adm-figs:only-child { display: flex; flex: 1; flex-direction: column; margin-top: 0; border-top: 0; }
+.adm-room-people .adm-figs:only-child .adm-readout { flex: 1; align-content: center; }
+.adm-room-people .adm-figs:only-child .adm-readout-figure { font-size: 40px; }
