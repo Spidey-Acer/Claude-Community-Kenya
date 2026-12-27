@@ -89,7 +89,9 @@ html .adm.adm .adm-point:focus-visible { outline: none; }
 .adm-bar-track > span, .adm-flow-track > span { display: block; height: 100%; border-radius: 2px; background: var(--series, var(--adm-go-fill)); }
 
 /* ── Stage flow ── */
-.adm-flow-box, .adm-panel-body { container-type: inline-size; }
+/* The parts that change shape by their own width hold it themselves: never a
+ * panel, which would also trap a fixed dialog on older iOS Safari. */
+.adm-contain, .adm-scale { width: 100%; min-width: 0; container-type: inline-size; }
 .adm-room .adm-panel-body { width: 100%; }
 .adm-flow { display: flex; flex-direction: column; gap: 4px; }
 .adm-flow li { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }

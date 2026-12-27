@@ -29,48 +29,50 @@ export function Matrix({ label, corner, columns, rows, empty = "Nothing to count
   if (!rows.length) return <p className="adm-none">{empty}</p>
   const max = Math.max(0, ...rows.flatMap((r) => r.cells))
   return (
-    <table className="adm-matrix" data-cols={columns.length} data-rows={rows.length}>
-      <caption className="adm-sr">{label}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{corner}</th>
-          {columns.map((c) => (
-            <th key={c.label} scope="col">
-              {c.short ? (
-                <>
-                  <span className="adm-matrix-long">{c.label}</span>
-                  <span className="adm-matrix-short" aria-hidden="true">{c.short}</span>
-                  <span className="adm-sr adm-matrix-short">{c.label}</span>
-                </>
-              ) : (
-                c.label
-              )}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.label}>
-            <th scope="row">{row.label}</th>
-            {row.cells.map((n, i) => {
-              const column = columns[i]
-              const amount = n && !column.tone ? Math.ceil((n / max) * 4) : undefined
-              const body = <span className="adm-matrix-cell" data-heat={n ? column.tone : "none"} data-level={amount}>{n}</span>
-              return (
-                <td key={column.label}>
-                  {row.href && n ? (
-                    <Link href={row.href} aria-label={`${row.label}, ${column.label}: ${n}`}>{body}</Link>
-                  ) : (
-                    body
-                  )}
-                </td>
-              )
-            })}
+    <div className="adm-contain">
+      <table className="adm-matrix" data-cols={columns.length} data-rows={rows.length}>
+        <caption className="adm-sr">{label}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{corner}</th>
+            {columns.map((c) => (
+              <th key={c.label} scope="col">
+                {c.short ? (
+                  <>
+                    <span className="adm-matrix-long">{c.label}</span>
+                    <span className="adm-matrix-short" aria-hidden="true">{c.short}</span>
+                    <span className="adm-sr adm-matrix-short">{c.label}</span>
+                  </>
+                ) : (
+                  c.label
+                )}
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              {row.cells.map((n, i) => {
+                const column = columns[i]
+                const amount = n && !column.tone ? Math.ceil((n / max) * 4) : undefined
+                const body = <span className="adm-matrix-cell" data-heat={n ? column.tone : "none"} data-level={amount}>{n}</span>
+                return (
+                  <td key={column.label}>
+                    {row.href && n ? (
+                      <Link href={row.href} aria-label={`${row.label}, ${column.label}: ${n}`}>{body}</Link>
+                    ) : (
+                      body
+                    )}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

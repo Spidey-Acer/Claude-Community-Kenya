@@ -1,15 +1,21 @@
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { hasPermission, type AdminResource, type UserRole } from "@/lib/rbac"
 import type { Can } from "../nav"
+import { ReviewBandView } from "../PeopleBands"
 import { accountsBand, inboxBand, reviewBand, teamBand } from "../people-bands"
 import { flowStages, onlyOne, ageSentence, monthPoints, weekPoints, roleRows } from "../people-bands-math"
 
-const db = vi.hoisted(() => ({ calls: [] as string[], fail: "" }))
+const db = vi.hoisted(() => ({ calls: [] as string[], sql: [] as string[], fail: "" }))
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 vi.mock("@/lib/prisma", () => {
-  const answer = (what: string) => async () => {
+  const answer = (what: string, sql = "") => async () => {
     db.calls.push(what)
-    if (db.fail && what.includes(db.fail)) throw new Error("down")
+    db.sql.push(sql)
+    if (db.fail && (what.includes(db.fail) || sql.includes(db.fail))) throw new Error("down")
     return []
   }
   return {
@@ -18,7 +24,7 @@ vi.mock("@/lib/prisma", () => {
         model === "$queryRaw"
           ? // Raw reads are named by the fixed words passed in, or the table written in the query.
             (sql: TemplateStringsArray, ...values: { sql?: string }[]) =>
-              answer(`raw ${values.find((v) => v.sql)?.sql ?? /FROM (\w+)/.exec(sql.join(" "))![1]}`)()
+              answer(`raw ${values.find((v) => v.sql)?.sql ?? /FROM (\w+)/.exec(sql.join(" "))![1]}`, sql.join("?"))()
           : { groupBy: () => answer(model)() },
     }),
   }
@@ -29,6 +35,7 @@ const can = (role: UserRole): Can => (resource, action) => hasPermission(role, r
 
 beforeEach(() => {
   db.calls = []
+  db.sql = []
   db.fail = ""
 })
 
@@ -61,6 +68,32 @@ describe("band permissions", () => {
     db.fail = "joinApplication"
     const band = await reviewBand("applications", can("ADMIN"), now)
     expect([band!.ages.ok, band!.months.ok, band!.stages.ok]).toEqual([true, true, false])
+  })
+})
+
+describe("months", () => {
+  const byMonth = "YYYY-MM'"
+
+  it("counts 31 December 22:30 UTC in January, as Nairobi does", async () => {
+    await reviewBand("applications", can("ADMIN"), now)
+    await accountsBand(can("ADMIN"))
+    const queries = db.sql.filter((sql) => sql.includes(byMonth))
+    expect(queries).toHaveLength(2)
+    // The database shifts each row three hours before it takes the month.
+    for (const sql of queries) expect(sql).toContain(`to_char("createdAt" + interval '3 hours', 'YYYY-MM')`)
+    const points = monthPoints([{ month: "2027-01", n: 1 }], new Date("2026-12-31T22:30:00Z"))
+    expect(points.at(-1)).toEqual({ label: "Jan 2027", value: 1 })
+  })
+
+  it("leaves the page standing when the month query throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    db.fail = byMonth
+    const band = await reviewBand("applications", can("ADMIN"), now)
+    expect([band!.ages.ok, band!.months.ok, band!.stages.ok]).toEqual([true, false, true])
+    const out = renderToStaticMarkup(createElement(ReviewBandView, { data: band, now }))
+    expect(out).toContain("The counts over time could not load.")
+    expect(out).toContain("Age of the open ones")
+    expect((await accountsBand(can("ADMIN")))!.months.ok).toBe(false)
   })
 })
 
