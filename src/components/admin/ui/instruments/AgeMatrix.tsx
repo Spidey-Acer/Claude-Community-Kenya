@@ -38,8 +38,9 @@ export function Matrix({ label, corner, columns, rows, empty = "Nothing to count
             <th key={c.label} scope="col">
               {c.short ? (
                 <>
-                  <span aria-hidden="true">{c.short}</span>
-                  <span className="adm-sr">{c.label}</span>
+                  <span className="adm-matrix-long">{c.label}</span>
+                  <span className="adm-matrix-short" aria-hidden="true">{c.short}</span>
+                  <span className="adm-sr adm-matrix-short">{c.label}</span>
                 </>
               ) : (
                 c.label

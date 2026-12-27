@@ -33,3 +33,29 @@ export function stages({ started, finished, skipped, joined }: { started: number
     { label: "Joined afterwards", value: joined, gap: finished > joined ? `${finished - joined} did not apply` : "" },
   ]
 }
+
+type Counted = { started: number; finished: number }
+
+/** "4 May", or "4 May 2025" outside this year's run of weeks. */
+const dayMonth = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long" })
+
+/** Weeks, or months when the span is long and mostly empty: a flat line says nothing. */
+export function trendRows(weeks: (Counted & { week: string })[], months: (Counted & { month: string })[], names: string[]) {
+  const quiet = weeks.length > 12 && weeks.filter((w) => w.started === 0).length * 2 > weeks.length
+  if (quiet) {
+    return {
+      by: "month" as const,
+      rows: months.map((m) => {
+        const name = names[Number(m.month.slice(5)) - 1]
+        return { label: `${name} ${m.month.slice(0, 4)}`, axis: name, started: m.started, finished: m.finished }
+      }),
+    }
+  }
+  return {
+    by: "week" as const,
+    rows: weeks.map((w) => {
+      const day = dayMonth.format(new Date(w.week))
+      return { label: `Week of ${day}`, axis: day, started: w.started, finished: w.finished }
+    }),
+  }
+}

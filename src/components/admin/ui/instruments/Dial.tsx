@@ -18,7 +18,7 @@ interface Props {
 }
 
 const SAID: Record<MarkState, string> = { done: "done", off: "called off", next: "next", later: "coming" }
-const FINE = 72
+const WEEK = 7 * 86_400_000
 
 export function Dial({ events, now, size = "full", capacity = null, hrefFor = (id) => `/admin/events/${id}` }: Props) {
   const full = size === "full"
@@ -31,12 +31,19 @@ export function Dial({ events, now, size = "full", capacity = null, hrefFor = (i
     ? `${span}: ${count}. ${next ? `Next is ${next.title} on ${day(next.date)}.` : "Nothing is coming up."}`
     : "No events on this dial yet."
   // The full dial's next event is named under it already; a small one has to say it here.
+  const read = (
+    <>
+      {`${span}: ${count}. `}
+      <span className="adm-fine">Point at a mark to read it.</span>
+      <span className="adm-coarse">Tap a mark to read it.</span>
+    </>
+  )
   const idle = !model.marks.length
     ? "No events on this dial yet."
     : !next
       ? `${span}: ${count}. Nothing is coming up.`
       : full
-        ? `${span}: ${count}. Point at a mark to read it.`
+        ? read
         : `Next: ${next.title} · ${day(next.date)} · ${next.city}`
   const start = next ? eventStart(next.date, next.time) : null
   const full_ = capacity && capacity.of > 0 ? Math.min(1, capacity.guests / capacity.of) : null
@@ -47,16 +54,21 @@ export function Dial({ events, now, size = "full", capacity = null, hrefFor = (i
         <circle className="adm-dial-track" cx="200" cy="200" r={DIAL.ring} />
         {model.passed > 0.5 && <path className="adm-dial-passed" data-draw="" pathLength={1} d={arcPath(DIAL.ring, 0, model.passed)} />}
         {full &&
-          Array.from({ length: FINE }, (_, i) => {
-            const at = (i * 360) / FINE
-            const a = polar(178, at)
-            const b = polar(182, at)
+          Array.from({ length: Math.ceil(model.span / WEEK) }, (_, i) => {
+            const at = ((i * WEEK) / model.span) * 360
+            const a = polar(176, at)
+            const b = polar(181, at)
             return <line key={i} className="adm-tick" data-past={at <= model.passed ? "" : undefined} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
           })}
+        {[0, 90, 180, 270].map((deg) => {
+          const a = polar(108, deg)
+          const b = polar(DIAL.ring - 4, deg)
+          return <line key={deg} className="adm-dial-cross" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+        })}
         <line className="adm-dial-today" x1={polar(DIAL.ring - 9, model.passed).x} y1={polar(DIAL.ring - 9, model.passed).y} x2={polar(DIAL.ring + 9, model.passed).x} y2={polar(DIAL.ring + 9, model.passed).y} />
         {model.months.map((month) => {
-          const a = polar(full ? 174 : 160, month.from)
-          const b = polar(full ? 185 : 170, month.from)
+          const a = polar(full ? 169 : 160, month.from)
+          const b = polar(full ? 186 : 170, month.from)
           const at = polar(199, month.mid)
           return (
             <g key={`${month.label}-${month.from}`} aria-hidden="true">
@@ -65,11 +77,10 @@ export function Dial({ events, now, size = "full", capacity = null, hrefFor = (i
             </g>
           )
         })}
-        <circle className="adm-dial-inner" cx="200" cy="200" r="101" />
         {full_ !== null && (
           <g role="img" aria-label={`${capacity!.guests} of ${capacity!.of} places taken for the next event`}>
-            <circle className="adm-dial-capacity-track" cx="200" cy="200" r="93" />
-            {full_ > 0 && <path className="adm-dial-capacity" data-draw="" pathLength={1} d={arcPath(93, 0, full_ * 360)} />}
+            <circle className="adm-dial-capacity-track" cx="200" cy="200" r="102" />
+            {full_ > 0 && <path className="adm-dial-capacity" data-draw="" pathLength={1} d={arcPath(102, 0, full_ * 360)} />}
           </g>
         )}
         {model.marks.map((mark) => (
@@ -87,7 +98,7 @@ export function Dial({ events, now, size = "full", capacity = null, hrefFor = (i
           </Link>
         ))}
         {full && next && start ? (
-          <Countdown startsAt={start.at.getTime()} endsAt={eventEnd(next.date, next.time)?.getTime() ?? 0} timed={start.timed} now={now.getTime()} />
+          <Countdown startsAt={start.at.getTime()} endsAt={eventEnd(next.date, next.time)?.getTime() ?? 0} timed={start.timed} date={day(next.date).replace(/ \d{4}$/, "")} now={now.getTime()} />
         ) : (
           <g className="adm-core">
             <text x="200" y="208" className="adm-core-big">{model.marks.length}</text>

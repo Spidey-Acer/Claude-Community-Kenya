@@ -101,6 +101,8 @@ export function dialModel<T extends DialEvent>(events: T[], now: Date) {
     marks,
     nextId: next?.id ?? null,
     passed: Math.min(360, Math.max(0, angle(now))),
+    /** The window in milliseconds. */
+    span,
   }
 }
 
@@ -173,3 +175,23 @@ export function pulseWeeks(rows: { day: string; n: number }[], now: Date, weeks 
 
 /** 0 for none, else 1 to 4 against the busiest. */
 export const level = (value: number, max: number) => (value <= 0 || max <= 0 ? 0 : Math.min(4, Math.ceil((value / max) * 4)))
+
+/** What the countdown's rings light. Past 30 days only the hours ring means anything. */
+export function coreRings(ms: number) {
+  const { d, h, m, s } = countdown(ms)
+  return { days: d, hours: h, minutes: m, seconds: s, far: ms > 30 * DAY }
+}
+
+/** Daily rows summed into months, from the first row's month to this one. */
+export function monthlySeries(rows: { day: string; started: number; finished: number }[], now: Date) {
+  if (!rows.length) return []
+  const [year, month] = parts(now)
+  let [y, m] = rows.map((r) => r.day).sort()[0].split("-").map(Number)
+  const out: { month: string; started: number; finished: number }[] = []
+  for (; y < year || (y === year && m <= month); m === 12 ? ((y += 1), (m = 1)) : (m += 1)) {
+    const key = `${y}-${String(m).padStart(2, "0")}`
+    const inside = rows.filter((r) => r.day.startsWith(key))
+    out.push({ month: key, started: inside.reduce((n, r) => n + r.started, 0), finished: inside.reduce((n, r) => n + r.finished, 0) })
+  }
+  return out
+}

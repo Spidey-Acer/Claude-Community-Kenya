@@ -18,12 +18,12 @@
 .adm-dial-small svg { max-width: 160px; }
 .adm .adm-dial-small .adm-core .adm-core-big { font-size: 72px; }
 .adm .adm-dial-small .adm-core .adm-core-unit { font-size: 30px; }
-.adm-dial-track { fill: none; stroke: var(--adm-line); stroke-width: 1.5; }
+.adm-dial-track { fill: none; stroke: var(--adm-line); stroke-width: 5; }
+.adm-dial-passed { fill: none; stroke: var(--adm-l-lit); stroke-width: 5; filter: drop-shadow(0 0 2px var(--adm-go-fill)); }
 .adm-dial-today { stroke: var(--adm-text); stroke-width: 2; }
-.adm-dial-passed { fill: none; stroke: var(--adm-l-lit); stroke-width: 5; filter: drop-shadow(0 0 4px var(--adm-go-fill)); }
-.adm-dial-inner { fill: none; stroke: var(--adm-line-strong); stroke-width: 1; stroke-dasharray: 1 7; }
-.adm-dial-capacity-track { fill: none; stroke: var(--adm-l3); stroke-width: 5; }
-.adm-dial-capacity { fill: none; stroke: var(--adm-wait); stroke-width: 5; }
+.adm-dial-cross { stroke: var(--adm-line-strong); stroke-width: 0.75; opacity: 0.6; }
+.adm-dial-capacity-track { fill: none; stroke: var(--adm-l3); stroke-width: 3; }
+.adm-dial-capacity { fill: none; stroke: var(--adm-go); stroke-width: 3; }
 .adm-dial-month { fill: var(--adm-muted); font-family: var(--font-mono); font-size: 17px; text-anchor: middle; dominant-baseline: central; }
 .adm-mark { cursor: pointer; }
 .adm-mark-dot { stroke: var(--adm-l1); stroke-width: 2; }
@@ -31,16 +31,26 @@
 .adm-mark[data-state="later"] .adm-mark-dot { fill: var(--adm-l1); stroke: var(--adm-go); stroke-width: 2.5; }
 .adm-mark[data-state="off"] .adm-mark-dot { fill: var(--adm-l1); stroke: var(--adm-done); stroke-width: 2; }
 .adm-mark[data-state="next"] .adm-mark-dot { fill: var(--adm-wait); }
-.adm-mark-halo { fill: none; stroke: var(--adm-wait); stroke-width: 2.5; filter: drop-shadow(0 0 4px var(--adm-wait)); animation: adm-breathe 3.2s ease-in-out infinite; }
+.adm-mark-halo { fill: none; stroke: var(--adm-wait); stroke-width: 2.5; filter: drop-shadow(0 0 2px var(--adm-wait)); animation: adm-breathe 3.2s ease-in-out infinite; }
 .adm-dial[data-dim] .adm-mark:not([data-lit]) { opacity: 0.3; }
 .adm-mark[data-lit] .adm-mark-dot, html .adm.adm .adm-mark:focus-visible .adm-mark-dot { stroke: var(--adm-text); stroke-width: 2.5; }
 html .adm.adm .adm-mark:focus-visible { outline: none; }
 .adm-core text { text-anchor: middle; font-family: var(--font-mono); font-variant-numeric: tabular-nums; fill: var(--adm-text); }
-.adm-core .adm-core-big { font-size: 58px; font-weight: 700; }
-.adm-core .adm-core-unit { font-size: 17px; fill: var(--adm-muted); }
-.adm-core .adm-core-clock { font-size: 26px; fill: var(--adm-wait); }
-.adm-core .adm-core-clock[data-only] { font-size: 34px; }
+.adm-core .adm-core-big { font-size: 52px; font-weight: 700; }
+.adm-core .adm-core-big[data-long] { font-size: 28px; }
+.adm-core .adm-core-unit { font-size: 16px; fill: var(--adm-muted); }
+.adm-core .adm-core-clock { font-size: 17px; fill: var(--adm-wait); }
 .adm-core[data-state="now"] .adm-core-big { fill: var(--adm-wait); }
+.adm-ring line { stroke: var(--adm-line); stroke-width: 2; transition: stroke 200ms linear; }
+.adm-ring[data-ring="hours"] line { stroke-width: 6; }
+.adm-ring line[data-lit-tick] { stroke: var(--adm-wait); }
+.adm-ring[data-ring="minutes"] line[data-lit-tick] { stroke: var(--adm-go); }
+.adm-ring[data-ring="hours"] line[data-lit-tick] { stroke: var(--adm-go-fill); }
+.adm-coarse { display: none; }
+@media (pointer: coarse) {
+  .adm-fine { display: none; }
+  .adm-coarse { display: inline; }
+}
 
 /* ── Ring gauge ── */
 .adm-gauge { display: grid; justify-items: center; gap: 4px; margin: 0; }
@@ -80,6 +90,7 @@ html .adm.adm .adm-point:focus-visible { outline: none; }
 
 /* ── Stage flow ── */
 .adm-flow-box, .adm-panel-body { container-type: inline-size; }
+.adm-room .adm-panel-body { width: 100%; }
 .adm-flow { display: flex; flex-direction: column; gap: 4px; }
 .adm-flow li { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .adm-flow-gap { min-height: 18px; padding-left: 12px; border-left: 1px dashed var(--adm-line-strong); margin-left: 8px; font-size: 13px; color: var(--adm-wait); }
@@ -95,9 +106,9 @@ a.adm-flow-stage:hover { border-color: var(--adm-muted); }
   .adm-flow-stage { flex: 1; min-width: 0; }
 }
 
-/* ── Pulse grid ── */
-.adm-pulse svg { display: block; width: 100%; margin: 0 auto; }
-.adm-pulse-months { position: relative; height: 20px; margin: 0 auto; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
+/* ── Pulse grid: the cells take the panel's width at one height ── */
+.adm-pulse svg { display: block; width: 100%; height: 168px; }
+.adm-pulse-months { position: relative; height: 20px; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
 .adm-pulse-months span { position: absolute; top: 0; }
 .adm-cell { fill: var(--adm-l3); }
 .adm-cell[data-level="1"] { fill: var(--adm-l-1); }
@@ -109,6 +120,11 @@ a.adm-flow-stage:hover { border-color: var(--adm-muted); }
 /* ── Matrix ── */
 .adm-matrix { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: 13px; }
 .adm-matrix th { padding: 4px 2px; font-weight: 500; color: var(--adm-muted); overflow-wrap: anywhere; }
+.adm-matrix-long { display: none; }
+@container (min-width: 560px) {
+  .adm-matrix-long { display: inline; }
+  .adm-matrix-short { display: none; }
+}
 .adm-matrix thead th { padding-inline: 0; font-family: var(--font-mono); overflow-wrap: normal; }
 .adm-matrix thead th:first-child, .adm-matrix tbody th { width: 30%; text-align: left; }
 .adm-matrix tbody th { color: var(--adm-text-2); hyphens: auto; }
@@ -130,35 +146,73 @@ a.adm-flow-stage:hover { border-color: var(--adm-muted); }
 .adm-readout { display: grid; gap: 2px; min-width: 0; }
 .adm-readout-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin: 0; }
 .adm-readout-label { font-family: var(--font-mono); font-size: 13px; color: var(--adm-text-2); }
-a.adm-readout-label { color: var(--adm-go); }
+.adm a.adm-readout-label { min-height: 24px; color: var(--adm-text-2); font-weight: 400; }
+.adm a.adm-readout-label:hover, .adm a.adm-readout-label:focus-visible { color: var(--adm-go); text-decoration: underline; }
 .adm-readout-figure { font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .adm .adm-readout-note { margin: 0; font-size: 13px; color: var(--adm-muted); }
 
-/* ── Dashboard layout: dial first, then waiting, community, labs, activity, log ── */
+/* ── Dashboard layout: dial first, then waiting, community, labs, activity, log.
+ * Cells of one row are one height, and every panel fills its cell. ── */
 .adm-room { display: grid; min-width: 0; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "dial" "wait" "people" "labs" "pulse" "log"; }
-.adm-room > * { min-width: 0; align-content: start; }
+.adm-room > * { display: flex; flex-direction: column; min-width: 0; }
+.adm-room .adm-panel { display: flex; flex: 1; flex-direction: column; }
+.adm-room .adm-panel-body { display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; }
 .adm-room-dial { grid-area: dial; }
+/* The oldest rows share whatever height the row has left. */
+.adm-room-wait .adm-panel-flush { display: flex; flex: 1; flex-direction: column; }
+.adm-room-wait .adm-panel-flush > .adm-rows { display: flex; flex: 1; flex-direction: column; }
+.adm-room-wait .adm-panel-flush > .adm-rows > li { display: flex; flex: 1; flex-direction: column; justify-content: center; }
+.adm-room-wait .adm-panel-flush > .adm-rows .adm-row { flex: 1; }
 .adm-room-wait { grid-area: wait; }
 .adm-room-people { grid-area: people; }
 .adm-room-labs { grid-area: labs; }
 .adm-room-pulse { grid-area: pulse; }
 .adm-room-log { grid-area: log; }
-@media (max-width: 767px) { .adm-room-dial .adm-dial svg { max-width: 340px; } }
+.adm-room .adm-dial { display: flex; flex: 1; flex-direction: column; justify-content: center; }
+/* The members trend takes whatever height the row gives Community. */
+.adm-room-people :is(.adm-grow, .adm-grow .adm-readout, .adm-grow .adm-probe) { display: flex; flex: 1; flex-direction: column; }
+.adm-room-people .adm-trend-grid { flex: 1; grid-template-rows: minmax(104px, 1fr) auto; }
+.adm-room-people .adm-trend svg { height: calc(100% - 6px); min-height: 98px; }
+.adm-room-people .adm-trend-y { height: calc(100% - 6px); }
+.adm-figs { margin-top: 12px; border-top: 1px solid var(--adm-line); }
+.adm-figs .adm-readout { padding: 6px 0; }
+.adm-figs .adm-readout + .adm-readout { border-top: 1px solid var(--adm-line); }
+.adm-figs .adm-readout-head { flex-wrap: nowrap; align-items: center; min-height: 32px; }
+.adm-figs .adm-readout-figure { font-size: 22px; }
 /* 1024, not 768: the rail takes 248 of a tablet. */
 @media (min-width: 1024px) {
   .adm-room { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "dial dial" "wait people" "labs labs" "pulse log"; }
+  /* The log takes the activity's height and shows the whole rows that fit: the
+   * rest wrap into a column outside the panel. */
+  .adm-room-log .adm-panel-flush { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .adm .adm-room-log .adm-log { position: absolute; inset: 14px 12px 8px; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; column-gap: 40px; padding: 0; overflow: hidden; }
+  .adm-room-log .adm-log li { width: 100%; }
 }
 @media (min-width: 1280px) {
   .adm-room { grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 3fr); grid-template-areas: "wait dial people" "labs labs labs" "pulse pulse log"; }
 }
-.adm-labs li { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 8px 16px; padding: 10px 12px; border-top: 1px solid var(--adm-line); }
-.adm-labs li:first-child { border-top: 0; }
-.adm-labs dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.adm-labs dt { font-size: 13px; color: var(--adm-muted); }
-.adm-labs dd { margin: 0; font-family: var(--font-mono); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.adm-labs dd small { font-size: 13px; font-weight: 400; color: var(--adm-muted); }
 .adm-room-log .adm-log li { grid-template-columns: minmax(0, 1fr); gap: 0; }
-@media (min-width: 768px) { .adm-labs li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+
+/* ── Labs on one scale ── */
+.adm-scale { display: grid; gap: 4px; }
+.adm-scale-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; margin: 0; font-size: 13px; color: var(--adm-muted); }
+.adm-scale-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.adm-scale-legend [data-key="registered"]::before { content: ""; width: 16px; height: 8px; border: 1px solid var(--adm-muted); border-radius: 2px; }
+.adm-scale-legend [data-key="checked"]::before { content: ""; width: 16px; height: 8px; border-radius: 2px; background: var(--adm-go-fill); }
+.adm-scale li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name figures" "track track"; align-items: center; column-gap: 16px; padding: 4px 0; border-top: 1px solid var(--adm-line); }
+.adm-scale-name { grid-area: name; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.adm-scale-name a { display: inline-flex; align-items: center; min-height: 36px; color: var(--adm-text); font-size: 14px; overflow-wrap: anywhere; }
+.adm-scale-name a:hover { color: var(--adm-go); }
+.adm-scale-track { grid-area: track; height: 14px; }
+.adm-scale-bar { display: block; height: 100%; padding: 1px; border: 1px solid var(--adm-muted); border-radius: 2px; }
+.adm-scale-bar > span { display: block; height: 100%; border-radius: 1px; background: var(--adm-go-fill); }
+.adm-scale-figures { grid-area: figures; display: flex; align-items: baseline; gap: 16px; margin: 0; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); font-variant-numeric: tabular-nums; }
+.adm-scale-figures strong { font-size: 16px; color: var(--adm-text); }
+.adm-scale-projects { min-width: 3ch; text-align: right; font-size: 16px; color: var(--adm-info); }
+@container (min-width: 640px) {
+  .adm-scale li { grid-template-columns: 240px minmax(0, 1fr) 190px; grid-template-areas: "name track figures"; }
+  .adm-scale-figures { justify-content: space-between; }
+}
 
 /* ── Motion: one draw-in per browser session, and the next mark breathes ── */
 .adm [data-power] [data-draw=""] { stroke-dasharray: 1; animation: adm-draw 900ms ease-out both; }
@@ -182,3 +236,10 @@ a.adm-readout-label { color: var(--adm-go); }
 .adm-headline small { display: block; font-size: 13px; color: var(--adm-muted); }
 .adm-lamp { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--adm-muted); }
 .adm-headline[data-on="true"] .adm-lamp { background: var(--adm-signal); box-shadow: var(--adm-glow); }
+
+/* ── Two panels of one height ── */
+.adm-pair { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.adm-pair > * { display: flex; flex-direction: column; }
+.adm-pair .adm-panel-body { flex: 1; align-content: center; }
+.adm-pair > :first-child .adm-panel-body { display: grid; justify-content: stretch; }
+@media (min-width: 1024px) { .adm-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); } }

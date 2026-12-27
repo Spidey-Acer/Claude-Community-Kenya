@@ -5,7 +5,7 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEven
 
 interface Props {
   /** Said when nothing is pointed at. */
-  idle: string
+  idle: ReactNode
   /** The instrument. Its marks carry `data-r` (what to say) and, if they lead somewhere, `data-href`. */
   children: ReactNode
   openLabel?: string

@@ -25,14 +25,14 @@ export function PulseGrid({ label, weeks, unit }: Props) {
 
   return (
     <Probe idle={summary} className="adm-pulse">
-      <div className="adm-pulse-months" style={{ maxWidth: weeks.length * 20 }} aria-hidden="true">
+      <div className="adm-pulse-months" aria-hidden="true">
         {weeks.map((week, w) =>
           week[0].day.slice(8) <= "07" && w < weeks.length - 1 ? (
             <span key={week[0].day} style={{ left: `${(w / weeks.length) * 100}%` }}>{MONTH[Number(week[0].day.slice(5, 7)) - 1]}</span>
           ) : null,
         )}
       </div>
-      <svg viewBox={`0 0 ${weeks.length * CELL} ${7 * CELL}`} style={{ maxWidth: weeks.length * 20 }} role="group" aria-label={`${label}: ${summary}`}>
+      <svg viewBox={`0 0 ${weeks.length * CELL} ${7 * CELL}`} preserveAspectRatio="none" role="group" aria-label={`${label}: ${summary}`}>
         {weeks.map((week, w) => (
           <g key={week[0].day}>
             {week.map((d, i) =>

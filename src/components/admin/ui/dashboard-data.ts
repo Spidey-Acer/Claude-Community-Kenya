@@ -7,7 +7,7 @@ import { oldestNewPartners } from "./partners-waiting"
 import { decodeStored } from "@/lib/input-sanitization"
 
 const LOG_ROWS = 8
-const LABS = 6
+const LABS = 12
 const DAY = 86_400_000
 export const PULSE_WEEKS = 26
 const oldest = { createdAt: "asc" as const }

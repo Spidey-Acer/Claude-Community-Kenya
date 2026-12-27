@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { eventStart } from "@/lib/event-dates"
-import { ageCounts, countdown, dialModel, level, monthlyTotals, niceTicks, pulseWeeks, weeklySeries, type DialEvent } from "../math"
+import { ageCounts, coreRings, countdown, dialModel, level, monthlySeries, monthlyTotals, niceTicks, pulseWeeks, weeklySeries, type DialEvent } from "../math"
 
 const at = (day: string) => new Date(`${day}T00:00:00+03:00`)
 const event = (id: string, day: string, extra: Partial<DialEvent> = {}): DialEvent => ({ id, title: id, city: "Nairobi", date: at(day), time: "5 PM to 8 PM", status: "UPCOMING", ...extra })
@@ -102,5 +102,26 @@ describe("figures", () => {
   it("grades an amount into four steps, nothing for none", () => {
     expect([0, 1, 5, 10].map((v) => level(v, 10))).toEqual([0, 1, 2, 4])
     expect(level(1, 1)).toBe(4)
+  })
+})
+
+describe("the core's rings", () => {
+  const H = 3_600_000
+  it("lights each ring for what is left", () => {
+    expect(coreRings(4 * 24 * H + 10 * H + 30 * 60_000 + 22_000)).toEqual({ days: 4, hours: 10, minutes: 30, seconds: 22, far: false })
+    expect(coreRings(-1)).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 0, far: false })
+  })
+  it("keeps only the hours ring past 30 days", () => {
+    expect(coreRings(30 * 24 * H).far).toBe(false)
+    expect(coreRings(31 * 24 * H).far).toBe(true)
+  })
+})
+
+describe("monthlySeries", () => {
+  it("sums days into months from the first one to this one", () => {
+    const s = monthlySeries([{ day: "2026-05-10", started: 3, finished: 3 }, { day: "2026-05-11", started: 2, finished: 1 }], now)
+    expect(s.map((m) => m.month)).toEqual(["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"])
+    expect(s[0]).toEqual({ month: "2026-05", started: 5, finished: 4 })
+    expect(monthlySeries([], now)).toEqual([])
   })
 })
