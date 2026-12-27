@@ -16,6 +16,8 @@
 /* ── Dial ── */
 .adm-dial svg { display: block; width: 100%; max-width: 520px; margin: 0 auto; overflow: visible; }
 .adm-dial-small svg { max-width: 160px; }
+.adm .adm-dial-small .adm-core .adm-core-big { font-size: 72px; }
+.adm .adm-dial-small .adm-core .adm-core-unit { font-size: 30px; }
 .adm-dial-track { fill: none; stroke: var(--adm-line); stroke-width: 1.5; }
 .adm-dial-today { stroke: var(--adm-text); stroke-width: 2; }
 .adm-dial-passed { fill: none; stroke: var(--adm-l-lit); stroke-width: 5; filter: drop-shadow(0 0 4px var(--adm-go-fill)); }
@@ -107,9 +109,10 @@ a.adm-flow-stage:hover { border-color: var(--adm-muted); }
 /* ── Matrix ── */
 .adm-matrix { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: 13px; }
 .adm-matrix th { padding: 4px 2px; font-weight: 500; color: var(--adm-muted); overflow-wrap: anywhere; }
-.adm-matrix thead th { font-family: var(--font-mono); }
-.adm-matrix thead th:first-child, .adm-matrix tbody th { width: 34%; text-align: left; }
-.adm-matrix tbody th { color: var(--adm-text-2); }
+.adm-matrix thead th { padding-inline: 0; font-family: var(--font-mono); overflow-wrap: normal; }
+.adm-matrix thead th:first-child, .adm-matrix tbody th { width: 30%; text-align: left; }
+.adm-matrix tbody th { color: var(--adm-text-2); hyphens: auto; }
+.adm-matrix[data-cols="3"] thead th:first-child, .adm-matrix[data-cols="3"] tbody th { width: 38%; }
 .adm-matrix td { padding: 0; text-align: center; }
 .adm-matrix a { display: block; }
 .adm-matrix-cell { display: grid; place-items: center; min-height: 44px; border-radius: 2px; background: var(--adm-l2); font-family: var(--font-mono); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--adm-text); }
@@ -141,7 +144,8 @@ a.adm-readout-label { color: var(--adm-go); }
 .adm-room-pulse { grid-area: pulse; }
 .adm-room-log { grid-area: log; }
 @media (max-width: 767px) { .adm-room-dial .adm-dial svg { max-width: 340px; } }
-@media (min-width: 768px) {
+/* 1024, not 768: the rail takes 248 of a tablet. */
+@media (min-width: 1024px) {
   .adm-room { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "dial dial" "wait people" "labs labs" "pulse log"; }
 }
 @media (min-width: 1280px) {
@@ -171,3 +175,6 @@ a.adm-readout-label { color: var(--adm-go); }
 .adm-next { display: grid; justify-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--adm-line); text-align: center; }
 .adm-next p { margin: 0; }
 .adm-room-people .adm-readout + .adm-readout { border-top: 1px solid var(--adm-line); padding-top: 12px; }
+
+/* ── The one plain sentence above a screen's instruments ── */
+.adm .adm-headline { margin: 0; padding: 10px 12px; border-left: 2px solid var(--adm-go); background: var(--adm-l1); font-size: 16px; }

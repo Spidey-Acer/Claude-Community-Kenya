@@ -5,6 +5,8 @@ export interface TrendPoint {
   /** "May 2026", "Week of 11 May". */
   label: string
   value: number
+  /** A shorter name for the ends of the axis. */
+  axis?: string
   /** Added to the readout: "2 new". */
   note?: string
 }
@@ -64,8 +66,8 @@ export function AreaTrend({ label, points, unit, series = 1, empty = "Nothing in
           ))}
         </svg>
         <p className="adm-trend-x" aria-hidden="true">
-          <span>{points[0].label}</span>
-          {points.length > 1 && <span>{last.label}</span>}
+          <span>{points[0].axis ?? points[0].label}</span>
+          {points.length > 1 && <span>{last.axis ?? last.label}</span>}
         </p>
       </div>
       {points.length > 5 && (

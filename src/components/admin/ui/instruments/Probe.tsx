@@ -61,6 +61,8 @@ export function Probe({ idle, children, openLabel = "Open", className }: Props) 
   }
   // Arrows walk the marks of a picture that takes one Tab stop.
   const onKeyDown = (event: KeyboardEvent) => {
+    // A key press is not a finger: Enter opens, even right after a tap.
+    touch.current = false
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
     const from = markAt(event.target)
     if (!step || !from) return

@@ -29,7 +29,7 @@ export function Matrix({ label, corner, columns, rows, empty = "Nothing to count
   if (!rows.length) return <p className="adm-none">{empty}</p>
   const max = Math.max(0, ...rows.flatMap((r) => r.cells))
   return (
-    <table className="adm-matrix">
+    <table className="adm-matrix" data-cols={columns.length}>
       <caption className="adm-sr">{label}</caption>
       <thead>
         <tr>
