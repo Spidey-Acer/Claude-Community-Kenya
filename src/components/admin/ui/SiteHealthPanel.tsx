@@ -27,13 +27,11 @@ export function SiteHealthPanel({ health }: { health: SiteHealth }) {
   return (
     <Panel title="Site health">
       <div className="grid gap-4">
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid gap-x-10 gap-y-4 sm:grid-cols-3">
           {view.checks.map((c) => (
             <li key={c.name} className="grid content-start gap-1">
-              <p className="flex flex-wrap items-center justify-between gap-2">
-                <span className="adm-row-title">{c.name}</span>
-                <Light lamp={c.lamp} word={c.word} />
-              </p>
+              <p className="adm-row-title">{c.name}</p>
+              <p><Light lamp={c.lamp} word={c.word} /></p>
               <p className="adm-row-sub">{c.detail}</p>
             </li>
           ))}
@@ -48,7 +46,7 @@ export function SiteHealthPanel({ health }: { health: SiteHealth }) {
                   <Light lamp={j.lamp} word={j.word} />
                 </p>
                 <p className="adm-row-sub">{[j.last, j.result, j.length].filter(Boolean).join(" · ")}</p>
-                <span className="adm-bar-track" aria-hidden="true">
+                <span className="adm-bar-track" data-tone={TONE[j.lamp]} aria-hidden="true">
                   {j.share > 0 && <span style={{ width: `${j.share * 100}%` }} />}
                 </span>
               </li>

@@ -55,12 +55,12 @@ export function healthView(health: SiteHealth) {
     const failed = migrations?.failedCount ?? 0
     checks.push(
       !migrations
-        ? check("Migrations", "look", "Their status cannot be read.")
+        ? check("Database changes", "look", "Their status cannot be read.")
         : failed
-          ? check("Migrations", "down", `${failed} stopped part way.`)
+          ? check("Database changes", "down", `${failed} stopped part way.`)
           : waiting
-            ? check("Migrations", "look", `${waiting} waiting to be applied.`)
-            : check("Migrations", "fine", "All applied."),
+            ? check("Database changes", "look", `${waiting} waiting to be applied.`)
+            : check("Database changes", "fine", "All applied."),
     )
     const bad = jobs.filter((j) => j.lamp === "down" || j.lamp === "look")
     checks.push(

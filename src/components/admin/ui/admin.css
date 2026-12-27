@@ -243,6 +243,8 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm [data-tone="fail"] { color: var(--adm-fail); }
 .adm [data-tone="info"] { color: var(--adm-info); }
 .adm [data-tone="done"] { color: var(--adm-done); }
+/* A job that failed or is late must not draw a green strip. */
+.adm .adm-bar-track:is([data-tone="fail"], [data-tone="wait"]) > span { background: currentColor; }
 .adm-empty { display: grid; justify-items: center; gap: 10px; padding: 36px 16px; text-align: center; color: var(--adm-text-2); font-size: 14px; }
 .adm-empty img { filter: brightness(0) saturate(100%) invert(82%) sepia(31%) saturate(792%) hue-rotate(82deg) brightness(94%); }
 .adm-stats { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -298,7 +300,7 @@ a.adm-row:active { background: var(--adm-l3); }
   .adm-table td.adm-num { text-align: left; }
   .adm-table td:first-child { flex-basis: 100%; }
   .adm-table td:first-child a { display: block; min-height: 44px; }
-  .adm-table td[data-phone="hide"] { display: none; }
+  .adm-table td[data-phone="hide"], .adm-table td[data-empty] { display: none; }
 }
 
 /* ── Forms, filters, tabs, save bar, toast ── */
