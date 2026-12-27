@@ -9,7 +9,7 @@ import { StageScreen } from "./StageScreen";
  * someone signed in as a judge or organiser; the data route does the check.
  */
 export const metadata: Metadata = {
-  title: "On stage | Claude Community Kenya",
+  title: "On stage",
   robots: { index: false, follow: false },
 };
 
