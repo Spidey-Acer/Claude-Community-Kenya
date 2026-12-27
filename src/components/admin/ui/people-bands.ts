@@ -5,6 +5,8 @@
 import { Prisma } from "@/generated/prisma/client"
 import { decodeStored } from "@/lib/input-sanitization"
 import { prisma } from "@/lib/prisma"
+import { hasPermission, type UserRole } from "@/lib/rbac"
+import type { Session } from "next-auth"
 import type { Can } from "./nav"
 import { settle } from "./settle"
 
@@ -20,6 +22,12 @@ const REVIEW_OPEN = Prisma.raw("status IN ('PENDING', 'UNDER_REVIEW')")
 const INBOX = {
   contact: { from: "contact_messages", open: Prisma.raw("status IN ('UNREAD', 'READ')") },
   reports: { from: "content_reports", open: Prisma.raw("status = 'OPEN'") },
+}
+
+/** The permission check of the signed-in role, as the menu uses it. */
+export function canFor(session: Session | null): Can {
+  const role = (session?.user as { role?: string } | undefined)?.role as UserRole
+  return (resource, action) => hasPermission(role, resource, action)
 }
 
 /** Under 1 week, 1 to 3 weeks, over 3 weeks: the same cuts as `ageCounts`. */
@@ -78,7 +86,7 @@ export async function teamBand(can: Can) {
   }
 }
 
-export async function accountsBand(can: Can, now: Date) {
+export async function accountsBand(can: Can) {
   if (!can("users", "view")) return null
   const [roles, months] = await Promise.all([
     settle((async () => (await prisma.user.groupBy({ by: ["role"], _count: count })).map((r) => ({ role: r.role as string, n: r._count._all })))()),

@@ -42,7 +42,7 @@ describe("band permissions", () => {
     ["contact", (c) => inboxBand("contact", c, now), 2],
     ["reports", (c) => inboxBand("reports", c, now), 2],
     ["team", (c) => teamBand(c), 1],
-    ["users", (c) => accountsBand(c, now), 2],
+    ["users", (c) => accountsBand(c), 2],
   ]
   it.each(bands)("%s reads nothing for a role that may not view it", async (resource, read, calls) => {
     for (const role of ["SUPER_ADMIN", "ADMIN", "MODERATOR", "MEMBER"] as const) {

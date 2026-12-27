@@ -11,6 +11,8 @@ import { MigrationsPanel } from "@/components/admin/MigrationsPanel"
 import { SOCIAL_PLATFORM_DB_FIELD, SOCIAL_PLATFORM_KEYS, type SocialPlatformKey } from "@/lib/social-links-schema"
 import { requireAdminSession } from "@/lib/auth-helpers"
 import { decodeStored } from "@/lib/input-sanitization"
+import { accountsBand, canFor } from "@/components/admin/ui/people-bands"
+import { AccountsBandView } from "@/components/admin/ui/PeopleBands"
 import { DashboardFailed } from "@/components/admin/ui/DashboardFailed"
 import { settle } from "@/components/admin/ui/settle"
 import { SiteHealthPanel } from "@/components/admin/ui/SiteHealthPanel"
@@ -29,6 +31,9 @@ export default async function SettingsPage() {
 
   // Only a super admin gets this far, one of the two roles /api/admin/ops allows.
   const healthRead = settle(getSiteHealth({ migrationNames: false }))
+
+  const now = new Date()
+  const bandRead = accountsBand(canFor(session))
 
   // Fetch site stats for the editor
   let siteStats = await prisma.siteSettings.findUnique({
@@ -72,10 +77,12 @@ export default async function SettingsPage() {
   })
 
   const health = await healthRead
+  const band = await bandRead
 
   return (
     <div className="adm-content">
       <PageHeader title="Settings" />
+        <AccountsBandView data={band} now={now} />
         {health.ok ? <SiteHealthPanel health={health.value} /> : <DashboardFailed what="Site health" />}
         {/* Community Stats Editor */}
         <SiteStatsEditor
