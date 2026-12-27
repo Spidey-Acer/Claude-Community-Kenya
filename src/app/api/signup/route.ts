@@ -3,9 +3,10 @@ import { z } from "zod"
 import bcrypt from "bcryptjs"
 import crypto from "crypto"
 import { prisma } from "@/lib/prisma"
+import { personName } from "@/lib/person-name"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { zodSanitizeEmail, zodSanitizeString } from "@/lib/input-sanitization"
+import { zodSanitizeEmail } from "@/lib/input-sanitization"
 import { sendEmailVerificationEmail } from "@/lib/email"
 import { REQUIRE_EMAIL_VERIFICATION } from "@/lib/email-verification"
 import { hashVerificationToken } from "@/lib/reset-token"
@@ -13,8 +14,8 @@ import { hashVerificationToken } from "@/lib/reset-token"
 const VERIFICATION_TTL_HOURS = 24
 
 const signupSchema = z.object({
-  firstName: z.string().min(1).max(60).transform(zodSanitizeString),
-  lastName: z.string().min(1).max(60).transform(zodSanitizeString),
+  firstName: personName(1, 60),
+  lastName: personName(1, 60),
   email: z.string().email().transform(zodSanitizeEmail),
   password: z
     .string()

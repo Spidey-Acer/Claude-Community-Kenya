@@ -3,13 +3,14 @@ import { z } from "zod"
 import bcrypt from "bcryptjs"
 import { checkApiPermission } from "@/lib/rbac"
 import { prisma } from "@/lib/prisma"
+import { NAME_MESSAGE, personName } from "@/lib/person-name"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
-import { zodSanitizeString, zodSanitizeEmail } from "@/lib/input-sanitization"
+import { zodSanitizeEmail } from "@/lib/input-sanitization"
 
 const createUserSchema = z.object({
-  firstName: z.string().min(1).max(100).transform(zodSanitizeString),
-  lastName: z.string().min(1).max(100).transform(zodSanitizeString),
+  firstName: personName(1, 100),
+  lastName: personName(1, 100),
   email: z.string().email().transform(zodSanitizeEmail),
   password: z.string().min(8, "Password must be at least 8 characters"),
   role: z.enum(["ADMIN", "MODERATOR", "MEMBER"]),
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
   const validation = createUserSchema.safeParse(body)
   if (!validation.success) {
     return NextResponse.json(
-      { success: false, error: "Validation failed", details: validation.error.issues },
+      { success: false, error: validation.error.issues.find((i) => i.message === NAME_MESSAGE)?.message ?? "Validation failed", details: validation.error.issues },
       { status: 400 }
     )
   }

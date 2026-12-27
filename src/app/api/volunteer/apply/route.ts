@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
+import { personName } from "@/lib/person-name"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits, allowFormMails } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
@@ -26,7 +27,7 @@ const lenientUrl = z
   .transform((v) => (v ? zodSanitizeUrl(v) : undefined))
 
 const volunteerSchema = z.object({
-  name: z.string().min(2).max(100).transform(zodSanitizeString),
+  name: personName(2, 100),
   email: z.string().email().transform(zodSanitizeEmail),
   phone: z.string().max(20).optional().transform(v => v ? zodSanitizeString(v) : undefined),
   role: z.nativeEnum(VolunteerRole),

@@ -2,17 +2,17 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { personName } from "@/lib/person-name"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits, perMember } from "@/lib/rate-limit"
 import {
-  zodSanitizeString,
   zodSanitizePhoneNumber,
   zodSanitizeUrl,
 } from "@/lib/input-sanitization"
 
 const profileSchema = z.object({
-  firstName: z.string().min(1).max(60).transform(zodSanitizeString),
-  lastName: z.string().min(1).max(60).transform(zodSanitizeString),
+  firstName: personName(1, 60),
+  lastName: personName(1, 60),
   phone: z
     .string()
     .max(20)
