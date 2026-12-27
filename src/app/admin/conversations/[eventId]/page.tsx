@@ -5,7 +5,7 @@ import { ConversationsManager } from "@/components/admin/conversations/Conversat
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { requireAdminSession } from "@/lib/auth-helpers"
-import { decodeStored } from "@/lib/input-sanitization"
+import { decodeForEdit } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -31,7 +31,7 @@ export default async function ConversationsManagePage({
     },
   })
   if (!row) notFound()
-  const event = decodeStored(row)
+  const event = decodeForEdit(row)
 
   const { conversationsPage, questionSessions, ...eventFields } = event
 

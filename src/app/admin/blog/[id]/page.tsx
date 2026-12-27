@@ -7,6 +7,7 @@ import { Panel } from "@/components/admin/ui/Panel"
 import { RecordLayout } from "@/components/admin/ui/RecordLayout"
 import { StatusBadge } from "@/components/admin/ui/StatusBadge"
 import { requireAdminSession } from "@/lib/auth-helpers"
+import { decodeStored } from "@/lib/input-sanitization"
 import { prisma } from "@/lib/prisma"
 import { formatDate } from "@/lib/utils"
 import { DeleteBlogButton } from "./DeleteBlogButton"
@@ -16,8 +17,9 @@ export const dynamic = "force-dynamic"
 export default async function BlogPostDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminSession()
   const { id } = await params
-  const post = await prisma.blogPost.findUnique({ where: { id } })
-  if (!post) notFound()
+  const row = await prisma.blogPost.findUnique({ where: { id } })
+  if (!row) notFound()
+  const post = decodeStored(row)
 
   const tags = Array.isArray(post.tags) ? (post.tags as string[]) : []
   const day = (d: Date | null) => (d ? formatDate(d.toISOString()) : null)
