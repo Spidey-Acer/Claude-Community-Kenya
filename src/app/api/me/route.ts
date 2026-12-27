@@ -2,17 +2,19 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { isPlainName, NAME_MESSAGE } from "@/lib/person-name"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits, perMember } from "@/lib/rate-limit"
 import {
-  zodSanitizeString,
   zodSanitizePhoneNumber,
+  zodSanitizeString,
+  decodeHtmlEntities,
   zodSanitizeUrl,
 } from "@/lib/input-sanitization"
 
 const profileSchema = z.object({
-  firstName: z.string().min(1).max(60).transform(zodSanitizeString),
-  lastName: z.string().min(1).max(60).transform(zodSanitizeString),
+  firstName: z.string().min(1).max(60),
+  lastName: z.string().min(1).max(60),
   phone: z
     .string()
     .max(20)
@@ -60,7 +62,25 @@ export async function PATCH(request: NextRequest) {
     )
   }
 
-  const { firstName, lastName, phone, imageUrl } = parsed.data
+  const { phone, imageUrl } = parsed.data
+
+  // The name rule is for a changed name only: the form always sends both, and a
+  // member whose older name breaks it must still save a phone number or photo.
+  if (!isPlainName(parsed.data.firstName) || !isPlainName(parsed.data.lastName)) {
+    const stored = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { firstName: true, lastName: true },
+    })
+    const same = (a: string, b?: string) => zodSanitizeString(decodeHtmlEntities(a)) === zodSanitizeString(decodeHtmlEntities(b ?? ""))
+    const changedToRefused = (["firstName", "lastName"] as const).some(
+      (key) => !isPlainName(parsed.data[key]) && !same(parsed.data[key], stored?.[key]),
+    )
+    if (changedToRefused) {
+      return NextResponse.json({ success: false, error: NAME_MESSAGE }, { status: 400 })
+    }
+  }
+  const firstName = zodSanitizeString(parsed.data.firstName)
+  const lastName = zodSanitizeString(parsed.data.lastName)
 
   await prisma.user.update({
     where: { email: session.user.email },

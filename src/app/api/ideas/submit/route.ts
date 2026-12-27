@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
+import { personName } from "@/lib/person-name"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits, allowFormMails } from "@/lib/rate-limit"
 import { zodSanitizeString, zodSanitizeEmail, zodSanitizeUrl, zodSanitizeMultilineText } from "@/lib/input-sanitization"
@@ -17,7 +18,7 @@ const ideaSchema = z.object({
   seekingRoles: z.array(z.enum(SEEKING_ROLES)).min(1),
   techStack: z.array(z.string().max(50).transform(zodSanitizeString)).max(10).optional(),
   timeline: z.string().max(200).optional().transform(v => v ? zodSanitizeString(v) : undefined),
-  contactName: z.string().min(2).max(100).transform(zodSanitizeString),
+  contactName: personName(2, 100),
   contactEmail: z.string().email().transform(zodSanitizeEmail),
   linkedIn: z.string().url().optional().transform(v => v ? zodSanitizeUrl(v) : undefined),
   github: z.string().url().optional().transform(v => v ? zodSanitizeUrl(v) : undefined),

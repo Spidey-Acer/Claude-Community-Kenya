@@ -234,8 +234,8 @@ export async function sendSpeakerApplicationNotification(data: {
   const applicantHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Application Received — Claude Community Kenya</h2>
-      <p>Hi ${esc(data.name)},</p>
-      <p>We've received your speaker application for <strong>"${esc(data.topic)}"</strong>.</p>
+      <p>Hi there,</p>
+      <p>We've received your talk proposal.</p>
       <p>Our team will review it and get back to you within 5 business days.</p>
       <p>In the meantime, join our community on <a href="https://discord.gg/CkD9QWjsHm" style="color:#00ff41;">Discord</a>.</p>
       <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
@@ -303,8 +303,8 @@ export async function sendIdeaSubmissionNotification(data: {
   const applicantHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Idea Received — Claude Community Kenya</h2>
-      <p>Hi ${esc(data.name)},</p>
-      <p>We've received your submission for <strong>"${esc(data.title)}"</strong>.</p>
+      <p>Hi there,</p>
+      <p>We've received your idea.</p>
       <p>We'll review it and reach out if we can help connect you with collaborators or resources.</p>
       <p>Join our <a href="https://discord.gg/CkD9QWjsHm" style="color:#00ff41;">Discord community</a> to connect with other builders now.</p>
       <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
@@ -319,46 +319,6 @@ export async function sendIdeaSubmissionNotification(data: {
     allowed.confirmation && sendEmail({
       to: data.email,
       subject: "Your Idea Submission — Claude Community Kenya",
-      html: applicantHtml,
-    }),
-  ])
-  return adminSent
-}
-
-export async function sendProjectSubmissionNotification(data: {
-  name: string
-  email: string
-  projectName: string
-  status: string
-}): Promise<boolean> {
-  const adminHtml = `
-    <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
-      <h2 style="color:#00ff41;">New Project Submission</h2>
-      <p><strong>Project:</strong> ${esc(data.projectName)}</p>
-      <p><strong>Status:</strong> ${esc(data.status)}</p>
-      <p><strong>Submitted by:</strong> ${esc(data.name)} &lt;${esc(data.email)}&gt;</p>
-      <p><a href="${APP_URL}/admin" style="color:#00ff41;">Review in Admin Dashboard →</a></p>
-    </div>
-  `
-  const applicantHtml = `
-    <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
-      <h2 style="color:#00ff41;">Project Received — Claude Community Kenya</h2>
-      <p>Hi ${esc(data.name)},</p>
-      <p>We've received your submission for <strong>"${esc(data.projectName)}"</strong>.</p>
-      <p>We'll review it and feature it on our Projects page once approved.</p>
-      <p>Join our <a href="https://discord.gg/CkD9QWjsHm" style="color:#00ff41;">Discord community</a> to connect with other builders.</p>
-      <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
-    </div>
-  `
-  const [adminSent] = await Promise.all([
-    sendEmail({
-      to: EMAIL_TO_ADMIN,
-      subject: `New Project Submission: ${data.projectName.slice(0, 100)} — ${data.name}`,
-      html: adminHtml,
-    }),
-    sendEmail({
-      to: data.email,
-      subject: "Your Project Submission — Claude Community Kenya",
       html: applicantHtml,
     }),
   ])
@@ -426,7 +386,7 @@ export async function sendJoinApplicationNotification(data: {
   const applicantHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Welcome to Claude Community Kenya!</h2>
-      <p>Hi ${esc(data.name)},</p>
+      <p>Hi there,</p>
       <p>${esc(copy.opening)}</p>
       <p style="margin:24px 0;">
         <a href="https://discord.gg/CkD9QWjsHm" style="display:inline-block;background:#00ff41;color:#0a0a0a;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;">Join Discord →</a>
@@ -470,7 +430,7 @@ export async function sendVolunteerApplicationNotification(data: {
   const applicantHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Volunteer Application Received — Claude Community Kenya</h2>
-      <p>Hi ${esc(data.name)},</p>
+      <p>Hi there,</p>
       <p>We've received your volunteer application for the <strong>${esc(roleLabel)}</strong> role.</p>
       <p>Our team will review it and get back to you soon.</p>
       <p>In the meantime, join our community on <a href="https://discord.gg/CkD9QWjsHm" style="color:#00ff41;">Discord</a>.</p>
@@ -501,7 +461,7 @@ export async function sendEmailVerificationEmail(data: {
   const html = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Verify your email</h2>
-      <p>Hi ${esc(data.firstName)},</p>
+      <p>Hi there,</p>
       <p>Welcome to Claude Community Kenya. Tap the button below to verify your email address. This link expires in ${data.expiresInHours} hours.</p>
       <p style="margin:24px 0;">
         <a href="${data.verifyUrl}" style="display:inline-block;background:#00ff41;color:#0a0a0a;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;">Verify Email</a>
@@ -527,7 +487,7 @@ export async function sendPasswordResetEmail(data: {
   const html = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Reset your password</h2>
-      <p>Hi ${esc(data.firstName)},</p>
+      <p>Hi there,</p>
       <p>We received a request to reset your password. Click the button below to choose a new one. This link expires in ${data.expiresInMinutes} minutes.</p>
       <p style="margin:24px 0;">
         <a href="${data.resetUrl}" style="display:inline-block;background:#00ff41;color:#0a0a0a;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;">Reset Password</a>
