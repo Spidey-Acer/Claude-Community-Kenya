@@ -12,6 +12,6 @@ describe("dashboard panels", () => {
 
   it("settles every query the page makes", () => {
     const page = readFileSync(fileURLToPath(new URL("../../../../app/admin/page.tsx", import.meta.url)), "utf8")
-    for (const call of ["getWaiting(", "getNextEvent(", "getFigures(", "getLog("]) expect(page).toContain(`settle(${call}`)
+    for (const call of ["getWaiting(", "getSeason(", "getCommunity(", "getLabs(", "getActivity(", "getLog("]) expect(page).toContain(`settle(${call}`)
   })
 })

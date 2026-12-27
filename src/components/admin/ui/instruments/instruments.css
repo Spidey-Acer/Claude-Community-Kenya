@@ -1,0 +1,173 @@
+/* The instruments. Colours are the tokens of ../admin.css. */
+
+.adm-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.adm-none { margin: 0; padding: 14px 0; font-size: 14px; color: var(--adm-text-2); }
+.adm-probe { min-width: 0; }
+.adm .adm-probe-out { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 10px; min-height: 44px; margin: 0; text-align: center; font-family: var(--font-sans); font-size: 13px; color: var(--adm-muted); }
+.adm .adm-probe-out[data-on] { color: var(--adm-text); }
+.adm-probe [data-r] { outline: none; }
+.adm [data-series="1"] { --series: var(--adm-s1); }
+.adm [data-series="2"] { --series: var(--adm-s2); }
+.adm [data-series="3"] { --series: var(--adm-s3); }
+.adm-tick { stroke: var(--adm-line-strong); stroke-width: 1; opacity: 0.55; }
+.adm-tick[data-past] { stroke: var(--adm-go); opacity: 0.75; }
+.adm-tick[data-strong] { stroke-width: 2; opacity: 1; }
+
+/* ── Dial ── */
+.adm-dial svg { display: block; width: 100%; max-width: 520px; margin: 0 auto; overflow: visible; }
+.adm-dial-small svg { max-width: 160px; }
+.adm-dial-track { fill: none; stroke: var(--adm-line); stroke-width: 1.5; }
+.adm-dial-today { stroke: var(--adm-text); stroke-width: 2; }
+.adm-dial-passed { fill: none; stroke: var(--adm-l-lit); stroke-width: 5; filter: drop-shadow(0 0 4px var(--adm-go-fill)); }
+.adm-dial-inner { fill: none; stroke: var(--adm-line-strong); stroke-width: 1; stroke-dasharray: 1 7; }
+.adm-dial-capacity-track { fill: none; stroke: var(--adm-l3); stroke-width: 5; }
+.adm-dial-capacity { fill: none; stroke: var(--adm-wait); stroke-width: 5; }
+.adm-dial-month { fill: var(--adm-muted); font-family: var(--font-mono); font-size: 17px; text-anchor: middle; dominant-baseline: central; }
+.adm-mark { cursor: pointer; }
+.adm-mark-dot { stroke: var(--adm-l1); stroke-width: 2; }
+.adm-mark[data-state="done"] .adm-mark-dot { fill: var(--adm-go); }
+.adm-mark[data-state="later"] .adm-mark-dot { fill: var(--adm-l1); stroke: var(--adm-go); stroke-width: 2.5; }
+.adm-mark[data-state="off"] .adm-mark-dot { fill: var(--adm-l1); stroke: var(--adm-done); stroke-width: 2; }
+.adm-mark[data-state="next"] .adm-mark-dot { fill: var(--adm-wait); }
+.adm-mark-halo { fill: none; stroke: var(--adm-wait); stroke-width: 2.5; filter: drop-shadow(0 0 4px var(--adm-wait)); animation: adm-breathe 3.2s ease-in-out infinite; }
+.adm-dial[data-dim] .adm-mark:not([data-lit]) { opacity: 0.3; }
+.adm-mark[data-lit] .adm-mark-dot, html .adm.adm .adm-mark:focus-visible .adm-mark-dot { stroke: var(--adm-text); stroke-width: 2.5; }
+html .adm.adm .adm-mark:focus-visible { outline: none; }
+.adm-core text { text-anchor: middle; font-family: var(--font-mono); font-variant-numeric: tabular-nums; fill: var(--adm-text); }
+.adm-core .adm-core-big { font-size: 58px; font-weight: 700; }
+.adm-core .adm-core-unit { font-size: 17px; fill: var(--adm-muted); }
+.adm-core .adm-core-clock { font-size: 26px; fill: var(--adm-wait); }
+.adm-core .adm-core-clock[data-only] { font-size: 34px; }
+.adm-core[data-state="now"] .adm-core-big { fill: var(--adm-wait); }
+
+/* ── Ring gauge ── */
+.adm-gauge { display: grid; justify-items: center; gap: 4px; margin: 0; }
+.adm-gauge svg { width: 132px; height: 132px; }
+.adm-gauge-track { fill: none; stroke: var(--adm-l3); stroke-width: 8; }
+.adm-gauge-arc { fill: none; stroke: var(--adm-go); stroke-width: 8; filter: drop-shadow(0 0 4px var(--adm-go-fill)); }
+.adm-gauge-figure { fill: var(--adm-text); font-family: var(--font-mono); font-size: 22px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.adm-gauge figcaption { display: grid; justify-items: center; font-size: 13px; color: var(--adm-muted); }
+.adm-gauge figcaption strong { font-family: var(--font-mono); font-size: 16px; color: var(--adm-text); }
+
+/* ── Area trend ── */
+.adm-trend-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+.adm-trend-y { position: relative; min-width: 3ch; height: 104px; margin: 6px 0 0; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.adm-trend-y li { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
+.adm-trend svg { display: block; width: 100%; height: 104px; margin-top: 6px; overflow: visible; }
+.adm-trend svg * { vector-effect: non-scaling-stroke; }
+.adm-trend-rule { stroke: var(--adm-line); stroke-width: 1; }
+.adm-trend-fill { fill: var(--series); opacity: 0.16; }
+.adm-trend-line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; }
+.adm-trend-end { stroke: var(--series); stroke-width: 7; stroke-linecap: round; }
+.adm-point rect { fill: transparent; }
+.adm-cross { stroke: var(--adm-text-2); stroke-width: 1; opacity: 0; fill: none; }
+.adm-cross-dot { stroke: var(--adm-text); stroke-width: 9; stroke-linecap: round; }
+.adm-point[data-lit] .adm-cross, .adm-point:focus-visible .adm-cross { opacity: 1; }
+html .adm.adm .adm-point:focus-visible { outline: none; }
+.adm-trend-x { grid-column: 2; display: flex; justify-content: space-between; margin: 6px 0 0; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
+
+/* ── Bar rows ── */
+.adm-bars { display: grid; gap: 2px; }
+.adm-bars li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 10px; padding: 6px 0; color: var(--adm-text); font-size: 14px; }
+.adm-bars li > a { min-height: 44px; align-content: center; }
+.adm-bars li > a:hover .adm-bar-label { color: var(--adm-go); }
+.adm-bar-label { overflow-wrap: anywhere; }
+.adm-bar-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.adm-bar-track, .adm-flow-track { grid-column: 1 / -1; display: block; height: 8px; border-radius: 2px; background: var(--adm-l3); overflow: hidden; }
+.adm-bar-track > span, .adm-flow-track > span { display: block; height: 100%; border-radius: 2px; background: var(--series, var(--adm-go-fill)); }
+
+/* ── Stage flow ── */
+.adm-flow-box, .adm-panel-body { container-type: inline-size; }
+.adm-flow { display: flex; flex-direction: column; gap: 4px; }
+.adm-flow li { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.adm-flow-gap { min-height: 18px; padding-left: 12px; border-left: 1px dashed var(--adm-line-strong); margin-left: 8px; font-size: 13px; color: var(--adm-wait); }
+.adm-flow-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 6px 10px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--adm-line); border-radius: 4px; background: var(--adm-l2); color: var(--adm-text); }
+a.adm-flow-stage:hover { border-color: var(--adm-muted); }
+.adm-flow-value { font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.adm-flow-label { font-size: 13px; color: var(--adm-text-2); }
+@container (min-width: 640px) {
+  .adm-flow { flex-direction: row; align-items: stretch; gap: 0; }
+  .adm-flow li { flex-direction: row; align-items: center; gap: 0; }
+  .adm-flow li:first-child { flex: 0.7; }
+  .adm-flow-gap { flex: 0 0 104px; margin: 0; padding: 0 6px 2px; border-left: 0; border-bottom: 1px dashed var(--adm-line-strong); text-align: center; }
+  .adm-flow-stage { flex: 1; min-width: 0; }
+}
+
+/* ── Pulse grid ── */
+.adm-pulse svg { display: block; width: 100%; margin: 0 auto; }
+.adm-pulse-months { position: relative; height: 20px; margin: 0 auto; font-family: var(--font-mono); font-size: 13px; color: var(--adm-muted); }
+.adm-pulse-months span { position: absolute; top: 0; }
+.adm-cell { fill: var(--adm-l3); }
+.adm-cell[data-level="1"] { fill: var(--adm-l-1); }
+.adm-cell[data-level="2"] { fill: var(--adm-l-2); }
+.adm-cell[data-level="3"] { fill: var(--adm-l-3); }
+.adm-cell[data-level="4"] { fill: var(--adm-go); }
+.adm-cell[data-lit], html .adm.adm .adm-cell:focus-visible { stroke: var(--adm-text); stroke-width: 1.5; outline: none; }
+
+/* ── Matrix ── */
+.adm-matrix { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: 13px; }
+.adm-matrix th { padding: 4px 2px; font-weight: 500; color: var(--adm-muted); overflow-wrap: anywhere; }
+.adm-matrix thead th { font-family: var(--font-mono); }
+.adm-matrix thead th:first-child, .adm-matrix tbody th { width: 34%; text-align: left; }
+.adm-matrix tbody th { color: var(--adm-text-2); }
+.adm-matrix td { padding: 0; text-align: center; }
+.adm-matrix a { display: block; }
+.adm-matrix-cell { display: grid; place-items: center; min-height: 44px; border-radius: 2px; background: var(--adm-l2); font-family: var(--font-mono); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--adm-text); }
+.adm-matrix-cell[data-heat="none"] { background: transparent; box-shadow: inset 0 0 0 1px var(--adm-line); color: var(--adm-muted); font-weight: 400; }
+.adm-matrix-cell[data-heat="calm"] { box-shadow: inset 0 -3px 0 var(--adm-line-strong); }
+.adm-matrix-cell[data-heat="wait"] { box-shadow: inset 0 -3px 0 var(--adm-wait); color: var(--adm-wait); }
+.adm-matrix-cell[data-heat="fail"] { box-shadow: inset 0 -3px 0 var(--adm-fail); color: var(--adm-fail); }
+.adm-matrix-cell[data-level="1"] { background: var(--adm-l3); }
+.adm-matrix-cell[data-level="2"] { background: var(--adm-l-1); }
+.adm-matrix-cell[data-level="3"] { background: var(--adm-l-2); }
+.adm-matrix-cell[data-level="4"] { background: var(--adm-l-3); color: var(--adm-on-fill); }
+.adm-matrix a:hover .adm-matrix-cell { background: var(--adm-l3); }
+
+/* ── Readout ── */
+.adm-readout { display: grid; gap: 2px; min-width: 0; }
+.adm-readout-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin: 0; }
+.adm-readout-label { font-family: var(--font-mono); font-size: 13px; color: var(--adm-text-2); }
+a.adm-readout-label { color: var(--adm-go); }
+.adm-readout-figure { font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.adm .adm-readout-note { margin: 0; font-size: 13px; color: var(--adm-muted); }
+
+/* ── Dashboard layout: dial first, then waiting, community, labs, activity, log ── */
+.adm-room { display: grid; min-width: 0; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "dial" "wait" "people" "labs" "pulse" "log"; }
+.adm-room > * { min-width: 0; align-content: start; }
+.adm-room-dial { grid-area: dial; }
+.adm-room-wait { grid-area: wait; }
+.adm-room-people { grid-area: people; }
+.adm-room-labs { grid-area: labs; }
+.adm-room-pulse { grid-area: pulse; }
+.adm-room-log { grid-area: log; }
+@media (max-width: 767px) { .adm-room-dial .adm-dial svg { max-width: 340px; } }
+@media (min-width: 768px) {
+  .adm-room { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "dial dial" "wait people" "labs labs" "pulse log"; }
+}
+@media (min-width: 1280px) {
+  .adm-room { grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 3fr); grid-template-areas: "wait dial people" "labs labs labs" "pulse pulse log"; }
+}
+.adm-labs li { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 8px 16px; padding: 10px 12px; border-top: 1px solid var(--adm-line); }
+.adm-labs li:first-child { border-top: 0; }
+.adm-labs dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.adm-labs dt { font-size: 13px; color: var(--adm-muted); }
+.adm-labs dd { margin: 0; font-family: var(--font-mono); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-labs dd small { font-size: 13px; font-weight: 400; color: var(--adm-muted); }
+.adm-room-log .adm-log li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+@media (min-width: 768px) { .adm-labs li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+
+/* ── Motion: one draw-in per browser session, and the next mark breathes ── */
+.adm [data-power] [data-draw=""] { stroke-dasharray: 1; animation: adm-draw 900ms ease-out both; }
+.adm [data-power] [data-draw="wipe"] { animation: adm-wipe 900ms ease-out both; }
+@keyframes adm-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes adm-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes adm-breathe { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .adm-mark-halo { opacity: 0.8; filter: none; }
+  .adm-dial-passed, .adm-gauge-arc { filter: none; }
+}
+
+/* ── The next event under the dial ── */
+.adm-next { display: grid; justify-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--adm-line); text-align: center; }
+.adm-next p { margin: 0; }
+.adm-room-people .adm-readout + .adm-readout { border-top: 1px solid var(--adm-line); padding-top: 12px; }
