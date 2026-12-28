@@ -80,7 +80,8 @@ describe("POST /api/signup answers", () => {
     const taken = await answer(await POST(signup()))
 
     expect(taken).toEqual(fresh)
-    // The slow hash runs on both paths, so timing does not tell them apart.
+    // The slow hash runs on both paths. The mail call runs for a new address
+    // only, so timing can still differ, and a refused mail answers differently.
     expect(bcrypt.hash).toHaveBeenCalledTimes(2)
     expect(prisma.user.create).toHaveBeenCalledTimes(1)
   })

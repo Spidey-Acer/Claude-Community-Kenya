@@ -9,7 +9,7 @@ import { FormAlert } from "@/components/karibu/auth-form";
 import { Button } from "@/components/karibu/kit";
 import { safeCallback, withCallback } from "@/lib/guest/links";
 
-type Status = "verifying" | "success" | "error";
+type Status = "verifying" | "success" | "error" | "sign-in";
 
 function VerifyInner() {
   const searchParams = useSearchParams();
@@ -41,6 +41,10 @@ function VerifyInner() {
           body: JSON.stringify({ token }),
         });
         const json = await res.json();
+        if (res.status === 401) {
+          setStatus("sign-in");
+          return;
+        }
         if (!res.ok || !json.success) {
           setStatus("error");
           setError(json.error || "Verification failed.");
@@ -77,7 +81,9 @@ function VerifyInner() {
   const heading =
     status === "verifying"
       ? "Confirming your email"
-      : status === "success"
+      : status === "sign-in"
+        ? "Sign in to finish"
+        : status === "success"
         ? "Email confirmed"
         : token
           ? "That link did not work"
@@ -85,7 +91,9 @@ function VerifyInner() {
   const lead =
     status === "verifying"
       ? "Hold on while we confirm your address."
-      : status === "success"
+      : status === "sign-in"
+        ? "Then your email is confirmed."
+        : status === "success"
         ? "Thanks for confirming. You're all set."
         : token
           ? "Something went wrong with the link."
@@ -104,6 +112,24 @@ function VerifyInner() {
             <Loader2 aria-hidden="true" className="size-5 animate-spin motion-reduce:animate-none" />
             Confirming your email address...
           </p>
+        )}
+
+        {status === "sign-in" && (
+          <>
+            <p className="font-inter text-body text-ink">
+              Use the password you chose when you created the account. If you did not create it, reset the password
+              first.
+            </p>
+            <Button
+              href={withCallback("/login", withCallback(`/verify-email?token=${encodeURIComponent(token)}`, callback))}
+              className="w-full"
+            >
+              Sign in
+            </Button>
+            <Button href="/forgot-password" variant="outline" className="w-full">
+              Reset password
+            </Button>
+          </>
         )}
 
         {status === "success" && (

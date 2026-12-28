@@ -11,6 +11,10 @@ vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: new Headers() })),
   RateLimits: { SIGNUP: {} },
 }))
+const session = vi.hoisted(() => ({ userId: "u1" as string | null }))
+vi.mock("@/auth", () => ({
+  auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
+}))
 vi.mock("@/lib/prisma", () => ({
   prisma: { user: { updateMany: vi.fn() } },
 }))
@@ -35,13 +39,14 @@ let row: Row
 
 beforeEach(() => {
   vi.clearAllMocks()
+  session.userId = "u1"
   row = { token: STORED, expires: new Date(Date.now() + 60_000), active: true, emailConfirmedAt: null }
   vi.mocked(prisma.user.updateMany).mockImplementation((async (args: {
-    where: { emailVerificationToken: string; emailVerificationExpires: { gt: Date }; active: boolean }
+    where: { id: string; emailVerificationToken: string; emailVerificationExpires: { gt: Date }; active: boolean }
     data: { emailVerificationToken: string | null; emailConfirmedAt: Date }
   }) => {
     const { where, data } = args
-    if (row.token !== where.emailVerificationToken || row.active !== where.active) return { count: 0 }
+    if (where.id !== "u1" || row.token !== where.emailVerificationToken || row.active !== where.active) return { count: 0 }
     if (!(row.expires > where.emailVerificationExpires.gt)) return { count: 0 }
     row.token = data.emailVerificationToken
     row.emailConfirmedAt = data.emailConfirmedAt
@@ -55,7 +60,7 @@ describe("POST /api/verify-email", () => {
 
     expect(res.status).toBe(200)
     expect(prisma.user.updateMany).toHaveBeenCalledWith({
-      where: { emailVerificationToken: STORED, emailVerificationExpires: { gt: expect.any(Date) }, active: true },
+      where: { id: "u1", emailVerificationToken: STORED, emailVerificationExpires: { gt: expect.any(Date) }, active: true },
       data: {
         emailVerified: true,
         emailConfirmedAt: expect.any(Date),
@@ -64,6 +69,18 @@ describe("POST /api/verify-email", () => {
       },
     })
     expect(row.emailConfirmedAt).toBeInstanceOf(Date)
+  })
+
+  // A stranger who signs up with a guest's address holds the password. The
+  // guest tapping the mailed link must not turn that account into a guest.
+  it.each([
+    ["signed out", null, 401],
+    ["signed in to another account", "u2", 400],
+  ])("does not confirm when %s, and keeps the link usable", async (_name, userId, status) => {
+    session.userId = userId
+    expect((await POST(verify(RAW_TOKEN))).status).toBe(status)
+    expect(row.emailConfirmedAt).toBeNull()
+    expect(row.token).toBe(STORED)
   })
 
   it("works once, even for two requests at the same moment", async () => {

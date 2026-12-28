@@ -20,6 +20,8 @@ function SignupInner() {
   const callback = safeCallback(useSearchParams().get("callbackUrl"));
   /** The server's answer once the form is in; the same for a new and a taken address. */
   const [done, setDone] = useState<string | null>(null);
+  /** Set when the account was made but the mail was refused. Sending the form again would only look like success. */
+  const [refused, setRefused] = useState<string | null>(null);
   const { status } = useSession();
   const [csrfToken, setCsrfToken] = useState("");
   const [csrfFailed, setCsrfFailed] = useState(false);
@@ -78,6 +80,10 @@ function SignupInner() {
           body: JSON.stringify({ firstName, lastName, email, password, callbackUrl: callback ?? undefined }),
         });
         const json = await res.json();
+        if (res.status === 502 && json.error) {
+          setRefused(json.error);
+          return;
+        }
         if (!res.ok || !json.success) {
           setError(json.error || "Signup failed. Please try again.");
           return;
@@ -90,6 +96,19 @@ function SignupInner() {
   }
 
   const signInHref = withCallback("/login", callback);
+
+  if (refused) {
+    return (
+      <AuthShell heading="We could not send the email">
+        <div role="alert" className="space-y-4">
+          <p className="font-inter text-body text-ink">{refused}</p>
+          <Button href={withCallback("/login", withCallback("/verify-email", callback))} className="w-full">
+            Sign in
+          </Button>
+        </div>
+      </AuthShell>
+    );
+  }
 
   if (done) {
     return (
