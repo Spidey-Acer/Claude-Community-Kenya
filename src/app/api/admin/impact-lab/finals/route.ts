@@ -6,7 +6,7 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { checkApiPermission } from "@/lib/rbac"
 import { getRequestMetadata, logAudit } from "@/lib/audit-log"
 import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { editCode, eventCode } from "@/lib/impact-lab/entry-access"
+import { editCode, eventCode, spacedCode } from "@/lib/impact-lab/entry-access"
 import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { getEventByCohort } from "@/lib/impact-lab/event-store"
 import { computeShortlist, extractFinals, pitchOrder, topTie } from "@/lib/impact-lab/finals"
@@ -145,7 +145,7 @@ async function loadFinals(
 
   return {
     eventStatus,
-    eventCode: eventCode(cohort),
+    eventCode: spacedCode(eventCode(cohort)),
     runId: run?.id ?? null,
     judgeCount: new Set(scores.map((s) => s.judgeEmail)).size,
     finalistCount,

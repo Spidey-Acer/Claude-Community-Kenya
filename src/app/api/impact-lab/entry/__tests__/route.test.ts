@@ -24,7 +24,7 @@ vi.mock("@/lib/impact-lab/short-entry", async (original) => ({
   createBuilder: vi.fn(async () => "p1"),
   claimBuilder: vi.fn(async () => "key"),
   rotateKey: vi.fn(async () => "key2"),
-  renameSoloTeam: vi.fn(),
+  renameSoloTeam: vi.fn(async () => {}),
   takeOverBuilder: vi.fn(async () => "key"),
   saveEntry: vi.fn(async (_c, _p, _e, answers) => ({ ...answers, updatedAt: "now" })),
 }))
@@ -34,7 +34,7 @@ import { loadGuestStatus } from "@/lib/guest/guest-status"
 import { rateLimit } from "@/lib/rate-limit"
 import { editCode, encodeEntrySession, eventCode } from "@/lib/impact-lab/entry-access"
 import { getEventByCohort } from "@/lib/impact-lab/event-store"
-import { claimBuilder, createBuilder, findBuilder, loadEntry, loadEntryRun, saveEntry } from "@/lib/impact-lab/short-entry"
+import { claimBuilder, createBuilder, findBuilder, loadEntry, loadEntryRun, renameSoloTeam, saveEntry } from "@/lib/impact-lab/short-entry"
 import { GET, POST, PUT } from "../route"
 
 const answers = { projectName: "Diary", story: "a", fix: "b", workflow: "c", works: "d" }
@@ -270,4 +270,30 @@ it("tells someone whose email was opened elsewhere that they can also sign in", 
   cookie = encodeEntrySession(NIGHT, "p1", "an older key")
   const response = await POST(request("POST", answers))
   expect((await response.json()).error).toMatch(/join again, or sign in to your account/)
+})
+
+it("says a code works once when it refuses one", async () => {
+  vi.mocked(findBuilder).mockResolvedValue("p1")
+  const response = await PUT(request("PUT", { email: "a@example.com", editCode: "AAAAAA" }))
+  expect((await response.json()).error).toContain("A code works once. Use the newest one, or ask an organiser.")
+})
+
+it("tells a reloaded page that its entry was opened on another device", async () => {
+  cookie = encodeEntrySession(NIGHT, "p1", "an older key")
+  const body = await (await GET(new NextRequest(`http://localhost/api/impact-lab/entry?cohort=${NIGHT}`))).json()
+  expect(body).toMatchObject({ mine: null, openedElsewhere: true })
+})
+
+it("still answers that the entry was saved when renaming the team fails", async () => {
+  vi.mocked(getSessionUserId).mockResolvedValue("u1")
+  account.findUnique.mockResolvedValue({ firstName: "Test", lastName: "Builder", email: "a@example.com", active: true, emailConfirmedAt: new Date() })
+  vi.mocked(findBuilder).mockResolvedValue("p1")
+  vi.mocked(loadEntry).mockResolvedValue({ name: "Test Builder", email: "a@example.com", entry: answers } as never)
+  vi.mocked(renameSoloTeam).mockRejectedValueOnce(new Error("lock timeout"))
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+  const response = await POST(request("POST", answers))
+  expect(response.status).toBe(200)
+  expect((await response.json()).success).toBe(true)
+  expect(logged).toHaveBeenCalled()
+  logged.mockRestore()
 })
