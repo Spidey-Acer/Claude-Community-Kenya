@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle } from "lucide-react";
-import { FormAlert, focusFirstInvalid, revealMessage } from "@/components/karibu/auth-form";
+import { FormAlert, focusFirstInvalid, looksLikeEmail, revealMessage } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { nextChange, phaseAt, serverNow, type EntryClock } from "./entry-clock";
@@ -121,6 +121,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const draftKey = `cck.entry.${cohort}`;
 
   const [ready, setReady] = useState(false);
+  const [withCode, setWithCode] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [clock, setClock] = useState<EntryClock | null>(null);
   const [, setTick] = useState(0);
   const [mine, setMine] = useState<Mine | null>(null);
@@ -185,15 +187,23 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setElsewhere(Boolean(reply.openedElsewhere));
       setSignedInAs(reply.signedInAs ?? null);
       setWinner(reply.winner ?? null);
-      const own = reply.signedInAs ? draftForAccount(draft, reply.signedInAs) : draft;
-      if (own !== draft) keep(null);
+      // Typed before anyone knew who was signed in, with no email to say whose:
+      // it goes to the first account found, and to no other.
+      const adopted =
+        reply.signedInAs && draft.blind && !looksLikeEmail(draft.email ?? "")
+          ? { ...Object.fromEntries(Object.entries(draft).filter(([k]) => k !== "blind")), email: reply.signedInAs }
+          : null;
+      const offered = adopted ?? draft;
+      const own = reply.signedInAs ? draftForAccount(offered, reply.signedInAs) : offered;
+      if (own !== offered) keep(null);
+      else if (adopted) keep(adopted);
       // A draft on the phone is newer than the saved entry: it is cleared on
       // every successful save.
       setValues((current) => {
         // Never drafted, so only the page holds them. Dropped with a draft that was another account's.
         const typed: Values = {};
         const unkept = reopeningRef.current ? ["eventCode", "email", "editCode"] : ["eventCode", ...(reply.mine ? [] : ["name", "email"])];
-        if (own === draft) for (const key of unkept) if (current[key] !== undefined) typed[key] = current[key];
+        if (own === offered) for (const key of unkept) if (current[key] !== undefined) typed[key] = current[key];
         return { ...(reply.mine ? entryValues(reply.mine) : {}), ...own, ...typed };
       });
     } catch {
@@ -254,7 +264,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
   function change(key: string, value: string) {
     const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Math.round(serverNow(clock))) } : {};
-    const next = { ...values, [key]: value, ...stamp };
+    const next = { ...values, [key]: value, ...stamp, ...(clock ? {} : { blind: "1" }) };
     setValues(next);
     latest.current = next;
     // What is typed to open an entry is not part of a draft, and must not relabel one.
@@ -401,6 +411,26 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
   if (!ready) {
     return <p className="font-inter text-body text-ink-soft">Getting your form ready…</p>;
+  }
+
+  // Until the server has answered once, nobody knows who this is.
+  if (!clock && !withCode && !reopening) {
+    const again = async () => {
+      setRetrying(true);
+      await load();
+      setRetrying(false);
+    };
+    return (
+      <div className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
+        <FormAlert message={OFFLINE} />
+        <Button loading={retrying} onClick={() => void again()} className="w-full">
+          Try again
+        </Button>
+        <Button variant="quiet" onClick={() => setWithCode(true)} className="w-full">
+          Enter with the event code
+        </Button>
+      </div>
+    );
   }
 
   if (reopening) {

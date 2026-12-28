@@ -230,3 +230,42 @@ describe("the form notices the time", () => {
     expect(field("Event code")!.value).toBe("12345678")
   })
 })
+
+describe("a first load that fails", () => {
+  async function failThenType() {
+    serve(at(OPEN_AT, 3600), { state: "open" })
+    offline = true
+    await show()
+  }
+
+  it("offers to try again, not the join form, and keeps the draft", async () => {
+    window.localStorage.setItem(DRAFT, JSON.stringify({ story: "kept" }))
+    await failThenType()
+    expect(field("Your email")).toBeNull()
+    expect(button("Try again")).toBeDefined()
+    expect(window.localStorage.getItem(DRAFT)).toContain("kept")
+    offline = false
+    await press("Try again")
+    expect(field("Story")!.value).toBe("kept")
+  })
+
+  it("keeps what was typed without an email when the account is found later", async () => {
+    await failThenType()
+    await press("Enter with the event code")
+    await type("Story", "typed blind")
+    await act(async () => root.unmount())
+    root = createRoot(box)
+    offline = false
+    server.signedInAs = "amani@example.com"
+    await show()
+    expect(field("Story")!.value).toBe("typed blind")
+    expect(JSON.parse(window.localStorage.getItem(DRAFT)!).email).toBe("amani@example.com")
+
+    // Another account signing in still drops it.
+    server.signedInAs = "other@example.com"
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
+    expect(field("Story")!.value).toBe("")
+    expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+})
