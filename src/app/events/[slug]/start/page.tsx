@@ -107,7 +107,7 @@ export default async function StartPage({ params }: { params: Promise<{ slug: st
               <p className={LEAD}>Your next step is at the top. Below it are <strong>The event</strong>, <strong>Your card</strong>, <strong>Your entry</strong> and <strong>Help for your build</strong>. Tap <strong>Show me around</strong> for a short tour.</p>
             </Step>
             <Step number={5} title="Make your card" picture="card">
-              <p className={LEAD}>Tap <strong>Make my card</strong>. Add your name and photo, then tap <strong>Download PNG</strong>. Your photo stays on your phone.</p>
+              <p className={LEAD}>Tap <strong>Make my card</strong>. Add your name and photo, then tap <strong>Download</strong>. Your photo stays on your phone.</p>
             </Step>
             <Step number={6} title="Find the entry form" picture="entry">
               <p className={LEAD}>Look under <strong>Your entry</strong> on your dashboard. {times}</p>
