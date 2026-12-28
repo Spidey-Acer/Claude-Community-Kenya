@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle } from "lucide-react";
-import { FormAlert, focusFirstInvalid } from "@/components/karibu/auth-form";
+import { FormAlert, focusFirstInvalid, revealMessage } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { ANSWER_KEYS, draftForAccount, draftOverSaved } from "@/lib/impact-lab/entry-draft";
@@ -102,6 +102,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [reopening, setReopening] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savedRef = useRef<HTMLHeadingElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  // After the next paint, when the message (and maybe another screen) is there.
+  const revealAlert = () => requestAnimationFrame(() => revealMessage(alertRef.current, "center"));
 
   const load = useCallback(async () => {
     const draft = restore(draftKey);
@@ -172,6 +175,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setAccount(false);
     }
     if (reply.fields && formRef.current) focusFirstInvalid(formRef.current);
+    else revealAlert();
     return false;
   }
 
@@ -183,6 +187,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       await work();
     } catch {
       setMessage(OFFLINE);
+      revealAlert();
     } finally {
       setBusy(false);
     }
@@ -277,7 +282,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             <input {...field} type="text" autoCapitalize="characters" autoComplete="off" maxLength={8} value={values.editCode ?? ""} onChange={(e) => change("editCode", e.target.value)} className={CONTROL} />
           )}
         </Field>
-        <FormAlert message={message} />
+        <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden"><FormAlert message={message} /></div>
         <Button type="submit" loading={busy} className="w-full">
           Open my entry
         </Button>
@@ -330,8 +335,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
       {elsewhere && !mine && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
-          Your entry was opened on another device. Join again below, open it with your newest edit code, or sign in to your
-          account.
+          Your entry was opened on another device. Open it with the newest edit code, sign in, or ask an organiser. If nothing
+          was sent yet, you can join again below.
         </p>
       )}
 
@@ -437,7 +442,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         {isOpen && (
           <>
             <p className="font-inter text-small text-ink-soft">{SHORT_ENTRY_PRIVACY}</p>
-            <FormAlert message={message} />
+            <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden"><FormAlert message={message} /></div>
             <Button type="submit" loading={busy} className="w-full">
               {mine?.entry ? "Save changes" : "Send my entry"}
             </Button>

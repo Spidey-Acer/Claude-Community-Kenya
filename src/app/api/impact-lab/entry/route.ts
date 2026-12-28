@@ -144,14 +144,14 @@ async function signedInAccount(event: EventRecord): Promise<Account | null> {
   }
 }
 
-/** The row this phone's cookie names. `stale` when its key has since changed. */
+/** The row this phone's cookie names. `staleId` instead when its key has since changed. */
 async function cookieBuilder(cohort: string, account: Account | null) {
   const session = await readEntrySession(cohort)
   const found = session ? await findBuilderById(cohort, session.participantId) : null
   // A confirmed account wins over a phone signed in for another email.
   const row = found && (!account || found.email.toLowerCase() === account.email) ? found : null
   const current = row !== null && row.entryKey === session?.entryKey
-  return { builder: current ? row : null, stale: row !== null && !current }
+  return { builder: current ? row : null, staleId: row !== null && !current ? row.id : null }
 }
 
 /** The account's own row, when it may use it: as a guest, or because it has an entry. */
@@ -191,8 +191,8 @@ export async function GET(request: NextRequest) {
         ? { ...owned.mine, name: owned.account.name, editCode: editCode(event.cohort, row.id, row.entryKey) }
         : { name: owned.account.name, email: owned.account.email, entry: null, editCode: "" }
   } else {
-    const { builder, stale } = await cookieBuilder(event.cohort, account)
-    openedOnAnother = stale
+    const { builder, staleId } = await cookieBuilder(event.cohort, account)
+    openedOnAnother = staleId !== null
     const loaded = builder ? await loadEntry(event.cohort, builder.id, format, run) : null
     if (builder && loaded) mine = { ...loaded, editCode: editCode(event.cohort, builder.id, builder.entryKey) }
   }
@@ -222,8 +222,8 @@ export async function POST(request: NextRequest) {
   const owned = await accountEntry(event.cohort, account, format, run)
   const cookie = owned ? null : await cookieBuilder(event.cohort, account)
   if (!owned && !cookie?.builder) {
-    return cookie?.stale
-      ? openedElsewhere()
+    return cookie?.staleId
+      ? openedElsewhere(await loadEntry(event.cohort, cookie.staleId, format, run))
       : fail(401, "Start with your name, email and the event code.", { code: "SIGNED_OUT" })
   }
 
@@ -246,7 +246,10 @@ export async function POST(request: NextRequest) {
   if (!builder) return fail(503, "That did not save. Try again in a moment.")
 
   const entry = await saveEntry(event.cohort, builder.id, builder.email, answers.data, format, run, key)
-  if (entry === "elsewhere") return openedElsewhere()
+  // Read afresh: whoever took the key may have saved, and placed the team, since this request began.
+  if (entry === "elsewhere") {
+    return openedElsewhere(await loadEntry(event.cohort, builder.id, format, await loadEntryRun(event.cohort)))
+  }
   if (!entry) return fail(503, "That did not save. Try again in a moment.")
   if (owned) {
     // The entry is saved by now: a failed rename must not tell them otherwise.
@@ -266,10 +269,12 @@ export async function POST(request: NextRequest) {
   })
 }
 
-function openedElsewhere(): NextResponse {
-  return fail(401, "Your email was opened on another phone. What you typed is still here: join again, or sign in to your account, then send it.", {
-    code: "OPENED_ELSEWHERE",
-  })
+/** Joining again is refused once an entry is saved, so it is only offered before that. */
+function openedElsewhere(mine: { entry: unknown } | null): NextResponse {
+  const error = mine?.entry
+    ? "Your entry was opened on another device. What you typed here is still on this phone. Open it with the newest edit code, sign in, or ask an organiser."
+    : "Your email was opened on another phone. What you typed is still here: join again, or sign in to your account, then send it."
+  return fail(401, error, { code: "OPENED_ELSEWHERE" })
 }
 
 const reopenSchema = z.object({
