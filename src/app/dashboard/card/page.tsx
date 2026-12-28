@@ -10,10 +10,12 @@ import { auth } from "@/auth"
 import { splitEventTitle } from "@/components/karibu/kit/event-title"
 import { BTN_OUTLINE, LEAD, WRAP } from "@/components/karibu/kit/tokens"
 import { AttendingFlow } from "@/components/karibu/attending/AttendingFlow"
+import { ClothFlowLazy } from "@/components/karibu/attending/ClothFlowLazy"
 import { FullLoadGate } from "@/components/karibu/attending/FullLoadGate"
 import { buildInfoLine, formatCardDate } from "@/lib/attending/card-layout"
 import { DISPLAY_FONT_CLASS } from "@/lib/attending/display-font"
 import { SITE_CONFIG } from "@/lib/constants"
+import { SEASON_FINALE_COHORT } from "@/lib/impact-lab/event-format"
 import { loadGuestStatus } from "@/lib/guest/guest-status"
 import { loadAccount } from "@/lib/member/account"
 import { findCardEvent } from "@/lib/member/guest-night"
@@ -56,13 +58,24 @@ export default async function CardPage() {
         {status === "not-listed" && <p className={`max-w-[56ch] ${LEAD}`}>{NOT_LISTED}</p>}
         {event && status === "guest" && (
           <FullLoadGate>
-            <AttendingFlow
-              eventTitle={event.title}
-              city={event.city}
-              dateLabel={dateLabel}
-              infoLine={buildInfoLine(dateLabel, event.city, event.venue)}
-              eventUrl={`${SITE_CONFIG.url}/events/${event.slug}`}
-            />
+            {event.cohort === SEASON_FINALE_COHORT ? (
+              <ClothFlowLazy
+                defaultName={`${account.firstName} ${account.lastName}`.trim()}
+                eventSlug={event.slug}
+                eventTitle={event.title}
+                city={event.city}
+                dateLabel={dateLabel}
+                eventUrl={`${SITE_CONFIG.url}/events/${event.slug}`}
+              />
+            ) : (
+              <AttendingFlow
+                eventTitle={event.title}
+                city={event.city}
+                dateLabel={dateLabel}
+                infoLine={buildInfoLine(dateLabel, event.city, event.venue)}
+                eventUrl={`${SITE_CONFIG.url}/events/${event.slug}`}
+              />
+            )}
           </FullLoadGate>
         )}
 

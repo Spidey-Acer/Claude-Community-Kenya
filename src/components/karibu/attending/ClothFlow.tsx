@@ -1,0 +1,210 @@
+"use client"
+
+/**
+ * The Finale's card maker: pick a design, a line and colours, type a name, add a
+ * photo if you like, download. The preview and the download are drawn by the
+ * same function. The name and photo live only in this component's memory; this
+ * file makes no network calls (a test scans it).
+ */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { BTN_OUTLINE, INPUT } from "@/components/karibu/kit/tokens"
+import { CARD_LINES, type CardLine } from "@/lib/attending/card-lines"
+import { MAX_NAME_LENGTH, buildCaption, type PhotoTransform } from "@/lib/attending/card-layout"
+import { defaultTransform } from "@/lib/attending/cloth-art"
+import { CLOTH_MIXES } from "@/lib/attending/cloth-colours"
+import { CLOTH_DESIGNS } from "@/lib/attending/cloth-designs"
+import { CLOTH_HEIGHTS, type ClothSize } from "@/lib/attending/cloth-layout"
+import { decodePhoto, type CardFonts } from "@/lib/attending/compose-card"
+import { loadClothFonts, renderCardBlob, type ClothCard } from "@/lib/attending/compose-cloth"
+import { DISPLAY_FONT_CLASS } from "@/lib/attending/display-font"
+import { PhotoControls } from "./AttendingFlow"
+import { ShareButtons } from "./ShareButtons"
+
+const GLOBE_SRC = "/images/cards/community-globe.png"
+const SIZES: { id: ClothSize; label: string; note: string }[] = [
+  { id: "portrait", label: "Post", note: "1080 x 1350" },
+  { id: "story", label: "Status", note: "1080 x 1920" },
+  { id: "square", label: "Square", note: "1080 x 1080" },
+]
+const NO_ZOOM: PhotoTransform = { zoom: 1, panX: 0, panY: 0 }
+
+export interface ClothFlowProps {
+  defaultName: string
+  eventSlug: string
+  eventTitle: string
+  city: string
+  dateLabel: string
+  eventUrl: string
+}
+
+/** A radio drawn as a thumb-sized button. */
+function Choice({ name, checked, onSelect, children }: { name: string; checked: boolean; onSelect: () => void; children: ReactNode }) {
+  return (
+    <label className="relative flex min-h-12 cursor-pointer items-center justify-center rounded-card border border-sand-2 bg-paper-card px-3 py-2 text-center font-inter text-small font-semibold text-ink has-[:checked]:border-clay has-[:checked]:bg-band-bg has-[:checked]:text-on-band has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay">
+      <input type="radio" name={name} checked={checked} onChange={onSelect} className="absolute inset-0 cursor-pointer opacity-0" />
+      <span>{children}</span>
+    </label>
+  )
+}
+
+function Group({ title, className, children }: { title: string; className: string; children: ReactNode }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-2 font-inter text-small font-semibold text-ink">{title}</legend>
+      <div className={className}>{children}</div>
+    </fieldset>
+  )
+}
+
+export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel, eventUrl }: ClothFlowProps) {
+  const [designId, setDesignId] = useState(CLOTH_DESIGNS[0].id)
+  const [line, setLine] = useState<CardLine>(CARD_LINES.Professional[0])
+  const [mix, setMix] = useState<0 | 1 | 2 | 3>(0)
+  const [shuffle, setShuffle] = useState(0)
+  const [size, setSize] = useState<ClothSize>("portrait")
+  const [name, setName] = useState(defaultName.slice(0, MAX_NAME_LENGTH))
+  const [photo, setPhoto] = useState<ImageBitmap | null>(null)
+  const [transform, setTransform] = useState<PhotoTransform>(NO_ZOOM)
+  const [globe, setGlobe] = useState<ImageBitmap | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const displayProbe = useRef<HTMLSpanElement>(null)
+  const bodyProbe = useRef<HTMLSpanElement>(null)
+
+  const design = CLOTH_DESIGNS.find((d) => d.id === designId) ?? CLOTH_DESIGNS[0]
+  const printed = name.trim() || "Your name"
+  const card: ClothCard = { design: design.id, size, name: printed, line, mix, shuffle, transform }
+
+  const fonts = useCallback(
+    (): CardFonts => ({
+      display: getComputedStyle(displayProbe.current!).fontFamily || "serif",
+      body: getComputedStyle(bodyProbe.current!).fontFamily || "sans-serif",
+    }),
+    [],
+  )
+
+  useEffect(() => {
+    const image = new Image()
+    image.src = GLOBE_SRC
+    image
+      .decode()
+      .then(() => createImageBitmap(image))
+      .then(setGlobe)
+      .catch(() => setProblem("We could not load the card. Refresh the page to try again."))
+  }, [])
+
+  // Free the decoded bitmap when it is replaced and when the component unmounts.
+  useEffect(() => () => photo?.close(), [photo])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext("2d")
+    if (!canvas || !ctx || !globe) return
+    let current = true
+    const faces = fonts()
+    // A failed font load still lets the card draw, with the fallback faces.
+    loadClothFonts(faces, card)
+      .catch(() => undefined)
+      .then(() => {
+        if (!current) return
+        canvas.width = 1080
+        canvas.height = CLOTH_HEIGHTS[size]
+        design.draw(ctx, card, faces, globe, photo)
+      })
+    return () => {
+      current = false
+    }
+  })
+
+  async function choosePhoto(file: File | undefined) {
+    setProblem(null)
+    if (!file) return
+    try {
+      const next = await decodePhoto(file)
+      setTransform(defaultTransform(next))
+      setPhoto(next)
+    } catch {
+      setProblem("We could not read that picture. Try a JPG or PNG.")
+    }
+  }
+
+  async function getCardBlob() {
+    if (!globe) throw new Error("The card is not ready")
+    return renderCardBlob(card, fonts(), globe, photo)
+  }
+
+  return (
+    <div className="lg:grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-8">
+      <span ref={displayProbe} className={`sr-only ${DISPLAY_FONT_CLASS}`} aria-hidden>.</span>
+      <span ref={bodyProbe} className="sr-only font-inter" aria-hidden>.</span>
+      {/* Stays in sight below the header while the choices scroll under it. */}
+      <div className="sticky top-header z-10 -mx-5 bg-paper px-5 py-2 lg:mx-0 lg:self-start lg:px-0">
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={`Preview of your ${design.name} card: ${printed}, ${line}`}
+          className="mx-auto block h-auto max-h-[40svh] w-auto max-w-full rounded-card border border-sand-2 lg:max-h-[75svh]"
+        />
+      </div>
+
+      <div className="mt-4 space-y-6 lg:mt-0">
+        <Group title="Design" className="grid grid-cols-2 gap-2">
+          {CLOTH_DESIGNS.map((option) => (
+            <Choice key={option.id} name="card-design" checked={design.id === option.id} onSelect={() => setDesignId(option.id)}>
+              {option.name}
+            </Choice>
+          ))}
+        </Group>
+
+        {Object.entries(CARD_LINES).map(([heading, lines]) => (
+          <Group key={heading} title={heading} className="grid gap-2">
+            {lines.map((option) => (
+              <Choice key={option} name="card-line" checked={line === option} onSelect={() => setLine(option)}>
+                {option}
+              </Choice>
+            ))}
+          </Group>
+        ))}
+
+        <Group title="Colours" className="grid grid-cols-2 gap-2">
+          {CLOTH_MIXES[design.id].map((option, index) => (
+            <Choice key={option.label} name="card-colours" checked={mix === index} onSelect={() => setMix(index as 0 | 1 | 2 | 3)}>
+              {option.label}
+            </Choice>
+          ))}
+        </Group>
+        <button type="button" onClick={() => setShuffle(shuffle + 1)} className={`w-full ${BTN_OUTLINE}`}>
+          Shuffle the pattern
+        </button>
+
+        <Group title="Size" className="grid grid-cols-3 gap-2">
+          {SIZES.map((option) => (
+            <Choice key={option.id} name="card-size" checked={size === option.id} onSelect={() => setSize(option.id)}>
+              {option.label}
+              <span className="block text-caption font-normal">{option.note}</span>
+            </Choice>
+          ))}
+        </Group>
+
+        <label className="block space-y-1.5">
+          <span className="font-inter text-small font-semibold text-ink">Name to print on the card</span>
+          <input className={INPUT} value={name} maxLength={MAX_NAME_LENGTH} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="font-inter text-small font-semibold text-ink">Your photo, if you like</span>
+          <input type="file" accept="image/*" className="block min-h-12 w-full font-inter text-small text-ink-soft" onChange={(e) => choosePhoto(e.target.files?.[0])} />
+        </label>
+        {problem && <p role="alert" className="font-inter text-small text-ink-soft">{problem}</p>}
+        {photo && <PhotoControls transform={transform} onChange={setTransform} />}
+
+        <ShareButtons
+          getCardBlob={getCardBlob}
+          caption={buildCaption(eventTitle, city, dateLabel, eventUrl)}
+          eventUrl={eventUrl}
+          fileName={`${eventSlug}-attending.jpg`}
+          fileType="image/jpeg"
+        />
+      </div>
+    </div>
+  )
+}

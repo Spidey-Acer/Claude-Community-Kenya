@@ -20,6 +20,10 @@ const COMPOSER_FILES = [
   "src/lib/attending/card-designs.ts",
   "src/components/karibu/attending/AttendingFlow.tsx",
   "src/components/karibu/attending/ShareButtons.tsx",
+  "src/components/karibu/attending/ClothFlow.tsx",
+  "src/lib/attending/compose-cloth.ts",
+  "src/lib/attending/cloth-art.ts",
+  "src/lib/attending/cloth-designs.ts",
 ]
 const COPY_FILES = [
   ...COMPOSER_FILES,
@@ -98,7 +102,7 @@ describe("the card page is always its own document", () => {
   })
 
   it("the flow, photo field included, waits behind the gate", () => {
-    expect(read("src/app/dashboard/card/page.tsx")).toMatch(/<FullLoadGate>\s*<AttendingFlow[\s\S]*?\/>\s*<\/FullLoadGate>/)
+    expect(read("src/app/dashboard/card/page.tsx")).toMatch(/<FullLoadGate>[\s\S]*<AttendingFlow[\s\S]*?\/>[\s\S]*<\/FullLoadGate>/)
   })
 
   it.each([
@@ -111,5 +115,26 @@ describe("the card page is always its own document", () => {
     const code = stripComments(read(file))
     expect(code).not.toMatch(/<Link[^>]*href=(\{CARD_PATH\}|"\/dashboard\/card")/)
     if (file.endsWith("card/page.tsx")) expect(code).not.toContain('from "next/link"')
+  })
+})
+
+describe("the Finale's cards on the card page", () => {
+  const page = () => read("src/app/dashboard/card/page.tsx")
+
+  it("are for the Finale only, behind the full-load gate, loaded lazily", () => {
+    expect(page()).toContain("SEASON_FINALE_COHORT")
+    expect(page()).toMatch(/<FullLoadGate>[\s\S]*<ClothFlowLazy[\s\S]*<AttendingFlow[\s\S]*<\/FullLoadGate>/)
+    expect(page()).not.toMatch(/compose-cloth|ClothFlow"/)
+    expect(read("src/components/karibu/attending/ClothFlowLazy.tsx")).toMatch(/dynamic\([\s\S]*import\("\.\/ClothFlow"\)[\s\S]*ssr: false/)
+  })
+  it("loads the globe from this site only", () => {
+    const flow = read("src/components/karibu/attending/ClothFlow.tsx")
+    expect(flow).toContain('"/images/cards/community-globe.png"')
+    expect(flow).not.toMatch(/https?:\/\//)
+  })
+  it("says Download, never Download PNG, here and on the start page", () => {
+    for (const file of ["src/components/karibu/attending/ShareButtons.tsx", "src/app/events/[slug]/start/page.tsx"]) {
+      expect(read(file)).not.toContain("Download PNG")
+    }
   })
 })

@@ -160,9 +160,9 @@ interface PhotoControlsProps {
 }
 
 /** Zoom and pan sliders: how the photo sits inside the circle. */
-function PhotoControls({ transform, onChange }: PhotoControlsProps) {
+export function PhotoControls({ transform, onChange }: PhotoControlsProps) {
   const slider = (label: string, key: keyof PhotoTransform, min: number, max: number, step: number) => (
-    <label className="flex items-center gap-3 font-inter text-small text-ink">
+    <label className="flex min-h-11 items-center gap-3 font-inter text-small text-ink">
       <span className="w-14">{label}</span>
       <input
         type="range"
