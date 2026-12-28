@@ -10,6 +10,7 @@
  * public fact (announced winners, score-order ranks, track placings).
  */
 
+import { announcedWinners } from "./announced-winners"
 import { cardHonours, isChampion, overallRunnersUp, placementFor, placementTitle, type Honour } from "./result-card"
 import type { ResultsSnapshot } from "./results"
 
@@ -137,9 +138,10 @@ export function buildYourTeamCards(
   }
 }
 
-/** A solo event's winners row: each announced winner once. */
-export function soloWinnerCards({ podium, tracks }: WinnerCards): WinnerCards {
-  const cells = podium.length > 0 ? podium : tracks
+/** A solo event's winners row: each announced winner once, and nobody else. */
+export function soloWinnerCards(snapshot: ResultsSnapshot, { podium, tracks }: WinnerCards): WinnerCards {
+  const announced = new Set(announcedWinners(snapshot).map((w) => w.teamId))
+  const cells = (podium.length > 0 ? podium : tracks).filter((c) => announced.has(c.teamId))
   return { podium: cells.length === 1 ? [{ ...cells[0], caption: "Winner" }] : cells, tracks: [] }
 }
 
@@ -148,7 +150,6 @@ export function soloWinnerCards({ podium, tracks }: WinnerCards): WinnerCards {
  * winner. Any other card would print a place in score order nobody was told.
  */
 export function soloOwnCards(snapshot: ResultsSnapshot, teamId: string, cards: YourTeamCards | null): YourTeamCards | null {
-  const announced = snapshot.overall.length > 0 ? snapshot.overall : snapshot.trackWinners.filter((w) => w.basis === "announced")
-  if (!cards || !announced.some((w) => w.teamId === teamId)) return null
+  if (!cards || !announcedWinners(snapshot).some((w) => w.teamId === teamId)) return null
   return { url: cards.url, honours: cards.honours.slice(0, 1) }
 }
