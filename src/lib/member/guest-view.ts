@@ -167,7 +167,7 @@ export function hasDraft(raw: string | null): boolean {
     const draft: unknown = JSON.parse(raw);
     if (!draft || typeof draft !== "object") return false;
     return Object.entries(draft).some(
-      ([key, value]) => !["name", "email", "eventCode", "editCode"].includes(key) && typeof value === "string" && value.trim() !== "",
+      ([key, value]) => !["name", "email", "eventCode", "editCode", "savedAt"].includes(key) && typeof value === "string" && value.trim() !== "",
     );
   } catch {
     return false;

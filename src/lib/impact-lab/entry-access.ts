@@ -47,7 +47,12 @@ export function eventCode(cohort: string): string {
 }
 
 export function eventCodeMatches(cohort: string, input: string): boolean {
-  return same(input.replace(/\s/g, ""), eventCode(cohort))
+  return same(input.replace(/[\s-]/g, ""), eventCode(cohort))
+}
+
+/** "12345678" as "1234 5678", which is easier to read off a screen and type. */
+export function spacedCode(code: string): string {
+  return `${code.slice(0, 4)} ${code.slice(4)}`
 }
 
 export function newEntryKey(): string {

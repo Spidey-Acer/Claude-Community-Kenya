@@ -182,6 +182,7 @@ export async function GET(request: NextRequest) {
   const account = await signedInAccount(event)
   const owned = await accountEntry(event.cohort, account, format, run)
   let mine: (Awaited<ReturnType<typeof loadEntry>> & { editCode: string }) | null = null
+  let openedOnAnother = false
   if (owned) {
     // With nothing saved the account's name is shown, and there is no code yet.
     const row = owned.id && owned.mine?.entry ? await findBuilderById(event.cohort, owned.id) : null
@@ -190,7 +191,8 @@ export async function GET(request: NextRequest) {
         ? { ...owned.mine, name: owned.account.name, editCode: editCode(event.cohort, row.id, row.entryKey) }
         : { name: owned.account.name, email: owned.account.email, entry: null, editCode: "" }
   } else {
-    const { builder } = await cookieBuilder(event.cohort, account)
+    const { builder, stale } = await cookieBuilder(event.cohort, account)
+    openedOnAnother = stale
     const loaded = builder ? await loadEntry(event.cohort, builder.id, format, run) : null
     if (builder && loaded) mine = { ...loaded, editCode: editCode(event.cohort, builder.id, builder.entryKey) }
   }
@@ -202,6 +204,7 @@ export async function GET(request: NextRequest) {
     closeAt: run?.closeAt?.toISOString() ?? null,
     mine,
     ...(owned ? { account: true } : {}),
+    ...(openedOnAnother ? { openedElsewhere: true } : {}),
     ...(account ? { signedInAs: account.email } : {}),
   })
 }
@@ -245,7 +248,12 @@ export async function POST(request: NextRequest) {
   const entry = await saveEntry(event.cohort, builder.id, builder.email, answers.data, format, run, key)
   if (entry === "elsewhere") return openedElsewhere()
   if (!entry) return fail(503, "That did not save. Try again in a moment.")
-  if (owned) await renameSoloTeam(event.cohort, builder.id, builder.name)
+  if (owned) {
+    // The entry is saved by now: a failed rename must not tell them otherwise.
+    await renameSoloTeam(event.cohort, builder.id, builder.name).catch((error: unknown) => {
+      console.error("Entry: saved, but the team was not renamed", error)
+    })
+  }
   return NextResponse.json({
     success: true,
     mine: {
@@ -372,7 +380,7 @@ async function reopen(request: NextRequest, cohort: string, body: unknown): Prom
   const matched = row && editCodeMatches(cohort, row.id, row.entryKey, typed) ? row : null
   // Every use of a code makes a new one: only the latest phone holds the entry.
   const entryKey = matched ? await rotateKey(matched.id, matched.entryKey) : null
-  return matched && entryKey ? { id: matched.id, entryKey } : fail(401, "That email and edit code do not match.")
+  return matched && entryKey ? { id: matched.id, entryKey } : fail(401, "That email and edit code do not match. A code works once. Use the newest one, or ask an organiser.")
 }
 
 /** Sign this phone out, for a phone or laptop two builders share. */

@@ -10,6 +10,7 @@ import {
   ENTRY_SESSION_MAX_AGE_SECONDS,
   eventCode,
   eventCodeMatches,
+  spacedCode,
 } from "../entry-access"
 
 const NIGHT = "impact-lab-season-finale-2026-12"
@@ -25,6 +26,8 @@ describe("codes", () => {
     expect(eventCode(NIGHT)).not.toBe(eventCode("another-night"))
     const code = eventCode(NIGHT)
     expect(eventCodeMatches(NIGHT, ` ${code.slice(0, 3)} ${code.slice(3)} `)).toBe(true)
+    expect(eventCodeMatches(NIGHT, `${code.slice(0, 4)}-${code.slice(4)}`)).toBe(true)
+    expect(spacedCode("12345678")).toBe("1234 5678")
     expect(eventCodeMatches(NIGHT, "")).toBe(false)
   })
 

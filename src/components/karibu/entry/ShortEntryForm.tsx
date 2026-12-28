@@ -14,8 +14,8 @@ import { CheckCircle } from "lucide-react";
 import { FormAlert, focusFirstInvalid } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
-import { draftForAccount } from "@/lib/impact-lab/entry-draft";
-import { nairobiTime, type EntryQuestion } from "@/lib/impact-lab/event-format";
+import { ANSWER_KEYS, draftForAccount, draftOverSaved } from "@/lib/impact-lab/entry-draft";
+import { nairobiTime, nairobiWhen, type EntryQuestion } from "@/lib/impact-lab/event-format";
 
 /** Said beside the form and right above the button, in the same words. */
 export const SHORT_ENTRY_PRIVACY =
@@ -39,12 +39,15 @@ interface Reply {
   fields?: Record<string, string>;
   state?: "not_open" | "open" | "closed";
   openAt?: string | null;
+  closeAt?: string | null;
   /** Set once results are published. */
   winner?: { name: string; projectName: string } | null;
   /** The person is known from their signed-in account, not from this phone's cookie. */
   account?: boolean;
   /** The confirmed account on this phone, whether or not the entry comes from it. */
   signedInAs?: string;
+  /** This phone's cookie no longer holds the entry. */
+  openedElsewhere?: boolean;
   mine?: Mine | null;
 }
 
@@ -85,6 +88,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [mine, setMine] = useState<Mine | null>(null);
   const [account, setAccount] = useState(false);
   const [openAt, setOpenAt] = useState<string | null>(null);
+  const [closeAt, setCloseAt] = useState<string | null>(null);
   const [winner, setWinner] = useState<Reply["winner"]>(null);
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -92,6 +96,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [busy, setBusy] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [reopened, setReopened] = useState(false);
+  const [shown, setShown] = useState<"draft" | "saved" | null>(null);
+  const [elsewhere, setElsewhere] = useState(false);
+  const [signedInAs, setSignedInAs] = useState<string | null>(null);
   const [reopening, setReopening] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savedRef = useRef<HTMLHeadingElement>(null);
@@ -104,6 +111,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setMine(reply.mine ?? null);
       setAccount(Boolean(reply.account));
       setOpenAt(reply.openAt ?? null);
+      setCloseAt(reply.closeAt ?? null);
+      setElsewhere(Boolean(reply.openedElsewhere));
+      setSignedInAs(reply.signedInAs ?? null);
       setWinner(reply.winner ?? null);
       const own = reply.signedInAs ? draftForAccount(draft, reply.signedInAs) : draft;
       if (own !== draft) store(draftKey, null);
@@ -123,11 +133,15 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   }, [load]);
 
   function change(key: string, value: string) {
-    const next = { ...values, [key]: value };
+    const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Date.now()) } : {};
+    const next = { ...values, [key]: value, ...stamp };
     setValues(next);
+    // What is typed to open an entry is not part of a draft, and must not relabel one.
+    if (reopening) return;
     // The event code is not theirs to keep; everything else is, marked with whose it is.
     const kept = Object.fromEntries(Object.entries(next).filter(([k]) => k !== "eventCode"));
-    store(draftKey, mine ? { ...kept, email: mine.email } : kept);
+    const owner = mine?.email ?? signedInAs;
+    store(draftKey, owner ? { ...kept, email: owner } : kept);
     setJustSaved(false);
     if (errors[key]) setErrors(Object.fromEntries(Object.entries(errors).filter(([k]) => k !== key)));
   }
@@ -206,6 +220,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       const saved = await send("POST", values);
       if (!accept(saved) || !saved.mine) return;
       store(draftKey, null);
+      setShown(null);
+      setElsewhere(false);
       setMine(saved.mine);
       setAccount(Boolean(saved.account));
       setValues(entryValues(saved.mine));
@@ -219,10 +235,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     void run(async () => {
       const reply = await send("PUT", { email: values.email ?? "", editCode: values.editCode ?? "" });
       if (!accept(reply) || !reply.mine) return;
-      store(draftKey, null);
+      const opened = draftOverSaved(restore(draftKey), reply.mine.email, entryValues(reply.mine), reply.mine.entry?.updatedAt ?? null);
+      if (opened.shown !== "draft") store(draftKey, null);
       setMine(reply.mine);
       setAccount(Boolean(reply.account));
-      setValues(entryValues(reply.mine));
+      setValues(opened.values);
+      setShown(opened.shown);
+      setElsewhere(false);
       setReopening(false);
       setReopened(true);
     });
@@ -309,6 +328,21 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </p>
       )}
 
+      {elsewhere && !mine && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          Your entry was opened on another device. Join again below, open it with your newest edit code, or sign in to your
+          account.
+        </p>
+      )}
+
+      {shown && !justSaved && mine && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          {shown === "draft"
+            ? "You are seeing what you typed on this phone. It is not sent yet: press Save changes to send it."
+            : "You are seeing the entry as it was last sent. What was typed on this phone is older."}
+        </p>
+      )}
+
       {!justSaved && mine?.entry && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           <strong className="font-semibold">Sent at {nairobiTime(mine.entry.updatedAt)}.</strong>
@@ -323,11 +357,15 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </section>
       )}
 
+      {isOpen && closeAt && (
+        <p className="font-inter text-body text-ink-soft">Entries close {nairobiWhen(closeAt)}.</p>
+      )}
+
       {!isOpen && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           {state === "not_open"
             ? openAt && Date.parse(openAt) > Date.now()
-              ? `Entries open at ${nairobiTime(openAt)}. You can read the questions now. Reload this page then.`
+              ? `Entries open ${nairobiWhen(openAt)}. You can read the questions now.${nairobiWhen(openAt).startsWith("at ") ? " Reload this page then." : ""}`
               : "Entries are not open yet."
             : mine?.entry
               ? "Entries are closed. The judges have yours, as it reads below."
@@ -362,7 +400,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             </Field>
             <Field label="Event code" hint="Eight digits, on the screen in the room." error={errors.eventCode}>
               {(field) => (
-                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={10} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
+                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={12} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
               )}
             </Field>
             <Button variant="quiet" onClick={() => { setReopening(true); setMessage(null); }}>

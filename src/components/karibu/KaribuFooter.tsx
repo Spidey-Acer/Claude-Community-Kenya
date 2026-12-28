@@ -88,7 +88,7 @@ export function KaribuFooter() {
         <div className="flex flex-col gap-2 font-inter text-caption text-ink-muted lg:col-span-3 lg:row-start-3 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:border-t lg:border-sand lg:pt-6">
           <p className="lg:max-w-[780px]">
             Independently operated. Anthropic-supported via the Claude Community Ambassadors program (event
-            funding + API credits). Views expressed here are community-held, not Anthropic&apos;s positions.
+            funding and other support). Views expressed here are community-held, not Anthropic&apos;s positions.
             &ldquo;Claude&rdquo; is a trademark of Anthropic PBC.
           </p>
           <p className="lg:shrink-0">© 2026 Claude Community Kenya. A community, not a product.</p>
