@@ -10,7 +10,6 @@ import {
   ENTRY_COOKIE,
   ENTRY_SESSION_MAX_AGE_SECONDS,
   eventCodeMatches,
-  newEntryKey,
   readEntrySession,
 } from "@/lib/impact-lab/entry-access"
 import { loadGuestStatus } from "@/lib/guest/guest-status"
@@ -30,6 +29,7 @@ import {
   loadEntry,
   loadEntryRun,
   NAME_MAX,
+  renameSoloTeam,
   rotateKey,
   saveEntry,
   takeOverBuilder,
@@ -187,7 +187,7 @@ export async function GET(request: NextRequest) {
     const row = owned.id && owned.mine?.entry ? await findBuilderById(event.cohort, owned.id) : null
     mine =
       owned.mine && row
-        ? { ...owned.mine, editCode: editCode(event.cohort, row.id, row.entryKey) }
+        ? { ...owned.mine, name: owned.account.name, editCode: editCode(event.cohort, row.id, row.entryKey) }
         : { name: owned.account.name, email: owned.account.email, entry: null, editCode: "" }
   } else {
     const { builder } = await cookieBuilder(event.cohort, account)
@@ -235,16 +235,16 @@ export async function POST(request: NextRequest) {
     const id = owned.id ?? (await registerBuilder(event.cohort, owned.account))
     const row = id ? await findBuilderById(event.cohort, id) : null
     if (!row) return fail(503, "That did not save. Try again in a moment.")
-    // Before placing: the team takes its name from the row.
-    const fresh = owned.mine?.entry ? null : await takeOverBuilder(row.id, owned.account.name)
-    key = { set: fresh ?? newEntryKey() }
-    builder = fresh ? { ...row, name: owned.account.name } : row
+    // Every account save writes the account's name, before placing: a new team takes it from the row.
+    key = { set: await takeOverBuilder(row.id, owned.account.name) }
+    builder = { ...row, name: owned.account.name }
   }
   if (!builder) return fail(503, "That did not save. Try again in a moment.")
 
   const entry = await saveEntry(event.cohort, builder.id, builder.email, answers.data, format, run, key)
   if (entry === "elsewhere") return openedElsewhere()
   if (!entry) return fail(503, "That did not save. Try again in a moment.")
+  if (owned) await renameSoloTeam(event.cohort, builder.id, builder.name)
   return NextResponse.json({
     success: true,
     mine: {

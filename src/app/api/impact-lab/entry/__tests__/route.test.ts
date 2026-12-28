@@ -24,6 +24,7 @@ vi.mock("@/lib/impact-lab/short-entry", async (original) => ({
   createBuilder: vi.fn(async () => "p1"),
   claimBuilder: vi.fn(async () => "key"),
   rotateKey: vi.fn(async () => "key2"),
+  renameSoloTeam: vi.fn(),
   takeOverBuilder: vi.fn(async () => "key"),
   saveEntry: vi.fn(async (_c, _p, _e, answers) => ({ ...answers, updatedAt: "now" })),
 }))
