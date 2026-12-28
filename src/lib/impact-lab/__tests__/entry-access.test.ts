@@ -29,10 +29,11 @@ describe("codes", () => {
   })
 
   it("gives each builder their own edit code, typed in any case", () => {
-    const code = editCode(NIGHT, "a@example.com")
+    const code = editCode(NIGHT, "p1", "key")
     expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/)
-    expect(editCodeMatches(NIGHT, "a@example.com", code.toLowerCase())).toBe(true)
-    expect(editCodeMatches(NIGHT, "b@example.com", code)).toBe(false)
+    expect(editCodeMatches(NIGHT, "p1", "key", code.toLowerCase())).toBe(true)
+    expect(editCodeMatches(NIGHT, "p2", "key", code)).toBe(false)
+    expect(editCodeMatches(NIGHT, "p1", "a newer key", code)).toBe(false)
   })
 
   it("refuses to run without a secret rather than sign with an empty one", () => {
@@ -43,10 +44,10 @@ describe("codes", () => {
 })
 
 describe("session cookie", () => {
-  const raw = () => encodeEntrySession(NIGHT, "p1", NOW)
+  const raw = () => encodeEntrySession(NIGHT, "p1", "key", NOW)
 
   it("opens the entry it was made for", () => {
-    expect(decodeEntrySession(raw(), NIGHT, NOW)).toBe("p1")
+    expect(decodeEntrySession(raw(), NIGHT, NOW)).toEqual({ participantId: "p1", entryKey: "key" })
   })
 
   it("refuses another event, a tampered value, an old one and rubbish", () => {

@@ -105,12 +105,12 @@ async function loadFinals(
     }),
     prisma.impactLabParticipant.findMany({
       where: { id: { in: memberIds } },
-      select: { id: true, email: true },
+      select: { id: true, email: true, entryKey: true },
     }),
   ])
 
   const projectByTeam = new Map(submissions.map((s) => [s.teamId, s.projectName]))
-  const emailById = new Map(builders.map((b) => [b.id, b.email]))
+  const builderById = new Map(builders.map((b) => [b.id, b]))
   const table = standings(
     scores.map((s) => ({
       judgeEmail: s.judgeEmail,
@@ -126,7 +126,7 @@ async function loadFinals(
   const rows = teams
     .map((team): FinalsRow => {
       const standing = standingByTeam.get(team.id)
-      const email = emailById.get(team.memberIds[0] ?? "")
+      const builder = builderById.get(team.memberIds[0] ?? "")
       return {
         teamId: team.id,
         name: team.name,
@@ -137,7 +137,7 @@ async function loadFinals(
           lockedAt === null
             ? 0
             : scores.filter((s) => s.teamId === team.id && s.updatedAt.getTime() > lockedAt).length,
-        editCode: email ? editCode(cohort, email) : null,
+        editCode: builder ? editCode(cohort, builder.id, builder.entryKey) : null,
       }
     })
     // Stable for equal scores: the order people entered in.
