@@ -350,3 +350,31 @@ describe("a save still running at closing", () => {
     expect(text()).not.toContain("Not sent")
   })
 })
+
+describe("when the form is not open", () => {
+  it("can be checked again, keeping what is typed", async () => {
+    serve(at(OPEN_AT, -600), { state: "not_open" })
+    await show()
+    await type("Your name", "Amani Test")
+    await type("Event code", "12345678")
+    await press("Check again")
+    expect(gets).toBe(2)
+    expect(field("Your name")!.value).toBe("Amani Test")
+    expect(field("Event code")!.value).toBe("12345678")
+  })
+
+  it("opens again when the deadline has moved, and says when it could not ask", async () => {
+    serve(at(CLOSE_AT, 60), { state: "closed", mine: entry() })
+    window.localStorage.setItem(DRAFT, JSON.stringify({ email: "amani@example.com", story: "never sent", savedAt: String(Date.parse(at(OPEN_AT, 900))) }))
+    await show()
+    offline = true
+    await press("Check again")
+    expect(text()).toContain("No connection.")
+    offline = false
+    Object.assign(server, { state: "open", closeAt: at(CLOSE_AT, 1800) })
+    await press("Check again")
+    expect(field("Story")!.value).toBe("never sent")
+    expect(field("Story")!.readOnly).toBe(false)
+    expect(button("Check again")).toBeUndefined()
+  })
+})

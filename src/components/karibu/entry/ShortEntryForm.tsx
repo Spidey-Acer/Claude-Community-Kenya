@@ -179,12 +179,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     return Object.keys(stored).length > 0 ? stored : held.current;
   }, [draftKey]);
 
-  const load = useCallback(async () => {
+  /** False when the server could not be asked. */
+  const load = useCallback(async (): Promise<boolean> => {
     const asked = changes.current;
     try {
       const reply = (await (await fetch(url)).json()) as Reply;
       if (!reply.success) throw new Error("no answer");
-      if (asked !== changes.current) return;
+      if (asked !== changes.current) return true;
       // Read after the answer, so what was typed while waiting is in it.
       const draft = kept();
       setClock({
@@ -222,6 +223,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         if (own === offered) for (const key of unkept) if (current[key] !== undefined) typed[key] = current[key];
         return { ...(reply.mine ? entryValues(reply.mine) : {}), ...own, ...typed };
       });
+      return true;
     } catch {
       // A refresh that fails changes nothing on screen.
       setValues((current) => (Object.keys(current).length > 0 ? current : kept()));
@@ -229,6 +231,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         if (!was) setMessage(OFFLINE);
         return was;
       });
+      return false;
     } finally {
       setReady(true);
     }
@@ -431,13 +434,14 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     return <p className="font-inter text-body text-ink-soft">Getting your form ready…</p>;
   }
 
+  async function again() {
+    setRetrying(true);
+    if (!(await load())) setMessage(OFFLINE);
+    setRetrying(false);
+  }
+
   // Until the server has answered once, nobody knows who this is.
   if (!clock && !withCode && !reopening) {
-    const again = async () => {
-      setRetrying(true);
-      await load();
-      setRetrying(false);
-    };
     return (
       <div className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
         <FormAlert message={OFFLINE} />
@@ -575,6 +579,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
               ? "Entries are closed. The judges have yours, as it reads below."
               : "Entries are closed. Speak to an organiser if you need help."}
         </p>
+      )}
+
+      {/* The organisers can move the times; this asks without a reload, which would lose what is not kept. */}
+      {!isOpen && (
+        <Button variant="quiet" loading={retrying} onClick={() => void again()}>
+          Check again
+        </Button>
       )}
 
       {unsent.length > 0 && <Unsent answers={unsent} />}
