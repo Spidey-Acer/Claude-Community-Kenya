@@ -20,6 +20,8 @@ export interface NextEvent {
   onNow: boolean;
   soldOut: boolean;
   cardOpen: boolean;
+  /** loadGuestStatus calls this account a guest: the card page will let them in. */
+  onList: boolean;
   /** The Impact Lab held at this event, when one is linked. */
   cohort: string | null;
   /** "unknown" is not "not registered": the guest list only holds what was imported. */
@@ -59,7 +61,8 @@ export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise
 
   const cohort = await labAt(event.id, event.slug, event.title);
   const myLab = cohort ? (labs.find((l) => l.cohort === cohort) ?? null) : null;
-  const registered = Boolean(myLab) || (event.id ? await onGuestList(event.id, account) : false);
+  const onList = event.id ? await onGuestList(event.id, account) : false;
+  const registered = Boolean(myLab) || onList;
   const open = cohort && !myLab ? await openRegistrationEvent() : null;
   // The doors open an hour before the start (16:00 for the Finale) and stay open while it runs.
   const doorsOpen =
@@ -78,6 +81,7 @@ export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise
     onNow: isEventOnNow(event.date, event.time),
     soldOut: event.status === "sold-out",
     cardOpen: event.cardOpen !== false,
+    onList,
     cohort,
     mine: myLab?.checkedIn ? "checked-in" : registered ? "registered" : "unknown",
     registerUrl: registered || event.status === "sold-out" ? null : (event.registrationUrl ?? event.lumaUrl ?? null),
