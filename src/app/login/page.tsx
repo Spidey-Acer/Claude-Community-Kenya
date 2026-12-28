@@ -10,6 +10,7 @@ import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karib
 import { PasswordInput } from "@/components/karibu/PasswordInput";
 import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
 import { safeReturnPath } from "@/lib/safe-return-path";
+import { withCallback } from "@/lib/guest/links";
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
 
@@ -74,7 +75,7 @@ function LoginInner() {
       footer={
         <>
           New here?{" "}
-          <Link href="/signup" className={LINK}>
+          <Link href={withCallback("/signup", rawCallback)} className={LINK}>
             Create an account
           </Link>
         </>

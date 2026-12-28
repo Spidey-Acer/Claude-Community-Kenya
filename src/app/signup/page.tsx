@@ -1,21 +1,25 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { signIn, useSession } from "next-auth/react";
+import { Suspense, useEffect, useState, useTransition } from "react";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/karibu/AuthShell";
 import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
 import { PasswordInput } from "@/components/karibu/PasswordInput";
 import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
+import { safeCallback, withCallback } from "@/lib/guest/links";
 
 type SignupField = "firstName" | "lastName" | "email" | "password";
 
 /** Input classes: the kit `INPUT`, with the red border Field asks for on `aria-invalid`. */
 const FIELD_CLASS = `${INPUT} ${INPUT_INVALID}`;
 
-export default function SignupPage() {
+function SignupInner() {
   const router = useRouter();
+  const callback = safeCallback(useSearchParams().get("callbackUrl"));
+  /** The server's answer once the form is in; the same for a new and a taken address. */
+  const [done, setDone] = useState<string | null>(null);
   const { status } = useSession();
   const [csrfToken, setCsrfToken] = useState("");
   const [csrfFailed, setCsrfFailed] = useState(false);
@@ -25,8 +29,8 @@ export default function SignupPage() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (status === "authenticated") router.replace("/dashboard");
-  }, [status, router]);
+    if (status === "authenticated") router.replace(callback ?? "/dashboard");
+  }, [status, callback, router]);
 
   useEffect(() => {
     fetch("/api/csrf-token")
@@ -71,27 +75,36 @@ export default function SignupPage() {
         const res = await fetch("/api/signup", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-          body: JSON.stringify({ firstName, lastName, email, password }),
+          body: JSON.stringify({ firstName, lastName, email, password, callbackUrl: callback ?? undefined }),
         });
         const json = await res.json();
         if (!res.ok || !json.success) {
           setError(json.error || "Signup failed. Please try again.");
           return;
         }
-        const signInResult = await signIn("credentials", {
-          email,
-          password,
-          redirect: false,
-        });
-        if (signInResult?.error) {
-          router.push("/login");
-          return;
-        }
-        window.location.href = "/dashboard";
+        setDone(json.message);
       } catch {
         setError("Network error. Please try again.");
       }
     });
+  }
+
+  const signInHref = withCallback("/login", callback);
+
+  if (done) {
+    return (
+      <AuthShell heading="Next step" lead={done}>
+        <div role="status" className="space-y-4">
+          <p className="font-inter text-small text-ink-soft">
+            If an email is on its way, open the link in it, then sign in. Check your spam folder too. If you already had
+            an account, sign in or <Link href="/forgot-password" className={LINK}>reset your password</Link>.
+          </p>
+          <Button href={signInHref} className="w-full">
+            Sign in
+          </Button>
+        </div>
+      </AuthShell>
+    );
   }
 
   return (
@@ -102,7 +115,7 @@ export default function SignupPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className={LINK}>
+          <Link href={signInHref} className={LINK}>
             Sign in
           </Link>
         </>
@@ -178,5 +191,13 @@ export default function SignupPage() {
         </Button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <SignupInner />
+    </Suspense>
   );
 }
