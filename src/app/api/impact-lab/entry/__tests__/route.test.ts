@@ -23,6 +23,7 @@ vi.mock("@/lib/impact-lab/short-entry", async (original) => ({
   findBuilderById: vi.fn(async () => ({ id: "p1", name: "Test Builder", email: "a@example.com", entryKey: null })),
   createBuilder: vi.fn(async () => "p1"),
   claimBuilder: vi.fn(async () => "key"),
+  rotateKey: vi.fn(async () => "key2"),
   takeOverBuilder: vi.fn(async () => "key"),
   saveEntry: vi.fn(async (_c, _p, _e, answers) => ({ ...answers, updatedAt: "now" })),
 }))

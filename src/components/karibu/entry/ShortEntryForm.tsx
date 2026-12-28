@@ -88,6 +88,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [reopened, setReopened] = useState(false);
   const [reopening, setReopening] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savedRef = useRef<HTMLHeadingElement>(null);
@@ -215,6 +216,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setAccount(false);
       setValues(entryValues(reply.mine));
       setReopening(false);
+      setReopened(true);
     });
   }
 
@@ -278,6 +280,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             screenshot: you need it to open your entry on another phone.
           </p>
         </section>
+      )}
+
+      {reopened && !justSaved && mine && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          Your new edit code is <strong className="font-semibold tracking-widest">{mine.editCode}</strong>. The old one no
+          longer works. Take a screenshot.
+        </p>
       )}
 
       {!justSaved && mine?.entry && (

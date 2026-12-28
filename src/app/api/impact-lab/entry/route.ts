@@ -30,6 +30,7 @@ import {
   loadEntry,
   loadEntryRun,
   NAME_MAX,
+  rotateKey,
   saveEntry,
   takeOverBuilder,
   type EntryRun,
@@ -365,9 +366,10 @@ async function reopen(request: NextRequest, cohort: string, body: unknown): Prom
   // One message for both cases, so this cannot be used to learn who is here.
   const id = await findBuilder(cohort, email)
   const row = id ? await findBuilderById(cohort, id) : null
-  return row && editCodeMatches(cohort, row.id, row.entryKey, typed)
-    ? { id: row.id, entryKey: row.entryKey }
-    : fail(401, "That email and edit code do not match.")
+  const matched = row && editCodeMatches(cohort, row.id, row.entryKey, typed) ? row : null
+  // Every use of a code makes a new one: only the latest phone holds the entry.
+  const entryKey = matched ? await rotateKey(matched.id, matched.entryKey) : null
+  return matched && entryKey ? { id: matched.id, entryKey } : fail(401, "That email and edit code do not match.")
 }
 
 /** Sign this phone out, for a phone or laptop two builders share. */

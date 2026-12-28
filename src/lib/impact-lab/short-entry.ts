@@ -19,6 +19,7 @@ import type { EntryQuestion, ShortEntryFormat } from "./event-format"
 import type { EventRecord } from "./event-store"
 import { extractFrozenTeams } from "./member"
 import { batched } from "./batched"
+import { RUN_TRANSACTION } from "./run-lock"
 import { newEntryKey } from "./entry-access"
 import { ensureSoloTeams, type SoloPlace } from "./solo-team"
 import { isResultsSnapshot } from "./results"
@@ -240,10 +241,29 @@ export async function claimBuilder(cohort: string, participantId: string): Promi
               })
             : null
         if (saved) throw new EntryExists()
-      })
+      }, RUN_TRANSACTION)
     )
   } catch (error) {
     if (error instanceof EntryExists) return null
+    throw error
+  }
+  return entryKey
+}
+
+/**
+ * Replace the key of a row whose edit code was just used, so whoever else
+ * holds the old cookie or code is out. Null when another request got there first.
+ */
+export async function rotateKey(participantId: string, held: string | null): Promise<string | null> {
+  const entryKey = newEntryKey()
+  try {
+    await prisma.impactLabParticipant.update({
+      where: { id: participantId, entryKey: held },
+      data: { entryKey },
+      select: { id: true },
+    })
+  } catch (error) {
+    if ((error as { code?: string })?.code === "P2025") return null
     throw error
   }
   return entryKey
@@ -395,7 +415,7 @@ export async function saveEntry(
           update: data,
           select: { updatedAt: true },
         })
-      })
+      }, RUN_TRANSACTION)
     } catch (error) {
       if ((error as { code?: string })?.code === "P2025") return "elsewhere" as const
       throw error

@@ -93,7 +93,7 @@ vi.mock("@/lib/prisma", () => {
   return { prisma }
 })
 
-import { eventCode } from "@/lib/impact-lab/entry-access"
+import { editCode, eventCode } from "@/lib/impact-lab/entry-access"
 import { saveEntry } from "@/lib/impact-lab/short-entry"
 import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { GET, POST, PUT } from "../route"
@@ -246,5 +246,23 @@ describe("two people on one phone", () => {
     expect(joined.body.error).toContain(EMAIL)
     expect((await shared.reopen("AAAAAA", "baraka@example.test")).status).toBe(409)
     expect(db.parts).toEqual([])
+  })
+})
+
+describe("reopening with the organiser's edit code", () => {
+  it("shuts out whoever held the entry before, and shows the new code", async () => {
+    const attacker = phone()
+    await attacker.join("Not Amani")
+    await attacker.save("planted")
+    const fromOrganiser = editCode(NIGHT, "p1", db.parts[0].entryKey ?? null)
+
+    const guest = phone()
+    const opened = await guest.reopen(fromOrganiser)
+    expect(opened.status).toBe(200)
+    expect(opened.body.mine.editCode).not.toBe(fromOrganiser)
+    expect((await guest.save("my story")).status).toBe(200)
+
+    await expectShutOut(attacker, fromOrganiser)
+    expect((await phone().reopen(opened.body.mine.editCode)).status).toBe(200)
   })
 })
