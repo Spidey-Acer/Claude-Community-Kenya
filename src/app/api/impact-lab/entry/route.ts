@@ -52,6 +52,9 @@ import {
  */
 const ROOM_LIMIT: RateLimitConfig = { name: "impact-lab-entry", maxRequests: 3000, windowInSeconds: 600 }
 
+/** Wrong event codes only, per address: right ones never count against a room. */
+const WRONG_CODE_LIMIT: RateLimitConfig = { name: "impact-lab-entry-wrong-code", maxRequests: 300, windowInSeconds: 600 }
+
 /** Guesses at one person's edit code. Keyed on the email, so a room is not affected. */
 function editCodeLimit(cohort: string, email: string): RateLimitConfig {
   return {
@@ -221,7 +224,7 @@ export async function PUT(request: NextRequest) {
   const id = reopening
     ? await reopen(request, event.cohort, body)
     : state === "open"
-      ? await join(event.cohort, format, run, body)
+      ? await join(request, event.cohort, format, run, body)
       : fail(403, NOT_SAVED[state], { code: "ENTRIES_CLOSED" })
   if (id instanceof NextResponse) return id
 
@@ -243,6 +246,7 @@ export async function PUT(request: NextRequest) {
 
 /** The participant id for a new builder, or the refusal. */
 async function join(
+  request: NextRequest,
   cohort: string,
   format: ShortEntryFormat,
   run: EntryRun | null,
@@ -254,6 +258,8 @@ async function join(
   }
   const code = (body as { eventCode?: unknown }).eventCode
   if (typeof code !== "string" || !eventCodeMatches(cohort, code)) {
+    const wrong = await rateLimit(request, WRONG_CODE_LIMIT)
+    if (!wrong.success) return fail(429, "Too many wrong codes from this network. Ask an organiser.")
     return fail(401, "That event code is not right.", {
       fields: { eventCode: "That code is not right. It is on the screen in the room." },
     })

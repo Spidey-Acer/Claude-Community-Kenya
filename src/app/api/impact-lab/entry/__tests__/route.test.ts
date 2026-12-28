@@ -222,3 +222,25 @@ it("after publishing, sends the winner beside a builder's own entry, with no ran
   expect(JSON.stringify(body)).not.toMatch(/rank|score|average/i)
   vi.mocked(loadEntryRun).mockResolvedValue(null)
 })
+
+describe("wrong event codes", () => {
+  const join = (code: string) => PUT(request("PUT", { name: "Test Builder", email: "a@example.com", eventCode: code }))
+  const counted = () => vi.mocked(rateLimit).mock.calls.filter(([, config]) => config.name === "impact-lab-entry-wrong-code")
+
+  it("are counted on their own, 300 in 10 minutes", async () => {
+    expect((await join("000000")).status).toBe(401)
+    expect(counted().map(([, c]) => [c.maxRequests, c.windowInSeconds])).toEqual([[300, 600]])
+  })
+
+  it("never counts a right code", async () => {
+    await join(eventCode(NIGHT))
+    expect(counted()).toEqual([])
+  })
+
+  it("are turned away once the count is spent", async () => {
+    vi.mocked(rateLimit).mockImplementation(async (_r, config) => ({ success: config.name !== "impact-lab-entry-wrong-code" }) as never)
+    expect((await join("000000")).status).toBe(429)
+    expect((await join(eventCode(NIGHT))).status).toBe(200)
+    vi.mocked(rateLimit).mockImplementation(async () => ({ success: true }) as never)
+  })
+})
