@@ -17,8 +17,8 @@ const CSS = `
 .redio .lips{transform-origin:148px 268px}
 .redio .eyes{transform-origin:148px 214px}
 .redio[data-pose=hello] .body{transform:rotate(-6deg)}
-.redio[data-pose=point] .ant{transform:rotate(24deg)}
-.redio[data-pose=point] .eyes{transform:translate(8px,-6px)}
+.redio[data-pose=point] .ant{transform:rotate(-22.5deg)}
+.redio[data-pose=point] .eyes{transform:translate(0,-9px)}
 .redio[data-pose=goodbye] .ant{transform:rotate(70deg) scale(.82)}
 .redio[data-pose=goodbye] .body{transform:rotate(5deg)}
 @media (prefers-reduced-motion: no-preference){
@@ -30,7 +30,7 @@ const CSS = `
 }
 @keyframes redio-wag{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 @keyframes redio-talk{to{transform:scaleY(2.2)}}
-@keyframes redio-point{from{transform:rotate(24deg)}to{transform:rotate(34deg)}}
+@keyframes redio-point{from{transform:rotate(-22.5deg)}to{transform:rotate(-22.5deg) scale(1.1)}}
 @keyframes redio-wave{to{transform:translateX(-10px)}}
 `
 

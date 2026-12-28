@@ -13,21 +13,34 @@ const TourPanel = lazy(() => import("./TourPanel").then((m) => ({ default: m.Tou
 
 const find = (name: string) => document.querySelector<HTMLElement>(`section[aria-label="${name}"]`)
 
-export function GuestTour({ userKey, firstName, opensAt, eventDate }: TourInfo & { userKey: string }) {
+type Props = Omit<TourInfo, "now"> & {
+  /** The account id: the only thing about a person that is stored on the device. */
+  userKey: string
+  /** The server's clock, so a phone set wrong still reads the right state. */
+  serverNow: string
+}
+
+export function GuestTour({ userKey, serverNow, firstName, eventDate, stage, sent, opensAt, closesAt }: Props) {
   const [steps, setSteps] = useState<TourStep[] | null>(null)
   const [index, setIndex] = useState(0)
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement | null>(null)
   const opener = useRef<Element | null>(null)
   const focusOnOpen = useRef(false)
+  const skew = useRef(0)
   const step = steps?.[index]
 
   const open = useCallback((byHand: boolean) => {
     opener.current = document.activeElement
     focusOnOpen.current = byHand
     setIndex(0)
-    setSteps(tourSteps({ firstName, opensAt, eventDate }, (name) => find(name) !== null))
-  }, [firstName, opensAt, eventDate])
+    const info = { firstName, eventDate, stage, sent, opensAt, closesAt, now: new Date(Date.now() + skew.current) }
+    setSteps(tourSteps(info, (name) => find(name) !== null))
+  }, [firstName, eventDate, stage, sent, opensAt, closesAt])
+
+  useEffect(() => {
+    skew.current = Date.parse(serverNow) - Date.now()
+  }, [serverNow])
 
   const close = useCallback(() => {
     // Focus goes back only if the tour holds it; nobody is pulled off the page.

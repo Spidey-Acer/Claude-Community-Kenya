@@ -79,7 +79,7 @@ export default async function DashboardPage() {
           {ADMIN_ROLES.has(account.role) && (
             <Link href="/admin" className={`${BTN_OUTLINE} !min-h-11 !text-small`}>Open admin</Link>
           )}
-          {night?.status === "guest" && <GuestTour userKey={account.id} firstName={account.firstName} opensAt={night.opensAt} eventDate={night.event.date} />}
+          {night?.status === "guest" && <GuestTour userKey={account.id} firstName={account.firstName} eventDate={night.event.date} stage={night.stage} sent={night.sent} opensAt={night.opensAt} closesAt={night.closesAt} serverNow={now.toISOString()} />}
         </header>
 
         {night ? (

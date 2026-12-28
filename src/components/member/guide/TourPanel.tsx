@@ -33,7 +33,7 @@ export function TourPanel({ step, index, count, onNext, onSkip, ref }: {
         <div className="flex min-w-0 flex-1 flex-col items-end gap-2">
           <span className={META}>Step {index + 1} of {count}</span>
           <div className="flex gap-2">
-            <button type="button" onClick={onSkip} className={`${BTN_OUTLINE} !min-h-11`}>Skip</button>
+            {index < count - 1 && <button type="button" onClick={onSkip} className={`${BTN_OUTLINE} !min-h-11`}>Skip</button>}
             <button type="button" onClick={onNext} className={`${BTN_PRIMARY} !min-h-11`}>{index === count - 1 ? "Done" : "Next"}</button>
           </div>
         </div>
