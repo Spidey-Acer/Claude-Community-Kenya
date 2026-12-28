@@ -104,7 +104,7 @@ describe("saving", () => {
 
   it("is refused before the opening time, and says when that is", async () => {
     const openAt = new Date(Date.now() + 60_000)
-    vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt, closeAt: null, teams: [] })
+    vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt, closeAt: null, teams: [], winner: null })
     cookie = encodeEntrySession(NIGHT, "p1")
     expect((await POST(request("POST", answers))).status).toBe(403)
     expect((await PUT(request("PUT", { name: "Test Builder", email: "a@example.com", eventCode: eventCode(NIGHT) }))).status).toBe(403)
@@ -198,7 +198,7 @@ describe("a signed-in guest", () => {
 it("opens at 17:00 Nairobi: refused at 16:59:59, accepted at 17:00:00", async () => {
   const openAt = new Date("2026-12-31T17:00:00+03:00")
   expect(openAt.toISOString()).toBe("2026-12-31T14:00:00.000Z")
-  vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt, closeAt: null, teams: [] })
+  vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt, closeAt: null, teams: [], winner: null })
   vi.useFakeTimers({ toFake: ["Date"] })
   try {
     vi.setSystemTime(new Date("2026-12-31T16:59:59+03:00"))
@@ -210,4 +210,15 @@ it("opens at 17:00 Nairobi: refused at 16:59:59, accepted at 17:00:00", async ()
     vi.useRealTimers()
     vi.mocked(loadEntryRun).mockResolvedValue(null)
   }
+})
+
+it("after publishing, sends the winner beside a builder's own entry, with no rank or score", async () => {
+  const winner = { name: "Other Builder", projectName: "Chama Tracker" }
+  vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt: null, closeAt: new Date(0), teams: [], winner })
+  given("LIVE", answers)
+  cookie = encodeEntrySession(NIGHT, "p1")
+  const body = await (await GET(new NextRequest(`http://localhost/api/impact-lab/entry?cohort=${NIGHT}`))).json()
+  expect(body).toMatchObject({ state: "closed", winner, mine: { entry: answers } })
+  expect(JSON.stringify(body)).not.toMatch(/rank|score|average/i)
+  vi.mocked(loadEntryRun).mockResolvedValue(null)
 })

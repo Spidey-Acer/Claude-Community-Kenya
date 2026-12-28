@@ -38,6 +38,8 @@ interface Reply {
   fields?: Record<string, string>;
   state?: "not_open" | "open" | "closed";
   openAt?: string | null;
+  /** Set once results are published. */
+  winner?: { name: string; projectName: string } | null;
   /** The person is known from their signed-in account, not from this phone's cookie. */
   account?: boolean;
   mine?: Mine | null;
@@ -80,6 +82,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [mine, setMine] = useState<Mine | null>(null);
   const [account, setAccount] = useState(false);
   const [openAt, setOpenAt] = useState<string | null>(null);
+  const [winner, setWinner] = useState<Reply["winner"]>(null);
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -97,6 +100,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setMine(reply.mine ?? null);
       setAccount(Boolean(reply.account));
       setOpenAt(reply.openAt ?? null);
+      setWinner(reply.winner ?? null);
       // A draft on the phone is newer than the saved entry: it is cleared on
       // every successful save.
       setValues({ ...(reply.mine ? entryValues(reply.mine) : {}), ...draft });
@@ -277,6 +281,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
           <strong className="font-semibold">Sent at {nairobiTime(mine.entry.updatedAt)}.</strong>
           {isOpen ? " Anything you change after that counts only when you press Save changes." : ""}
         </p>
+      )}
+
+      {winner && (
+        <section className="rounded-card border border-sand bg-paper-card p-5 sm:p-6 [overflow-wrap:anywhere]">
+          <h2 className="font-display text-title font-medium text-ink">The winner: {winner.name}</h2>
+          <p className="mt-2 font-inter text-body text-ink-soft">{winner.projectName}</p>
+        </section>
       )}
 
       {!isOpen && (

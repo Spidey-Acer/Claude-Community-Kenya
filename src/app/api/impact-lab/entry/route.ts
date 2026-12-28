@@ -148,6 +148,7 @@ export async function GET(request: NextRequest) {
     success: true,
     state,
     openAt: run?.openAt?.toISOString() ?? null,
+    winner: run?.winner ?? null,
     closeAt: run?.closeAt?.toISOString() ?? null,
     mine: mine ? { ...mine, editCode: editCode(event.cohort, mine.email) } : null,
     ...(guest ? { account: true } : {}),
