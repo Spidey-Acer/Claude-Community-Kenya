@@ -25,6 +25,16 @@ const signupSchema = z.object({
   callbackUrl: z.string().max(512).optional(),
 })
 
+/** Null when a request sent at the same moment made the account first. */
+async function unlessTaken<T>(create: Promise<T>): Promise<T | null> {
+  try {
+    return await create
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") return null
+    throw error
+  }
+}
+
 export async function POST(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
@@ -75,7 +85,27 @@ export async function POST(request: NextRequest) {
   // With verification off, no token is minted and no mail is sent — the quota
   // stays available for password resets. See @/lib/email-verification.
   if (!REQUIRE_EMAIL_VERIFICATION) {
-    await prisma.user.create({
+    await unlessTaken(
+      prisma.user.create({
+        data: {
+          email,
+          passwordHash,
+          firstName,
+          lastName,
+          role: "MEMBER",
+          active: true,
+          emailVerified: true,
+        },
+      })
+    )
+    return done
+  }
+
+  const verificationToken = crypto.randomBytes(32).toString("hex")
+  const verificationExpires = new Date(Date.now() + VERIFICATION_TTL_HOURS * 60 * 60_000)
+
+  const created = await unlessTaken(
+    prisma.user.create({
       data: {
         email,
         passwordHash,
@@ -83,28 +113,13 @@ export async function POST(request: NextRequest) {
         lastName,
         role: "MEMBER",
         active: true,
-        emailVerified: true,
+        emailVerified: false,
+        emailVerificationToken: hashVerificationToken(verificationToken),
+        emailVerificationExpires: verificationExpires,
       },
     })
-    return done
-  }
-
-  const verificationToken = crypto.randomBytes(32).toString("hex")
-  const verificationExpires = new Date(Date.now() + VERIFICATION_TTL_HOURS * 60 * 60_000)
-
-  const created = await prisma.user.create({
-    data: {
-      email,
-      passwordHash,
-      firstName,
-      lastName,
-      role: "MEMBER",
-      active: true,
-      emailVerified: false,
-      emailVerificationToken: hashVerificationToken(verificationToken),
-      emailVerificationExpires: verificationExpires,
-    },
-  })
+  )
+  if (!created) return done
 
   const baseUrl = process.env.NEXTAUTH_URL || "https://www.claudekenya.org"
   const verifyUrl = withCallback(`${baseUrl}/verify-email?token=${verificationToken}`, callbackUrl)
