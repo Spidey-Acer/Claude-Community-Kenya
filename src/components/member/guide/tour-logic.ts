@@ -1,4 +1,5 @@
 /** The walk-through's steps and rules. No React and no DOM, so it can be tested as it is. */
+import { clockLabel, weekdayLabel } from "@/components/member/dates"
 import type { SoloStage } from "@/components/member/solo-event-copy"
 import { guestState } from "@/lib/member/guest-view"
 
@@ -24,31 +25,18 @@ export interface TourInfo {
   now: Date
 }
 
-const ZONE = "Africa/Nairobi"
-
-const weekday = (date: Date) => new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: ZONE }).format(date)
-
-function opening(iso: string): string {
-  const date = new Date(iso)
-  const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: ZONE })
-    .format(date)
-    .replace(":00", "")
-    .replace(/\s/g, " ")
-  return `${time} on ${weekday(date)}`
-}
-
 /** The entry step follows the same state the dashboard shows. */
 function entryLine(info: TourInfo): string {
   const state = guestState({ ...info, status: "guest", cohort: "", saved: false, cardOpen: false }, info.now)
   if (state === "closed" || state === "published") return "Entries are closed. You can still read yours here."
   if (state !== "before") return "The form is open now."
-  return info.opensAt ? `The form opens at ${opening(info.opensAt)}.` : "This is where you send your project."
+  return info.opensAt ? `The form opens at ${clockLabel(new Date(info.opensAt))} on ${weekdayLabel(new Date(info.opensAt))}.` : "This is where you send your project."
 }
 
 /** All six, less any whose section is not on the page. */
 export function tourSteps(info: TourInfo, hasSection: (name: string) => boolean): TourStep[] {
   const day = new Date(`${info.eventDate}T12:00:00+03:00`)
-  const see = Number.isNaN(day.getTime()) ? "See you soon" : `See you ${weekday(day)}`
+  const see = Number.isNaN(day.getTime()) ? "See you soon" : `See you ${weekdayLabel(day)}`
   const steps: TourStep[] = [
     { id: "welcome", pose: "hello", title: `Karibu, ${info.firstName}`, text: "I'm Redio. Give me a minute and I'll show you around." },
     { id: "community", pose: "talk", title: "Who we are", text: "Claude is an AI assistant made by Anthropic. We are an independent community of people in Kenya who build with it." },

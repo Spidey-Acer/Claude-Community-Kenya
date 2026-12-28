@@ -6,7 +6,7 @@ import Link from "next/link";
 import { BTN_OUTLINE, BTN_PRIMARY, LEAD, META, SUBHEAD } from "@/components/karibu/kit/tokens";
 import { tieTime } from "@/lib/dates";
 import type { GuestNight } from "@/lib/member/guest-night";
-import { GUEST_RESOURCES } from "@/lib/member/guest-resources";
+import { GUEST_RESOURCES, startGuide } from "@/lib/member/guest-resources";
 import { CARD_PATH, CONFIRM_PATH, type GuestFacts } from "@/lib/member/guest-view";
 import { VerifyEmailBanner } from "@/app/dashboard/VerifyEmailBanner";
 import { eventDateLabel } from "./dates";
@@ -78,7 +78,8 @@ export function GuestHome({ night, checkInCohort, now }: { night: GuestNight; ch
 
       <HomeSection title="Help for your build">
         <ul className="divide-y divide-sand rounded-card border border-sand bg-paper-card">
-          {GUEST_RESOURCES.map((r) => (
+          {/* The start page exists only while the card does. */}
+          {(event.cardOpen ? [startGuide(event.slug), ...GUEST_RESOURCES] : GUEST_RESOURCES).map((r) => (
             <li key={r.href}>
               <Link href={r.href} className="block min-h-ctl px-4 py-3 transition-colors hover:bg-paper-alt">
                 <span className="block font-inter text-body font-semibold text-clay">{r.title}</span>

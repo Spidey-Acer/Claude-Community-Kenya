@@ -11,7 +11,7 @@ const OAT = "#E3DACB"
 const CLAY = "#D97757"
 const GOLD = "#E3AC3F"
 
-const CSS = `
+const POSES = `
 .redio .ant{transform-origin:302px 156px}
 .redio .body{transform-origin:200px 372px}
 .redio .lips{transform-origin:148px 268px}
@@ -21,6 +21,9 @@ const CSS = `
 .redio[data-pose=point] .eyes{transform:translate(0,-9px)}
 .redio[data-pose=goodbye] .ant{transform:rotate(70deg) scale(.82)}
 .redio[data-pose=goodbye] .body{transform:rotate(5deg)}
+`
+
+const MOTION = `
 @media (prefers-reduced-motion: no-preference){
 .redio .ant,.redio .body,.redio .eyes{transition:transform .5s}
 .redio[data-pose=hello] .ant{animation:redio-wag .5s ease-in-out 4 alternate}
@@ -41,10 +44,10 @@ const WAVES: Record<RedioPose, string> = {
   goodbye: "M32 222q-22 30 0 60M12 206q-36 46 0 92",
 }
 
-export function Redio({ pose, className }: { pose: RedioPose; className?: string }) {
+export function Redio({ pose, className, still }: { pose: RedioPose; className?: string; still?: boolean }) {
   return (
     <svg className={`redio ${className ?? ""}`} data-pose={pose} viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-      <style>{CSS}</style>
+      <style>{still ? POSES : POSES + MOTION}</style>
       <g className="body" stroke={INK} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" fill="none">
         <g className="ant">
           <path d="M302 156L326 98" strokeWidth="22" />

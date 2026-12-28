@@ -13,6 +13,7 @@ import { loadEntryRun } from "@/lib/impact-lab/short-entry";
 import { prisma } from "@/lib/prisma";
 import type { Event } from "@/lib/types";
 import type { LabEntry } from "./labs";
+import { opensAtFor } from "./opens-at";
 import { RESULTS_HEADLINE_DAYS } from "./next-step";
 
 export type NightEvent = Pick<Event, "slug" | "title" | "date" | "time" | "venue" | "city"> & {
@@ -68,17 +69,6 @@ async function pastNight(labs: LabEntry[]): Promise<Listed | null> {
     select: { id: true, slug: true, title: true, date: true, time: true, venue: true, city: true },
   });
   return row && { ...row, date: row.date.toISOString().slice(0, 10), cardOpen: false, cohort: lab.cohort };
-}
-
-/** Null until an opening time is set, and where the database does not have the column yet. */
-async function opensAtFor(runId: string): Promise<string | null> {
-  try {
-    const run = await prisma.impactLabMatchRun.findUnique({ where: { id: runId }, select: { submissionsOpenAt: true } });
-    return run?.submissionsOpenAt?.toISOString() ?? null;
-  } catch {
-    console.error("[GUEST_NIGHT] opening time unread");
-    return null;
-  }
 }
 
 export async function loadGuestNight(userId: string, labs: LabEntry[]): Promise<GuestNight | null> {

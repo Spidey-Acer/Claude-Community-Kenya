@@ -6,3 +6,5 @@ export const GUEST_RESOURCES = [
   { href: "/resources/api-guide", title: "Claude API guide", line: "Put Claude inside what you build." },
   { href: "/resources/courses", title: "Courses and learning paths", line: "For after the night." },
 ] as const;
+
+export const startGuide = (slug: string) => ({ href: `/events/${slug}/start`, title: "How to get started", line: "Seven short steps before the night." })
