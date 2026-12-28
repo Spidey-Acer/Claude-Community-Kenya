@@ -6,6 +6,15 @@ import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
+// Work the route leaves for after the response, run here by `settle`.
+const later = vi.hoisted(() => [] as (() => Promise<void>)[])
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (task: () => Promise<void>) => later.push(task),
+}))
+const settle = async () => {
+  for (const task of later.splice(0)) await task()
+}
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection: vi.fn(() => null) }))
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: new Headers() })),
@@ -49,6 +58,7 @@ function signup(extra: object = {}): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks()
   flags.verify = true
+  later.length = 0
   vi.mocked(prisma.user.findUnique).mockResolvedValue(null)
   vi.mocked(prisma.user.create).mockImplementation((async (args: {
     data: { email: string; firstName: string }
@@ -59,6 +69,7 @@ describe("POST /api/signup verification token storage", () => {
   it("stores sha256(token) and emails the raw token", async () => {
     const res = await POST(signup())
     expect(res.status).toBe(200)
+    await settle()
 
     const verifyUrl = vi.mocked(sendEmailVerificationEmail).mock.calls[0][0].verifyUrl
     const emailed = new URL(verifyUrl).searchParams.get("token")
@@ -80,18 +91,27 @@ describe("POST /api/signup answers", () => {
     const taken = await answer(await POST(signup()))
 
     expect(taken).toEqual(fresh)
-    // The slow hash runs on both paths. The mail call runs for a new address
-    // only, so timing can still differ, and a refused mail answers differently.
+    // The slow hash runs on both paths, and the mail goes after the response.
     expect(bcrypt.hash).toHaveBeenCalledTimes(2)
     expect(prisma.user.create).toHaveBeenCalledTimes(1)
   })
 
-  it("never reports a refused mail as success", async () => {
+  // A different answer for a refused mail would name the addresses that are new,
+  // for as long as the daily mail allowance is spent.
+  it("says the same when the mail is refused, without waiting for it", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
     vi.mocked(sendEmailVerificationEmail).mockResolvedValueOnce(false)
-    const { status, body } = await answer(await POST(signup()))
-    expect(status).toBe(502)
-    expect(body.success).toBe(false)
-    expect(body.error).toContain("could not send")
+    const fresh = await answer(await POST(signup()))
+    expect(sendEmailVerificationEmail).not.toHaveBeenCalled()
+    await settle()
+    expect(sendEmailVerificationEmail).toHaveBeenCalledTimes(1)
+
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u0" } as never)
+    expect(await answer(await POST(signup()))).toEqual(fresh)
+    expect(fresh).toEqual({
+      status: 200,
+      body: { success: true, message: "Check your email for a link. Nothing after ten minutes? Sign in and ask for a new one." },
+    })
   })
 
   it("leaves the address unproven while verification is off", async () => {
@@ -104,6 +124,7 @@ describe("POST /api/signup answers", () => {
     const link = (call: number) => new URL(vi.mocked(sendEmailVerificationEmail).mock.calls[call][0].verifyUrl)
     await POST(signup({ callbackUrl: "/dashboard/card" }))
     await POST(signup({ callbackUrl: "//evil.example.test" }))
+    await settle()
     expect(link(0).searchParams.get("callbackUrl")).toBe("/dashboard/card")
     expect(link(1).searchParams.has("callbackUrl")).toBe(false)
   })

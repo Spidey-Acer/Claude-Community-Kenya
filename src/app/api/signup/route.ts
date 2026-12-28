@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server"
+import { after, NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import bcrypt from "bcryptjs"
 import crypto from "crypto"
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
   const done = NextResponse.json({
     success: true,
     message: REQUIRE_EMAIL_VERIFICATION
-      ? "Check your email to confirm your address."
+      ? "Check your email for a link. Nothing after ten minutes? Sign in and ask for a new one."
       : "You can sign in now.",
   })
   const passwordHash = await bcrypt.hash(password, 12)
@@ -109,26 +109,18 @@ export async function POST(request: NextRequest) {
   const baseUrl = process.env.NEXTAUTH_URL || "https://www.claudekenya.org"
   const verifyUrl = withCallback(`${baseUrl}/verify-email?token=${verificationToken}`, callbackUrl)
 
-  // Awaited on purpose: on serverless, returning the response freezes the
-  // function and kills an in-flight fire-and-forget send — the email silently
-  // never leaves. A refused mail is said so: the account stays, and its owner
-  // can sign in and ask for the link again.
-  const sent = await sendEmailVerificationEmail({
-    to: created.email,
-    firstName: created.firstName,
-    verifyUrl,
-    expiresInHours: VERIFICATION_TTL_HOURS,
+  // Sent after the response (`after` keeps the function alive for it), so a new
+  // address answers like a taken one, in words and in time, refused mail or not.
+  // The signed-in resend screen is where a refusal is said.
+  after(async () => {
+    const sent = await sendEmailVerificationEmail({
+      to: created.email,
+      firstName: created.firstName,
+      verifyUrl,
+      expiresInHours: VERIFICATION_TTL_HOURS,
+    })
+    if (!sent) console.error(`[signup] verification email not sent for user ${created.id}`)
   })
-  if (!sent) {
-    console.error(`[signup] verification email not sent for user ${created.id}`)
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Your account is saved, but we could not send it, try again later. Sign in, then ask for the link again.",
-      },
-      { status: 502 }
-    )
-  }
 
   return done
 }
