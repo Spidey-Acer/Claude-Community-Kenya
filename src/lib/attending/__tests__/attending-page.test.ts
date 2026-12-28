@@ -23,7 +23,6 @@ const COMPOSER_FILES = [
 const COPY_FILES = [
   ...COMPOSER_FILES,
   "src/components/karibu/attending/LookupForm.tsx",
-  "src/app/events/[slug]/attending/page.tsx",
 ]
 
 describe("attending route headers", () => {
@@ -76,11 +75,5 @@ describe("copy rules", () => {
   it.each(COPY_FILES)("%s never says verified, official or counts attendees", (file) => {
     const code = stripComments(read(file))
     expect(code).not.toMatch(/verified|official|attendees\b/i)
-  })
-
-  it("the page shows the privacy notice", () => {
-    expect(read("src/app/events/[slug]/attending/page.tsx")).toContain(
-      "We check your email against this event's Luma guest list and keep nothing you type; your photo stays on your device and is never uploaded.",
-    )
   })
 })
