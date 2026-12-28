@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const user = vi.hoisted(() => ({ row: { emailVerified: false, emailConfirmedAt: null as Date | null } }))
 const resolve = vi.hoisted(() => vi.fn(async () => []))
-vi.mock("@/auth", () => ({ auth: async () => ({ user: { email: "amina@example.test" } }) }))
+vi.mock("@/auth", () => ({ auth: async () => ({ user: { id: "u1", email: "amina@example.test" } }) }))
 vi.mock("@/lib/prisma", () => ({
   prisma: { user: { findUnique: async () => user.row }, impactLabMatchRun: { findFirst: async () => null } },
 }))
@@ -35,6 +35,6 @@ describe("the lab page", () => {
   it("does once the account is verified", async () => {
     user.row.emailVerified = true
     await open()
-    expect(resolve).toHaveBeenCalledWith("amina@example.test")
+    expect(resolve).toHaveBeenCalledWith("amina@example.test", "u1")
   })
 })

@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(new URL(request.url).searchParams.get("cohort"))
   )
   if (!memberEvent) {
@@ -91,6 +92,7 @@ export async function PUT(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(new URL(request.url).searchParams.get("cohort"))
   )
   if (!memberEvent) {
@@ -195,7 +197,7 @@ export async function POST(request: NextRequest) {
 
   // Below, a row already under this address is handed back. At a solo event
   // that is one person's record, so the address has to be proven.
-  if (formatForCohort(openEvent.cohort).shortEntry && !(await isAddressProven(check.email))) {
+  if (formatForCohort(openEvent.cohort).shortEntry && !(await isAddressProven(check.userId, check.email))) {
     return NextResponse.json(
       { success: false, error: "Please confirm your email address first.", code: "EMAIL_UNVERIFIED" },
       { status: 403 }

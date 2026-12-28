@@ -15,7 +15,7 @@ vi.mock("@/lib/rate-limit", () => ({
 vi.mock("@/lib/prisma", () => ({ prisma: { impactLabParticipant: { findUnique: find, create: vi.fn() } } }))
 vi.mock("@/lib/impact-lab/member", async (original) => ({
   ...(await original<typeof import("@/lib/impact-lab/member")>()),
-  checkMemberAccess: async () => ({ authorized: true, email: "amina@example.test" }),
+  checkMemberAccess: async () => ({ authorized: true, email: "amina@example.test", userId: "u1" }),
 }))
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
 vi.mock("@/lib/impact-lab/event-store", () => ({

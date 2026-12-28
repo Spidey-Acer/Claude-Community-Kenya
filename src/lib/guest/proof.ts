@@ -1,16 +1,19 @@
 /**
- * Whether an address was proven by a link mailed to it. `emailVerified` is not
- * that: accounts were marked verified while no mail was sent. Solo events show
- * a person's records on this proof alone.
+ * Whether an account's address was proven by a link mailed to it.
+ * `emailVerified` is not that: accounts were marked verified while no mail was
+ * sent. Records that belong to an address are shown on this proof alone.
  */
 import { prisma } from "@/lib/prisma"
 
-/** `email` in lower case. */
-export async function isAddressProven(email: string): Promise<boolean> {
-  const user = await prisma.user.findFirst({
-    where: { email: { equals: email, mode: "insensitive" }, emailConfirmedAt: { not: null } },
-    select: { email: true },
+/**
+ * Asks about the signed-in account, never about an address: another account on
+ * the same address in another case proves nothing for this one. `email` in
+ * lower case.
+ */
+export async function isAddressProven(userId: string, email: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, emailConfirmedAt: true },
   })
-  // The database may read `_` as a wildcard here, so compare the whole address.
-  return user?.email.toLowerCase() === email
+  return Boolean(user?.emailConfirmedAt) && user?.email.toLowerCase() === email
 }

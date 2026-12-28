@@ -41,7 +41,7 @@ export interface LabEntry {
 
 export async function loadLabs(account: Account): Promise<LabEntry[]> {
   if (needsConfirm(account)) return [];
-  const events = (await resolveMemberEvents(account.email.toLowerCase())).slice(0, MAX_LABS);
+  const events = (await resolveMemberEvents(account.email.toLowerCase(), account.id)).slice(0, MAX_LABS);
   if (events.length === 0) return [];
 
   const linked = events.map((e) => e.publicEventId).filter((id): id is string => Boolean(id));

@@ -265,6 +265,7 @@ export async function POST(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(new URL(request.url).searchParams.get("cohort"))
   )
   if (!memberEvent) return noTeam()
@@ -332,6 +333,7 @@ export async function DELETE(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(new URL(request.url).searchParams.get("cohort"))
   )
   if (!memberEvent) return noTeam()

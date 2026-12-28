@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
   if (!check.authorized) return check.response
 
   const requestedCohort = validCohort(new URL(request.url).searchParams.get("cohort"))
-  const memberEvent = await resolveMemberEvent(check.email, requestedCohort)
+  const memberEvent = await resolveMemberEvent(check.email, check.userId, requestedCohort)
 
   // The event to check publication against, and its name for the response —
   // the caller's own event when they're a participant somewhere, else the

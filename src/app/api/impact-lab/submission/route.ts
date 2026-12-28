@@ -161,6 +161,7 @@ export async function GET(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(new URL(request.url).searchParams.get("cohort"))
   )
   if (!memberEvent) {
@@ -214,6 +215,7 @@ export async function PUT(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(new URL(request.url).searchParams.get("cohort"))
   )
   if (!memberEvent) {
