@@ -18,6 +18,11 @@ describe("formatForCohort", () => {
     expect(pitchSegments.reduce((sum, s) => sum + s.seconds, 0)).toBe(pitchSeconds)
   })
 
+  it("tells builders what a good answer has, and what each part is worth", () => {
+    const hints = formatForCohort(SEASON_FINALE_COHORT).shortEntry?.questions.map((q) => q.hint) ?? []
+    expect(hints.map((hint) => hint.match(/^(\d+) of 100\. A good answer /)?.[1])).toEqual(["30", "30", "25", "15"])
+  })
+
   it("stores each answer in its own column", () => {
     const fields = formatForCohort(SEASON_FINALE_COHORT).shortEntry?.questions.map((q) => q.field) ?? []
     expect(new Set(fields).size).toBe(4)
