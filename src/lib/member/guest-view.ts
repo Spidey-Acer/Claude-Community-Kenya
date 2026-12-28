@@ -39,7 +39,7 @@ export interface GuestView {
 export const CARD_PATH = "/dashboard/card";
 export const CONFIRM_PATH = `/verify-email?callbackUrl=${CARD_PATH}`;
 export const NOT_LISTED =
-  "This account's email isn't the one on your Luma ticket. Sign up with that one, or ask an organiser.";
+  "We do not hold a registration for your account. If you used another email on Luma, sign up with that one.";
 
 const ZONE = "Africa/Nairobi";
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: ZONE });

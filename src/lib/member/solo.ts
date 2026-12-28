@@ -45,7 +45,7 @@ export async function loadSoloNight(account: Account, labs: LabEntry[], event: N
     registered: state.registered || (coming !== null && coming.mine !== "unknown"),
     night: coming?.onNow ?? false,
     eventHref: coming ? `/events/${coming.slug}` : null,
-    cardOpen: coming?.cardOpen ?? false,
+    cardOpen: Boolean(coming?.cardOpen && coming.onList),
     full: coming?.soldOut ?? false,
     closesAt: run?.closeAt ?? null,
     publishedAt: published?.resultsPublishedAt ?? null,

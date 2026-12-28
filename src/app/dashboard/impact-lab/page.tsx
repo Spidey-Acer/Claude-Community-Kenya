@@ -142,7 +142,7 @@ export default async function ImpactLabPage({
             {cohortActive && activeEvent?.name ? activeEvent.name : "Impact Lab Hackathon"}
           </h1>
           <p className={`mt-2 ${LEAD}`}>
-            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject, solo: solo !== null })}
+            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: solo ? null : viewerProject, solo: solo !== null })}
           </p>
         </header>
 

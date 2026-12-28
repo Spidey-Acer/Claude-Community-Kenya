@@ -19,7 +19,7 @@ const lab = (solo: boolean): LabEntry => ({
 });
 const event: NextEvent = {
   slug: "finale", title: "Season Finale", date: "2026-12-31", time: "", city: "Nairobi", venue: "Hall", startsAt: "", onNow: false,
-  soldOut: false, mine: "unknown", registerUrl: "https://lu.ma/x", checkInCohort: null, lab: null, cohort, cardOpen: true,
+  soldOut: false, mine: "unknown", registerUrl: "https://lu.ma/x", checkInCohort: null, lab: null, cohort, cardOpen: true, onList: false,
 };
 const night = (over: Partial<SoloNight> = {}, state: Partial<SoloNight["state"]> = {}): SoloNight => ({
   state: { cohort, stage: "open", registered: true, entered: false, ...state },

@@ -96,3 +96,16 @@ describe("the night", () => {
     expect(await night("2027-01-01T06:00")).toEqual({ checkIn: true, night: true });
   });
 });
+
+describe("a visitor who is not on the list", () => {
+  it("is offered no card, in the event block or the top block", async () => {
+    guest.mockResolvedValue("not-listed");
+    const coming = await loadNextEvent(account(true), []);
+    expect(coming).toMatchObject({ onList: false });
+    expect((await loadSoloNight(account(true), [lab], coming))?.cardOpen).toBe(false);
+    guest.mockResolvedValue("guest");
+    const listed = await loadNextEvent(account(true), []);
+    expect(listed).toMatchObject({ onList: true });
+    expect((await loadSoloNight(account(true), [lab], listed))?.cardOpen).toBe(true);
+  });
+});

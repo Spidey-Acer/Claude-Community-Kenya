@@ -8,6 +8,7 @@ import type {
   MemberRankedTeam,
   ResultsTrackWinner,
   MemberTeamCard,
+  OwnEntry,
   TeamReviewPayload,
   UnrankedTeam,
 } from "@/lib/impact-lab/results";
@@ -72,6 +73,8 @@ export interface ResultsViewProps {
     unranked?: true;
     judgeNotes?: TeamJudgeNote[];
     review?: TeamReviewPayload;
+    /** Solo events: what the viewer sent. */
+    entry?: OwnEntry;
     /** The team's own public cards, one per honour — see `buildYourTeamCards`. */
     cards?: YourTeamCards;
     /**
@@ -269,6 +272,9 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
 
   const solo = Boolean(cohort && formatForCohort(cohort).shortEntry);
   const yours = solo ? "Your entry" : "Your team";
+  if (cohort && solo) {
+    return <SoloResults results={results} viewerHadTeam={viewerHadTeam} cohort={cohort} yourTeam={yourTeam} />;
+  }
   const ranked = yourTeam?.card ? yourTeam : undefined;
   const yourRow = ranked ? results.ranking.find((r) => r.teamId === ranked.teamId) : undefined;
   const commendations = results.commendations ?? {};
@@ -506,6 +512,77 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
         </div>
       </motion.section>
     </motion.div>
+  );
+}
+
+/**
+ * A solo night's results: the viewer's own entry, the announced winners, and
+ * one sentence on how they were chosen. No ranking, place or score.
+ */
+function SoloResults({ results, viewerHadTeam, cohort, yourTeam }: Omit<ResultsViewProps, "rubric" | "cohort"> & { cohort: string }) {
+  const cards = results.cards;
+  const announced = cards ? (cards.podium.length > 0 ? cards.podium : cards.tracks) : [];
+  const named = results.overall.length > 0 ? results.overall : results.trackWinners;
+  const cells: WinnerCardCell[] = announced.length > 0
+    ? announced
+    : named.map((w) => ({ teamId: w.teamId, projectName: w.projectName, caption: "Winner", imageUrl: null }));
+  const finalists = formatForCohort(cohort).finalistCount;
+  const none = didNotSubmitLine(viewerHadTeam ?? false, true);
+
+  return (
+    <div className="space-y-10">
+      {yourTeam ? (
+        <section aria-label="Your entry" className="space-y-4">
+          <h2 className={SECTION_LABEL}>Your entry</h2>
+          <p className="font-inter text-small text-ink-soft">Thank you for your entry.</p>
+          {yourTeam.cards ? (
+            <YourTeamCardBlocks cards={yourTeam.cards} projectName={yourTeam.projectName} />
+          ) : (
+            <p className="break-words font-inter text-subtitle font-semibold text-ink">{yourTeam.projectName}</p>
+          )}
+          {results.commendations?.[yourTeam.teamId] && (
+            <p className="font-inter text-small text-ink-soft">
+              <span className="text-clay">Judges&apos; commendation:</span> {results.commendations[yourTeam.teamId]}
+            </p>
+          )}
+          {yourTeam.entry && (
+            <dl className="space-y-3 rounded-card border border-sand bg-paper-card p-4">
+              {yourTeam.entry.answers.map((answer) => (
+                <div key={answer.heading}>
+                  <dt className={EYEBROW}>{answer.heading}</dt>
+                  <dd className="mt-1 whitespace-pre-line break-words font-inter text-small text-ink">{answer.text}</dd>
+                </div>
+              ))}
+              {yourTeam.entry.link && (
+                <div>
+                  <dt className={EYEBROW}>Link</dt>
+                  <dd className="mt-1 break-all font-inter text-small text-ink">{yourTeam.entry.link}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+          <Feedback judgeNotes={yourTeam.judgeNotes} />
+        </section>
+      ) : (
+        none && <p className="rounded-card border border-sand bg-paper-card p-4 font-inter text-small text-ink-soft">{none}</p>
+      )}
+
+      {cells.length > 0 && (
+        <section aria-label={cells.length === 1 ? "Winner" : "Winners"} className="space-y-3">
+          <h2 className={SECTION_LABEL}>{cells.length === 1 ? "Winner" : "Winners"}</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {cells.map((cell) => (
+              <WinnerCard key={cell.teamId} cell={cells.length === 1 ? { ...cell, caption: "Winner" } : cell} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <p className="rounded-card border border-sand bg-paper-card p-5 font-inter text-small leading-relaxed text-ink-soft">
+        Every entry was scored by the judges on the same four questions.
+        {finalists ? ` The top ${finalists} pitched, and the judges chose from there.` : " The judges chose from there."}
+      </p>
+    </div>
   );
 }
 

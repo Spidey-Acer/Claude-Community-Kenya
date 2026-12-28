@@ -82,7 +82,7 @@ describe("guestView", () => {
   });
   it("not-listed gets the kind line and no address", () => {
     expect(guestView(facts({ status: "not-listed" }), at("18:00:00")).next.body).toBe(
-      "This account's email isn't the one on your Luma ticket. Sign up with that one, or ask an organiser.",
+      "We do not hold a registration for your account. If you used another email on Luma, sign up with that one.",
     );
   });
   it("published links to the results", () => {
