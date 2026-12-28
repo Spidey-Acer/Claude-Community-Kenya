@@ -18,6 +18,7 @@
  */
 
 import { announcedWinners } from "./announced-winners"
+import { soloPlaceWords } from "./result-card"
 import type { ResultsSnapshot, ResultsTrackWinner } from "./results"
 import type { Track } from "./tracks"
 
@@ -138,9 +139,17 @@ export function championFromSnapshot(snapshot: ResultsSnapshot): PublicRecapCham
 
 /**
  * One winner per track, in track order, each carrying its basis as a word. A
- * solo event keeps announced people only.
+ * solo event keeps announced people only. With an announced podium its list is
+ * the places after first (first is the champion), each once and headed by its
+ * place, however the builders fall into tracks.
  */
 export function trackWinnersFromSnapshot(snapshot: ResultsSnapshot, solo = false): PublicRecapWinner[] {
+  if (solo && snapshot.overall.length > 0) {
+    return announcedWinners(snapshot)
+      .filter((w) => w.rank !== 1)
+      .sort((a, b) => a.rank - b.rank)
+      .map((w) => ({ track: soloPlaceWords(w.rank), projectName: w.projectName, basisLabel: basisLabel("announced") }))
+  }
   const announced = new Set(announcedWinners(snapshot).map((w) => w.teamId))
   return snapshot.trackWinners
     .filter((w) => !solo || announced.has(w.teamId))
