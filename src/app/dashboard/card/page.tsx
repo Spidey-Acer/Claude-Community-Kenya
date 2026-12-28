@@ -6,11 +6,11 @@
  */
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import Link from "next/link"
 import { auth } from "@/auth"
 import { splitEventTitle } from "@/components/karibu/kit/event-title"
 import { BTN_OUTLINE, LEAD, WRAP } from "@/components/karibu/kit/tokens"
 import { AttendingFlow } from "@/components/karibu/attending/AttendingFlow"
+import { FullLoadGate } from "@/components/karibu/attending/FullLoadGate"
 import { buildInfoLine, formatCardDate } from "@/lib/attending/card-layout"
 import { DISPLAY_FONT_CLASS } from "@/lib/attending/display-font"
 import { SITE_CONFIG } from "@/lib/constants"
@@ -54,16 +54,19 @@ export default async function CardPage() {
         )}
         {status === "not-listed" && <p className={`max-w-[56ch] ${LEAD}`}>{NOT_LISTED}</p>}
         {event && status === "guest" && (
-          <AttendingFlow
-            eventTitle={event.title}
-            city={event.city}
-            dateLabel={dateLabel}
-            infoLine={buildInfoLine(dateLabel, event.city, event.venue)}
-            eventUrl={`${SITE_CONFIG.url}/events/${event.slug}`}
-          />
+          <FullLoadGate>
+            <AttendingFlow
+              eventTitle={event.title}
+              city={event.city}
+              dateLabel={dateLabel}
+              infoLine={buildInfoLine(dateLabel, event.city, event.venue)}
+              eventUrl={`${SITE_CONFIG.url}/events/${event.slug}`}
+            />
+          </FullLoadGate>
         )}
 
-        <Link href="/dashboard" className={BTN_OUTLINE}>Back to your dashboard</Link>
+        {/* A full load, so the card page's strict policy does not follow to the dashboard. */}
+        <a href="/dashboard" className={BTN_OUTLINE}>Back to your dashboard</a>
       </div>
     </div>
   )

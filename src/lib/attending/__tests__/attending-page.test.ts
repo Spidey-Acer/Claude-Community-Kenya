@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import nextConfig from "../../../../next.config"
-import { ATTENDING_HEADER_SOURCE, buildAttendingCsp, isAttendingPath } from "../attending-path"
+import { ATTENDING_HEADER_SOURCE, buildAttendingCsp, isAttendingPath, needsFullLoad } from "../attending-path"
 
 const ROOT = join(__dirname, "..", "..", "..", "..")
 const read = (relativePath: string) => readFileSync(join(ROOT, relativePath), "utf8")
@@ -83,5 +83,41 @@ describe("copy rules", () => {
     expect(read("src/app/dashboard/card/page.tsx")).toContain(
       "Your photo stays on your phone and is never uploaded.",
     )
+  })
+})
+
+describe("the card page is always its own document", () => {
+  const card = "https://example.test/dashboard/card"
+
+  it("the strict rules sit on the card's path", () => {
+    expect(ATTENDING_HEADER_SOURCE).toBe("/dashboard/card")
+  })
+
+  it("reloads after a client navigation, and only then", () => {
+    expect(needsFullLoad({ url: "https://example.test/dashboard", type: "navigate" }, false)).toBe(true)
+    expect(needsFullLoad({ url: "https://example.test/dashboard", type: "reload" }, false)).toBe(true)
+    expect(needsFullLoad({ url: `${card}?from=mail`, type: "navigate" }, false)).toBe(false)
+    expect(needsFullLoad(undefined, false)).toBe(false)
+  })
+
+  it("reloads once when analytics is already in the document", () => {
+    expect(needsFullLoad({ url: card, type: "navigate" }, true)).toBe(true)
+    expect(needsFullLoad({ url: card, type: "reload" }, true)).toBe(false)
+  })
+
+  it("the flow, photo field included, waits behind the gate", () => {
+    expect(read("src/app/dashboard/card/page.tsx")).toMatch(/<FullLoadGate>\s*<AttendingFlow[\s\S]*?\/>\s*<\/FullLoadGate>/)
+  })
+
+  it.each([
+    "src/app/dashboard/card/page.tsx",
+    "src/components/member/GuestHome.tsx",
+    "src/components/member/GuestLive.tsx",
+    "src/components/member/NextEventCard.tsx",
+    "src/components/member/NextStepCard.tsx",
+  ])("%s never links to or from the card with next/link", (file) => {
+    const code = stripComments(read(file))
+    expect(code).not.toMatch(/<Link[^>]*href=(\{CARD_PATH\}|"\/dashboard\/card")/)
+    if (file.endsWith("card/page.tsx")) expect(code).not.toContain('from "next/link"')
   })
 })

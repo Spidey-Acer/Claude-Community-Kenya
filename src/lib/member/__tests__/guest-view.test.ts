@@ -1,4 +1,4 @@
-/** What a guest reads in each state of the night. Times here are made up: none are set yet. */
+/** What a guest reads in each state of the night. Entries 5 PM to 8:30 PM, as confirmed; the code reads them from the event. */
 import { describe, expect, it } from "vitest";
 import { guestState, guestView, hasDraft, type GuestFacts } from "../guest-view";
 

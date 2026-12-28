@@ -43,3 +43,20 @@ export function buildAttendingCsp(isDevelopment: boolean): string {
 export function isAnalyticsDisabled(pathname: string | null): boolean {
   return isAttendingPath(pathname)
 }
+
+/** How this document was first loaded, from the browser's navigation timing. */
+export interface DocumentEntry {
+  url: string
+  type: string
+}
+
+/**
+ * True when the card page was reached without a document load of its own, so
+ * its Content-Security-Policy is not in force, or with analytics already in the
+ * document. A reload of the card page never asks for another.
+ */
+export function needsFullLoad(entry: DocumentEntry | undefined, hasTracker: boolean): boolean {
+  if (!entry) return hasTracker
+  if (!isAttendingPath(new URL(entry.url).pathname)) return true
+  return hasTracker && entry.type !== "reload"
+}
