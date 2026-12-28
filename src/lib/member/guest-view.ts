@@ -114,7 +114,7 @@ export function guestView(f: GuestFacts, now: Date): GuestView {
     return view(results);
   }
   if (state === "closed") {
-    if (f.sent) return view(card("Your entry is in", "Entries are closed. Results show here once they are published."));
+    if (f.sent) return view(card("Your entry is in", "Entries are closed. Results show here once they are published.", "Read my entry"));
     return view(
       card(
         "Entries are closed",

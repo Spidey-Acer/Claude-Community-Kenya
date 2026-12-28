@@ -17,8 +17,7 @@ export function stepFacts(account: Account, labs: LabEntry[], event: NextEvent |
   const unfilled = live.find((l) => !l.teamName && !l.profileDone && !l.resultsPublishedAt);
   const matching = unfilled ? { eventName: unfilled.eventName, cohort: unfilled.cohort } : (event?.lab ?? null);
   return {
-    // An account verified without a mail still has to confirm before a solo night.
-    needsConfirm: needsConfirm(account) || Boolean(solo?.state.unverified),
+    needsConfirm: needsConfirm(account),
     solo,
     results: results ? { eventName: results.eventName, cohort: results.cohort, publishedAt: results.resultsPublishedAt! } : null,
     submission: submitting
@@ -29,7 +28,8 @@ export function stepFacts(account: Account, labs: LabEntry[], event: NextEvent |
     matchingProfile: unfilled || event?.mine === "registered" ? matching : null,
     unregistered:
       // A sold-out solo night still points at its event page after the start: there is no walk-in entry.
-      event && event.mine === "unknown" && (!event.onNow || (solo?.full && solo.eventHref !== null))
+      // With the address unproven for a solo night the list is unread: nothing is claimed either way.
+      !solo?.state.unverified && event && event.mine === "unknown" && (!event.onNow || (solo?.full && solo.eventHref !== null))
         ? { title: event.title, eventHref: `/events/${event.slug}`, registerUrl: event.registerUrl, full: event.soldOut }
         : null,
     missingProfile: missingFromProfile(account),

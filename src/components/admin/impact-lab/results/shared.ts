@@ -53,6 +53,16 @@ export function teamOptionLabel(t: PublishTeam): string {
   return t.submission ? `${t.teamName} — ${t.submission.projectName}` : t.teamName
 }
 
+/** What a solo event publishes when fewer than three places are picked. */
+export function soloPlacesNote(announcedTeamIds: readonly string[], teams: readonly PublishTeam[]): string {
+  if (announcedTeamIds.length === 0) return "No places will be published, so nobody is named. Confirm this is intended."
+  const named = announcedTeamIds.map(
+    (id, i) => `${["1st", "2nd", "3rd"][i]} place, ${teams.find((t) => t.teamId === id)?.teamName ?? id}`
+  )
+  const count = named.length === 1 ? "1 place" : `${named.length} places`
+  return `${count} will be published: ${named.join("; ")}. Nobody else is named.`
+}
+
 /** What `AnnouncementSelector` reports upward — enough to publish or correct with. */
 export interface AnnouncementSelection {
   mode: "podium" | "tracks" | "champion"

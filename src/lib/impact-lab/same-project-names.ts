@@ -30,6 +30,8 @@ export function tellApartSameNames<Meta extends { projectName: string }>(
   }
 
   const result = new Map(meta)
+  // Every title as typed, so a generated one never lands on somebody's own.
+  const taken = new Set(sameName.keys())
   for (const ids of sameName.values()) {
     if (ids.length < 2) continue
     const shorts = ids.map((id) => shortName(nameById.get(id) ?? id))
@@ -37,7 +39,11 @@ export function tellApartSameNames<Meta extends { projectName: string }>(
       const unique = shorts.indexOf(shorts[i]) === shorts.lastIndexOf(shorts[i])
       const builder = unique ? shorts[i] : (nameById.get(id) ?? id)
       const own = meta.get(id) as Meta
-      result.set(id, { ...own, projectName: `${own.projectName.trim()} · ${builder}` })
+      const label = `${own.projectName.trim()} · ${builder}`
+      let projectName = label
+      for (let n = 2; taken.has(projectName.toLowerCase()); n++) projectName = `${label} (${n})`
+      taken.add(projectName.toLowerCase())
+      result.set(id, { ...own, projectName })
     })
   }
   return result

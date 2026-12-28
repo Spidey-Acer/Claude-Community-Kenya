@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { BTN_OUTLINE, H1, META, WRAP } from "@/components/karibu/kit/tokens";
 import { CommunityFeed } from "@/components/member/CommunityFeed";
+import { ConfirmForSolo } from "@/components/member/ConfirmForSolo";
 import { DoSomething } from "@/components/member/DoSomething";
 import { GuestHome } from "@/components/member/GuestHome";
 import { GuestTour } from "@/components/member/guide/GuestTour";
@@ -53,7 +54,9 @@ export default async function DashboardPage() {
   const solo = await section("solo night", () => loadSoloNight(account, labs.ok ? labs.data : [], event.ok ? event.data : null));
 
   const guest = await section("guest night", () => loadGuestNight(account.id, labs.ok ? labs.data : []));
-  const night = guest.ok ? guest.data : null;
+  // Only a proven guest gets the guest page. Everyone unproven keeps their own, listed or not.
+  const night = guest.ok && guest.data?.status === "guest" ? guest.data : null;
+  const unproven = guest.ok && guest.data?.status === "confirm-email" ? guest.data : null;
 
   const now = new Date();
   const facts = stepFacts(account, labs.ok ? labs.data : [], event.ok ? event.data : null, now, solo.ok ? solo.data : null);
@@ -79,7 +82,7 @@ export default async function DashboardPage() {
           {ADMIN_ROLES.has(account.role) && (
             <Link href="/admin" className={`${BTN_OUTLINE} !min-h-11 !text-small`}>Open admin</Link>
           )}
-          {night?.status === "guest" && <GuestTour userKey={account.id} firstName={account.firstName} eventDate={night.event.date} stage={night.stage} sent={night.sent} opensAt={night.opensAt} closesAt={night.closesAt} serverNow={now.toISOString()} />}
+          {night && <GuestTour userKey={account.id} firstName={account.firstName} eventDate={night.event.date} stage={night.stage} sent={night.sent} opensAt={night.opensAt} closesAt={night.closesAt} serverNow={now.toISOString()} />}
         </header>
 
         {night ? (
@@ -94,6 +97,7 @@ export default async function DashboardPage() {
         ) : (
           <NextStepCard step={step} />
         )}
+        {unproven && step.kind !== "confirm" && <ConfirmForSolo night={unproven} now={now} />}
 
         {/* On a phone the two columns dissolve and `order` sets the reading order. */}
         <div className="mt-8 flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start lg:gap-12">

@@ -109,3 +109,15 @@ describe("hasDraft", () => {
     expect(hasDraft(JSON.stringify({ problemTackled: "Queues" }))).toBe(true);
   });
 });
+
+describe("reading a sent entry after closing", () => {
+  const href = "/enter/impact-lab-season-finale-2026-12"
+  it("is offered in both places", () => {
+    const v = guestView(facts({ sent: true }), at("21:00:00"))
+    expect(v.next.action).toEqual({ label: "Read my entry", href })
+    expect(v.entry.action).toEqual({ label: "Read my entry", href })
+  })
+  it("is not offered when nothing was sent", () => {
+    expect(guestView(facts(), at("21:00:00")).entry.action).toBeNull()
+  })
+})

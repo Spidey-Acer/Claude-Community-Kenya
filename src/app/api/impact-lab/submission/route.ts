@@ -31,7 +31,6 @@ interface ResolvedContext {
   runId: string
   teamId: string
   teamName: string
-  openAt: Date | null
   closeAt: Date | null
 }
 
@@ -63,7 +62,7 @@ async function findContext(memberEvent: MemberEvent): Promise<ResolvedContext | 
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort: memberEvent.cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, submissionsOpenAt: true, submissionsCloseAt: true },
+    select: { id: true, result: true, submissionsCloseAt: true },
   })
   if (!run) return null
 
@@ -78,7 +77,6 @@ async function findContext(memberEvent: MemberEvent): Promise<ResolvedContext | 
     runId: run.id,
     teamId: teamRef.teamId,
     teamName: teamRef.teamName,
-    openAt: run.submissionsOpenAt,
     closeAt: run.submissionsCloseAt,
   }
 }
@@ -254,13 +252,6 @@ export async function PUT(request: NextRequest) {
         error: "Submissions are closed. Speak to an organiser if you need help.",
         code: "SUBMISSIONS_CLOSED",
       },
-      { status: 403 }
-    )
-  }
-
-  if (context.openAt && new Date() < context.openAt) {
-    return NextResponse.json(
-      { success: false, error: "Entries are not open yet.", code: "SUBMISSIONS_NOT_OPEN" },
       { status: 403 }
     )
   }
