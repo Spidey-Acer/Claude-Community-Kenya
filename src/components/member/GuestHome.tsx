@@ -1,5 +1,5 @@
 /**
- * An accepted guest's dashboard, top to bottom: the next step, the event, the
+ * A proven, accepted guest's dashboard, top to bottom: the next step, the event, the
  * card, the entry and a few resources. Built for a 360px phone first.
  */
 import Link from "next/link";
@@ -7,8 +7,7 @@ import { BTN_OUTLINE, BTN_PRIMARY, LEAD, META, SUBHEAD } from "@/components/kari
 import { tieTime } from "@/lib/dates";
 import type { GuestNight } from "@/lib/member/guest-night";
 import { GUEST_RESOURCES, startGuide } from "@/lib/member/guest-resources";
-import { CARD_PATH, CONFIRM_PATH, type GuestFacts } from "@/lib/member/guest-view";
-import { VerifyEmailBanner } from "@/app/dashboard/VerifyEmailBanner";
+import { CARD_PATH, type GuestFacts } from "@/lib/member/guest-view";
 import { eventDateLabel } from "./dates";
 import { GuestEntry, GuestNextStep } from "./GuestLive";
 import { HomeSection, PANEL } from "./HomeSection";
@@ -30,17 +29,7 @@ export function GuestHome({ night, checkInCohort, now }: { night: GuestNight; ch
   const serverNow = now.toISOString();
   return (
     <div className="flex max-w-2xl flex-col gap-8">
-      {status === "confirm-email" ? (
-        <div className="[&>div]:mb-0">
-          <VerifyEmailBanner
-            title="Confirm your email first"
-            body="Open the email we sent you and tap the link. Your card and your entry show here after that."
-          />
-          <a href={CONFIRM_PATH} className={`mt-3 w-full sm:w-auto ${BTN_OUTLINE}`}>Confirm your email</a>
-        </div>
-      ) : (
-        <GuestNextStep facts={facts} serverNow={serverNow} />
-      )}
+      <GuestNextStep facts={facts} serverNow={serverNow} />
 
       <HomeSection title="The event">
         <div className={PANEL}>
@@ -58,9 +47,7 @@ export function GuestHome({ night, checkInCohort, now }: { night: GuestNight; ch
 
       <HomeSection title="Your card">
         <div className={PANEL}>
-          {status === "confirm-email" ? (
-            <p className={LEAD}>Confirm your email to make your card.</p>
-          ) : event.cardOpen ? (
+          {event.cardOpen ? (
             <>
               <p className={LEAD}>An &ldquo;I&rsquo;m attending&rdquo; card with your photo, to share. The photo stays on your phone.</p>
               {/* A full document load: see NextStepCard. */}

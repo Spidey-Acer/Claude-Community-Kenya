@@ -43,6 +43,8 @@ const recent = (published: Date, now: Date) => {
 
 /** The solo night's own steps: card and what to bring, then the entry on the night, then results. */
 function soloStep(solo: SoloNight, now: Date): NextStep | null {
+  // An unproven address keeps its ordinary next step; the dashboard asks for the proof on its own card.
+  if (solo.state.unverified) return null;
   const copy = soloCopy(solo.state);
   const step = (action: StepAction | null, extra?: Partial<NextStep>): NextStep => ({ kind: "solo", title: copy.title, body: copy.description, action, ...extra });
   const { stage, entered } = solo.state;
