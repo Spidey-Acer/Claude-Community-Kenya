@@ -186,6 +186,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       const reply = (await (await fetch(url)).json()) as Reply;
       if (!reply.success) throw new Error("no answer");
       if (asked !== changes.current) return true;
+      setMessage((was) => (was === OFFLINE ? null : was));
       // Read after the answer, so what was typed while waiting is in it.
       const draft = kept();
       setClock({
@@ -267,7 +268,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         clearTimeout(later.current);
         later.current = setTimeout(() => void load(), Math.random() * SPREAD_MS);
       },
-      Math.min(moment - now, MAX_WAIT_MS),
+      // Never early: a browser may drop the fraction of a millisecond.
+      Math.min(Math.ceil(moment - now) + 50, MAX_WAIT_MS),
     );
     return () => clearTimeout(timer);
   }, [clock, phase, load]);

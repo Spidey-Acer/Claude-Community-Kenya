@@ -378,3 +378,26 @@ describe("when the form is not open", () => {
     expect(button("Check again")).toBeUndefined()
   })
 })
+
+describe("small things at the edges", () => {
+  it("drops the no connection message once the server answers", async () => {
+    serve(at(OPEN_AT, 3600), { state: "open" })
+    offline = true
+    await show()
+    offline = false
+    await press("Try again")
+    expect(field("Story")).not.toBeNull()
+    expect(text()).not.toContain("No connection.")
+  })
+
+  it("never opens late because a timer fired a fraction early", async () => {
+    const real = performance.now.bind(performance)
+    let extra = 0
+    vi.spyOn(performance, "now").mockImplementation(() => real() + (extra += 0.01))
+    serve(at(OPEN_AT, -60), { state: "not_open" })
+    await show()
+    server.state = "open"
+    await wait(600_000)
+    expect(field("Story")!.readOnly).toBe(false)
+  })
+})
