@@ -184,8 +184,8 @@ export function Footer() {
             ? "text-[11px] text-text-dim leading-relaxed"
             : "font-mono text-[11px] text-text-dim leading-relaxed"}>
             {isPro
-              ? "Claude Community Kenya is an independently operated community initiative, supported by Anthropic through event funding and API credits via the Community Ambassador programme. We are not an official division or representative body of Anthropic PBC, and community views do not constitute official Anthropic positions. \"Claude\" and \"Anthropic\" are trademarks of Anthropic PBC."
-              : "// Independently operated. Anthropic-supported via the Community Ambassador programme (event funding + API credits). Views expressed here are community-held, not official Anthropic positions. \"Claude\" is a trademark of Anthropic PBC."}
+              ? "Claude Community Kenya is an independently operated community initiative, supported by Anthropic through event funding and other support via the Community Ambassador programme. We are not an official division or representative body of Anthropic PBC, and community views do not constitute official Anthropic positions. \"Claude\" and \"Anthropic\" are trademarks of Anthropic PBC."
+              : "// Independently operated. Anthropic-supported via the Community Ambassador programme (event funding and other support). Views expressed here are community-held, not official Anthropic positions. \"Claude\" is a trademark of Anthropic PBC."}
           </p>
         </div>
 
