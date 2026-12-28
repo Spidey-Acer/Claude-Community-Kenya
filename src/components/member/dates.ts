@@ -8,14 +8,18 @@ export function dayLabel(date: Date): string {
   return `${part("weekday")} ${part("day")} ${part("month")}`;
 }
 
-/** "Thursday 31 December, 5 PM" (minutes only when there are some). */
-export function deadlineLabel(date: Date): string {
-  const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE })
+/** "Thursday" */
+export const weekdayLabel = (date: Date) => new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: ZONE }).format(date);
+
+/** "5 PM", "8:30 PM": minutes only when there are some. */
+export const clockLabel = (date: Date) =>
+  new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE })
     .format(date)
     .replace(":00", "")
     .replace(/\s/g, " ");
-  return `${dayLabel(date)}, ${time}`;
-}
+
+/** "Thursday 31 December, 5 PM" */
+export const deadlineLabel = (date: Date) => `${dayLabel(date)}, ${clockLabel(date)}`;
 
 /** An event's stored `YYYY-MM-DD`; anything else is shown as it is. */
 export function eventDateLabel(value: string): string {

@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   // dies with ERR_DLOPEN_FAILED in production. Force-include them on the
   // routes that import sharp (directly or via gallery derivatives).
   outputFileTracingIncludes: {
+    // The start page shows a picture only if its file is there. "*" stands for [slug].
+    "/events/*/start": ["./public/images/guides/finale-start/*"],
     "/api/showcase/media/finalize": ["./node_modules/@img/**"],
     "/api/admin/photos/finalize": ["./node_modules/@img/**"],
     "/api/admin/photos/presign": ["./node_modules/@img/**"],
