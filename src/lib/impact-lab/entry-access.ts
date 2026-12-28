@@ -41,9 +41,9 @@ function same(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-/** The six-digit code organisers read out for this event. */
+/** The eight-digit code organisers read out for this event. */
 export function eventCode(cohort: string): string {
-  return String(mac("event", cohort).readUInt32BE(0) % 1_000_000).padStart(6, "0")
+  return String(mac("event", cohort).readUInt32BE(0) % 100_000_000).padStart(8, "0")
 }
 
 export function eventCodeMatches(cohort: string, input: string): boolean {

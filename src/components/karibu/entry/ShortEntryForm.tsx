@@ -340,9 +340,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
                 <input {...field} type="email" inputMode="email" autoComplete="email" maxLength={254} value={values.email ?? ""} onChange={(e) => change("email", e.target.value)} className={CONTROL} />
               )}
             </Field>
-            <Field label="Event code" hint="Six digits, on the screen in the room." error={errors.eventCode}>
+            <Field label="Event code" hint="Eight digits, on the screen in the room." error={errors.eventCode}>
               {(field) => (
-                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={8} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
+                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={10} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
               )}
             </Field>
             <Button variant="quiet" onClick={() => { setReopening(true); setMessage(null); }}>
