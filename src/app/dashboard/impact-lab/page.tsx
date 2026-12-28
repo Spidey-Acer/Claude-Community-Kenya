@@ -37,13 +37,15 @@ export default async function ImpactLabPage({
 
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
-    select: { emailVerified: true },
+    select: { emailVerified: true, emailConfirmedAt: true },
   });
   if (!user) redirect("/login");
 
   const email = session.user.email.toLowerCase();
   const { cohort: requestedCohort } = await searchParams;
-  const memberEvents = await resolveMemberEvents(email);
+  // An unconfirmed account may be holding someone else's address: it is shown
+  // no history of that address, results view included.
+  const memberEvents = REQUIRE_EMAIL_VERIFICATION && !user.emailVerified ? [] : await resolveMemberEvents(email);
   const openEvent = await openRegistrationEvent();
   // With no event named in the URL, the event open right now leads. A
   // returning member who has not yet joined it lands on its registration
@@ -122,7 +124,7 @@ export default async function ImpactLabPage({
       ? await loadSoloState(
           activeEvent,
           picked?.participantId ?? null,
-          REQUIRE_EMAIL_VERIFICATION && !user.emailVerified,
+          !user.emailConfirmedAt,
         )
       : null;
 

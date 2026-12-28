@@ -205,6 +205,12 @@ function mailCounter(name: string, maxRequests: number): RateLimitConfig {
   return { name, maxRequests, windowInSeconds: 86400, analytics: false, failOnTimeout: true }
 }
 
+/** True once a day for `name`, for the whole site. For alerts that need no request. */
+export async function firstToday(name: string): Promise<boolean> {
+  const once = mailCounter(name, 1)
+  return (redis ? await redisRateLimit("site", once) : inMemoryRateLimit("site", once)).success
+}
+
 /** One log line and one audit entry a day for each budget that is spent. */
 async function reportMailSpent(request: NextRequest, budget: FormMail): Promise<void> {
   const once = { ...mailCounter(`PUBLIC_FORM_MAIL_ALERT_${budget}`, 1), identifier: () => "site" }

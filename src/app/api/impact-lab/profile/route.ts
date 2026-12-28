@@ -5,6 +5,8 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
 import { validCohort } from "@/lib/impact-lab/event-lifecycle"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
+import { isAddressProven } from "@/lib/guest/proof"
 import { openRegistrationEvent, resolveMemberEvent } from "@/lib/impact-lab/event-store"
 import {
   checkMemberAccess,
@@ -190,6 +192,15 @@ export async function POST(request: NextRequest) {
 
   const closed = await guardClosedCohort(openEvent.cohort)
   if (closed) return closed
+
+  // Below, a row already under this address is handed back. At a solo event
+  // that is one person's record, so the address has to be proven.
+  if (formatForCohort(openEvent.cohort).shortEntry && !(await isAddressProven(check.email))) {
+    return NextResponse.json(
+      { success: false, error: "Please confirm your email address first.", code: "EMAIL_UNVERIFIED" },
+      { status: 403 }
+    )
+  }
 
   let body: unknown
   try {

@@ -6,6 +6,7 @@ import { BTN_OUTLINE, H1, META, WRAP } from "@/components/karibu/kit/tokens";
 import { CommunityFeed } from "@/components/member/CommunityFeed";
 import { DoSomething } from "@/components/member/DoSomething";
 import { GuestHome } from "@/components/member/GuestHome";
+import { GuestTour } from "@/components/member/guide/GuestTour";
 import { CouldNotLoad, HomeSection } from "@/components/member/HomeSection";
 import { NextEventCard } from "@/components/member/NextEventCard";
 import { NextStepCard } from "@/components/member/NextStepCard";
@@ -78,6 +79,7 @@ export default async function DashboardPage() {
           {ADMIN_ROLES.has(account.role) && (
             <Link href="/admin" className={`${BTN_OUTLINE} !min-h-11 !text-small`}>Open admin</Link>
           )}
+          {night?.status === "guest" && <GuestTour userKey={account.id} firstName={account.firstName} eventDate={night.event.date} stage={night.stage} sent={night.sent} opensAt={night.opensAt} closesAt={night.closesAt} serverNow={now.toISOString()} />}
         </header>
 
         {night ? (

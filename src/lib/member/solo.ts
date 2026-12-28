@@ -5,7 +5,7 @@ import type { SoloState } from "@/components/member/solo-event-copy";
 import { formatForCohort } from "@/lib/impact-lab/event-format";
 import { getEventByCohort } from "@/lib/impact-lab/event-store";
 import { loadEntryRun } from "@/lib/impact-lab/short-entry";
-import { needsConfirm, type Account } from "./account";
+import type { Account } from "./account";
 import type { LabEntry } from "./labs";
 import type { NextEvent } from "./next-event";
 
@@ -33,7 +33,7 @@ export async function loadSoloNight(account: Account, labs: LabEntry[], event: N
 
   const mine = labs.find((l) => l.cohort === cohort);
   const [state, run] = await Promise.all([
-    loadSoloState(record, mine?.participantId ?? null, needsConfirm(account)),
+    loadSoloState(record, mine?.participantId ?? null, !account.emailConfirmedAt),
     loadEntryRun(cohort),
   ]);
   const published = state.stage === "published" && run

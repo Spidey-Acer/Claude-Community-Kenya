@@ -129,3 +129,19 @@ describe("POST /api/signup answers", () => {
     expect(link(1).searchParams.has("callbackUrl")).toBe(false)
   })
 })
+
+describe("POST /api/signup sent twice at once", () => {
+  it("answers as always when the other request made the account", async () => {
+    const first = await (await POST(signup())).json()
+    vi.mocked(prisma.user.create).mockRejectedValueOnce(Object.assign(new Error("unique"), { code: "P2002" }))
+    const res = await POST(signup())
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual(first)
+  })
+
+  it.each([true, false])("still fails on any other database error (verification %s)", async (on) => {
+    flags.verify = on
+    vi.mocked(prisma.user.create).mockRejectedValueOnce(new Error("down"))
+    await expect(POST(signup())).rejects.toThrow("down")
+  })
+})

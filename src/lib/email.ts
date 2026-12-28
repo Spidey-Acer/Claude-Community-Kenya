@@ -64,6 +64,19 @@ function stripHtml(html: string): string {
     .trim()
 }
 
+/** One log line and one audit entry a day, so organisers learn mail is refused. Never the address. */
+async function reportMailRefused(reason: string): Promise<void> {
+  try {
+    const { firstToday } = await import("@/lib/rate-limit")
+    if (!(await firstToday("MAIL_REFUSED_ALERT"))) return
+    console.warn(JSON.stringify({ kind: "mail-refused", reason }))
+    const { logAudit, SYSTEM_USER_ID } = await import("@/lib/audit-log")
+    await logAudit({ userId: SYSTEM_USER_ID, action: "REJECT", entity: "Mail", changes: { reason } })
+  } catch (error) {
+    console.error("[EMAIL] Refused mail not recorded:", error instanceof Error ? error.name : "error")
+  }
+}
+
 export async function sendEmail({
   to,
   subject,
@@ -95,6 +108,7 @@ export async function sendEmail({
     // name only: the message can carry the address.
     if (result?.error) {
       console.error("[EMAIL] Send refused:", result.error.name)
+      await reportMailRefused(result.error.name)
       return false
     }
     return true

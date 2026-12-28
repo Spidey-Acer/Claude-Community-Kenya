@@ -17,7 +17,8 @@ export function stepFacts(account: Account, labs: LabEntry[], event: NextEvent |
   const unfilled = live.find((l) => !l.teamName && !l.profileDone && !l.resultsPublishedAt);
   const matching = unfilled ? { eventName: unfilled.eventName, cohort: unfilled.cohort } : (event?.lab ?? null);
   return {
-    needsConfirm: needsConfirm(account),
+    // An account verified without a mail still has to confirm before a solo night.
+    needsConfirm: needsConfirm(account) || Boolean(solo?.state.unverified),
     solo,
     results: results ? { eventName: results.eventName, cohort: results.cohort, publishedAt: results.resultsPublishedAt! } : null,
     submission: submitting
