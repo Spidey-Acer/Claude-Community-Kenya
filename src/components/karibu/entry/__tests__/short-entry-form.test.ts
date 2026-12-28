@@ -24,6 +24,7 @@ let serverStart: number
 let offline: boolean
 let gets: number
 let posts: Body[]
+let written: Body | null
 let held: ((value: Response) => void) | null
 let holdPost: boolean
 let root: Root
@@ -55,6 +56,7 @@ beforeEach(() => {
   offline = false
   gets = 0
   posts = []
+  written = null
   held = null
   holdPost = false
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
@@ -66,7 +68,8 @@ beforeEach(() => {
     if (init.method === "POST") {
       const sent = JSON.parse(String(init.body)) as Body
       posts.push(sent)
-      const reply = json({ success: true, mine: entry({ ...sent, updatedAt: new Date(serverStart + performance.now()).toISOString() }) })
+      written = entry({ ...sent, updatedAt: new Date(serverStart + performance.now()).toISOString() })
+      const reply = json({ success: true, mine: written })
       if (!holdPost) return reply
       return new Promise<Response>((resolve) => { held = () => resolve(reply) })
     }
@@ -182,7 +185,7 @@ describe("after closing", () => {
     await press("Save changes")
     await wait(1000)
     await type("Story", "typed after the save")
-    server = { ...server, state: "closed", mine: entry({ ...posts[0], updatedAt: new Date(serverStart + performance.now() - 1000).toISOString() }) }
+    server = { ...server, state: "closed", mine: written }
     await wait(60_000)
     expect(field("Story")!.value).toBe("sent")
     expect(text()).toContain("Not sent: this stayed on your phone")
