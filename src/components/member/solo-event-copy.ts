@@ -25,7 +25,7 @@ export interface SoloCopy {
   action: { label: string; href: string } | null;
 }
 
-const BRING = "Bring a charged laptop and charger, your phone, and one real problem from your own life or work.";
+export const BRING = "Bring a charged laptop and charger, your phone, and one real problem from your own life or work.";
 
 export function soloCopy({ cohort, stage, registered, entered, unverified }: SoloState): SoloCopy {
   const eyebrow = "Impact Lab solo build";
