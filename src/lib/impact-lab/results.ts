@@ -597,8 +597,11 @@ export function buildMemberPayload(
    * pass another team's. It rides inside `yourTeam`, so a viewer with no
    * resolvable team can receive none of it by construction.
    */
-  feedback?: TeamFeedback
+  feedback?: TeamFeedback,
+  /** A solo event: only what was announced, and no rank or score of anyone. */
+  solo = false
 ): MemberResultsPayload {
+  if (solo) return soloMemberPayload(snapshot, viewerTeamId, feedback)
   // Champion mode sends no rank of any team: not the ranking table, not the
   // viewer's own score rank. Winners come from `overall` and `trackWinners`.
   const championMode = (snapshot.announcementMode ?? "podium") === "champion"
@@ -665,6 +668,44 @@ export function buildMemberPayload(
     }
   }
 
+  return payload
+}
+
+/**
+ * A solo event's results as anyone may receive them: the announced winners,
+ * and for the viewer their own entry and the judges' notes. No ranking, rank,
+ * score or community review, built field by field like the payload above.
+ */
+function soloMemberPayload(snapshot: ResultsSnapshot, viewerTeamId: string | null, feedback?: TeamFeedback): MemberResultsPayload {
+  const named = ({ teamId, projectName }: { teamId: string; projectName: string }) => ({ teamId, projectName })
+  const overall = snapshot.overall.map((w) => ({ rank: w.rank, ...named(w) }))
+  const commendation = viewerTeamId ? snapshot.commendations?.[viewerTeamId] : undefined
+  const payload: MemberResultsPayload = {
+    success: true,
+    published: true,
+    results: {
+      publishedAt: snapshot.publishedAt,
+      announcementMode: snapshot.announcementMode ?? "podium",
+      overall,
+      // With an overall winner named, the one track would say it twice.
+      trackWinners: overall.length > 0 ? [] : snapshot.trackWinners.filter((w) => w.basis === "announced"),
+      ranking: [],
+      unranked: [],
+      ...(commendation && viewerTeamId ? { commendations: { [viewerTeamId]: commendation } } : {}),
+    },
+    viewerHadTeam: viewerTeamId !== null,
+  }
+  const row = viewerTeamId
+    ? [...snapshot.ranking, ...(snapshot.unranked ?? [])].find((r) => r.teamId === viewerTeamId)
+    : undefined
+  if (viewerTeamId && row) {
+    payload.yourTeam = {
+      teamId: viewerTeamId,
+      projectName: row.projectName,
+      ...(feedback && feedback.judgeNotes.length > 0 ? { judgeNotes: feedback.judgeNotes } : {}),
+      showcase: { on: isShowcased(snapshot, viewerTeamId), by: showcaseGrantedBy(snapshot, viewerTeamId) },
+    }
+  }
   return payload
 }
 

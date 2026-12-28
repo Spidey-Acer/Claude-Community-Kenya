@@ -12,7 +12,8 @@ import {
 } from "@/lib/impact-lab/results"
 import { serializeRubric } from "@/lib/impact-lab/judging"
 import { resultCardUrl } from "@/lib/impact-lab/result-card"
-import { buildWinnerCards, buildYourTeamCards } from "@/lib/impact-lab/results-cards"
+import { buildWinnerCards, buildYourTeamCards, soloOwnCards, soloWinnerCards } from "@/lib/impact-lab/results-cards"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { APP_URL } from "@/lib/email"
 import { resolveRubric } from "@/lib/impact-lab/rubric-store"
 import { presentableJudgeNote, publishableReview } from "@/lib/impact-lab/reviews"
@@ -142,14 +143,17 @@ export async function GET(request: NextRequest) {
   // and the page shows names alone. Every winner's card is public by link
   // already (the winner posts it), so handing a signed-in member those
   // links widens who holds them, not what they show.
-  const payload = buildMemberPayload(snapshot, viewerTeamId, feedback)
+  const solo = Boolean(formatForCohort(displayCohort).shortEntry)
+  const payload = buildMemberPayload(snapshot, viewerTeamId, feedback, solo)
   const eventName = displayName ?? displayCohort
   const cardUrlFor = (teamId: string) => resultCardUrl(APP_URL, run.id, teamId)
   if (payload.results) {
-    payload.results.cards = buildWinnerCards(snapshot, eventName, cardUrlFor)
+    const winners = buildWinnerCards(snapshot, eventName, cardUrlFor)
+    payload.results.cards = solo ? soloWinnerCards(winners) : winners
   }
   if (payload.yourTeam && viewerTeamId) {
-    const cards = buildYourTeamCards(snapshot, viewerTeamId, eventName, cardUrlFor(viewerTeamId))
+    const built = buildYourTeamCards(snapshot, viewerTeamId, eventName, cardUrlFor(viewerTeamId))
+    const cards = solo ? soloOwnCards(snapshot, viewerTeamId, built) : built
     if (cards) payload.yourTeam.cards = cards
   }
 

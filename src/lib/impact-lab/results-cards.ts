@@ -136,3 +136,19 @@ export function buildYourTeamCards(
     honours: cardHonours(input).map((h) => ({ kind: h.kind, label: h.label, slug: h.slug, placingLine: h.placingLine })),
   }
 }
+
+/** A solo event's winners row: each announced winner once. */
+export function soloWinnerCards({ podium, tracks }: WinnerCards): WinnerCards {
+  const cells = podium.length > 0 ? podium : tracks
+  return { podium: cells.length === 1 ? [{ ...cells[0], caption: "Winner" }] : cells, tracks: [] }
+}
+
+/**
+ * A solo entrant's own card: the first honour, and only for an announced
+ * winner. Any other card would print a place in score order nobody was told.
+ */
+export function soloOwnCards(snapshot: ResultsSnapshot, teamId: string, cards: YourTeamCards | null): YourTeamCards | null {
+  const announced = snapshot.overall.length > 0 ? snapshot.overall : snapshot.trackWinners.filter((w) => w.basis === "announced")
+  if (!cards || !announced.some((w) => w.teamId === teamId)) return null
+  return { url: cards.url, honours: cards.honours.slice(0, 1) }
+}
