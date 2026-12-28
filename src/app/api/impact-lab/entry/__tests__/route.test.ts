@@ -256,3 +256,18 @@ it("tells the form which account is signed in, guest or not", async () => {
   const body = await (await GET(new NextRequest(`http://localhost/api/impact-lab/entry?cohort=${NIGHT}`))).json()
   expect(body.signedInAs).toBe("some@example.test")
 })
+
+it("says an account holds the entry, so no edit code is needed", async () => {
+  vi.mocked(getSessionUserId).mockResolvedValue("u1")
+  account.findUnique.mockResolvedValue({ firstName: "Test", lastName: "Builder", email: "a@example.com", active: true, emailConfirmedAt: new Date() })
+  cookie = encodeEntrySession(NIGHT, "p1", null)
+  expect((await (await POST(request("POST", answers))).json()).account).toBe(true)
+  const joined = await PUT(request("PUT", { name: "Test Builder", email: "a@example.com", eventCode: eventCode(NIGHT) }))
+  expect((await joined.json()).account).toBe(true)
+})
+
+it("tells someone whose email was opened elsewhere that they can also sign in", async () => {
+  cookie = encodeEntrySession(NIGHT, "p1", "an older key")
+  const response = await POST(request("POST", answers))
+  expect((await response.json()).error).toMatch(/join again, or sign in to your account/)
+})

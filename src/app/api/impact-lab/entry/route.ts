@@ -254,11 +254,12 @@ export async function POST(request: NextRequest) {
       entry,
       editCode: editCode(event.cohort, builder.id, "set" in key ? key.set : key.held),
     },
+    ...(account ? { account: true } : {}),
   })
 }
 
 function openedElsewhere(): NextResponse {
-  return fail(401, "Your email was opened on another phone. What you typed is still here: join again, then send it.", {
+  return fail(401, "Your email was opened on another phone. What you typed is still here: join again, or sign in to your account, then send it.", {
     code: "OPENED_ELSEWHERE",
   })
 }
@@ -306,6 +307,7 @@ export async function PUT(request: NextRequest) {
   const response = NextResponse.json({
     success: true,
     mine: { ...mine, editCode: editCode(event.cohort, id, entryKey) },
+    ...(account ? { account: true } : {}),
   })
   response.cookies.set(ENTRY_COOKIE, encodeEntrySession(event.cohort, id, entryKey), {
     httpOnly: true,

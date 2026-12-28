@@ -201,11 +201,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         });
         if (!accept(signedIn)) return;
         setMine(signedIn.mine ?? null);
+        setAccount(Boolean(signedIn.account));
       }
       const saved = await send("POST", values);
       if (!accept(saved) || !saved.mine) return;
       store(draftKey, null);
       setMine(saved.mine);
+      setAccount(Boolean(saved.account));
       setValues(entryValues(saved.mine));
       setJustSaved(true);
       requestAnimationFrame(() => savedRef.current?.focus());
@@ -219,7 +221,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       if (!accept(reply) || !reply.mine) return;
       store(draftKey, null);
       setMine(reply.mine);
-      setAccount(false);
+      setAccount(Boolean(reply.account));
       setValues(entryValues(reply.mine));
       setReopening(false);
       setReopened(true);
@@ -282,16 +284,28 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             it below until entries close.
           </p>
           <p className="mt-3 font-inter text-body text-ink-soft">
-            Your edit code is <strong className="font-semibold tracking-widest text-ink">{mine.editCode}</strong>. Take a
-            screenshot: you need it to open your entry on another phone.
+            {account ? (
+              "Sign in on any phone to change your entry."
+            ) : (
+              <>
+                Your edit code is <strong className="font-semibold tracking-widest text-ink">{mine.editCode}</strong>. Take a
+                screenshot: you need it to open your entry on another phone.
+              </>
+            )}
           </p>
         </section>
       )}
 
       {reopened && !justSaved && mine && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
-          Your new edit code is <strong className="font-semibold tracking-widest">{mine.editCode}</strong>. The old one no
-          longer works. Take a screenshot.
+          {account ? (
+            "Sign in on any phone to change your entry."
+          ) : (
+            <>
+              Your new edit code is <strong className="font-semibold tracking-widest">{mine.editCode}</strong>. The old one
+              no longer works. Take a screenshot.
+            </>
+          )}
         </p>
       )}
 
