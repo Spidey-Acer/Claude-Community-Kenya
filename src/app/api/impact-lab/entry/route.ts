@@ -91,6 +91,8 @@ interface EntryContext {
   format: ShortEntryFormat
   run: EntryRun | null
   state: EntryState
+  /** The moment `state` was judged at. */
+  now: Date
 }
 
 /** The event behind `?cohort=`, or the refusal to send. */
@@ -106,9 +108,10 @@ async function resolveContext(
   const [event, run] =
     cohort && format ? await Promise.all([getEventByCohort(cohort), loadEntryRun(cohort)]) : [null, null]
   if (!event || !format) return { ok: false, response: fail(404, "There is no entry form for this event.") }
+  const now = new Date()
   return {
     ok: true,
-    context: { event, format, run, state: entryState(event, run?.closeAt ?? null, new Date(), run?.openAt ?? null) },
+    context: { event, format, run, now, state: entryState(event, run?.closeAt ?? null, now, run?.openAt ?? null) },
   }
 }
 
@@ -177,7 +180,7 @@ async function registerBuilder(cohort: string, { name, email }: Identity): Promi
 export async function GET(request: NextRequest) {
   const resolved = await resolveContext(request)
   if (!resolved.ok) return resolved.response
-  const { event, format, run, state } = resolved.context
+  const { event, format, run, state, now } = resolved.context
 
   const account = await signedInAccount(event)
   const owned = await accountEntry(event.cohort, account, format, run)
@@ -200,7 +203,7 @@ export async function GET(request: NextRequest) {
     success: true,
     state,
     // The form keeps time by this, not by the phone's clock.
-    now: new Date().toISOString(),
+    now: now.toISOString(),
     openAt: run?.openAt?.toISOString() ?? null,
     winner: run?.winner ?? null,
     closeAt: run?.closeAt?.toISOString() ?? null,
