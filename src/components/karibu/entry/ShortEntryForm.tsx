@@ -87,6 +87,15 @@ function entryValues(mine: Mine): Values {
   return { projectName, story, fix, workflow, works, link: link ?? "" };
 }
 
+/** At the closing minute the whole room saves at once; without this people reload and wait again. */
+function SavingLine({ shown }: { shown: boolean }) {
+  return (
+    <p role="status" className="font-inter text-small text-ink-soft">
+      {shown ? "Saving. This can take half a minute when everyone sends at once, so keep this page open." : ""}
+    </p>
+  );
+}
+
 /** What was typed and never sent. It is only shown and copied: nothing here sends. */
 function Unsent({ answers }: { answers: { key: string; label: string; text: string }[] }) {
   const [copied, setCopied] = useState<string | null>(null);
@@ -132,6 +141,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [reopened, setReopened] = useState(false);
   const [shown, setShown] = useState<"draft" | "saved" | null>(null);
@@ -151,6 +161,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const changes = useRef(0);
   /** What was last kept on the phone, for a phone whose storage refuses it. */
   const held = useRef<Values>({});
+  /** The fields typed on this page before the server had answered. In memory only: a reload forgets them. */
+  const blind = useRef(new Set<string>());
   const later = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // After the next paint, when the message (and maybe another screen) is there.
   const revealAlert = () => requestAnimationFrame(() => revealMessage(alertRef.current, "center"));
@@ -167,12 +179,14 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     return Object.keys(stored).length > 0 ? stored : held.current;
   }, [draftKey]);
 
-  const load = useCallback(async () => {
+  /** False when the server could not be asked. */
+  const load = useCallback(async (): Promise<boolean> => {
     const asked = changes.current;
     try {
       const reply = (await (await fetch(url)).json()) as Reply;
       if (!reply.success) throw new Error("no answer");
-      if (asked !== changes.current) return;
+      if (asked !== changes.current) return true;
+      setMessage((was) => (was === OFFLINE ? null : was));
       // Read after the answer, so what was typed while waiting is in it.
       const draft = kept();
       setClock({
@@ -187,12 +201,16 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setElsewhere(Boolean(reply.openedElsewhere));
       setSignedInAs(reply.signedInAs ?? null);
       setWinner(reply.winner ?? null);
-      // Typed before anyone knew who was signed in, with no email to say whose:
-      // it goes to the first account found, and to no other.
+      // Typed on this page before anyone knew who was signed in, with no email to
+      // say whose: it goes to the account in this first answer, and to no later one.
       const adopted =
-        reply.signedInAs && draft.blind && !looksLikeEmail(draft.email ?? "")
-          ? { ...Object.fromEntries(Object.entries(draft).filter(([k]) => k !== "blind")), email: reply.signedInAs }
+        reply.signedInAs && blind.current.size > 0 && !looksLikeEmail(draft.email ?? "")
+          ? {
+              ...Object.fromEntries(Object.entries(draft).filter(([k]) => k === "savedAt" || blind.current.has(k))),
+              email: reply.signedInAs,
+            }
           : null;
+      blind.current.clear();
       const offered = adopted ?? draft;
       const own = reply.signedInAs ? draftForAccount(offered, reply.signedInAs) : offered;
       if (own !== offered) keep(null);
@@ -206,6 +224,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         if (own === offered) for (const key of unkept) if (current[key] !== undefined) typed[key] = current[key];
         return { ...(reply.mine ? entryValues(reply.mine) : {}), ...own, ...typed };
       });
+      return true;
     } catch {
       // A refresh that fails changes nothing on screen.
       setValues((current) => (Object.keys(current).length > 0 ? current : kept()));
@@ -213,6 +232,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         if (!was) setMessage(OFFLINE);
         return was;
       });
+      return false;
     } finally {
       setReady(true);
     }
@@ -248,7 +268,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         clearTimeout(later.current);
         later.current = setTimeout(() => void load(), Math.random() * SPREAD_MS);
       },
-      Math.min(moment - now, MAX_WAIT_MS),
+      // Never early: a browser may drop the fraction of a millisecond.
+      Math.min(Math.ceil(moment - now) + 50, MAX_WAIT_MS),
     );
     return () => clearTimeout(timer);
   }, [clock, phase, load]);
@@ -264,7 +285,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
   function change(key: string, value: string) {
     const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Math.round(serverNow(clock))) } : {};
-    const next = { ...values, [key]: value, ...stamp, ...(clock ? {} : { blind: "1" }) };
+    const next = { ...values, [key]: value, ...stamp };
+    if (!clock) blind.current.add(key);
     setValues(next);
     latest.current = next;
     // What is typed to open an entry is not part of a draft, and must not relabel one.
@@ -341,6 +363,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
     latest.current = values;
     setChangedSince(false);
+    setSaving(true);
     void run(async () => {
       if (!mine) {
         const signedIn = await send("PUT", {
@@ -375,7 +398,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setValues((current) => ({ ...current, savedAt: String(newer) }));
       setChangedSince(true);
       revealAlert();
-    });
+    }).finally(() => setSaving(false));
   }
 
   function reopen(event: React.FormEvent) {
@@ -413,13 +436,14 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     return <p className="font-inter text-body text-ink-soft">Getting your form ready…</p>;
   }
 
+  async function again() {
+    setRetrying(true);
+    if (!(await load())) setMessage(OFFLINE);
+    setRetrying(false);
+  }
+
   // Until the server has answered once, nobody knows who this is.
   if (!clock && !withCode && !reopening) {
-    const again = async () => {
-      setRetrying(true);
-      await load();
-      setRetrying(false);
-    };
     return (
       <div className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
         <FormAlert message={OFFLINE} />
@@ -469,7 +493,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const fields = closed ? saved : values;
   const newer = !mine?.entry || Number(values.savedAt ?? 0) > Date.parse(mine.entry.updatedAt);
   const unsent =
-    closed && newer
+    closed && newer && !saving
       ? [{ key: "projectName", label: "What is your build called?" }, ...questions, { key: "link", label: "Link" }]
           .map(({ key, label }) => ({ key, label, text: values[key] ?? "" }))
           .filter(({ key, text }) => text.trim() !== "" && text.trim() !== (saved[key] ?? ""))
@@ -559,6 +583,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </p>
       )}
 
+      {/* The organisers can move the times; this asks without a reload, which would lose what is not kept. */}
+      {!isOpen && (
+        <Button variant="quiet" loading={retrying} onClick={() => void again()}>
+          Check again
+        </Button>
+      )}
+
       {unsent.length > 0 && <Unsent answers={unsent} />}
 
       <form ref={formRef} onSubmit={save} noValidate className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
@@ -631,6 +662,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         )}
 
         {!isOpen && <FormAlert message={message} />}
+        {!isOpen && saving && <SavingLine shown />}
 
         {isOpen && (
           <>
@@ -646,10 +678,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             <Button type="submit" loading={busy} className="w-full">
               {mine?.entry ? "Save changes" : "Send my entry"}
             </Button>
-            {/* At the closing minute the whole room saves at once; without this people reload and wait again. */}
-            <p role="status" className="font-inter text-small text-ink-soft">
-              {busy ? "Saving. This can take half a minute when everyone sends at once, so keep this page open." : ""}
-            </p>
+            <SavingLine shown={busy} />
           </>
         )}
       </form>

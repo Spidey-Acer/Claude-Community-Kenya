@@ -249,23 +249,160 @@ describe("a first load that fails", () => {
     expect(field("Story")!.value).toBe("kept")
   })
 
-  it("keeps what was typed without an email when the account is found later", async () => {
-    await failThenType()
-    await press("Enter with the event code")
-    await type("Story", "typed blind")
+  /** Unmounting is a full reload as far as the page's memory goes. */
+  async function reload() {
     await act(async () => root.unmount())
     root = createRoot(box)
-    offline = false
-    server.signedInAs = "amani@example.com"
     await show()
+  }
+
+  const signIn = (email: string) =>
+    Object.assign(server, { signedInAs: email, account: true, mine: { name: "Made Up", email, entry: null, editCode: "" } })
+
+  async function typeBlind() {
+    await failThenType()
+    await press("Enter with the event code")
+    await type("Your name", "Amani Test")
+    await type("Your email", "amani@")
+    await type("Story", "typed blind")
+    offline = false
+  }
+
+  it("keeps what was typed blind when the connection comes back", async () => {
+    await typeBlind()
+    signIn("amani@example.com")
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
     expect(field("Story")!.value).toBe("typed blind")
-    expect(JSON.parse(window.localStorage.getItem(DRAFT)!).email).toBe("amani@example.com")
+    expect(window.localStorage.getItem(DRAFT)).not.toContain("blind\":")
 
     // Another account signing in still drops it.
-    server.signedInAs = "other@example.com"
+    signIn("other@example.com")
     await act(async () => { window.dispatchEvent(new Event("online")) })
     await wait()
     expect(field("Story")!.value).toBe("")
     expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+
+  it("drops it after a reload when an account is found", async () => {
+    await typeBlind()
+    signIn("baraka@example.com")
+    await reload()
+    expect(field("Story")!.value).toBe("")
+    expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+
+  it("ignores a mark stored by an earlier version", async () => {
+    window.localStorage.setItem(DRAFT, JSON.stringify({ story: "typed blind", blind: "1" }))
+    serve(at(OPEN_AT, 3600), { state: "open" })
+    signIn("baraka@example.com")
+    await show()
+    expect(field("Story")!.value).toBe("")
+    expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+
+  it("hands nothing to an account when it was typed after a good answer", async () => {
+    await failThenType()
+    await press("Enter with the event code")
+    offline = false
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
+    await type("Story", "typed after the answer")
+    signIn("baraka@example.com")
+    await reload()
+    expect(field("Story")!.value).toBe("")
+    expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+
+  it("adopts only what was typed on this page, not an older draft under it", async () => {
+    window.localStorage.setItem(DRAFT, JSON.stringify({ fix: "left by someone else" }))
+    await failThenType()
+    await press("Enter with the event code")
+    await type("Story", "typed blind")
+    offline = false
+    signIn("baraka@example.com")
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
+    expect(field("Story")!.value).toBe("typed blind")
+    expect(field("Fix")!.value).toBe("")
+  })
+})
+
+describe("a save still running at closing", () => {
+  it("keeps saying it is saving, and does not yet call the typing unsent", async () => {
+    serve(at(CLOSE_AT, -2), { state: "open", mine: { ...entry(), entry: null } })
+    await show()
+    holdPost = true
+    await type("What is your build", "Tracker")
+    await type("Story", "s")
+    await type("Fix", "f")
+    await press("Send my entry")
+    await wait(4_000)
+    expect(text()).toContain("Entries are closed")
+    expect(text()).toContain("Saving.")
+    expect(text()).not.toContain("Not sent")
+
+    server.state = "closed"
+    server.mine = entry({ story: "s", fix: "f" })
+    await act(async () => held!(null as never))
+    await wait(50)
+    expect(text()).not.toContain("Saving.")
+    expect(text()).not.toContain("Not sent")
+  })
+})
+
+describe("when the form is not open", () => {
+  it("can be checked again, keeping what is typed", async () => {
+    serve(at(OPEN_AT, -600), { state: "not_open" })
+    await show()
+    await type("Your name", "Amani Test")
+    await type("Event code", "12345678")
+    await press("Check again")
+    expect(gets).toBe(2)
+    expect(field("Your name")!.value).toBe("Amani Test")
+    expect(field("Event code")!.value).toBe("12345678")
+  })
+
+  it("opens again when the deadline has moved, and says when it could not ask", async () => {
+    serve(at(CLOSE_AT, 60), { state: "closed", mine: entry() })
+    window.localStorage.setItem(DRAFT, JSON.stringify({ email: "amani@example.com", story: "never sent", savedAt: String(Date.parse(at(OPEN_AT, 900))) }))
+    await show()
+    offline = true
+    await press("Check again")
+    expect(text()).toContain("No connection.")
+    offline = false
+    Object.assign(server, { state: "open", closeAt: at(CLOSE_AT, 1800) })
+    await press("Check again")
+    expect(field("Story")!.value).toBe("never sent")
+    expect(field("Story")!.readOnly).toBe(false)
+    expect(button("Check again")).toBeUndefined()
+  })
+})
+
+describe("small things at the edges", () => {
+  it("drops the no connection message once the server answers", async () => {
+    serve(at(OPEN_AT, 3600), { state: "open" })
+    offline = true
+    await show()
+    offline = false
+    await press("Try again")
+    expect(field("Story")).not.toBeNull()
+    expect(text()).not.toContain("No connection.")
+  })
+
+  it("never opens late because a timer fired a fraction early", async () => {
+    const real = performance.now.bind(performance)
+    let behind = 0
+    vi.spyOn(performance, "now").mockImplementation(() => real() - behind)
+    serve(at(OPEN_AT, -60), { state: "not_open" })
+    await show()
+    server.state = "open"
+    // The page's clock now runs a few milliseconds behind its timers.
+    behind = 5
+    // The page draws when a wait ends: end this one just as the opening passes,
+    // 50 ms of the minute having gone in show().
+    await wait(59_952)
+    await wait(600_000)
+    expect(field("Story")!.readOnly).toBe(false)
   })
 })
