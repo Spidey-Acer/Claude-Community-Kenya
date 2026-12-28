@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react"
+import { createRoot, type Root } from "react-dom/client"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
+import { ShortEntryForm } from "../ShortEntryForm"
+
+vi.mock("@/lib/csrf-client", () => ({ csrfHeaders: async () => ({}) }))
+
+const COHORT = "season-finale-2026-12"
+const DRAFT = `cck.entry.${COHORT}`
+const questions = [
+  { key: "story", label: "Story", hint: "", maxLength: 300 },
+  { key: "fix", label: "Fix", hint: "", maxLength: 300 },
+] as unknown as NonNullable<ReturnType<typeof formatForCohort>["shortEntry"]>["questions"]
+
+const OPEN_AT = "2026-12-31T14:00:00.000Z"
+const CLOSE_AT = "2026-12-31T17:30:00.000Z"
+const at = (iso: string, seconds = 0) => new Date(Date.parse(iso) + seconds * 1000).toISOString()
+
+type Body = Record<string, unknown>
+let server: Body
+let serverStart: number
+let offline: boolean
+let gets: number
+let posts: Body[]
+let held: ((value: Response) => void) | null
+let holdPost: boolean
+let root: Root
+let box: HTMLDivElement
+
+const json = (body: Body) => ({ json: async () => body }) as Response
+
+const entry = (over: Body = {}) => ({
+  name: "Amani Test",
+  email: "amani@example.com",
+  editCode: "ABC123",
+  entry: { projectName: "Tracker", story: "A", fix: "B", workflow: "", works: "", link: null, updatedAt: at(OPEN_AT, 600), ...over },
+})
+
+/** The server's clock, which the phone's need not agree with. */
+function serve(now: string, extra: Body = {}) {
+  serverStart = Date.parse(now) - performance.now()
+  server = { success: true, openAt: OPEN_AT, closeAt: CLOSE_AT, winner: null, mine: null, ...extra }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance", "requestAnimationFrame", "cancelAnimationFrame"] })
+  // A phone whose clock is three hours fast.
+  vi.setSystemTime(new Date("2026-12-31T17:05:00.000Z"))
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
+  vi.spyOn(Math, "random").mockReturnValue(0.5)
+  Element.prototype.scrollIntoView = vi.fn()
+  window.localStorage.clear()
+  offline = false
+  gets = 0
+  posts = []
+  held = null
+  holdPost = false
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    if (offline) throw new Error("offline")
+    if (!init?.method) {
+      gets += 1
+      return json({ ...server, now: new Date(serverStart + performance.now()).toISOString() })
+    }
+    if (init.method === "POST") {
+      const sent = JSON.parse(String(init.body)) as Body
+      posts.push(sent)
+      const reply = json({ success: true, mine: entry({ ...sent, updatedAt: new Date(serverStart + performance.now()).toISOString() }) })
+      if (!holdPost) return reply
+      return new Promise<Response>((resolve) => { held = () => resolve(reply) })
+    }
+    return json({ success: true, mine: entry() })
+  }))
+  box = document.body.appendChild(document.createElement("div"))
+  root = createRoot(box)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  box.remove()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+
+async function show() {
+  await act(async () => { root.render(createElement(ShortEntryForm, { cohort: COHORT, questions })) })
+  await wait(50)
+}
+
+const text = () => box.textContent ?? ""
+
+function field(label: string) {
+  const found = [...box.querySelectorAll("label")].find((l) => l.textContent?.startsWith(label))
+  return found ? (document.getElementById(found.htmlFor) as HTMLInputElement | HTMLTextAreaElement) : null
+}
+
+async function type(label: string, value: string) {
+  const input = field(label)!
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")!.set!
+  await act(async () => {
+    setter.call(input, value)
+    input.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+}
+
+const button = (name: string) => [...box.querySelectorAll("button")].find((b) => b.textContent === name)
+
+async function press(name: string) {
+  await act(async () => { button(name)!.click() })
+  await wait(50)
+}
+
+describe("a slow save", () => {
+  async function sendSlowly() {
+    serve(at(OPEN_AT, 3600), { state: "open", mine: entry() })
+    holdPost = true
+    await show()
+    await type("Story", "sent")
+    await press("Save changes")
+  }
+
+  it("keeps what was typed while it ran, and says to send again", async () => {
+    await sendSlowly()
+    await type("Story", "typed after")
+    await act(async () => held!(null as never))
+    await wait(50)
+    expect(field("Story")!.value).toBe("typed after")
+    expect(JSON.parse(window.localStorage.getItem(DRAFT)!).story).toBe("typed after")
+    expect(text()).toContain("Saved. You changed something since: send again.")
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+  })
+
+  it("clears the draft when what is there is what was sent", async () => {
+    await sendSlowly()
+    await act(async () => held!(null as never))
+    await wait(50)
+    expect(field("Story")!.value).toBe("sent")
+    expect(window.localStorage.getItem(DRAFT)).toBeNull()
+    expect(text()).not.toContain("send again")
+  })
+})

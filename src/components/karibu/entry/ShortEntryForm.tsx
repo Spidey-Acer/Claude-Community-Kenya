@@ -103,6 +103,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const formRef = useRef<HTMLFormElement>(null);
   const savedRef = useRef<HTMLHeadingElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
+  /** What is in the fields now, for a save that answers after more typing. */
+  const latest = useRef<Values>({});
+  const [changedSince, setChangedSince] = useState(false);
   // After the next paint, when the message (and maybe another screen) is there.
   const revealAlert = () => requestAnimationFrame(() => revealMessage(alertRef.current, "center"));
 
@@ -139,6 +142,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Date.now()) } : {};
     const next = { ...values, [key]: value, ...stamp };
     setValues(next);
+    latest.current = next;
     // What is typed to open an entry is not part of a draft, and must not relabel one.
     if (reopening) return;
     // The event code is not theirs to keep; everything else is, marked with whose it is.
@@ -211,6 +215,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       return;
     }
 
+    latest.current = values;
+    setChangedSince(false);
     void run(async () => {
       if (!mine) {
         const signedIn = await send("PUT", {
@@ -224,14 +230,25 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       }
       const saved = await send("POST", values);
       if (!accept(saved) || !saved.mine) return;
-      store(draftKey, null);
       setShown(null);
       setElsewhere(false);
       setMine(saved.mine);
       setAccount(Boolean(saved.account));
-      setValues(entryValues(saved.mine));
       setJustSaved(true);
-      requestAnimationFrame(() => savedRef.current?.focus());
+      const typed = latest.current;
+      if (ANSWER_KEYS.every((key) => (typed[key] ?? "") === (values[key] ?? ""))) {
+        store(draftKey, null);
+        setValues(entryValues(saved.mine));
+        requestAnimationFrame(() => savedRef.current?.focus());
+        return;
+      }
+      // Typed while it was saving: that stays, on screen and on the phone, and
+      // is stamped as newer than what the server has just written.
+      const newer = Math.max(Date.now(), Date.parse(saved.mine.entry?.updatedAt ?? "") + 1 || 0);
+      const unsent = Object.fromEntries(Object.entries(typed).filter(([k]) => k !== "eventCode"));
+      store(draftKey, { ...unsent, email: saved.mine.email, savedAt: String(newer) });
+      setChangedSince(true);
+      revealAlert();
     });
   }
 
@@ -442,7 +459,14 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         {isOpen && (
           <>
             <p className="font-inter text-small text-ink-soft">{SHORT_ENTRY_PRIVACY}</p>
-            <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden"><FormAlert message={message} /></div>
+            <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
+              <FormAlert message={message} />
+              {changedSince && (
+                <p role="status" className="font-inter text-body font-semibold text-ink">
+                  Saved. You changed something since: send again.
+                </p>
+              )}
+            </div>
             <Button type="submit" loading={busy} className="w-full">
               {mine?.entry ? "Save changes" : "Send my entry"}
             </Button>
