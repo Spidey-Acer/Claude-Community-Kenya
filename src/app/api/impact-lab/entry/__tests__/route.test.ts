@@ -297,3 +297,13 @@ it("still answers that the entry was saved when renaming the team fails", async 
   expect(logged).toHaveBeenCalled()
   logged.mockRestore()
 })
+
+it("does not tell a phone to join again when an entry is already saved", async () => {
+  given("LIVE", answers)
+  cookie = encodeEntrySession(NIGHT, "p1", "an older key")
+  const body = await (await POST(request("POST", answers))).json()
+  expect(body.code).toBe("OPENED_ELSEWHERE")
+  expect(body.error).toBe(
+    "Your entry was opened on another device. What you typed here is still on this phone. Open it with the newest edit code, sign in, or ask an organiser."
+  )
+})
