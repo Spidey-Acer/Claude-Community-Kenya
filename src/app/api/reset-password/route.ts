@@ -72,6 +72,9 @@ export async function POST(request: NextRequest) {
       // Ends every session issued before now (src/lib/session-revocation.ts).
       // App clock, the same clock that stamps a token's loginTime.
       passwordChangedAt: new Date(),
+      // The link went to the address, so using it proves the address.
+      emailVerified: true,
+      emailConfirmedAt: new Date(),
       passwordResetToken: null,
       passwordResetExpires: null,
     },

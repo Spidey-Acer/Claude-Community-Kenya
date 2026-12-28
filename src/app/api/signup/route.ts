@@ -10,6 +10,7 @@ import { zodSanitizeEmail } from "@/lib/input-sanitization"
 import { sendEmailVerificationEmail } from "@/lib/email"
 import { REQUIRE_EMAIL_VERIFICATION } from "@/lib/email-verification"
 import { hashVerificationToken } from "@/lib/reset-token"
+import { withCallback } from "@/lib/guest/links"
 
 const VERIFICATION_TTL_HOURS = 24
 
@@ -21,6 +22,7 @@ const signupSchema = z.object({
     .string()
     .min(8, "Password must be at least 8 characters")
     .max(128, "Password too long"),
+  callbackUrl: z.string().max(512).optional(),
 })
 
 export async function POST(request: NextRequest) {
@@ -55,19 +57,20 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const { firstName, lastName, email, password } = parsed.data
+  const { firstName, lastName, email, password, callbackUrl } = parsed.data
+
+  // One answer for a new and a taken address, so sign-up cannot be used to find
+  // out who has an account. The slow hash runs on both paths.
+  const done = NextResponse.json({
+    success: true,
+    message: REQUIRE_EMAIL_VERIFICATION
+      ? "Check your email to confirm your address."
+      : "You can sign in now.",
+  })
+  const passwordHash = await bcrypt.hash(password, 12)
 
   const existing = await prisma.user.findUnique({ where: { email } })
-  if (existing) {
-    // Don't leak whether email is registered — return a generic success-shaped
-    // message so account-enumeration attacks don't get a clean signal.
-    return NextResponse.json({
-      success: true,
-      message: "If that email is available, your account is being created.",
-    })
-  }
-
-  const passwordHash = await bcrypt.hash(password, 12)
+  if (existing) return done
 
   // With verification off, no token is minted and no mail is sent — the quota
   // stays available for password resets. See @/lib/email-verification.
@@ -83,10 +86,7 @@ export async function POST(request: NextRequest) {
         emailVerified: true,
       },
     })
-    return NextResponse.json({
-      success: true,
-      message: "Account created. You can sign in now.",
-    })
+    return done
   }
 
   const verificationToken = crypto.randomBytes(32).toString("hex")
@@ -107,12 +107,12 @@ export async function POST(request: NextRequest) {
   })
 
   const baseUrl = process.env.NEXTAUTH_URL || "https://www.claudekenya.org"
-  const verifyUrl = `${baseUrl}/verify-email?token=${verificationToken}`
+  const verifyUrl = withCallback(`${baseUrl}/verify-email?token=${verificationToken}`, callbackUrl)
 
   // Awaited on purpose: on serverless, returning the response freezes the
   // function and kills an in-flight fire-and-forget send — the email silently
-  // never leaves. Signup still succeeds if delivery fails (sendEmail catches
-  // internally); the user can resend from the dashboard.
+  // never leaves. A refused mail is said so: the account stays, and its owner
+  // can sign in and ask for the link again.
   const sent = await sendEmailVerificationEmail({
     to: created.email,
     firstName: created.firstName,
@@ -121,10 +121,14 @@ export async function POST(request: NextRequest) {
   })
   if (!sent) {
     console.error(`[signup] verification email not sent for user ${created.id}`)
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Your account is saved, but we could not send it, try again later. Sign in, then ask for the link again.",
+      },
+      { status: 502 }
+    )
   }
 
-  return NextResponse.json({
-    success: true,
-    message: "Account created. Check your email to verify your address.",
-  })
+  return done
 }

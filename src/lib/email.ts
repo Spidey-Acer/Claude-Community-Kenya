@@ -84,13 +84,19 @@ export async function sendEmail({
   }
 
   try {
-    await getResend().emails.send({
+    const result = await getResend().emails.send({
       from: `${EMAIL_FROM_NAME} <${EMAIL_FROM}>`,
       to: Array.isArray(to) ? to : [to],
       subject,
       html,
       text: text || stripHtml(html),
     })
+    // A refused mail (daily limit, bad address) is returned, not thrown. The
+    // name only: the message can carry the address.
+    if (result?.error) {
+      console.error("[EMAIL] Send refused:", result.error.name)
+      return false
+    }
     return true
   } catch (error) {
     console.error("[EMAIL] Failed to send email:", error)
@@ -467,7 +473,7 @@ export async function sendEmailVerificationEmail(data: {
         <a href="${data.verifyUrl}" style="display:inline-block;background:#00ff41;color:#0a0a0a;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;">Verify Email</a>
       </p>
       <p style="color:#8a8a8a;font-size:12px;">If the button doesn't work, paste this URL into your browser:<br>${esc(data.verifyUrl)}</p>
-      <p style="color:#8a8a8a;font-size:12px;">If you didn't create a CCK account, you can safely ignore this email.</p>
+      <p style="color:#8a8a8a;font-size:12px;">If you didn't create a CCK account, do not press the button. You can ignore this email.</p>
       <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
     </div>
   `

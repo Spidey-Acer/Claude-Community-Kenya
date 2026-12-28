@@ -12,7 +12,7 @@ vi.mock("@/lib/rate-limit", () => ({
   RateLimits: { SIGNUP: {} },
 }))
 vi.mock("@/lib/prisma", () => ({
-  prisma: { user: { findUnique: vi.fn(), update: vi.fn() } },
+  prisma: { user: { updateMany: vi.fn() } },
 }))
 
 import { prisma } from "@/lib/prisma"
@@ -29,36 +29,55 @@ function verify(token: string): NextRequest {
   })
 }
 
+type Row = { token: string | null; expires: Date; active: boolean; emailConfirmedAt: Date | null }
+/** One user row behaving like the real table for this route's one write. */
+let row: Row
+
 beforeEach(() => {
   vi.clearAllMocks()
-  // Behaves like the unique index: only the stored hash finds the user.
-  vi.mocked(prisma.user.findUnique).mockImplementation((async (args: {
-    where: { emailVerificationToken?: string }
-  }) =>
-    args.where.emailVerificationToken === STORED
-      ? { id: "u1", active: true, emailVerificationExpires: new Date(Date.now() + 60_000) }
-      : null) as never)
-  vi.mocked(prisma.user.update).mockResolvedValue({} as never)
+  row = { token: STORED, expires: new Date(Date.now() + 60_000), active: true, emailConfirmedAt: null }
+  vi.mocked(prisma.user.updateMany).mockImplementation((async (args: {
+    where: { emailVerificationToken: string; emailVerificationExpires: { gt: Date }; active: boolean }
+    data: { emailVerificationToken: string | null; emailConfirmedAt: Date }
+  }) => {
+    const { where, data } = args
+    if (row.token !== where.emailVerificationToken || row.active !== where.active) return { count: 0 }
+    if (!(row.expires > where.emailVerificationExpires.gt)) return { count: 0 }
+    row.token = data.emailVerificationToken
+    row.emailConfirmedAt = data.emailConfirmedAt
+    return { count: 1 }
+  }) as never)
 })
 
-describe("POST /api/verify-email token lookup", () => {
-  it("looks the user up by sha256 of the submitted token and verifies", async () => {
+describe("POST /api/verify-email", () => {
+  it("looks the token up by sha256, proves the address and consumes the token", async () => {
     const res = await POST(verify(RAW_TOKEN))
 
     expect(res.status).toBe(200)
-    expect(prisma.user.findUnique).toHaveBeenCalledWith({
-      where: { emailVerificationToken: STORED },
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { emailVerificationToken: STORED, emailVerificationExpires: { gt: expect.any(Date) }, active: true },
+      data: {
+        emailVerified: true,
+        emailConfirmedAt: expect.any(Date),
+        emailVerificationToken: null,
+        emailVerificationExpires: null,
+      },
     })
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: "u1" },
-      data: { emailVerified: true, emailVerificationToken: null, emailVerificationExpires: null },
-    })
+    expect(row.emailConfirmedAt).toBeInstanceOf(Date)
   })
 
-  it("refuses the stored hash itself, so a leaked column value is not a verify link", async () => {
-    const res = await POST(verify(STORED))
+  it("works once, even for two requests at the same moment", async () => {
+    const results = await Promise.all([POST(verify(RAW_TOKEN)), POST(verify(RAW_TOKEN))])
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400])
+  })
 
-    expect(res.status).toBe(400)
-    expect(prisma.user.update).not.toHaveBeenCalled()
+  it.each([
+    ["the stored hash itself", () => undefined, STORED],
+    ["an expired link", () => (row.expires = new Date(Date.now() - 1)), RAW_TOKEN],
+    ["a deactivated account", () => (row.active = false), RAW_TOKEN],
+  ])("refuses %s", async (_name, arrange, token) => {
+    arrange()
+    expect((await POST(verify(token))).status).toBe(400)
+    expect(row.emailConfirmedAt).toBeNull()
   })
 })

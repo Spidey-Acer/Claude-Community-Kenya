@@ -33,31 +33,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Invalid token" }, { status: 400 })
   }
 
-  const { token } = parsed.data
-  const user = await prisma.user.findUnique({
-    where: { emailVerificationToken: hashVerificationToken(token) },
+  // Check and consume in one conditional write, so a link works once.
+  const { count } = await prisma.user.updateMany({
+    where: {
+      emailVerificationToken: hashVerificationToken(parsed.data.token),
+      emailVerificationExpires: { gt: new Date() },
+      active: true,
+    },
+    data: {
+      emailVerified: true,
+      // The proof that the address is theirs (src/lib/guest/guest-status.ts).
+      emailConfirmedAt: new Date(),
+      emailVerificationToken: null,
+      emailVerificationExpires: null,
+    },
   })
 
-  if (
-    !user ||
-    !user.active ||
-    !user.emailVerificationExpires ||
-    user.emailVerificationExpires.getTime() < Date.now()
-  ) {
+  if (count === 0) {
     return NextResponse.json(
       { success: false, error: "This verification link is invalid or has expired." },
       { status: 400 }
     )
   }
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      emailVerified: true,
-      emailVerificationToken: null,
-      emailVerificationExpires: null,
-    },
-  })
 
   return NextResponse.json({ success: true, message: "Email verified." })
 }
