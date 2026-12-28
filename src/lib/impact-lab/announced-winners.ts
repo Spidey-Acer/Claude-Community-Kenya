@@ -13,3 +13,11 @@ export function announcedWinners({
     .filter((w) => w.basis === "announced")
     .map(({ teamId, projectName }) => ({ rank: 1, teamId, projectName }))
 }
+
+/** The announced winners with the person's name off the frozen roster. */
+export function namedWinners(
+  snapshot: Pick<ResultsSnapshot, "overall" | "trackWinners">,
+  teams: readonly { id: string; name: string }[]
+): (AnnouncedWinner & { name: string })[] {
+  return announcedWinners(snapshot).map((w) => ({ ...w, name: teams.find((t) => t.id === w.teamId)?.name ?? w.projectName }))
+}
