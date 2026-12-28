@@ -77,6 +77,9 @@ describe("guestView", () => {
     const b = guestView(facts({ status: "confirm-email", sent: true }), at("18:00:00"));
     expect(a).toEqual(b);
   });
+  it("confirm-email links to the confirmation page and back to the card", () => {
+    expect(guestView(facts({ status: "confirm-email" }), at("18:00:00")).next.action?.href).toBe("/verify-email?callbackUrl=/dashboard/card");
+  });
   it("not-listed gets the kind line and no address", () => {
     expect(guestView(facts({ status: "not-listed" }), at("18:00:00")).next.body).toBe(
       "This account's email isn't the one on your Luma ticket. Sign up with that one, or ask an organiser.",

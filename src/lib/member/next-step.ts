@@ -106,13 +106,15 @@ export function nextStep(f: StepFacts, now: Date): NextStep {
   }
   if (f.unregistered) {
     const { title, eventHref, registerUrl, full } = f.unregistered;
+    // Nothing here says why a place cannot be taken.
+    if (full) {
+      return { kind: "register", title, body: "If you registered with another address, you are all set.", action: { label: "See the event page", href: eventHref } };
+    }
     return {
       kind: "register",
-      title: full ? `${title} is full` : `Register for ${title}`,
-      body: full
-        ? "Luma has a waitlist. Joining it does not promise a place. If you registered with another address, you are all set."
-        : "We do not hold a registration for your account. If you registered with another address, you are all set.",
-      action: registerUrl ? { label: full ? "Join the waitlist" : "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
+      title: `Register for ${title}`,
+      body: "We do not hold a registration for your account. If you registered with another address, you are all set.",
+      action: registerUrl ? { label: "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
       secondary: registerUrl ? { label: "See the event", href: eventHref } : undefined,
     };
   }

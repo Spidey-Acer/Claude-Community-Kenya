@@ -14,7 +14,7 @@ import { eventDateLabel } from "./dates";
 export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
   const { day, month } = eventDayMonth(event.date);
   const page = `/events/${event.slug}`;
-  const state = event.mine === "checked-in" ? "You are checked in" : event.mine === "registered" ? "You are registered" : event.soldOut ? "Full" : null;
+  const state = event.mine === "checked-in" ? "You are checked in" : event.mine === "registered" ? "You are registered" : null;
   return (
     <Ticket shape="side" strong stub={<>{day}<small className="block">{month}</small></>}>
       <p className="font-inter text-caption font-semibold text-clay">
@@ -30,7 +30,7 @@ export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
         {event.cardOpen && (
           <a href={CARD_PATH} className={event.mine === "registered" && !event.checkInCohort ? BTN_PRIMARY : BTN_OUTLINE}>Make my card</a>
         )}
-        <Link href={page} className={BTN_OUTLINE}>Event page</Link>
+        <Link href={page} className={BTN_OUTLINE}>{event.soldOut ? "See the event page" : "Event page"}</Link>
       </div>
     </Ticket>
   );

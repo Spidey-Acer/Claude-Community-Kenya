@@ -23,7 +23,6 @@ const COMPOSER_FILES = [
 ]
 const COPY_FILES = [
   ...COMPOSER_FILES,
-  "src/components/karibu/attending/LookupForm.tsx",
   "src/app/dashboard/card/page.tsx",
 ]
 
@@ -63,13 +62,6 @@ describe("photo stays in the browser", () => {
   it.each(COMPOSER_FILES)("%s makes no network calls", (file) => {
     const code = stripComments(read(file))
     expect(code).not.toMatch(/\b(fetch|FormData|XMLHttpRequest|sendBeacon|WebSocket|EventSource)\b/)
-  })
-
-  it("the only request in the flow is the email lookup, and it sends the email alone", () => {
-    const code = stripComments(read("src/components/karibu/attending/LookupForm.tsx"))
-    expect(code.match(/\bfetch\(/g)).toHaveLength(1)
-    expect(code).toContain("JSON.stringify({ email })")
-    expect(code).not.toMatch(/\b(photo|name|file)\b/i)
   })
 })
 

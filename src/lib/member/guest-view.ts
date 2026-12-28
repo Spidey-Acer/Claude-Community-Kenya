@@ -37,6 +37,7 @@ export interface GuestView {
 }
 
 export const CARD_PATH = "/dashboard/card";
+export const CONFIRM_PATH = `/verify-email?callbackUrl=${CARD_PATH}`;
 export const NOT_LISTED =
   "This account's email isn't the one on your Luma ticket. Sign up with that one, or ask an organiser.";
 
@@ -99,7 +100,12 @@ export function guestView(f: GuestFacts, now: Date): GuestView {
   if (state === "confirm-email") {
     const open = f.stage === "open" && (!f.closesAt || now < new Date(f.closesAt));
     return view(
-      card("Confirm your email first", "Open the email we sent you and tap the link. Your card and your entry show here after that."),
+      card(
+        "Confirm your email first",
+        "Open the email we sent you and tap the link. Your card and your entry show here after that.",
+        "Confirm your email",
+        CONFIRM_PATH,
+      ),
       card("Your entry", "Confirm your email to see it here.", open ? "Open the entry page" : undefined),
     );
   }

@@ -1,6 +1,5 @@
 /** The next event and where this member stands with it. */
 import { getUpcomingEvents } from "@/lib/data";
-import { prisma } from "@/lib/prisma";
 import { loadGuestStatus } from "@/lib/guest/guest-status";
 import { isEventOnNow, isEventToday } from "@/lib/event-dates";
 import { formatForCohort } from "@/lib/impact-lab/event-format";
@@ -43,13 +42,6 @@ async function onGuestList(eventId: string, account: Account): Promise<boolean> 
   }
 }
 
-/** A full event still takes a waitlist on Luma; the public event shape drops the link. */
-async function waitlistUrl(eventId: string | undefined): Promise<string | null> {
-  if (!eventId) return null;
-  const row = await prisma.event.findUnique({ where: { id: eventId }, select: { lumaUrl: true, registrationUrl: true } });
-  return row?.registrationUrl ?? row?.lumaUrl ?? null;
-}
-
 /** The lab behind an event. The ticket still shows if it cannot be read. */
 async function labAt(id: string | undefined, slug: string, title: string): Promise<string | null> {
   if (!id) return null;
@@ -88,7 +80,7 @@ export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise
     cardOpen: event.cardOpen !== false,
     cohort,
     mine: myLab?.checkedIn ? "checked-in" : registered ? "registered" : "unknown",
-    registerUrl: registered ? null : event.status === "sold-out" ? await waitlistUrl(event.id) : (event.registrationUrl ?? event.lumaUrl ?? null),
+    registerUrl: registered || event.status === "sold-out" ? null : (event.registrationUrl ?? event.lumaUrl ?? null),
     checkInCohort: myLab && myLab.live && !myLab.checkedIn && doorsOpen ? myLab.cohort : null,
     lab: open && open.cohort === cohort && !formatForCohort(open.cohort).shortEntry ? { cohort: open.cohort, eventName: open.name } : null,
   };

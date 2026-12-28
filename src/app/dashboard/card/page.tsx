@@ -17,7 +17,7 @@ import { SITE_CONFIG } from "@/lib/constants"
 import { loadGuestStatus } from "@/lib/guest/guest-status"
 import { loadAccount } from "@/lib/member/account"
 import { findCardEvent } from "@/lib/member/guest-night"
-import { NOT_LISTED } from "@/lib/member/guest-view"
+import { CONFIRM_PATH, NOT_LISTED } from "@/lib/member/guest-view"
 import { VerifyEmailBanner } from "../VerifyEmailBanner"
 
 export const dynamic = "force-dynamic"
@@ -50,6 +50,7 @@ export default async function CardPage() {
         {status === "confirm-email" && (
           <div className="[&>div]:mb-0">
             <VerifyEmailBanner title="Confirm your email first" body="Open the email we sent you and tap the link, then come back here to make your card." />
+            <a href={CONFIRM_PATH} className={`mt-3 w-full sm:w-auto ${BTN_OUTLINE}`}>Confirm your email</a>
           </div>
         )}
         {status === "not-listed" && <p className={`max-w-[56ch] ${LEAD}`}>{NOT_LISTED}</p>}

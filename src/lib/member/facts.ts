@@ -27,7 +27,7 @@ export function stepFacts(account: Account, labs: LabEntry[], event: NextEvent |
     // Joining an open lab is offered only once the member is registered for its event.
     matchingProfile: unfilled || event?.mine === "registered" ? matching : null,
     unregistered:
-      // A full solo night keeps its waitlist after the start; there is no walk-in entry to offer.
+      // A sold-out solo night still points at its event page after the start: there is no walk-in entry.
       event && event.mine === "unknown" && (!event.onNow || (solo?.full && solo.eventHref !== null))
         ? { title: event.title, eventHref: `/events/${event.slug}`, registerUrl: event.registerUrl, full: event.soldOut }
         : null,

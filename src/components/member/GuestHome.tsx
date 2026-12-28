@@ -7,7 +7,7 @@ import { BTN_OUTLINE, BTN_PRIMARY, LEAD, META, SUBHEAD } from "@/components/kari
 import { tieTime } from "@/lib/dates";
 import type { GuestNight } from "@/lib/member/guest-night";
 import { GUEST_RESOURCES } from "@/lib/member/guest-resources";
-import { CARD_PATH, type GuestFacts } from "@/lib/member/guest-view";
+import { CARD_PATH, CONFIRM_PATH, type GuestFacts } from "@/lib/member/guest-view";
 import { VerifyEmailBanner } from "@/app/dashboard/VerifyEmailBanner";
 import { eventDateLabel } from "./dates";
 import { GuestEntry, GuestNextStep } from "./GuestLive";
@@ -36,6 +36,7 @@ export function GuestHome({ night, checkInCohort, now }: { night: GuestNight; ch
             title="Confirm your email first"
             body="Open the email we sent you and tap the link. Your card and your entry show here after that."
           />
+          <a href={CONFIRM_PATH} className={`mt-3 w-full sm:w-auto ${BTN_OUTLINE}`}>Confirm your email</a>
         </div>
       ) : (
         <GuestNextStep facts={facts} serverNow={serverNow} />
