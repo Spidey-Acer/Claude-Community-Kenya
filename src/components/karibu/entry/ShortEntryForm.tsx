@@ -151,6 +151,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const changes = useRef(0);
   /** What was last kept on the phone, for a phone whose storage refuses it. */
   const held = useRef<Values>({});
+  /** The fields typed on this page before the server had answered. In memory only: a reload forgets them. */
+  const blind = useRef(new Set<string>());
   const later = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // After the next paint, when the message (and maybe another screen) is there.
   const revealAlert = () => requestAnimationFrame(() => revealMessage(alertRef.current, "center"));
@@ -187,12 +189,16 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setElsewhere(Boolean(reply.openedElsewhere));
       setSignedInAs(reply.signedInAs ?? null);
       setWinner(reply.winner ?? null);
-      // Typed before anyone knew who was signed in, with no email to say whose:
-      // it goes to the first account found, and to no other.
+      // Typed on this page before anyone knew who was signed in, with no email to
+      // say whose: it goes to the account in this first answer, and to no later one.
       const adopted =
-        reply.signedInAs && draft.blind && !looksLikeEmail(draft.email ?? "")
-          ? { ...Object.fromEntries(Object.entries(draft).filter(([k]) => k !== "blind")), email: reply.signedInAs }
+        reply.signedInAs && blind.current.size > 0 && !looksLikeEmail(draft.email ?? "")
+          ? {
+              ...Object.fromEntries(Object.entries(draft).filter(([k]) => k === "savedAt" || blind.current.has(k))),
+              email: reply.signedInAs,
+            }
           : null;
+      blind.current.clear();
       const offered = adopted ?? draft;
       const own = reply.signedInAs ? draftForAccount(offered, reply.signedInAs) : offered;
       if (own !== offered) keep(null);
@@ -264,7 +270,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
   function change(key: string, value: string) {
     const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Math.round(serverNow(clock))) } : {};
-    const next = { ...values, [key]: value, ...stamp, ...(clock ? {} : { blind: "1" }) };
+    const next = { ...values, [key]: value, ...stamp };
+    if (!clock) blind.current.add(key);
     setValues(next);
     latest.current = next;
     // What is typed to open an entry is not part of a draft, and must not relabel one.

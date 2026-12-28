@@ -249,23 +249,81 @@ describe("a first load that fails", () => {
     expect(field("Story")!.value).toBe("kept")
   })
 
-  it("keeps what was typed without an email when the account is found later", async () => {
-    await failThenType()
-    await press("Enter with the event code")
-    await type("Story", "typed blind")
+  /** Unmounting is a full reload as far as the page's memory goes. */
+  async function reload() {
     await act(async () => root.unmount())
     root = createRoot(box)
-    offline = false
-    server.signedInAs = "amani@example.com"
     await show()
+  }
+
+  const signIn = (email: string) =>
+    Object.assign(server, { signedInAs: email, account: true, mine: { name: "Made Up", email, entry: null, editCode: "" } })
+
+  async function typeBlind() {
+    await failThenType()
+    await press("Enter with the event code")
+    await type("Your name", "Amani Test")
+    await type("Your email", "amani@")
+    await type("Story", "typed blind")
+    offline = false
+  }
+
+  it("keeps what was typed blind when the connection comes back", async () => {
+    await typeBlind()
+    signIn("amani@example.com")
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
     expect(field("Story")!.value).toBe("typed blind")
-    expect(JSON.parse(window.localStorage.getItem(DRAFT)!).email).toBe("amani@example.com")
+    expect(window.localStorage.getItem(DRAFT)).not.toContain("blind\":")
 
     // Another account signing in still drops it.
-    server.signedInAs = "other@example.com"
+    signIn("other@example.com")
     await act(async () => { window.dispatchEvent(new Event("online")) })
     await wait()
     expect(field("Story")!.value).toBe("")
     expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+
+  it("drops it after a reload when an account is found", async () => {
+    await typeBlind()
+    signIn("baraka@example.com")
+    await reload()
+    expect(field("Story")!.value).toBe("")
+    expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+
+  it("ignores a mark stored by an earlier version", async () => {
+    window.localStorage.setItem(DRAFT, JSON.stringify({ story: "typed blind", blind: "1" }))
+    serve(at(OPEN_AT, 3600), { state: "open" })
+    signIn("baraka@example.com")
+    await show()
+    expect(field("Story")!.value).toBe("")
+    expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+
+  it("hands nothing to an account when it was typed after a good answer", async () => {
+    await failThenType()
+    await press("Enter with the event code")
+    offline = false
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
+    await type("Story", "typed after the answer")
+    signIn("baraka@example.com")
+    await reload()
+    expect(field("Story")!.value).toBe("")
+    expect(window.localStorage.getItem(DRAFT)).toBeNull()
+  })
+
+  it("adopts only what was typed on this page, not an older draft under it", async () => {
+    window.localStorage.setItem(DRAFT, JSON.stringify({ fix: "left by someone else" }))
+    await failThenType()
+    await press("Enter with the event code")
+    await type("Story", "typed blind")
+    offline = false
+    signIn("baraka@example.com")
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
+    expect(field("Story")!.value).toBe("typed blind")
+    expect(field("Fix")!.value).toBe("")
   })
 })
