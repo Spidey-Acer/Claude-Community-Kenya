@@ -12,6 +12,7 @@ import {
   CARD_SIZES,
   EYEBROW,
   WORDMARK,
+  cardAddress,
   computeLayout,
   fitText,
   photoSourceRect,
@@ -95,7 +96,7 @@ function drawFooter(ctx: Ctx, layout: CardLayout, content: CardContent, fonts: C
   ctx.fillStyle = CARD_COLOURS.ink
   ctx.fillRect(band.x, band.y, band.width, band.height)
   ctx.fillStyle = CARD_COLOURS.cream
-  drawSlotText(ctx, layout.footerUrl, content.eventUrl, fonts.body, BODY_WEIGHT)
+  drawSlotText(ctx, layout.footerUrl, cardAddress(content.eventUrl), fonts.body, BODY_WEIGHT)
   drawSlotText(ctx, layout.footerName, WORDMARK, fonts.body, BODY_WEIGHT)
 }
 
