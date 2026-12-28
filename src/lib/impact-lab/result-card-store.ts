@@ -13,6 +13,8 @@
  */
 
 import { prisma } from "@/lib/prisma"
+import { announcedWinners } from "./announced-winners"
+import { formatForCohort } from "./event-format"
 import { getEventByCohort } from "./event-store"
 import { extractFrozenTeams } from "./member"
 import {
@@ -62,6 +64,11 @@ export async function findResultCardBySlug(slug: string): Promise<PublicResultCa
       (snapshot.unranked ?? []).find((u) => u.teamId === team.id)?.projectName
     if (!projectName) return null
 
+    const solo = Boolean(formatForCohort(run.cohort).shortEntry)
+    const soloPlace = solo ? announcedWinners(snapshot).find((w) => w.teamId === team.id)?.rank : undefined
+    // A solo entrant who was not announced has no public page at all.
+    if (solo && !soloPlace) return null
+
     const [event, participants] = await Promise.all([
       getEventByCohort(run.cohort),
       prisma.impactLabParticipant.findMany({
@@ -83,6 +90,7 @@ export async function findResultCardBySlug(slug: string): Promise<PublicResultCa
       placement,
       champion: isChampion(snapshot, team.id),
       memberFullNames,
+      soloPlace,
     })
   }
 
