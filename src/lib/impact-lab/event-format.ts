@@ -167,6 +167,18 @@ export function formatForCohort(cohort: string): EventFormat {
   return FORMAT_BY_COHORT[cohort] ?? DEFAULT_FORMAT
 }
 
+const NAIROBI_TIME = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Nairobi",
+  hour: "numeric",
+  minute: "2-digit",
+})
+
+/** "8:12 PM" in Nairobi, whatever the phone's clock is set to. */
+export function nairobiTime(iso: string): string {
+  // Some engines put a narrow no-break space before PM.
+  return NAIROBI_TIME.format(new Date(iso)).replace(/\s/g, " ")
+}
+
 /** `120` → "2:00". */
 export function clockLabel(totalSeconds: number): string {
   const s = Math.max(0, Math.round(totalSeconds))

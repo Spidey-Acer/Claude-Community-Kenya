@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { clockLabel, formatForCohort, SEASON_FINALE_COHORT, segmentAt } from "../event-format"
+import { clockLabel, formatForCohort, nairobiTime, SEASON_FINALE_COHORT, segmentAt } from "../event-format"
 
 describe("formatForCohort", () => {
   it("leaves every other event as it was", () => {
@@ -44,4 +44,9 @@ describe("segmentAt", () => {
 
 it("writes a clock", () => {
   expect([120, 65, 9, 0, -3].map(clockLabel)).toEqual(["2:00", "1:05", "0:09", "0:00", "0:00"])
+})
+
+it("writes a time as it reads in Nairobi", () => {
+  expect(nairobiTime("2026-12-31T17:12:00Z")).toBe("8:12 PM")
+  expect(nairobiTime("2026-12-31T21:05:00Z")).toBe("12:05 AM")
 })

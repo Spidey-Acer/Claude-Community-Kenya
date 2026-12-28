@@ -8,7 +8,10 @@ const NIGHT = "impact-lab-season-finale-2026-12"
 let cookie: string | undefined
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (cookie ? { value: cookie } : undefined) }) }))
-vi.mock("@/lib/prisma", () => ({ prisma: {} }))
+const account = vi.hoisted(() => ({ findUnique: vi.fn() }))
+vi.mock("@/lib/prisma", () => ({ prisma: { user: account } }))
+vi.mock("@/lib/auth-helpers", () => ({ getSessionUserId: vi.fn(async () => null) }))
+vi.mock("@/lib/guest/guest-status", () => ({ loadGuestStatus: vi.fn(async () => "not-listed") }))
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection: () => null }))
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ success: true })) }))
 vi.mock("@/lib/impact-lab/event-store", () => ({ getEventByCohort: vi.fn() }))
@@ -22,6 +25,8 @@ vi.mock("@/lib/impact-lab/short-entry", async (original) => ({
   saveEntry: vi.fn(async (_c, _p, _e, answers) => ({ ...answers, updatedAt: "now" })),
 }))
 
+import { getSessionUserId } from "@/lib/auth-helpers"
+import { loadGuestStatus } from "@/lib/guest/guest-status"
 import { rateLimit } from "@/lib/rate-limit"
 import { editCode, encodeEntrySession, eventCode } from "@/lib/impact-lab/entry-access"
 import { getEventByCohort } from "@/lib/impact-lab/event-store"
@@ -40,6 +45,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.stubEnv("AUTH_SECRET", "test-secret")
   cookie = undefined
+  vi.mocked(getSessionUserId).mockResolvedValue(null)
+  vi.mocked(loadGuestStatus).mockResolvedValue("not-listed")
+  vi.mocked(findBuilder).mockResolvedValue(null)
   given("LIVE")
 })
 
@@ -116,5 +124,72 @@ describe("saving", () => {
 
   it("does not exist for an event without a short form", async () => {
     expect((await POST(request("POST", answers, "impact-lab-nairobi-2026-07"))).status).toBe(404)
+  })
+})
+
+describe("a signed-in guest", () => {
+  const read = async () => (await GET(new NextRequest(`http://localhost/api/impact-lab/entry?cohort=${NIGHT}`))).json()
+  const signedIn = (status: "guest" | "not-listed" | "confirm-email" = "guest") => {
+    vi.mocked(getSessionUserId).mockResolvedValue("u1")
+    vi.mocked(loadGuestStatus).mockResolvedValue(status)
+    account.findUnique.mockResolvedValue({ firstName: "Guest", lastName: "Person", email: "Guest@example.test" })
+  }
+  beforeEach(() => {
+    vi.mocked(getEventByCohort).mockResolvedValue({ cohort: NIGHT, status: "LIVE", publicEventId: "e1" } as never)
+  })
+
+  it("finds name and email filled in, with no cookie set", async () => {
+    signedIn()
+    expect(await read()).toMatchObject({ account: true, mine: { name: "Guest Person", email: "guest@example.test", entry: null } })
+    expect(loadGuestStatus).toHaveBeenCalledWith("u1", "e1")
+    expect(createBuilder).not.toHaveBeenCalled()
+  })
+
+  it("saves with no event code, under the account's own name and email", async () => {
+    signedIn()
+    const response = await POST(request("POST", { ...answers, email: "other@example.test" }))
+    expect(response.status).toBe(200)
+    expect(createBuilder).toHaveBeenCalledWith(NIGHT, { name: "Guest Person", email: "guest@example.test" })
+    expect(vi.mocked(saveEntry).mock.calls[0][2]).toBe("a@example.com")
+  })
+
+  it("opens the entry already saved under their own email", async () => {
+    signedIn()
+    vi.mocked(findBuilder).mockResolvedValue("p1")
+    vi.mocked(loadEntry).mockResolvedValue({ name: "Test Builder", email: "guest@example.test", entry: answers } as never)
+    expect(await read()).toMatchObject({ account: true, mine: { entry: answers } })
+    expect(findBuilder).toHaveBeenCalledWith(NIGHT, "guest@example.test")
+    expect((await POST(request("POST", answers))).status).toBe(200)
+    expect(createBuilder).not.toHaveBeenCalled()
+  })
+
+  it("registers nobody for an entry that cannot save", async () => {
+    signedIn()
+    expect((await POST(request("POST", { ...answers, story: "" }))).status).toBe(400)
+    expect(createBuilder).not.toHaveBeenCalled()
+  })
+
+  it("leaves the entry this phone already holds in place", async () => {
+    signedIn()
+    cookie = encodeEntrySession(NIGHT, "p1")
+    const body = await read()
+    expect(body.account).toBeUndefined()
+    expect(body.mine.email).toBe("a@example.com")
+  })
+
+  it.each(["not-listed", "confirm-email"] as const)("treats %s like anyone with no account", async (status) => {
+    signedIn(status)
+    expect((await read()).mine).toBeNull()
+    expect((await POST(request("POST", answers))).status).toBe(401)
+    expect(createBuilder).not.toHaveBeenCalled()
+  })
+
+  it("keeps the form working when the guest check fails", async () => {
+    signedIn()
+    vi.mocked(loadGuestStatus).mockRejectedValue(new Error("down"))
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {})
+    expect(await read()).toMatchObject({ success: true, mine: null })
+    expect((await PUT(request("PUT", { name: "Test Builder", email: "a@example.com", eventCode: eventCode(NIGHT) }))).status).toBe(200)
+    quiet.mockRestore()
   })
 })
