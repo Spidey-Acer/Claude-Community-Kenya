@@ -199,6 +199,8 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     success: true,
     state,
+    // The form keeps time by this, not by the phone's clock.
+    now: new Date().toISOString(),
     openAt: run?.openAt?.toISOString() ?? null,
     winner: run?.winner ?? null,
     closeAt: run?.closeAt?.toISOString() ?? null,

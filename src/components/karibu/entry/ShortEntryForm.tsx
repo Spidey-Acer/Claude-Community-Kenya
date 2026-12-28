@@ -11,9 +11,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle } from "lucide-react";
-import { FormAlert, focusFirstInvalid, revealMessage } from "@/components/karibu/auth-form";
+import { FormAlert, focusFirstInvalid, looksLikeEmail, revealMessage } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
+import { nextChange, phaseAt, serverNow, type EntryClock } from "./entry-clock";
 import { ANSWER_KEYS, draftForAccount, draftOverSaved } from "@/lib/impact-lab/entry-draft";
 import { nairobiTime, nairobiWhen, type EntryQuestion } from "@/lib/impact-lab/event-format";
 
@@ -38,6 +39,8 @@ interface Reply {
   code?: string;
   fields?: Record<string, string>;
   state?: "not_open" | "open" | "closed";
+  /** The server's time as it answered. */
+  now?: string;
   openAt?: string | null;
   closeAt?: string | null;
   /** Set once results are published. */
@@ -50,6 +53,11 @@ interface Reply {
   openedElsewhere?: boolean;
   mine?: Mine | null;
 }
+
+/** A full room must not ask again in the same second. */
+const SPREAD_MS = 20_000;
+/** The longest wait a browser timer can hold. */
+const MAX_WAIT_MS = 2_000_000_000;
 
 const OFFLINE = "No connection. Your answers are safe on this phone. Try again when you are back online.";
 
@@ -79,16 +87,46 @@ function entryValues(mine: Mine): Values {
   return { projectName, story, fix, workflow, works, link: link ?? "" };
 }
 
+/** What was typed and never sent. It is only shown and copied: nothing here sends. */
+function Unsent({ answers }: { answers: { key: string; label: string; text: string }[] }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(answers.map(({ label, text }) => `${label}\n${text}`).join("\n\n"));
+      setCopied("Copied.");
+    } catch {
+      setCopied("This phone would not copy it. Press and hold the text to copy it.");
+    }
+  }
+  return (
+    <section className="space-y-3 rounded-card border border-clay bg-paper-card p-5 [overflow-wrap:anywhere] sm:p-6">
+      <h2 className={SUBHEAD}>Not sent: this stayed on your phone</h2>
+      <p className="font-inter text-body text-ink-soft">The judges cannot see this. Speak to an organiser.</p>
+      {answers.map(({ key, label, text }) => (
+        <div key={key}>
+          <p className="font-inter text-small text-ink-soft">{label}</p>
+          <p className="whitespace-pre-wrap font-inter text-body text-ink">{text}</p>
+        </div>
+      ))}
+      <Button variant="quiet" onClick={() => void copy()}>
+        Copy what was not sent
+      </Button>
+      <p role="status" className="font-inter text-small text-ink">{copied}</p>
+    </section>
+  );
+}
+
 export function ShortEntryForm({ cohort, questions }: { cohort: string; questions: readonly EntryQuestion[] }) {
   const url = `/api/impact-lab/entry?cohort=${encodeURIComponent(cohort)}`;
   const draftKey = `cck.entry.${cohort}`;
 
   const [ready, setReady] = useState(false);
-  const [state, setState] = useState<Reply["state"]>("open");
+  const [withCode, setWithCode] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [clock, setClock] = useState<EntryClock | null>(null);
+  const [, setTick] = useState(0);
   const [mine, setMine] = useState<Mine | null>(null);
   const [account, setAccount] = useState(false);
-  const [openAt, setOpenAt] = useState<string | null>(null);
-  const [closeAt, setCloseAt] = useState<string | null>(null);
   const [winner, setWinner] = useState<Reply["winner"]>(null);
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -103,48 +141,138 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const formRef = useRef<HTMLFormElement>(null);
   const savedRef = useRef<HTMLHeadingElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
+  /** What is in the fields now, for a save that answers after more typing. */
+  const latest = useRef<Values>({});
+  const [changedSince, setChangedSince] = useState(false);
+  const closedRef = useRef<HTMLParagraphElement>(null);
+  const reopeningRef = useRef(false);
+  const lastPhase = useRef<EntryClock["state"] | null>(null);
+  /** Counts saves and sign-outs, so an answer asked for before one cannot undo it. */
+  const changes = useRef(0);
+  /** What was last kept on the phone, for a phone whose storage refuses it. */
+  const held = useRef<Values>({});
+  const later = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // After the next paint, when the message (and maybe another screen) is there.
   const revealAlert = () => requestAnimationFrame(() => revealMessage(alertRef.current, "center"));
 
+  const keep = useCallback(
+    (next: Values | null) => {
+      held.current = next ?? {};
+      store(draftKey, next);
+    },
+    [draftKey],
+  );
+  const kept = useCallback((): Values => {
+    const stored = restore(draftKey);
+    return Object.keys(stored).length > 0 ? stored : held.current;
+  }, [draftKey]);
+
   const load = useCallback(async () => {
-    const draft = restore(draftKey);
+    const asked = changes.current;
     try {
       const reply = (await (await fetch(url)).json()) as Reply;
-      setState(reply.state ?? "open");
+      if (!reply.success) throw new Error("no answer");
+      if (asked !== changes.current) return;
+      // Read after the answer, so what was typed while waiting is in it.
+      const draft = kept();
+      setClock({
+        state: reply.state ?? "open",
+        openAt: reply.openAt ?? null,
+        closeAt: reply.closeAt ?? null,
+        serverAt: reply.now ? Date.parse(reply.now) : Date.now(),
+        heardAt: performance.now(),
+      });
       setMine(reply.mine ?? null);
       setAccount(Boolean(reply.account));
-      setOpenAt(reply.openAt ?? null);
-      setCloseAt(reply.closeAt ?? null);
       setElsewhere(Boolean(reply.openedElsewhere));
       setSignedInAs(reply.signedInAs ?? null);
       setWinner(reply.winner ?? null);
-      const own = reply.signedInAs ? draftForAccount(draft, reply.signedInAs) : draft;
-      if (own !== draft) store(draftKey, null);
+      // Typed before anyone knew who was signed in, with no email to say whose:
+      // it goes to the first account found, and to no other.
+      const adopted =
+        reply.signedInAs && draft.blind && !looksLikeEmail(draft.email ?? "")
+          ? { ...Object.fromEntries(Object.entries(draft).filter(([k]) => k !== "blind")), email: reply.signedInAs }
+          : null;
+      const offered = adopted ?? draft;
+      const own = reply.signedInAs ? draftForAccount(offered, reply.signedInAs) : offered;
+      if (own !== offered) keep(null);
+      else if (adopted) keep(adopted);
       // A draft on the phone is newer than the saved entry: it is cleared on
       // every successful save.
-      setValues({ ...(reply.mine ? entryValues(reply.mine) : {}), ...own });
+      setValues((current) => {
+        // Never drafted, so only the page holds them. Dropped with a draft that was another account's.
+        const typed: Values = {};
+        const unkept = reopeningRef.current ? ["eventCode", "email", "editCode"] : ["eventCode", ...(reply.mine ? [] : ["name", "email"])];
+        if (own === offered) for (const key of unkept) if (current[key] !== undefined) typed[key] = current[key];
+        return { ...(reply.mine ? entryValues(reply.mine) : {}), ...own, ...typed };
+      });
     } catch {
-      setValues(draft);
-      setMessage(OFFLINE);
+      // A refresh that fails changes nothing on screen.
+      setValues((current) => (Object.keys(current).length > 0 ? current : kept()));
+      setReady((was) => {
+        if (!was) setMessage(OFFLINE);
+        return was;
+      });
     } finally {
       setReady(true);
     }
-  }, [url, draftKey]);
+  }, [url, keep, kept]);
 
   useEffect(() => {
     void load();
+    const seen = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const online = () => void load();
+    document.addEventListener("visibilitychange", seen);
+    window.addEventListener("online", online);
+    return () => {
+      document.removeEventListener("visibilitychange", seen);
+      window.removeEventListener("online", online);
+      clearTimeout(later.current);
+    };
   }, [load]);
 
+  const phase = clock ? phaseAt(clock, serverNow(clock)) : "open";
+
+  // No polling: one wait for the next opening or closing, then one question.
+  useEffect(() => {
+    if (!clock) return;
+    const now = serverNow(clock);
+    const moment = nextChange(clock, now);
+    if (moment === null) return;
+    const timer = setTimeout(
+      () => {
+        setTick((tick) => tick + 1);
+        if (serverNow(clock) < moment) return;
+        clearTimeout(later.current);
+        later.current = setTimeout(() => void load(), Math.random() * SPREAD_MS);
+      },
+      Math.min(moment - now, MAX_WAIT_MS),
+    );
+    return () => clearTimeout(timer);
+  }, [clock, phase, load]);
+
+  useEffect(() => {
+    if (lastPhase.current === "open" && phase === "closed") revealMessage(closedRef.current, "center");
+    lastPhase.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
+    reopeningRef.current = reopening;
+  }, [reopening]);
+
   function change(key: string, value: string) {
-    const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Date.now()) } : {};
-    const next = { ...values, [key]: value, ...stamp };
+    const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Math.round(serverNow(clock))) } : {};
+    const next = { ...values, [key]: value, ...stamp, ...(clock ? {} : { blind: "1" }) };
     setValues(next);
+    latest.current = next;
     // What is typed to open an entry is not part of a draft, and must not relabel one.
     if (reopening) return;
     // The event code is not theirs to keep; everything else is, marked with whose it is.
-    const kept = Object.fromEntries(Object.entries(next).filter(([k]) => k !== "eventCode"));
+    const typed = Object.fromEntries(Object.entries(next).filter(([k]) => k !== "eventCode"));
     const owner = mine?.email ?? signedInAs;
-    store(draftKey, owner ? { ...kept, email: owner } : kept);
+    keep(owner ? { ...typed, email: owner } : typed);
     setJustSaved(false);
     if (errors[key]) setErrors(Object.fromEntries(Object.entries(errors).filter(([k]) => k !== key)));
   }
@@ -211,6 +339,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       return;
     }
 
+    latest.current = values;
+    setChangedSince(false);
     void run(async () => {
       if (!mine) {
         const signedIn = await send("PUT", {
@@ -224,14 +354,27 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       }
       const saved = await send("POST", values);
       if (!accept(saved) || !saved.mine) return;
-      store(draftKey, null);
+      changes.current += 1;
       setShown(null);
       setElsewhere(false);
       setMine(saved.mine);
       setAccount(Boolean(saved.account));
-      setValues(entryValues(saved.mine));
       setJustSaved(true);
-      requestAnimationFrame(() => savedRef.current?.focus());
+      const typed = latest.current;
+      if (ANSWER_KEYS.every((key) => (typed[key] ?? "") === (values[key] ?? ""))) {
+        keep(null);
+        setValues(entryValues(saved.mine));
+        requestAnimationFrame(() => savedRef.current?.focus());
+        return;
+      }
+      // Typed while it was saving: that stays, on screen and on the phone, and
+      // is stamped as newer than what the server has just written.
+      const newer = Math.max(Math.round(serverNow(clock)), Date.parse(saved.mine.entry?.updatedAt ?? "") + 1 || 0);
+      const unsent = Object.fromEntries(Object.entries(typed).filter(([k]) => k !== "eventCode"));
+      keep({ ...unsent, email: saved.mine.email, savedAt: String(newer) });
+      setValues((current) => ({ ...current, savedAt: String(newer) }));
+      setChangedSince(true);
+      revealAlert();
     });
   }
 
@@ -240,8 +383,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     void run(async () => {
       const reply = await send("PUT", { email: values.email ?? "", editCode: values.editCode ?? "" });
       if (!accept(reply) || !reply.mine) return;
-      const opened = draftOverSaved(restore(draftKey), reply.mine.email, entryValues(reply.mine), reply.mine.entry?.updatedAt ?? null);
-      if (opened.shown !== "draft") store(draftKey, null);
+      changes.current += 1;
+      const opened = draftOverSaved(kept(), reply.mine.email, entryValues(reply.mine), reply.mine.entry?.updatedAt ?? null);
+      if (opened.shown !== "draft") keep(null);
       setMine(reply.mine);
       setAccount(Boolean(reply.account));
       setValues(opened.values);
@@ -255,7 +399,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   function signOut() {
     void run(async () => {
       if (!accept(await send("DELETE"))) return;
-      store(draftKey, null);
+      changes.current += 1;
+      keep(null);
       setMine(null);
       setValues({});
       setJustSaved(false);
@@ -266,6 +411,26 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
   if (!ready) {
     return <p className="font-inter text-body text-ink-soft">Getting your form ready…</p>;
+  }
+
+  // Until the server has answered once, nobody knows who this is.
+  if (!clock && !withCode && !reopening) {
+    const again = async () => {
+      setRetrying(true);
+      await load();
+      setRetrying(false);
+    };
+    return (
+      <div className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
+        <FormAlert message={OFFLINE} />
+        <Button loading={retrying} onClick={() => void again()} className="w-full">
+          Try again
+        </Button>
+        <Button variant="quiet" onClick={() => setWithCode(true)} className="w-full">
+          Enter with the event code
+        </Button>
+      </div>
+    );
   }
 
   if (reopening) {
@@ -293,11 +458,27 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     );
   }
 
-  const isOpen = state === "open";
+  const isOpen = phase === "open";
+  const closed = phase === "closed";
+  const openAt = clock?.openAt ?? null;
+  const closeAt = clock?.closeAt ?? null;
+  const now = serverNow(clock);
+  // Once closed, the fields hold only what the server has. A draft newer than
+  // that was never sent, and is shown apart as such.
+  const saved = mine ? entryValues(mine) : {};
+  const fields = closed ? saved : values;
+  const newer = !mine?.entry || Number(values.savedAt ?? 0) > Date.parse(mine.entry.updatedAt);
+  const unsent =
+    closed && newer
+      ? [{ key: "projectName", label: "What is your build called?" }, ...questions, { key: "link", label: "Link" }]
+          .map(({ key, label }) => ({ key, label, text: values[key] ?? "" }))
+          .filter(({ key, text }) => text.trim() !== "" && text.trim() !== (saved[key] ?? ""))
+      : [];
+  const answerable = !closed || Boolean(mine?.entry);
 
   return (
     <div className="space-y-5">
-      {justSaved && mine && (
+      {justSaved && !closed && mine && (
         <section className="rounded-card border border-sand bg-paper-card p-5 sm:p-6">
           <h2 ref={savedRef} tabIndex={-1} className="flex items-center gap-2 font-display text-title font-medium text-ink outline-none">
             <CheckCircle aria-hidden="true" className="size-6 text-clay" />
@@ -333,14 +514,14 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </p>
       )}
 
-      {elsewhere && !mine && (
+      {elsewhere && !closed && !mine && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           Your entry was opened on another device. Open it with the newest edit code, sign in, or ask an organiser. If nothing
           was sent yet, you can join again below.
         </p>
       )}
 
-      {shown && !justSaved && mine && (
+      {shown && !closed && !justSaved && mine && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           {shown === "draft"
             ? "You are seeing what you typed on this phone. It is not sent yet: press Save changes to send it."
@@ -348,7 +529,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </p>
       )}
 
-      {!justSaved && mine?.entry && (
+      {(closed || !justSaved) && mine?.entry && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           <strong className="font-semibold">Sent at {nairobiTime(mine.entry.updatedAt)}.</strong>
           {isOpen ? " Anything you change after that counts only when you press Save changes." : ""}
@@ -363,20 +544,22 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       )}
 
       {isOpen && closeAt && (
-        <p className="font-inter text-body text-ink-soft">Entries close {nairobiWhen(closeAt)}.</p>
+        <p className="font-inter text-body text-ink-soft">Entries close {nairobiWhen(closeAt, new Date(now))}.</p>
       )}
 
       {!isOpen && (
-        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
-          {state === "not_open"
-            ? openAt && Date.parse(openAt) > Date.now()
-              ? `Entries open ${nairobiWhen(openAt)}. You can read the questions now.${nairobiWhen(openAt).startsWith("at ") ? " Reload this page then." : ""}`
+        <p ref={closedRef} tabIndex={-1} role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink outline-none">
+          {phase === "not_open"
+            ? openAt && Date.parse(openAt) > now
+              ? `Entries open ${nairobiWhen(openAt, new Date(now))}. You can read the questions now.`
               : "Entries are not open yet."
             : mine?.entry
               ? "Entries are closed. The judges have yours, as it reads below."
               : "Entries are closed. Speak to an organiser if you need help."}
         </p>
       )}
+
+      {unsent.length > 0 && <Unsent answers={unsent} />}
 
       <form ref={formRef} onSubmit={save} noValidate className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
         {mine ? (
@@ -391,21 +574,25 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
               </Button>
             )}
           </div>
+        ) : closed ? (
+          <Button variant="quiet" onClick={() => { setReopening(true); setMessage(null); }}>
+            Already saved an entry?
+          </Button>
         ) : (
           <>
             <Field label="Your name" error={errors.name}>
               {(field) => (
-                <input {...field} type="text" autoComplete="name" maxLength={80} value={values.name ?? ""} onChange={(e) => change("name", e.target.value)} className={CONTROL} />
+                <input {...field} type="text" autoComplete="name" maxLength={80} readOnly={closed} value={values.name ?? ""} onChange={(e) => change("name", e.target.value)} className={CONTROL} />
               )}
             </Field>
             <Field label="Your email" hint="The one you used on Luma. We use it for your entry and tonight's result." error={errors.email}>
               {(field) => (
-                <input {...field} type="email" inputMode="email" autoComplete="email" maxLength={254} value={values.email ?? ""} onChange={(e) => change("email", e.target.value)} className={CONTROL} />
+                <input {...field} type="email" inputMode="email" autoComplete="email" maxLength={254} readOnly={closed} value={values.email ?? ""} onChange={(e) => change("email", e.target.value)} className={CONTROL} />
               )}
             </Field>
             <Field label="Event code" hint="Eight digits, on the screen in the room." error={errors.eventCode}>
               {(field) => (
-                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={12} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
+                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={12} readOnly={closed} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
               )}
             </Field>
             <Button variant="quiet" onClick={() => { setReopening(true); setMessage(null); }}>
@@ -414,9 +601,11 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
           </>
         )}
 
+        {answerable && (
+        <>
         <Field label="What is your build called?" error={errors.projectName}>
           {(field) => (
-            <input {...field} type="text" autoComplete="off" maxLength={80} readOnly={!isOpen} value={values.projectName ?? ""} onChange={(e) => change("projectName", e.target.value)} className={CONTROL} />
+            <input {...field} type="text" autoComplete="off" maxLength={80} readOnly={!isOpen} value={fields.projectName ?? ""} onChange={(e) => change("projectName", e.target.value)} className={CONTROL} />
           )}
         </Field>
 
@@ -424,25 +613,36 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
           <Field
             key={q.key}
             label={q.label}
-            hint={`${q.hint} ${q.maxLength - (values[q.key]?.length ?? 0)} characters left.`}
+            hint={`${q.hint} ${q.maxLength - (fields[q.key]?.length ?? 0)} characters left.`}
             error={errors[q.key]}
           >
             {(field) => (
-              <textarea {...field} rows={q.maxLength > 200 ? 4 : 3} maxLength={q.maxLength} readOnly={!isOpen} value={values[q.key] ?? ""} onChange={(e) => change(q.key, e.target.value)} className={`${CONTROL} resize-y`} />
+              <textarea {...field} rows={q.maxLength > 200 ? 4 : 3} maxLength={q.maxLength} readOnly={!isOpen} value={fields[q.key] ?? ""} onChange={(e) => change(q.key, e.target.value)} className={`${CONTROL} resize-y`} />
             )}
           </Field>
         ))}
 
         <Field label="A link, if you have one" hint="Leave it empty if it only runs on your laptop." error={errors.link}>
           {(field) => (
-            <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" maxLength={500} readOnly={!isOpen} value={values.link ?? ""} onChange={(e) => change("link", e.target.value)} className={CONTROL} />
+            <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" maxLength={500} readOnly={!isOpen} value={fields.link ?? ""} onChange={(e) => change("link", e.target.value)} className={CONTROL} />
           )}
         </Field>
+        </>
+        )}
+
+        {!isOpen && <FormAlert message={message} />}
 
         {isOpen && (
           <>
             <p className="font-inter text-small text-ink-soft">{SHORT_ENTRY_PRIVACY}</p>
-            <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden"><FormAlert message={message} /></div>
+            <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
+              <FormAlert message={message} />
+              {changedSince && (
+                <p role="status" className="font-inter text-body font-semibold text-ink">
+                  Saved. You changed something since: send again.
+                </p>
+              )}
+            </div>
             <Button type="submit" loading={busy} className="w-full">
               {mine?.entry ? "Save changes" : "Send my entry"}
             </Button>
