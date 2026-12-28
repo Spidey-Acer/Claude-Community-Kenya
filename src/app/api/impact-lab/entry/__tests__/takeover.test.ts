@@ -53,7 +53,12 @@ vi.mock("@/lib/prisma", () => {
   const byTeam = (teamId: string) => db.subs.find((s) => s.teamId === teamId)
   const prisma = {
     user: { findUnique: async ({ where }: { where: { id: string } }) => db.users[where.id] ?? null },
+    $executeRaw: async () => 1,
     impactLabMatchRun: {
+      findUnique: async () => ({ result: { teams: db.teams }, settings: {} }),
+      update: async ({ data }: { data: { result: { teams: typeof db.teams } } }) => {
+        db.teams = data.result.teams
+      },
       findFirst: async () => ({ id: "r", result: { teams: db.teams }, submissionsOpenAt: null, submissionsCloseAt: null }),
     },
     impactLabParticipant: {
@@ -71,6 +76,10 @@ vi.mock("@/lib/prisma", () => {
       },
     },
     impactLabSubmission: {
+      updateMany: async ({ where, data }: { where: { teamId: string }; data: object }) => {
+        const row = byTeam(where.teamId)
+        if (row) Object.assign(row, data)
+      },
       findUnique: async ({ where }: { where: { runId_teamId: { teamId: string } } }) =>
         byTeam(where.runId_teamId.teamId) ?? null,
       upsert: async ({ where, create, update }: { where: { runId_teamId: { teamId: string } }; create: object; update: object }) => {
@@ -93,7 +102,7 @@ vi.mock("@/lib/prisma", () => {
   return { prisma }
 })
 
-import { eventCode } from "@/lib/impact-lab/entry-access"
+import { editCode, eventCode } from "@/lib/impact-lab/entry-access"
 import { saveEntry } from "@/lib/impact-lab/short-entry"
 import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { GET, POST, PUT } from "../route"
@@ -246,5 +255,50 @@ describe("two people on one phone", () => {
     expect(joined.body.error).toContain(EMAIL)
     expect((await shared.reopen("AAAAAA", "baraka@example.test")).status).toBe(409)
     expect(db.parts).toEqual([])
+  })
+})
+
+describe("reopening with the organiser's edit code", () => {
+  it("shuts out whoever held the entry before, and shows the new code", async () => {
+    const attacker = phone()
+    await attacker.join("Not Amani")
+    await attacker.save("planted")
+    const fromOrganiser = editCode(NIGHT, "p1", db.parts[0].entryKey ?? null)
+
+    const guest = phone()
+    const opened = await guest.reopen(fromOrganiser)
+    expect(opened.status).toBe(200)
+    expect(opened.body.mine.editCode).not.toBe(fromOrganiser)
+    expect((await guest.save("my story")).status).toBe(200)
+
+    await expectShutOut(attacker, fromOrganiser)
+    expect((await phone().reopen(opened.body.mine.editCode)).status).toBe(200)
+  })
+})
+
+describe("a name an attacker typed", () => {
+  it("is replaced by the account's own on every save, on the row, the team and the entry", async () => {
+    const attacker = phone()
+    await attacker.join("Not Amani")
+    await attacker.save("planted")
+    expect(db.teams[0].name).toBe("Not Amani")
+
+    const guest = phone("guest")
+    expect((await guest.read()).body.mine.name).toBe("Amani Test")
+    const saved = await guest.save("my story")
+
+    expect(saved.body.mine.name).toBe("Amani Test")
+    expect(db.parts[0].fullName).toBe("Amani Test")
+    expect(db.teams.map((t) => t.name)).toEqual(["Amani Test"])
+    expect(db.subs[0].teamName).toBe("Amani Test")
+  })
+
+  it("leaves another team of the same name alone", async () => {
+    db.teams.push({ id: "t-x", name: "Amani Test", memberIds: ["x"] })
+    const attacker = phone()
+    await attacker.join("Not Amani")
+    await attacker.save("planted")
+    await phone("guest").save("my story")
+    expect(db.teams.map((t) => t.name)).toEqual(["Amani Test", "Amani Test 2"])
   })
 })

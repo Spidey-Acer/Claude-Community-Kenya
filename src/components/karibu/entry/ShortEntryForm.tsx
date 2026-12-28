@@ -14,6 +14,7 @@ import { CheckCircle } from "lucide-react";
 import { FormAlert, focusFirstInvalid } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
+import { draftForAccount } from "@/lib/impact-lab/entry-draft";
 import { nairobiTime, type EntryQuestion } from "@/lib/impact-lab/event-format";
 
 /** Said beside the form and right above the button, in the same words. */
@@ -42,6 +43,8 @@ interface Reply {
   winner?: { name: string; projectName: string } | null;
   /** The person is known from their signed-in account, not from this phone's cookie. */
   account?: boolean;
+  /** The confirmed account on this phone, whether or not the entry comes from it. */
+  signedInAs?: string;
   mine?: Mine | null;
 }
 
@@ -88,6 +91,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [reopened, setReopened] = useState(false);
   const [reopening, setReopening] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savedRef = useRef<HTMLHeadingElement>(null);
@@ -101,9 +105,11 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setAccount(Boolean(reply.account));
       setOpenAt(reply.openAt ?? null);
       setWinner(reply.winner ?? null);
+      const own = reply.signedInAs ? draftForAccount(draft, reply.signedInAs) : draft;
+      if (own !== draft) store(draftKey, null);
       // A draft on the phone is newer than the saved entry: it is cleared on
       // every successful save.
-      setValues({ ...(reply.mine ? entryValues(reply.mine) : {}), ...draft });
+      setValues({ ...(reply.mine ? entryValues(reply.mine) : {}), ...own });
     } catch {
       setValues(draft);
       setMessage(OFFLINE);
@@ -119,8 +125,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   function change(key: string, value: string) {
     const next = { ...values, [key]: value };
     setValues(next);
-    // The event code is not theirs to keep; everything else is.
-    store(draftKey, Object.fromEntries(Object.entries(next).filter(([k]) => k !== "eventCode")));
+    // The event code is not theirs to keep; everything else is, marked with whose it is.
+    const kept = Object.fromEntries(Object.entries(next).filter(([k]) => k !== "eventCode"));
+    store(draftKey, mine ? { ...kept, email: mine.email } : kept);
     setJustSaved(false);
     if (errors[key]) setErrors(Object.fromEntries(Object.entries(errors).filter(([k]) => k !== key)));
   }
@@ -194,11 +201,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         });
         if (!accept(signedIn)) return;
         setMine(signedIn.mine ?? null);
+        setAccount(Boolean(signedIn.account));
       }
       const saved = await send("POST", values);
       if (!accept(saved) || !saved.mine) return;
       store(draftKey, null);
       setMine(saved.mine);
+      setAccount(Boolean(saved.account));
       setValues(entryValues(saved.mine));
       setJustSaved(true);
       requestAnimationFrame(() => savedRef.current?.focus());
@@ -212,9 +221,10 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       if (!accept(reply) || !reply.mine) return;
       store(draftKey, null);
       setMine(reply.mine);
-      setAccount(false);
+      setAccount(Boolean(reply.account));
       setValues(entryValues(reply.mine));
       setReopening(false);
+      setReopened(true);
     });
   }
 
@@ -274,10 +284,29 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             it below until entries close.
           </p>
           <p className="mt-3 font-inter text-body text-ink-soft">
-            Your edit code is <strong className="font-semibold tracking-widest text-ink">{mine.editCode}</strong>. Take a
-            screenshot: you need it to open your entry on another phone.
+            {account ? (
+              "Sign in on any phone to change your entry."
+            ) : (
+              <>
+                Your edit code is <strong className="font-semibold tracking-widest text-ink">{mine.editCode}</strong>. Take a
+                screenshot: you need it to open your entry on another phone.
+              </>
+            )}
           </p>
         </section>
+      )}
+
+      {reopened && !justSaved && mine && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          {account ? (
+            "Sign in on any phone to change your entry."
+          ) : (
+            <>
+              Your new edit code is <strong className="font-semibold tracking-widest">{mine.editCode}</strong>. The old one
+              no longer works. Take a screenshot.
+            </>
+          )}
+        </p>
       )}
 
       {!justSaved && mine?.entry && (
@@ -331,9 +360,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
                 <input {...field} type="email" inputMode="email" autoComplete="email" maxLength={254} value={values.email ?? ""} onChange={(e) => change("email", e.target.value)} className={CONTROL} />
               )}
             </Field>
-            <Field label="Event code" hint="Six digits, on the screen in the room." error={errors.eventCode}>
+            <Field label="Event code" hint="Eight digits, on the screen in the room." error={errors.eventCode}>
               {(field) => (
-                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={8} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
+                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={10} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
               )}
             </Field>
             <Button variant="quiet" onClick={() => { setReopening(true); setMessage(null); }}>

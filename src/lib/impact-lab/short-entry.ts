@@ -19,10 +19,12 @@ import type { EntryQuestion, ShortEntryFormat } from "./event-format"
 import type { EventRecord } from "./event-store"
 import { extractFrozenTeams } from "./member"
 import { batched } from "./batched"
+import { readLockedRun, RUN_TRANSACTION, withRunLock, writeRunResult } from "./run-lock"
 import { newEntryKey } from "./entry-access"
 import { ensureSoloTeams, type SoloPlace } from "./solo-team"
 import { isResultsSnapshot } from "./results"
 import { findTeamFor, submissionWindow } from "./submission-state"
+import { nextFreeTeamName } from "./team-names"
 
 export const NAME_MAX = 80
 export const PROJECT_NAME_MAX = 80
@@ -240,7 +242,7 @@ export async function claimBuilder(cohort: string, participantId: string): Promi
               })
             : null
         if (saved) throw new EntryExists()
-      })
+      }, RUN_TRANSACTION)
     )
   } catch (error) {
     if (error instanceof EntryExists) return null
@@ -249,7 +251,26 @@ export async function claimBuilder(cohort: string, participantId: string): Promi
   return entryKey
 }
 
-/** For a confirmed account on a row with nothing saved: its name, and a key nobody else holds. */
+/**
+ * Replace the key of a row whose edit code was just used, so whoever else
+ * holds the old cookie or code is out. Null when another request got there first.
+ */
+export async function rotateKey(participantId: string, held: string | null): Promise<string | null> {
+  const entryKey = newEntryKey()
+  try {
+    await prisma.impactLabParticipant.update({
+      where: { id: participantId, entryKey: held },
+      data: { entryKey },
+      select: { id: true },
+    })
+  } catch (error) {
+    if ((error as { code?: string })?.code === "P2025") return null
+    throw error
+  }
+  return entryKey
+}
+
+/** For a confirmed account saving: its name on the row, and a key nobody else holds. */
 export async function takeOverBuilder(participantId: string, name: string): Promise<string> {
   const entryKey = newEntryKey()
   await prisma.impactLabParticipant.update({
@@ -395,11 +416,48 @@ export async function saveEntry(
           update: data,
           select: { updatedAt: true },
         })
-      })
+      }, RUN_TRANSACTION)
     } catch (error) {
       if ((error as { code?: string })?.code === "P2025") return "elsewhere" as const
       throw error
     }
     return { ...answers, updatedAt: saved.updatedAt.toISOString() }
   })
+}
+
+/**
+ * Give a person's team of one their account's name. Judges, Finals and the
+ * winner line show the team's name, and it may have been typed by someone else.
+ */
+export async function renameSoloTeam(cohort: string, participantId: string, name: string): Promise<void> {
+  const run = await prisma.impactLabMatchRun.findFirst({
+    where: { cohort, isFinal: true },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, result: true },
+  })
+  if (!run) return
+  const outdated = (result: unknown) => {
+    const teams = extractFrozenTeams(result) ?? []
+    const team = teams.find((t) => t.memberIds.length === 1 && t.memberIds[0] === participantId)
+    const wanted = team && nextFreeTeamName(name, teams, team.id)
+    return team && wanted && team.name !== wanted ? { teams, id: team.id, name: wanted } : null
+  }
+  // Looked at without the lock first: almost every save has nothing to change.
+  if (!outdated(run.result)) return
+
+  await retryWhenBusy(() =>
+    withRunLock(run.id, async (tx) => {
+      const locked = await readLockedRun(tx, run.id)
+      const change = locked && outdated(locked.result)
+      if (!locked || !change) return
+      await writeRunResult(tx, run.id, {
+        ...(locked.result as Record<string, unknown>),
+        teams: change.teams.map((t) => (t.id === change.id ? { ...t, name: change.name } : t)),
+      })
+      await tx.impactLabSubmission.updateMany({
+        where: { runId: run.id, teamId: change.id },
+        data: { teamName: change.name },
+      })
+    })
+  )
 }
