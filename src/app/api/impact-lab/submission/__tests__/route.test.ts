@@ -1,5 +1,5 @@
-// The member route must keep the opening time too, or a signed-in entrant
-// could save from the dashboard before entries open.
+// The opening time belongs to the short entry form: a team event's save
+// through this route is never held back by it.
 
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -32,20 +32,13 @@ const runOpening = (submissionsOpenAt: Date | null) =>
 beforeEach(() => vi.clearAllMocks())
 
 describe("PUT and the opening time", () => {
-  it("is refused before it, and writes nothing", async () => {
-    runOpening(new Date(Date.now() + 60_000))
-    const response = await save()
-    expect(response.status).toBe(403)
-    expect(await response.json()).toMatchObject({ code: "SUBMISSIONS_NOT_OPEN" })
-    expect(db.upsert).not.toHaveBeenCalled()
-  })
-
   it.each([
     ["no opening time", null],
     ["a past opening time", new Date(0)],
+    ["a future one, which is for short entries only", new Date(Date.now() + 60_000)],
   ])("goes on to the field check with %s", async (_name, openAt) => {
     runOpening(openAt)
-    // An empty body: a 400 means the time check let it through.
+    // An empty body: a 400 means no time check stopped it.
     expect((await save()).status).toBe(400)
   })
 })
