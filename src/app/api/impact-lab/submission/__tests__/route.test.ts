@@ -21,7 +21,8 @@ vi.mock("@/lib/impact-lab/member", () => ({
   extractFrozenTeams: () => [{ id: "t1", name: "Solo", memberIds: ["p1"] }],
 }))
 
-import { PUT } from "../route"
+import { resolveMemberEvent } from "@/lib/impact-lab/event-store"
+import { GET, PUT } from "../route"
 
 const save = () =>
   PUT(new NextRequest("http://localhost/api/impact-lab/submission?cohort=c", { method: "PUT", body: "{}" }))
@@ -46,5 +47,29 @@ describe("PUT and the opening time", () => {
     runOpening(openAt)
     // An empty body: a 400 means the time check let it through.
     expect((await save()).status).toBe(400)
+  })
+})
+
+describe("a solo event", () => {
+  const solo = "impact-lab-season-finale-2026-12"
+  const request = (method: string) =>
+    new NextRequest(`http://localhost/api/impact-lab/submission?cohort=${solo}`, { method, ...(method === "PUT" ? { body: "{}" } : {}) })
+
+  beforeEach(() => {
+    vi.mocked(resolveMemberEvent).mockResolvedValue({ cohort: solo, participantId: "p1", tracks: [] } as never)
+    db.run.mockResolvedValue({ id: "r1", result: {}, submissionsOpenAt: null, submissionsCloseAt: new Date("2030-01-01T00:00:00Z") })
+  })
+
+  it.each([["GET", GET], ["PUT", PUT]])("is refused by %s, with no entry in the answer", async (method, handler) => {
+    const response = await handler(request(method))
+    expect(response.status).toBe(403)
+    const body = await response.json()
+    expect(body.code).toBe("USE_ENTRY_FORM")
+    expect(body.submission).toBeUndefined()
+    expect(db.upsert).not.toHaveBeenCalled()
+  })
+
+  it("still tells the countdown when entries close", async () => {
+    expect(await (await GET(request("GET"))).json()).toMatchObject({ closeAt: "2030-01-01T00:00:00.000Z", status: "open" })
   })
 })
