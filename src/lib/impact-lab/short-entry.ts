@@ -19,6 +19,7 @@ import type { EntryQuestion, ShortEntryFormat } from "./event-format"
 import type { EventRecord } from "./event-store"
 import { extractFrozenTeams } from "./member"
 import { batched } from "./batched"
+import { newEntryKey } from "./entry-access"
 import { ensureSoloTeams, type SoloPlace } from "./solo-team"
 import { isResultsSnapshot } from "./results"
 import { findTeamFor, submissionWindow } from "./submission-state"
@@ -203,12 +204,60 @@ export async function findBuilder(cohort: string, email: string): Promise<string
 export async function findBuilderById(
   cohort: string,
   id: string
-): Promise<{ id: string; name: string; email: string } | null> {
+): Promise<{ id: string; name: string; email: string; entryKey: string | null } | null> {
   const row = await prisma.impactLabParticipant.findFirst({
     where: { id, cohort },
-    select: { id: true, fullName: true, email: true },
+    select: { id: true, fullName: true, email: true, entryKey: true },
   })
-  return row ? { id: row.id, name: row.fullName, email: row.email } : null
+  return row ? { id: row.id, name: row.fullName, email: row.email, entryKey: row.entryKey ?? null } : null
+}
+
+/** Thrown inside the claim so that it is undone. */
+class EntryExists extends Error {}
+
+/**
+ * Give a row a new entry key, so only this caller's cookie and edit code work.
+ * Returns null, changing nothing, when the row already has a saved entry.
+ */
+export async function claimBuilder(cohort: string, participantId: string): Promise<string | null> {
+  const entryKey = newEntryKey()
+  try {
+    await retryWhenBusy(() =>
+      prisma.$transaction(async (tx) => {
+        // First, because it locks the row: a save in flight finishes before the look below.
+        await tx.impactLabParticipant.update({ where: { id: participantId }, data: { entryKey }, select: { id: true } })
+        const run = await tx.impactLabMatchRun.findFirst({
+          where: { cohort, isFinal: true },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, result: true },
+        })
+        const team = run && findTeamFor(extractFrozenTeams(run.result) ?? [], participantId)
+        const saved =
+          run && team
+            ? await tx.impactLabSubmission.findUnique({
+                where: { runId_teamId: { runId: run.id, teamId: team.teamId } },
+                select: { teamId: true },
+              })
+            : null
+        if (saved) throw new EntryExists()
+      })
+    )
+  } catch (error) {
+    if (error instanceof EntryExists) return null
+    throw error
+  }
+  return entryKey
+}
+
+/** For a confirmed account on a row with nothing saved: its name, and a key nobody else holds. */
+export async function takeOverBuilder(participantId: string, name: string): Promise<string> {
+  const entryKey = newEntryKey()
+  await prisma.impactLabParticipant.update({
+    where: { id: participantId },
+    data: { fullName: name, entryKey },
+    select: { id: true },
+  })
+  return entryKey
 }
 
 /**
@@ -286,15 +335,26 @@ function placeBuilder(cohort: string, participantId: string): Promise<SoloPlace 
   return queue(participantId)
 }
 
-/** Create or update one builder's entry. Returns null when they could not be placed. */
+/**
+ * Why a save may write: `held` is the key on this phone's cookie, refused when
+ * the row's has changed since; `set` comes from a confirmed account, which
+ * needs no key and replaces whatever was there.
+ */
+export type SaveKey = { held: string | null } | { set: string }
+
+/**
+ * Create or update one builder's entry. Returns null when they could not be
+ * placed, and "elsewhere" when the held key is no longer the row's.
+ */
 export async function saveEntry(
   cohort: string,
   participantId: string,
   email: string,
   answers: EntryAnswers,
   format: ShortEntryFormat,
-  run: EntryRun | null
-): Promise<EntryView | null> {
+  run: EntryRun | null,
+  key: SaveKey
+): Promise<EntryView | "elsewhere" | null> {
   const known = run && findTeamFor(run.teams, participantId)
   return retryWhenBusy(async () => {
     const team = run && known ? { runId: run.id, ...known } : await placeBuilder(cohort, participantId)
@@ -310,22 +370,36 @@ export async function saveEntry(
       demoUrl: answers.link,
       lastEditedByEmail: email,
     }
-    const saved = await prisma.impactLabSubmission.upsert({
-      where: { runId_teamId: { runId: team.runId, teamId: team.teamId } },
-      create: {
-        ...data,
-        cohort,
-        runId: team.runId,
-        teamId: team.teamId,
-        teamName: team.teamName,
-        track: format.groupLabel,
-        description: "",
-        repoUrl: "",
-        createdByEmail: email,
-      },
-      update: data,
-      select: { updatedAt: true },
-    })
+    let saved: { updatedAt: Date }
+    try {
+      saved = await prisma.$transaction(async (tx) => {
+        // Locks the row until the entry is written, so a join cannot slip in between.
+        await tx.impactLabParticipant.update({
+          where: "held" in key ? { id: participantId, entryKey: key.held } : { id: participantId },
+          data: { entryKey: "held" in key ? key.held : key.set },
+          select: { id: true },
+        })
+        return tx.impactLabSubmission.upsert({
+          where: { runId_teamId: { runId: team.runId, teamId: team.teamId } },
+          create: {
+            ...data,
+            cohort,
+            runId: team.runId,
+            teamId: team.teamId,
+            teamName: team.teamName,
+            track: format.groupLabel,
+            description: "",
+            repoUrl: "",
+            createdByEmail: email,
+          },
+          update: data,
+          select: { updatedAt: true },
+        })
+      })
+    } catch (error) {
+      if ((error as { code?: string })?.code === "P2025") return "elsewhere" as const
+      throw error
+    }
     return { ...answers, updatedAt: saved.updatedAt.toISOString() }
   })
 }

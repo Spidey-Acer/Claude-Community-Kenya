@@ -20,8 +20,10 @@ vi.mock("@/lib/impact-lab/short-entry", async (original) => ({
   loadEntryRun: vi.fn(async () => null),
   loadEntry: vi.fn(),
   findBuilder: vi.fn(async () => null),
-  findBuilderById: vi.fn(async () => ({ id: "p1", name: "Test Builder", email: "a@example.com" })),
+  findBuilderById: vi.fn(async () => ({ id: "p1", name: "Test Builder", email: "a@example.com", entryKey: null })),
   createBuilder: vi.fn(async () => "p1"),
+  claimBuilder: vi.fn(async () => "key"),
+  takeOverBuilder: vi.fn(async () => "key"),
   saveEntry: vi.fn(async (_c, _p, _e, answers) => ({ ...answers, updatedAt: "now" })),
 }))
 
@@ -30,7 +32,7 @@ import { loadGuestStatus } from "@/lib/guest/guest-status"
 import { rateLimit } from "@/lib/rate-limit"
 import { editCode, encodeEntrySession, eventCode } from "@/lib/impact-lab/entry-access"
 import { getEventByCohort } from "@/lib/impact-lab/event-store"
-import { createBuilder, findBuilder, loadEntry, loadEntryRun, saveEntry } from "@/lib/impact-lab/short-entry"
+import { claimBuilder, createBuilder, findBuilder, loadEntry, loadEntryRun, saveEntry } from "@/lib/impact-lab/short-entry"
 import { GET, POST, PUT } from "../route"
 
 const answers = { projectName: "Diary", story: "a", fix: "b", workflow: "c", works: "d" }
@@ -69,6 +71,7 @@ describe("signing in", () => {
   it("does not hand someone's saved entry to whoever knows their email", async () => {
     given("LIVE", answers)
     vi.mocked(findBuilder).mockResolvedValue("p1")
+    vi.mocked(claimBuilder).mockResolvedValueOnce(null)
     const response = await PUT(request("PUT", join()))
     expect(response.status).toBe(409)
     expect(response.cookies.get("il_entry")).toBeUndefined()
@@ -78,7 +81,7 @@ describe("signing in", () => {
     vi.mocked(findBuilder).mockResolvedValue("p1")
     const email = "a@example.com"
     expect((await PUT(request("PUT", { email, editCode: "AAAAAA" }))).status).toBe(401)
-    expect((await PUT(request("PUT", { email, editCode: editCode(NIGHT, email) }))).status).toBe(200)
+    expect((await PUT(request("PUT", { email, editCode: editCode(NIGHT, "p1", null) }))).status).toBe(200)
   })
 
   it("stops someone guessing edit codes", async () => {
@@ -90,14 +93,14 @@ describe("signing in", () => {
 describe("saving", () => {
   it("needs the cookie, and saves only that person's entry", async () => {
     expect((await POST(request("POST", answers))).status).toBe(401)
-    cookie = encodeEntrySession(NIGHT, "p1")
+    cookie = encodeEntrySession(NIGHT, "p1", null)
     expect((await POST(request("POST", answers))).status).toBe(200)
     expect(vi.mocked(saveEntry).mock.calls[0].slice(0, 3)).toEqual([NIGHT, "p1", "a@example.com"])
   })
 
   it.each(["DRAFT", "CLOSED"])("is refused while the event is %s", async (status) => {
     given(status)
-    cookie = encodeEntrySession(NIGHT, "p1")
+    cookie = encodeEntrySession(NIGHT, "p1", null)
     expect((await POST(request("POST", answers))).status).toBe(403)
     expect(saveEntry).not.toHaveBeenCalled()
   })
@@ -105,7 +108,7 @@ describe("saving", () => {
   it("is refused before the opening time, and says when that is", async () => {
     const openAt = new Date(Date.now() + 60_000)
     vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt, closeAt: null, teams: [], winner: null })
-    cookie = encodeEntrySession(NIGHT, "p1")
+    cookie = encodeEntrySession(NIGHT, "p1", null)
     expect((await POST(request("POST", answers))).status).toBe(403)
     expect((await PUT(request("PUT", { name: "Test Builder", email: "a@example.com", eventCode: eventCode(NIGHT) }))).status).toBe(403)
     expect(saveEntry).not.toHaveBeenCalled()
@@ -116,7 +119,7 @@ describe("saving", () => {
   })
 
   it("names the fields that need work", async () => {
-    cookie = encodeEntrySession(NIGHT, "p1")
+    cookie = encodeEntrySession(NIGHT, "p1", null)
     const response = await POST(request("POST", { ...answers, story: "" }))
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ fields: { story: "This one needs an answer." } })
@@ -132,7 +135,7 @@ describe("a signed-in guest", () => {
   const signedIn = (status: "guest" | "not-listed" | "confirm-email" = "guest") => {
     vi.mocked(getSessionUserId).mockResolvedValue("u1")
     vi.mocked(loadGuestStatus).mockResolvedValue(status)
-    account.findUnique.mockResolvedValue({ firstName: "Guest", lastName: "Person", email: "Guest@example.test" })
+    account.findUnique.mockResolvedValue({ firstName: "Guest", lastName: "Person", email: "Guest@example.test", active: true, emailConfirmedAt: new Date() })
   }
   beforeEach(() => {
     vi.mocked(getEventByCohort).mockResolvedValue({ cohort: NIGHT, status: "LIVE", publicEventId: "e1" } as never)
@@ -169,12 +172,12 @@ describe("a signed-in guest", () => {
     expect(createBuilder).not.toHaveBeenCalled()
   })
 
-  it("leaves the entry this phone already holds in place", async () => {
+  it("wins over a cookie this phone holds for another email", async () => {
     signedIn()
-    cookie = encodeEntrySession(NIGHT, "p1")
+    cookie = encodeEntrySession(NIGHT, "p1", null)
     const body = await read()
-    expect(body.account).toBeUndefined()
-    expect(body.mine.email).toBe("a@example.com")
+    expect(body.account).toBe(true)
+    expect(body.mine.email).toBe("guest@example.test")
   })
 
   it.each(["not-listed", "confirm-email"] as const)("treats %s like anyone with no account", async (status) => {
@@ -202,7 +205,7 @@ it("opens at 17:00 Nairobi: refused at 16:59:59, accepted at 17:00:00", async ()
   vi.useFakeTimers({ toFake: ["Date"] })
   try {
     vi.setSystemTime(new Date("2026-12-31T16:59:59+03:00"))
-    cookie = encodeEntrySession(NIGHT, "p1")
+    cookie = encodeEntrySession(NIGHT, "p1", null)
     expect((await POST(request("POST", answers))).status).toBe(403)
     vi.setSystemTime(new Date("2026-12-31T17:00:00+03:00"))
     expect((await POST(request("POST", answers))).status).toBe(200)
@@ -216,9 +219,31 @@ it("after publishing, sends the winner beside a builder's own entry, with no ran
   const winner = { name: "Other Builder", projectName: "Chama Tracker" }
   vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt: null, closeAt: new Date(0), teams: [], winner })
   given("LIVE", answers)
-  cookie = encodeEntrySession(NIGHT, "p1")
+  cookie = encodeEntrySession(NIGHT, "p1", null)
   const body = await (await GET(new NextRequest(`http://localhost/api/impact-lab/entry?cohort=${NIGHT}`))).json()
   expect(body).toMatchObject({ state: "closed", winner, mine: { entry: answers } })
   expect(JSON.stringify(body)).not.toMatch(/rank|score|average/i)
   vi.mocked(loadEntryRun).mockResolvedValue(null)
+})
+
+describe("wrong event codes", () => {
+  const join = (code: string) => PUT(request("PUT", { name: "Test Builder", email: "a@example.com", eventCode: code }))
+  const counted = () => vi.mocked(rateLimit).mock.calls.filter(([, config]) => config.name === "impact-lab-entry-wrong-code")
+
+  it("are counted on their own, 300 in 10 minutes", async () => {
+    expect((await join("000000")).status).toBe(401)
+    expect(counted().map(([, c]) => [c.maxRequests, c.windowInSeconds])).toEqual([[300, 600]])
+  })
+
+  it("never counts a right code", async () => {
+    await join(eventCode(NIGHT))
+    expect(counted()).toEqual([])
+  })
+
+  it("are turned away once the count is spent", async () => {
+    vi.mocked(rateLimit).mockImplementation(async (_r, config) => ({ success: config.name !== "impact-lab-entry-wrong-code" }) as never)
+    expect((await join("000000")).status).toBe(429)
+    expect((await join(eventCode(NIGHT))).status).toBe(200)
+    vi.mocked(rateLimit).mockImplementation(async () => ({ success: true }) as never)
+  })
 })

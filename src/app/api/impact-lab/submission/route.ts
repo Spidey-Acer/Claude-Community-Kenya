@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { validCohort } from "@/lib/impact-lab/event-lifecycle"
 import { resolveMemberEvent, type MemberEvent } from "@/lib/impact-lab/event-store"
 import { ensureSoloTeam } from "@/lib/impact-lab/solo-team"
@@ -127,6 +128,33 @@ async function toView(row: ImpactLabSubmission, cohort: string): Promise<Submiss
   }
 }
 
+/**
+ * A solo event's entries are made on /enter only, where each one is held by a
+ * key. This route resolves a person by their account's address alone, which is
+ * not proof enough for that, so it shows and saves nothing there. The closing
+ * time still goes out: the dashboard's countdown reads it from here.
+ */
+async function refuseSoloEvent(cohort: string): Promise<NextResponse | null> {
+  if (!formatForCohort(cohort).shortEntry) return null
+  const run = await prisma.impactLabMatchRun.findFirst({
+    where: { cohort, isFinal: true },
+    orderBy: { createdAt: "desc" },
+    select: { submissionsCloseAt: true },
+  })
+  const closeAt = run?.submissionsCloseAt ?? null
+  return NextResponse.json(
+    {
+      success: false,
+      error: "Send your entry on the entry page for this event.",
+      code: "USE_ENTRY_FORM",
+      status: submissionWindow(closeAt, new Date()),
+      closeAt: closeAt?.toISOString() ?? null,
+      serverNow: new Date().toISOString(),
+    },
+    { status: 403 }
+  )
+}
+
 export async function GET(request: NextRequest) {
   const check = await checkMemberAccess()
   if (!check.authorized) return check.response
@@ -138,6 +166,9 @@ export async function GET(request: NextRequest) {
   if (!memberEvent) {
     return NextResponse.json({ success: true, status: "no_team" })
   }
+
+  const solo = await refuseSoloEvent(memberEvent.cohort)
+  if (solo) return solo
 
   const context = await resolveContext(memberEvent)
   if (!context) {
@@ -195,6 +226,9 @@ export async function PUT(request: NextRequest) {
       { status: 403 }
     )
   }
+
+  const solo = await refuseSoloEvent(memberEvent.cohort)
+  if (solo) return solo
 
   const closed = await guardClosedCohort(memberEvent.cohort)
   if (closed) return closed

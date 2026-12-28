@@ -142,7 +142,11 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     setMessage(reply.error ?? "That did not work. Try again in a moment.");
     if (reply.code === "ENTRIES_CLOSED") void load();
     if (reply.code === "ENTRY_EXISTS") setReopening(true);
-    if (reply.code === "SIGNED_OUT") {
+    if (reply.code === "OPENED_ELSEWHERE" && mine) {
+      // Their name and email go back into the fields, ready to join again.
+      setValues((current) => ({ name: mine.name, email: mine.email, ...current }));
+    }
+    if (reply.code === "SIGNED_OUT" || reply.code === "OPENED_ELSEWHERE") {
       setMine(null);
       setAccount(false);
     }
