@@ -1,11 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useState, useTransition } from "react";
+import { Suspense, useEffect, useState, useTransition, useRef } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/karibu/AuthShell";
-import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
+import { FormAlert, focusFirstInvalid, looksLikeEmail, revealMessage } from "@/components/karibu/auth-form";
 import { PasswordInput } from "@/components/karibu/PasswordInput";
 import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
 import { leaveFor, safeCallback, withCallback } from "@/lib/guest/links";
@@ -40,6 +40,15 @@ function SignupInner() {
       })
       .catch(() => setCsrfFailed(true));
   }, [csrfAttempt]);
+
+  const donePanel = useRef<HTMLDivElement>(null);
+  const errorBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (done) revealMessage(donePanel.current, "start");
+  }, [done]);
+  useEffect(() => {
+    if (error) revealMessage(errorBox.current, "center");
+  }, [error]);
 
   function retryCsrf() {
     setCsrfFailed(false);
@@ -93,7 +102,7 @@ function SignupInner() {
   if (done) {
     return (
       <AuthShell heading="Next step" lead={done}>
-        <div role="status" className="space-y-4">
+        <div ref={donePanel} tabIndex={-1} role="status" className="scroll-mt-64 space-y-4 focus:outline-none">
           <p className="font-inter text-small text-ink-soft">
             Check your spam folder too. If you already had an account, sign in or{" "}
             <Link href="/forgot-password" className={LINK}>
@@ -180,7 +189,9 @@ function SignupInner() {
           .
         </p>
 
-        <FormAlert message={error} />
+        <div ref={errorBox} tabIndex={-1} className="focus:outline-none empty:hidden">
+          <FormAlert message={error} />
+        </div>
 
         {csrfFailed && (
           <div role="alert" className="flex flex-wrap items-center gap-3 font-inter text-small text-error">
