@@ -90,7 +90,7 @@ export function looksLikeTrackWinners(
   trackByTeamId: ReadonlyMap<string, string>,
   trackCount: number
 ): boolean {
-  if (announcedTeamIds.length === 0 || trackCount === 0) return false
+  if (announcedTeamIds.length === 0 || trackCount < 2) return false
   if (announcedTeamIds.length !== trackCount) return false
   const picked = announcedTeamIds.map((id) => trackByTeamId.get(id))
   if (picked.some((t) => t === undefined)) return false

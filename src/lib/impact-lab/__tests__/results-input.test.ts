@@ -30,6 +30,7 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("@/auth", () => ({ auth: vi.fn() }))
 
 import { looksLikePerTrackWinners } from "../results-input"
+import { looksLikeTrackWinners } from "@/components/admin/impact-lab/results/shared"
 
 describe("looksLikePerTrackWinners", () => {
   it("fires on the Impact Lab 02 shape — one team per track, ticked count equals track count", () => {
@@ -64,6 +65,16 @@ describe("looksLikePerTrackWinners", () => {
         allTracks
       )
     ).toBe(false)
+  })
+
+  it("does not fire on a solo event, where everyone is in one track and one winner is named", () => {
+    const teamsMeta = new Map([
+      ["builder-1", { track: "Solo builds" }],
+      ["builder-2", { track: "Solo builds" }],
+    ])
+    expect(looksLikePerTrackWinners(["builder-1"], teamsMeta, new Set(["Solo builds"]))).toBe(false)
+    // The screen keeps its own copy of the check.
+    expect(looksLikeTrackWinners(["builder-1"], new Map([["builder-1", "Solo builds"]]), 1)).toBe(false)
   })
 
   it("does not fire when the ticked count differs from the track count, even with distinct tracks", () => {
