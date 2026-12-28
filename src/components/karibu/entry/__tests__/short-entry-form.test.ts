@@ -399,8 +399,9 @@ describe("small things at the edges", () => {
     server.state = "open"
     // The page's clock now runs a few milliseconds behind its timers.
     behind = 5
-    // In steps: the page only draws when a wait ends.
-    await wait(60_100)
+    // The page draws when a wait ends: end this one just as the opening passes,
+    // 50 ms of the minute having gone in show().
+    await wait(59_952)
     await wait(600_000)
     expect(field("Story")!.readOnly).toBe(false)
   })
