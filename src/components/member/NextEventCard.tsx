@@ -4,6 +4,7 @@ import { Ticket } from "@/components/karibu/inner/Ticket";
 import { eventDayMonth } from "@/components/karibu/kit/event-title";
 import { BADGE_CLAY, BTN_OUTLINE, BTN_PRIMARY, META, SUBHEAD } from "@/components/karibu/kit/tokens";
 import { countdownLabel } from "@/lib/member/countdown";
+import { CARD_PATH } from "@/lib/member/guest-view";
 import type { NextEvent } from "@/lib/member/next-event";
 import { Countdown } from "./Countdown";
 import { ImHereButton } from "./ImHereButton";
@@ -27,7 +28,7 @@ export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
       <div className="mt-3 flex flex-col gap-2">
         {event.checkInCohort && <ImHereButton cohort={event.checkInCohort} />}
         {event.cardOpen && (
-          <Link href={`${page}/attending`} className={event.mine === "registered" && !event.checkInCohort ? BTN_PRIMARY : BTN_OUTLINE}>Make my card</Link>
+          <a href={CARD_PATH} className={event.mine === "registered" && !event.checkInCohort ? BTN_PRIMARY : BTN_OUTLINE}>Make my card</a>
         )}
         <Link href={page} className={BTN_OUTLINE}>Event page</Link>
       </div>

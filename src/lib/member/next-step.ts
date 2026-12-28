@@ -1,6 +1,7 @@
 /** The one thing to do next. First match wins; `now` is passed in. */
 import { soloCopy } from "@/components/member/solo-event-copy";
 import { countdownLabel } from "./countdown";
+import { CARD_PATH } from "./guest-view";
 import type { SoloNight } from "./solo";
 
 /** How long published results stay the headline before the next event takes over. */
@@ -67,7 +68,7 @@ function soloStep(solo: SoloNight, now: Date): NextStep | null {
     kind: "solo",
     title: before.title,
     body: before.description,
-    action: { label: "Make my card", href: `${solo.eventHref}/attending` },
+    action: { label: "Make my card", href: CARD_PATH },
     secondary: { label: "Event page", href: solo.eventHref },
   };
 }

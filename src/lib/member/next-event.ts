@@ -1,8 +1,7 @@
 /** The next event and where this member stands with it. */
 import { getUpcomingEvents } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
-import { hmacEmail } from "@/lib/attending/hmac-email";
-import { APPROVED_STATUS } from "@/lib/attending/parse-guest-csv";
+import { loadGuestStatus } from "@/lib/guest/guest-status";
 import { isEventOnNow, isEventToday } from "@/lib/event-dates";
 import { formatForCohort } from "@/lib/impact-lab/event-format";
 import { linkedCohortForPublicEvent, openRegistrationEvent } from "@/lib/impact-lab/event-store";
@@ -11,6 +10,7 @@ import { eventStart } from "./countdown";
 import type { LabEntry } from "./labs";
 
 export interface NextEvent {
+  id?: string;
   slug: string;
   title: string;
   date: string;
@@ -32,19 +32,15 @@ export interface NextEvent {
   lab: { cohort: string; eventName: string } | null;
 }
 
+/** Registered only on loadGuestStatus's word: emailVerified alone proves no address. */
 async function onGuestList(eventId: string, account: Account): Promise<boolean> {
   if (needsConfirm(account)) return false;
-  let emailHmac: string;
   try {
-    emailHmac = hmacEmail(account.email);
+    return (await loadGuestStatus(account.id, eventId)) === "guest";
   } catch {
-    return false; // no key in this deployment: we cannot tell
+    console.error("[MEMBER_HOME] guest status unread");
+    return false;
   }
-  const guest = await prisma.eventGuest.findUnique({
-    where: { eventId_emailHmac: { eventId, emailHmac } },
-    select: { approvalStatus: true },
-  });
-  return guest?.approvalStatus === APPROVED_STATUS;
 }
 
 /** A full event still takes a waitlist on Luma; the public event shape drops the link. */
@@ -79,6 +75,7 @@ export async function loadNextEvent(account: Account, labs: LabEntry[]): Promise
     (isEventToday(event.date) && Date.now() >= eventStart(event.date, event.time).getTime() - 60 * 60 * 1000);
 
   return {
+    id: event.id,
     slug: event.slug,
     title: event.title,
     date: event.date,

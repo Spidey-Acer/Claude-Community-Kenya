@@ -132,13 +132,14 @@ export async function renderCardBlob(
   fonts: CardFonts,
   photo: ImageBitmap | null,
   transform: PhotoTransform,
+  draw: typeof drawCard = drawCard,
 ): Promise<Blob> {
   const canvas = document.createElement("canvas")
   canvas.width = CARD_SIZES[size].width
   canvas.height = CARD_SIZES[size].height
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Canvas is not available in this browser")
-  drawCard(ctx, size, content, fonts, photo, transform)
+  draw(ctx, size, content, fonts, photo, transform)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"))
   if (!blob) throw new Error("Could not export the card")
   if (pngHasExifChunk(new Uint8Array(await blob.arrayBuffer()))) {

@@ -17,13 +17,14 @@ const stripComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, ""
 const COMPOSER_FILES = [
   "src/lib/attending/card-layout.ts",
   "src/lib/attending/compose-card.ts",
+  "src/lib/attending/card-designs.ts",
   "src/components/karibu/attending/AttendingFlow.tsx",
   "src/components/karibu/attending/ShareButtons.tsx",
 ]
 const COPY_FILES = [
   ...COMPOSER_FILES,
   "src/components/karibu/attending/LookupForm.tsx",
-  "src/app/events/[slug]/attending/page.tsx",
+  "src/app/dashboard/card/page.tsx",
 ]
 
 describe("attending route headers", () => {
@@ -44,10 +45,10 @@ describe("attending route headers", () => {
   })
 
   it("the header source matches only the attending page path", () => {
-    expect(isAttendingPath("/events/build-day/attending")).toBe(true)
-    expect(isAttendingPath("/events/build-day/attending/")).toBe(true)
-    expect(isAttendingPath("/events/build-day")).toBe(false)
-    expect(isAttendingPath("/events/build-day/attending/x")).toBe(false)
+    expect(isAttendingPath("/dashboard/card")).toBe(true)
+    expect(isAttendingPath("/dashboard/card/")).toBe(true)
+    expect(isAttendingPath("/dashboard")).toBe(false)
+    expect(isAttendingPath("/dashboard/card/x")).toBe(false)
     expect(isAttendingPath(null)).toBe(false)
   })
 
@@ -79,8 +80,8 @@ describe("copy rules", () => {
   })
 
   it("the page shows the privacy notice", () => {
-    expect(read("src/app/events/[slug]/attending/page.tsx")).toContain(
-      "We check your email against this event's Luma guest list and keep nothing you type; your photo stays on your device and is never uploaded.",
+    expect(read("src/app/dashboard/card/page.tsx")).toContain(
+      "Your photo stays on your phone and is never uploaded.",
     )
   })
 })

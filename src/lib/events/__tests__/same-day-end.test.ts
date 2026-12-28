@@ -6,8 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { NextRequest } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { POST } from "@/app/api/events/[slug]/attending/lookup/route"
-import AttendingPage from "@/app/events/[slug]/attending/page"
 import { EventTicket } from "@/components/karibu/kit/EventTicket"
+import { findCardEvent } from "@/lib/member/guest-night"
 import { getEventBySlug, getLatestPastEvent, getUpcomingEvents } from "@/lib/data"
 import { eventEnd, isEventOnNow, isEventPast } from "@/lib/event-dates"
 import { eventAction, splitEvents } from "@/lib/events/event-list"
@@ -26,6 +26,7 @@ vi.mock("@/lib/prisma", () => ({
     eventGuest: { findUnique: async () => ({ approvalStatus: "approved" }) },
   },
 }))
+vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: async () => null }))
 vi.mock("@/lib/rate-limit", () => ({ getRedisClient: () => null, rateLimit: async () => ({ success: true }) }))
 vi.mock("@/lib/attending/hmac-email", () => ({
   hmacEmail: () => "hash",
@@ -52,7 +53,6 @@ const lookup = async () => {
   })
   return (await POST(request, { params: Promise.resolve({ slug: "meetup" }) })).json()
 }
-const cardPage = () => AttendingPage({ params: Promise.resolve({ slug: "meetup" }) })
 
 describe("a 4 PM to 7 PM event", () => {
   it.each([
@@ -73,14 +73,14 @@ describe("a 4 PM to 7 PM event", () => {
     expect(renderToStaticMarkup(createElement(EventTicket, { event, href: "/e" })).includes("On now")).toBe(action === "on-now")
     // The card and the lookup are open all day.
     expect(event.cardOpen).toBe(true)
-    await expect(cardPage()).resolves.toBeTruthy()
+    expect((await findCardEvent())?.slug).toBe("meetup")
     expect(await lookup()).toEqual({ found: true })
   })
 
   it("closes the card and the lookup when its day is over", async () => {
     vi.setSystemTime(new Date("2026-12-21T00:00:00+03:00"))
     expect((await getEventBySlug("meetup"))!.cardOpen).toBe(false)
-    await expect(cardPage()).rejects.toThrow()
+    expect(await findCardEvent()).toBeNull()
     expect(await lookup()).toEqual({ found: false })
   })
 })

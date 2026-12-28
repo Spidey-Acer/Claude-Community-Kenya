@@ -30,6 +30,9 @@ const entry = vi.hoisted(() => vi.fn(async (_event: unknown, participantId: stri
 vi.mock("@/app/dashboard/solo-state", () => ({ loadSoloState: entry }));
 vi.mock("@/lib/impact-lab/short-entry", () => ({ loadEntryRun: async () => null }));
 
+const guest = vi.hoisted(() => vi.fn(async () => "guest"));
+vi.mock("@/lib/guest/guest-status", () => ({ loadGuestStatus: guest }));
+
 import type { Account } from "../account";
 import { loadCommunity } from "../community";
 import type { LabEntry } from "../labs";
@@ -53,6 +56,14 @@ describe("an unconfirmed address", () => {
   it("learns nothing from the guest list", async () => {
     expect((await loadNextEvent(account(true), []))?.mine).toBe("registered");
     expect((await loadNextEvent(account(false), []))?.mine).toBe("unknown");
+  });
+  it("is not called registered on the strength of emailVerified alone", async () => {
+    for (const status of ["confirm-email", "not-listed"]) {
+      guest.mockResolvedValueOnce(status);
+      expect((await loadNextEvent(account(true), []))?.mine).toBe("unknown");
+    }
+    guest.mockRejectedValueOnce(new Error("down"));
+    expect((await loadNextEvent(account(true), []))?.mine).toBe("unknown");
   });
   it("is shut out of the solo night's records", async () => {
     const coming = await loadNextEvent(account(false), []);

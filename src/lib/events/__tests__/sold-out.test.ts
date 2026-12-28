@@ -4,14 +4,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 import { POST } from "@/app/api/events/[slug]/attending/lookup/route"
-import AttendingPage from "@/app/events/[slug]/attending/page"
 import { buildBandCopy } from "@/components/karibu/band-copy"
+import { findCardEvent } from "@/lib/member/guest-night"
 import { getNextEvent, getUpcomingEvents } from "@/lib/data"
 
 const db = vi.hoisted(() => ({ findMany: vi.fn(), findUnique: vi.fn(), guest: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({
   prisma: { event: { findMany: db.findMany, findUnique: db.findUnique }, eventGuest: { findUnique: db.guest } },
 }))
+vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: async () => null }))
 vi.mock("@/lib/rate-limit", () => ({ getRedisClient: () => null, rateLimit: async () => ({ success: true }) }))
 vi.mock("@/lib/attending/hmac-email", () => ({
   hmacEmail: () => "hash",
@@ -35,8 +36,8 @@ const row = (status: string) => ({
 })
 
 const serve = (status: string) => {
-  db.findMany.mockImplementation(async ({ where }: { where: { status: { in: string[] } } }) =>
-    where.status.in.includes(status) ? [row(status)] : [],
+  db.findMany.mockImplementation(async ({ where }: { where?: { status: { in: string[] } } }) =>
+    !where || where.status.in.includes(status) ? [row(status)] : [],
   )
   db.findUnique.mockResolvedValue(row(status))
   db.guest.mockResolvedValue({ approvalStatus: "approved" })
@@ -74,8 +75,8 @@ describe("a sold-out event", () => {
     expect(copy.linkText).not.toBe("Save your seat")
   })
 
-  it("keeps its attending page", async () => {
-    await expect(AttendingPage({ params: Promise.resolve({ slug: "finale" }) })).resolves.toBeTruthy()
+  it("keeps its card", async () => {
+    expect((await findCardEvent())?.slug).toBe("finale")
   })
 
   it("keeps its guest lookup", async () => {
@@ -86,9 +87,9 @@ describe("a sold-out event", () => {
 describe.each(["CANCELLED", "COMPLETED"])("a %s event", (status) => {
   beforeEach(() => serve(status))
 
-  it("has no attending page and no guest lookup", async () => {
+  it("has no card and no guest lookup", async () => {
     expect(await getUpcomingEvents()).toEqual([])
-    await expect(AttendingPage({ params: Promise.resolve({ slug: "finale" }) })).rejects.toThrow()
+    expect(await findCardEvent()).toBeNull()
     expect(await lookup()).toEqual({ found: false })
   })
 })
