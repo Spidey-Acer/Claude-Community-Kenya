@@ -3,12 +3,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { buildBandCopy } from "@/components/karibu/band-copy"
+import { findCardEvent } from "@/lib/member/guest-night"
 import { getEventBySlug, getNextEvent, getUpcomingEvents } from "@/lib/data"
 
 const db = vi.hoisted(() => ({ findMany: vi.fn(), findUnique: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({
   prisma: { event: { findMany: db.findMany, findUnique: db.findUnique } },
 }))
+
+vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: async () => null }))
 
 const row = (status: string) => ({
   slug: "finale",
@@ -26,8 +29,8 @@ const row = (status: string) => ({
 })
 
 const serve = (status: string) => {
-  db.findMany.mockImplementation(async ({ where }: { where: { status: { in: string[] } } }) =>
-    where.status.in.includes(status) ? [row(status)] : [],
+  db.findMany.mockImplementation(async ({ where }: { where?: { status: { in: string[] } } }) =>
+    !where || where.status.in.includes(status) ? [row(status)] : [],
   )
   db.findUnique.mockResolvedValue(row(status))
 }
@@ -57,6 +60,7 @@ describe("a sold-out event", () => {
 
   it("keeps its card open", async () => {
     expect((await getEventBySlug("finale"))?.cardOpen).toBe(true)
+    expect((await findCardEvent())?.slug).toBe("finale")
   })
 })
 
@@ -66,5 +70,6 @@ describe.each(["CANCELLED", "COMPLETED"])("a %s event", (status) => {
   it("has no open card", async () => {
     expect(await getUpcomingEvents()).toEqual([])
     expect((await getEventBySlug("finale"))?.cardOpen ?? false).toBe(false)
+    expect(await findCardEvent()).toBeNull()
   })
 })

@@ -1,6 +1,7 @@
 /** The one thing to do next. First match wins; `now` is passed in. */
 import { soloCopy } from "@/components/member/solo-event-copy";
 import { countdownLabel } from "./countdown";
+import { CARD_PATH } from "./guest-view";
 import type { SoloNight } from "./solo";
 
 /** How long published results stay the headline before the next event takes over. */
@@ -67,7 +68,7 @@ function soloStep(solo: SoloNight, now: Date): NextStep | null {
     kind: "solo",
     title: before.title,
     body: before.description,
-    action: { label: "Make my card", href: `${solo.eventHref}/attending` },
+    action: { label: "Make my card", href: CARD_PATH },
     secondary: { label: "Event page", href: solo.eventHref },
   };
 }
@@ -105,13 +106,15 @@ export function nextStep(f: StepFacts, now: Date): NextStep {
   }
   if (f.unregistered) {
     const { title, eventHref, registerUrl, full } = f.unregistered;
+    // Nothing here says why a place cannot be taken.
+    if (full) {
+      return { kind: "register", title, body: "If you registered with another address, you are all set.", action: { label: "See the event page", href: eventHref } };
+    }
     return {
       kind: "register",
-      title: full ? `${title} is full` : `Register for ${title}`,
-      body: full
-        ? "Luma has a waitlist. Joining it does not promise a place. If you registered with another address, you are all set."
-        : "We do not hold a registration for your account. If you registered with another address, you are all set.",
-      action: registerUrl ? { label: full ? "Join the waitlist" : "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
+      title: `Register for ${title}`,
+      body: "We do not hold a registration for your account. If you registered with another address, you are all set.",
+      action: registerUrl ? { label: "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
       secondary: registerUrl ? { label: "See the event", href: eventHref } : undefined,
     };
   }

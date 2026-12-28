@@ -5,6 +5,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { EventTicket } from "@/components/karibu/kit/EventTicket"
+import { findCardEvent } from "@/lib/member/guest-night"
 import { getEventBySlug, getLatestPastEvent, getUpcomingEvents } from "@/lib/data"
 import { eventEnd, isEventOnNow, isEventPast } from "@/lib/event-dates"
 import { eventAction, splitEvents } from "@/lib/events/event-list"
@@ -22,6 +23,7 @@ vi.mock("@/lib/prisma", () => ({
     },
   },
 }))
+vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: async () => null }))
 
 const TIME = "4 PM to 7 PM EAT"
 
@@ -53,11 +55,13 @@ describe("a 4 PM to 7 PM event", () => {
     expect(renderToStaticMarkup(createElement(EventTicket, { event, href: "/e" })).includes("On now")).toBe(action === "on-now")
     // The card is open all day.
     expect(event.cardOpen).toBe(true)
+    expect((await findCardEvent())?.slug).toBe("meetup")
   })
 
   it("closes the card when its day is over", async () => {
     vi.setSystemTime(new Date("2026-12-21T00:00:00+03:00"))
     expect((await getEventBySlug("meetup"))!.cardOpen).toBe(false)
+    expect(await findCardEvent()).toBeNull()
   })
 })
 

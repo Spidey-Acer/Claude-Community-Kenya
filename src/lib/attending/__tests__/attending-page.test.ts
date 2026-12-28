@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import nextConfig from "../../../../next.config"
-import { ATTENDING_HEADER_SOURCE, buildAttendingCsp, isAttendingPath } from "../attending-path"
+import { ATTENDING_HEADER_SOURCE, buildAttendingCsp, isAttendingPath, needsFullLoad } from "../attending-path"
 
 const ROOT = join(__dirname, "..", "..", "..", "..")
 const read = (relativePath: string) => readFileSync(join(ROOT, relativePath), "utf8")
@@ -17,12 +17,13 @@ const stripComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, ""
 const COMPOSER_FILES = [
   "src/lib/attending/card-layout.ts",
   "src/lib/attending/compose-card.ts",
+  "src/lib/attending/card-designs.ts",
   "src/components/karibu/attending/AttendingFlow.tsx",
   "src/components/karibu/attending/ShareButtons.tsx",
 ]
 const COPY_FILES = [
   ...COMPOSER_FILES,
-  "src/components/karibu/attending/LookupForm.tsx",
+  "src/app/dashboard/card/page.tsx",
 ]
 
 describe("attending route headers", () => {
@@ -43,10 +44,10 @@ describe("attending route headers", () => {
   })
 
   it("the header source matches only the attending page path", () => {
-    expect(isAttendingPath("/events/build-day/attending")).toBe(true)
-    expect(isAttendingPath("/events/build-day/attending/")).toBe(true)
-    expect(isAttendingPath("/events/build-day")).toBe(false)
-    expect(isAttendingPath("/events/build-day/attending/x")).toBe(false)
+    expect(isAttendingPath("/dashboard/card")).toBe(true)
+    expect(isAttendingPath("/dashboard/card/")).toBe(true)
+    expect(isAttendingPath("/dashboard")).toBe(false)
+    expect(isAttendingPath("/dashboard/card/x")).toBe(false)
     expect(isAttendingPath(null)).toBe(false)
   })
 
@@ -62,18 +63,53 @@ describe("photo stays in the browser", () => {
     const code = stripComments(read(file))
     expect(code).not.toMatch(/\b(fetch|FormData|XMLHttpRequest|sendBeacon|WebSocket|EventSource)\b/)
   })
-
-  it("the only request in the flow is the email lookup, and it sends the email alone", () => {
-    const code = stripComments(read("src/components/karibu/attending/LookupForm.tsx"))
-    expect(code.match(/\bfetch\(/g)).toHaveLength(1)
-    expect(code).toContain("JSON.stringify({ email })")
-    expect(code).not.toMatch(/\b(photo|name|file)\b/i)
-  })
 })
 
 describe("copy rules", () => {
   it.each(COPY_FILES)("%s never says verified, official or counts attendees", (file) => {
     const code = stripComments(read(file))
     expect(code).not.toMatch(/verified|official|attendees\b/i)
+  })
+
+  it("the page shows the privacy notice", () => {
+    expect(read("src/app/dashboard/card/page.tsx")).toContain(
+      "Your photo stays on your phone and is never uploaded.",
+    )
+  })
+})
+
+describe("the card page is always its own document", () => {
+  const card = "https://example.test/dashboard/card"
+
+  it("the strict rules sit on the card's path", () => {
+    expect(ATTENDING_HEADER_SOURCE).toBe("/dashboard/card")
+  })
+
+  it("reloads after a client navigation, and only then", () => {
+    expect(needsFullLoad({ url: "https://example.test/dashboard", type: "navigate" }, false)).toBe(true)
+    expect(needsFullLoad({ url: "https://example.test/dashboard", type: "reload" }, false)).toBe(true)
+    expect(needsFullLoad({ url: `${card}?from=mail`, type: "navigate" }, false)).toBe(false)
+    expect(needsFullLoad(undefined, false)).toBe(false)
+  })
+
+  it("reloads once when analytics is already in the document", () => {
+    expect(needsFullLoad({ url: card, type: "navigate" }, true)).toBe(true)
+    expect(needsFullLoad({ url: card, type: "reload" }, true)).toBe(false)
+  })
+
+  it("the flow, photo field included, waits behind the gate", () => {
+    expect(read("src/app/dashboard/card/page.tsx")).toMatch(/<FullLoadGate>\s*<AttendingFlow[\s\S]*?\/>\s*<\/FullLoadGate>/)
+  })
+
+  it.each([
+    "src/app/dashboard/card/page.tsx",
+    "src/components/member/GuestHome.tsx",
+    "src/components/member/GuestLive.tsx",
+    "src/components/member/NextEventCard.tsx",
+    "src/components/member/NextStepCard.tsx",
+  ])("%s never links to or from the card with next/link", (file) => {
+    const code = stripComments(read(file))
+    expect(code).not.toMatch(/<Link[^>]*href=(\{CARD_PATH\}|"\/dashboard\/card")/)
+    if (file.endsWith("card/page.tsx")) expect(code).not.toContain('from "next/link"')
   })
 })

@@ -8,10 +8,14 @@ const ROOT = process.cwd()
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8")
 
 describe("display font probe", () => {
-  it("the font probe uses the DISPLAY_FONT_CLASS constant", () => {
+  it("the page heading and the font probe use the same DISPLAY_FONT_CLASS constant", () => {
+    const page = read("src/app/dashboard/card/page.tsx")
     const flow = read("src/components/karibu/attending/AttendingFlow.tsx")
-    expect(flow).toMatch(/from "@\/lib\/attending\/display-font"/)
-    expect(flow).toContain("DISPLAY_FONT_CLASS")
+    for (const source of [page, flow]) {
+      expect(source).toMatch(/from "@\/lib\/attending\/display-font"/)
+      expect(source).toContain("DISPLAY_FONT_CLASS")
+    }
+    expect(page).not.toMatch(/className="font-display/)
     expect(flow).not.toContain("font-serif")
     expect(DISPLAY_FONT_CLASS).toBe("font-display")
   })

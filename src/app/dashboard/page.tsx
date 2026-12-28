@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { BTN_OUTLINE, H1, META, WRAP } from "@/components/karibu/kit/tokens";
 import { CommunityFeed } from "@/components/member/CommunityFeed";
 import { DoSomething } from "@/components/member/DoSomething";
+import { GuestHome } from "@/components/member/GuestHome";
 import { CouldNotLoad, HomeSection } from "@/components/member/HomeSection";
 import { NextEventCard } from "@/components/member/NextEventCard";
 import { NextStepCard } from "@/components/member/NextStepCard";
@@ -13,6 +14,7 @@ import { YoursTabs } from "@/components/member/YoursTabs";
 import { loadAccount, missingFromProfile, needsConfirm } from "@/lib/member/account";
 import { loadCommunity } from "@/lib/member/community";
 import { stepFacts } from "@/lib/member/facts";
+import { loadGuestNight } from "@/lib/member/guest-night";
 import { loadLabs } from "@/lib/member/labs";
 import { loadNextEvent } from "@/lib/member/next-event";
 import { nextStep } from "@/lib/member/next-step";
@@ -49,6 +51,9 @@ export default async function DashboardPage() {
 
   const solo = await section("solo night", () => loadSoloNight(account, labs.ok ? labs.data : [], event.ok ? event.data : null));
 
+  const guest = await section("guest night", () => loadGuestNight(account.id, labs.ok ? labs.data : []));
+  const night = guest.ok ? guest.data : null;
+
   const now = new Date();
   const facts = stepFacts(account, labs.ok ? labs.data : [], event.ok ? event.data : null, now, solo.ok ? solo.data : null);
   // With the labs unread we cannot say anyone is not registered.
@@ -75,7 +80,9 @@ export default async function DashboardPage() {
           )}
         </header>
 
-        {step.kind === "confirm" ? (
+        {night ? (
+          <GuestHome night={night} checkInCohort={event.ok ? (event.data?.checkInCohort ?? null) : null} now={now} />
+        ) : step.kind === "confirm" ? (
           <div className="[&>div]:mb-0">
             <VerifyEmailBanner title={unconfirmedSolo?.title} body={unconfirmedSolo?.description} />
             {unconfirmedSolo?.action && (
@@ -104,7 +111,7 @@ export default async function DashboardPage() {
           </div>
 
           <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-10">
-            {(!event.ok || event.data) && (
+            {!night && (!event.ok || event.data) && (
               <HomeSection title="Next event" aside={{ label: "All events", href: "/events" }} className="order-1">
                 {event.ok && event.data ? <NextEventCard event={event.data} now={now} /> : <CouldNotLoad what="the next event" />}
               </HomeSection>
