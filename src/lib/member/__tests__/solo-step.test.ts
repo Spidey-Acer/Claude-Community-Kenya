@@ -12,7 +12,7 @@ import type { SoloNight } from "../solo";
 
 const at = (local: string) => new Date(`${local}:00+03:00`);
 const cohort = "impact-lab-season-finale-2026-12";
-const account: Account = { id: "u", firstName: "A", lastName: "B", email: "a@example.test", phone: "1", imageUrl: "x", emailVerified: true, createdAt: at("2026-01-01T00:00"), role: "MEMBER" };
+const account: Account = { id: "u", firstName: "A", lastName: "B", email: "a@example.test", phone: "1", imageUrl: "x", emailVerified: true, emailConfirmedAt: at("2026-01-01T00:00"), createdAt: at("2026-01-01T00:00"), role: "MEMBER" };
 const lab = (solo: boolean): LabEntry => ({
   cohort: solo ? cohort : "team-lab", eventName: "Lab", participantId: "p", solo, live: true, teamName: "A B", projectName: null, result: null,
   cardPath: null, resultsPublishedAt: null, submissionsCloseAt: at("2027-01-01T07:00"), submitted: false, checkedIn: false, profileDone: false, publicEventId: null, over: false,

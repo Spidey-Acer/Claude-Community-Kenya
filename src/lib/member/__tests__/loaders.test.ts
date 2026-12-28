@@ -42,7 +42,7 @@ import { loadApplications, loadProjects } from "../yours";
 
 const account = (id: string): Account => ({
   id, firstName: id, lastName: "X", email: `${id}@example.test`, phone: null, imageUrl: null,
-  emailVerified: true, createdAt: new Date(), role: "MEMBER",
+  emailVerified: true, emailConfirmedAt: new Date(), createdAt: new Date(), role: "MEMBER",
 });
 const when = new Date("2026-12-01");
 const app = (id: string, userId: string | null, email: string) => ({

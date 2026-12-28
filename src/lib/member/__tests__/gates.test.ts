@@ -39,8 +39,8 @@ import type { LabEntry } from "../labs";
 import { loadNextEvent } from "../next-event";
 import { loadSoloNight } from "../solo";
 
-const account = (emailVerified: boolean): Account => ({
-  id: "me", firstName: "A", lastName: "B", email: "a@example.test", phone: null, imageUrl: null, emailVerified, createdAt: new Date(), role: "MEMBER",
+const account = (emailVerified: boolean, emailConfirmedAt: Date | null = emailVerified ? new Date() : null): Account => ({
+  id: "me", firstName: "A", lastName: "B", email: "a@example.test", phone: null, imageUrl: null, emailVerified, emailConfirmedAt, createdAt: new Date(), role: "MEMBER",
 });
 const lab = { cohort: "impact-lab-season-finale-2026-12", participantId: "p", solo: true, live: true, over: false, checkedIn: false } as LabEntry;
 const at = (local: string) => vi.setSystemTime(new Date(`${local}:00+03:00`));
@@ -65,6 +65,11 @@ describe("an unconfirmed address", () => {
     guest.mockRejectedValueOnce(new Error("down"));
     expect((await loadNextEvent(account(true), []))?.mine).toBe("unknown");
   });
+  it("is shut out of the solo night when only emailVerified is set", async () => {
+    const old = account(true, null)
+    await loadSoloNight(old, [lab], await loadNextEvent(old, []))
+    expect(entry).toHaveBeenLastCalledWith(expect.anything(), "p", true)
+  })
   it("is shut out of the solo night's records", async () => {
     const coming = await loadNextEvent(account(false), []);
     expect((await loadSoloNight(account(false), [lab], coming))?.registered).toBe(false);
