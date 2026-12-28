@@ -34,6 +34,15 @@ describe("tellApartSameNames", () => {
     expect(named(result)).toEqual(["A \u00b7 Amani", "A \u00b7 Baraka"])
   })
 
+  it("adds a number only where a generated title is already somebody's title", () => {
+    const result = tellApartSameNames(
+      SEASON_FINALE_COHORT,
+      teams({ t1: "Amani Test", t2: "Ben Doe", t3: "Cheru Test" }),
+      meta({ t1: "Tracker", t2: "Tracker", t3: "tracker \u00b7 amani t." })
+    )
+    expect(named(result)).toEqual(["Tracker \u00b7 Amani T. (2)", "Tracker \u00b7 Ben D.", "tracker \u00b7 amani t."])
+  })
+
   it("changes nothing for a team event", () => {
     const given = meta({ t1: "Chama", t2: "Chama" })
     expect(tellApartSameNames("impact-lab-nairobi-2026-07", teams({ t1: "A B", t2: "C D" }), given)).toBe(given)
