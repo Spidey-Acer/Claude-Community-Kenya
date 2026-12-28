@@ -183,3 +183,50 @@ describe("after closing", () => {
     expect(button("Already saved an entry?")).toBeDefined()
   })
 })
+
+describe("the form notices the time", () => {
+  it("opens by itself at opening, by the server's clock, then asks once within 20 seconds", async () => {
+    serve(at(OPEN_AT, -60), { state: "not_open" })
+    await show()
+    expect(field("What is your build")!.readOnly).toBe(true)
+    expect(text()).not.toContain("Reload this page")
+
+    server.state = "open"
+    await wait(60_000)
+    expect(field("What is your build")!.readOnly).toBe(false)
+    expect(gets).toBe(1)
+    await wait(20_000)
+    expect(gets).toBe(2)
+    await wait(600_000)
+    expect(gets).toBe(2)
+  })
+
+  it("stops taking typing at closing and says so", async () => {
+    serve(at(CLOSE_AT, -60), { state: "open", mine: entry() })
+    await show()
+    expect(field("What is your build")!.readOnly).toBe(false)
+    server.state = "closed"
+    await wait(61_000)
+    expect(field("What is your build")!.readOnly).toBe(true)
+    expect(text()).toContain("Entries are closed")
+    expect(button("Save changes")).toBeUndefined()
+  })
+
+  it("asks again when the tab is seen or the phone is back online", async () => {
+    serve(at(OPEN_AT, 60), { state: "open" })
+    await show()
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")) })
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
+    expect(gets).toBe(3)
+  })
+
+  it("keeps the typed event code through a refresh", async () => {
+    serve(at(OPEN_AT, 60), { state: "open" })
+    await show()
+    await type("Event code", "12345678")
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
+    expect(field("Event code")!.value).toBe("12345678")
+  })
+})
