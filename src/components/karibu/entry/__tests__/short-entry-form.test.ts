@@ -327,3 +327,26 @@ describe("a first load that fails", () => {
     expect(field("Fix")!.value).toBe("")
   })
 })
+
+describe("a save still running at closing", () => {
+  it("keeps saying it is saving, and does not yet call the typing unsent", async () => {
+    serve(at(CLOSE_AT, -2), { state: "open", mine: { ...entry(), entry: null } })
+    await show()
+    holdPost = true
+    await type("What is your build", "Tracker")
+    await type("Story", "s")
+    await type("Fix", "f")
+    await press("Send my entry")
+    await wait(4_000)
+    expect(text()).toContain("Entries are closed")
+    expect(text()).toContain("Saving.")
+    expect(text()).not.toContain("Not sent")
+
+    server.state = "closed"
+    server.mine = entry({ story: "s", fix: "f" })
+    await act(async () => held!(null as never))
+    await wait(50)
+    expect(text()).not.toContain("Saving.")
+    expect(text()).not.toContain("Not sent")
+  })
+})

@@ -87,6 +87,15 @@ function entryValues(mine: Mine): Values {
   return { projectName, story, fix, workflow, works, link: link ?? "" };
 }
 
+/** At the closing minute the whole room saves at once; without this people reload and wait again. */
+function SavingLine({ shown }: { shown: boolean }) {
+  return (
+    <p role="status" className="font-inter text-small text-ink-soft">
+      {shown ? "Saving. This can take half a minute when everyone sends at once, so keep this page open." : ""}
+    </p>
+  );
+}
+
 /** What was typed and never sent. It is only shown and copied: nothing here sends. */
 function Unsent({ answers }: { answers: { key: string; label: string; text: string }[] }) {
   const [copied, setCopied] = useState<string | null>(null);
@@ -132,6 +141,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [reopened, setReopened] = useState(false);
   const [shown, setShown] = useState<"draft" | "saved" | null>(null);
@@ -348,6 +358,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
     latest.current = values;
     setChangedSince(false);
+    setSaving(true);
     void run(async () => {
       if (!mine) {
         const signedIn = await send("PUT", {
@@ -382,7 +393,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setValues((current) => ({ ...current, savedAt: String(newer) }));
       setChangedSince(true);
       revealAlert();
-    });
+    }).finally(() => setSaving(false));
   }
 
   function reopen(event: React.FormEvent) {
@@ -476,7 +487,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const fields = closed ? saved : values;
   const newer = !mine?.entry || Number(values.savedAt ?? 0) > Date.parse(mine.entry.updatedAt);
   const unsent =
-    closed && newer
+    closed && newer && !saving
       ? [{ key: "projectName", label: "What is your build called?" }, ...questions, { key: "link", label: "Link" }]
           .map(({ key, label }) => ({ key, label, text: values[key] ?? "" }))
           .filter(({ key, text }) => text.trim() !== "" && text.trim() !== (saved[key] ?? ""))
@@ -638,6 +649,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         )}
 
         {!isOpen && <FormAlert message={message} />}
+        {!isOpen && saving && <SavingLine shown />}
 
         {isOpen && (
           <>
@@ -653,10 +665,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             <Button type="submit" loading={busy} className="w-full">
               {mine?.entry ? "Save changes" : "Send my entry"}
             </Button>
-            {/* At the closing minute the whole room saves at once; without this people reload and wait again. */}
-            <p role="status" className="font-inter text-small text-ink-soft">
-              {busy ? "Saving. This can take half a minute when everyone sends at once, so keep this page open." : ""}
-            </p>
+            <SavingLine shown={busy} />
           </>
         )}
       </form>
