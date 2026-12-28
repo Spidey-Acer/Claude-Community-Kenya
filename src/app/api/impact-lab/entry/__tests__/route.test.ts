@@ -271,3 +271,15 @@ it("tells someone whose email was opened elsewhere that they can also sign in", 
   const response = await POST(request("POST", answers))
   expect((await response.json()).error).toMatch(/join again, or sign in to your account/)
 })
+
+it("says a code works once when it refuses one", async () => {
+  vi.mocked(findBuilder).mockResolvedValue("p1")
+  const response = await PUT(request("PUT", { email: "a@example.com", editCode: "AAAAAA" }))
+  expect((await response.json()).error).toContain("A code works once. Use the newest one, or ask an organiser.")
+})
+
+it("tells a reloaded page that its entry was opened on another device", async () => {
+  cookie = encodeEntrySession(NIGHT, "p1", "an older key")
+  const body = await (await GET(new NextRequest(`http://localhost/api/impact-lab/entry?cohort=${NIGHT}`))).json()
+  expect(body).toMatchObject({ mine: null, openedElsewhere: true })
+})

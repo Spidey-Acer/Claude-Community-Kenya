@@ -14,7 +14,7 @@ import { CheckCircle } from "lucide-react";
 import { FormAlert, focusFirstInvalid } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
-import { draftForAccount } from "@/lib/impact-lab/entry-draft";
+import { ANSWER_KEYS, draftForAccount, draftOverSaved } from "@/lib/impact-lab/entry-draft";
 import { nairobiTime, type EntryQuestion } from "@/lib/impact-lab/event-format";
 
 /** Said beside the form and right above the button, in the same words. */
@@ -45,6 +45,8 @@ interface Reply {
   account?: boolean;
   /** The confirmed account on this phone, whether or not the entry comes from it. */
   signedInAs?: string;
+  /** This phone's cookie no longer holds the entry. */
+  openedElsewhere?: boolean;
   mine?: Mine | null;
 }
 
@@ -92,6 +94,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [busy, setBusy] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [reopened, setReopened] = useState(false);
+  const [shown, setShown] = useState<"draft" | "saved" | null>(null);
+  const [elsewhere, setElsewhere] = useState(false);
   const [reopening, setReopening] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savedRef = useRef<HTMLHeadingElement>(null);
@@ -104,6 +108,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setMine(reply.mine ?? null);
       setAccount(Boolean(reply.account));
       setOpenAt(reply.openAt ?? null);
+      setElsewhere(Boolean(reply.openedElsewhere));
       setWinner(reply.winner ?? null);
       const own = reply.signedInAs ? draftForAccount(draft, reply.signedInAs) : draft;
       if (own !== draft) store(draftKey, null);
@@ -123,8 +128,11 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   }, [load]);
 
   function change(key: string, value: string) {
-    const next = { ...values, [key]: value };
+    const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Date.now()) } : {};
+    const next = { ...values, [key]: value, ...stamp };
     setValues(next);
+    // What is typed to open an entry is not part of a draft, and must not relabel one.
+    if (reopening) return;
     // The event code is not theirs to keep; everything else is, marked with whose it is.
     const kept = Object.fromEntries(Object.entries(next).filter(([k]) => k !== "eventCode"));
     store(draftKey, mine ? { ...kept, email: mine.email } : kept);
@@ -206,6 +214,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       const saved = await send("POST", values);
       if (!accept(saved) || !saved.mine) return;
       store(draftKey, null);
+      setShown(null);
+      setElsewhere(false);
       setMine(saved.mine);
       setAccount(Boolean(saved.account));
       setValues(entryValues(saved.mine));
@@ -219,10 +229,13 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     void run(async () => {
       const reply = await send("PUT", { email: values.email ?? "", editCode: values.editCode ?? "" });
       if (!accept(reply) || !reply.mine) return;
-      store(draftKey, null);
+      const opened = draftOverSaved(restore(draftKey), reply.mine.email, entryValues(reply.mine), reply.mine.entry?.updatedAt ?? null);
+      if (opened.shown !== "draft") store(draftKey, null);
       setMine(reply.mine);
       setAccount(Boolean(reply.account));
-      setValues(entryValues(reply.mine));
+      setValues(opened.values);
+      setShown(opened.shown);
+      setElsewhere(false);
       setReopening(false);
       setReopened(true);
     });
@@ -306,6 +319,21 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
               no longer works. Take a screenshot.
             </>
           )}
+        </p>
+      )}
+
+      {elsewhere && !mine && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          Your entry was opened on another device. Join again below, open it with your newest edit code, or sign in to your
+          account.
+        </p>
+      )}
+
+      {shown && !justSaved && mine && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          {shown === "draft"
+            ? "You are seeing what you typed on this phone. It is not sent yet: press Save changes to send it."
+            : "You are seeing the entry as it was last sent. What was typed on this phone is older."}
         </p>
       )}
 
