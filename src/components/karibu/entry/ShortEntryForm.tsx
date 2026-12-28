@@ -61,7 +61,7 @@ const MAX_WAIT_MS = 2_000_000_000;
 
 const OFFLINE = "No connection. Your answers are safe on this phone. Try again when you are back online.";
 // Stays until they press again: a page that has reconnected has still not sent anything.
-const NOT_SENT = "No connection, so that may not have gone through. Your answers are safe on this phone. Press the button again.";
+const NOT_SENT = "No connection, so that may not have gone through. Your answers are safe on this phone. Please try again.";
 
 /** localStorage can throw (private mode, storage full): losing the draft copy must not lose the form. */
 function store(key: string, values: Values | null) {
@@ -291,7 +291,12 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   }, [reopening]);
 
   function change(key: string, value: string) {
-    const stamp: Values = ANSWER_KEYS.includes(key) ? { savedAt: String(Math.round(serverNow(clock))) } : {};
+    // The page's idea of the server's time lags by a slow first answer: what is
+    // typed now is still newer than what was saved before it.
+    const savedBefore = mine?.entry ? Date.parse(mine.entry.updatedAt) + 1 : 0;
+    const stamp: Values = ANSWER_KEYS.includes(key)
+      ? { savedAt: String(Math.max(Math.round(serverNow(clock)), savedBefore)) }
+      : {};
     const next = { ...values, [key]: value, ...stamp };
     if (!clock) blind.current.add(key);
     setValues(next);

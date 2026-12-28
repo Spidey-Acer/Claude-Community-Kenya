@@ -173,6 +173,22 @@ describe("after closing", () => {
     expect(text()).not.toContain("Not sent")
   })
 
+  it("shows what was typed right after a save, when the first answer came slowly", async () => {
+    serve(at(CLOSE_AT, -30), { state: "open", mine: entry() })
+    await show()
+    // The first answer took three seconds, so the page's idea of the server's time is that much behind.
+    serverStart += 3000
+    await type("Story", "sent")
+    await press("Save changes")
+    await wait(1000)
+    await type("Story", "typed after the save")
+    server = { ...server, state: "closed", mine: entry({ ...posts[0], updatedAt: new Date(serverStart + performance.now() - 1000).toISOString() }) }
+    await wait(60_000)
+    expect(field("Story")!.value).toBe("sent")
+    expect(text()).toContain("Not sent: this stayed on your phone")
+    expect(text()).toContain("typed after the save")
+  })
+
   it("never shows a draft as an entry when nothing was sent", async () => {
     serve(at(CLOSE_AT, 60), { state: "closed" })
     window.localStorage.setItem(DRAFT, JSON.stringify({ story: "never sent" }))
