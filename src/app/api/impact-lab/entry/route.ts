@@ -202,6 +202,7 @@ export async function GET(request: NextRequest) {
     closeAt: run?.closeAt?.toISOString() ?? null,
     mine,
     ...(owned ? { account: true } : {}),
+    ...(account ? { signedInAs: account.email } : {}),
   })
 }
 

@@ -249,3 +249,10 @@ describe("wrong event codes", () => {
     vi.mocked(rateLimit).mockImplementation(async () => ({ success: true }) as never)
   })
 })
+
+it("tells the form which account is signed in, guest or not", async () => {
+  vi.mocked(getSessionUserId).mockResolvedValue("u1")
+  account.findUnique.mockResolvedValue({ firstName: "Some", lastName: "One", email: "some@example.test", active: true, emailConfirmedAt: new Date() })
+  const body = await (await GET(new NextRequest(`http://localhost/api/impact-lab/entry?cohort=${NIGHT}`))).json()
+  expect(body.signedInAs).toBe("some@example.test")
+})
