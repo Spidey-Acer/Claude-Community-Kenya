@@ -143,3 +143,43 @@ describe("a slow save", () => {
     expect(text()).not.toContain("send again")
   })
 })
+
+describe("after closing", () => {
+  const draft = (savedAt: string) =>
+    window.localStorage.setItem(DRAFT, JSON.stringify({ email: "amani@example.com", story: "never sent", savedAt: String(Date.parse(savedAt)) }))
+
+  it("shows what was sent, and an unsent draft apart with a copy button", async () => {
+    serve(at(CLOSE_AT, 60), { state: "closed", mine: entry() })
+    draft(at(OPEN_AT, 900))
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    await show()
+    expect(field("Story")!.value).toBe("A")
+    expect(field("Story")!.readOnly).toBe(true)
+    expect(text()).toContain("Not sent: this stayed on your phone")
+    expect(text()).toContain("never sent")
+    expect(text()).toContain("Speak to an organiser")
+    await press("Copy what was not sent")
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("never sent"))
+    expect(posts).toHaveLength(0)
+    expect(window.localStorage.getItem(DRAFT)).toContain("never sent")
+  })
+
+  it("says nothing of a draft older than what was sent", async () => {
+    serve(at(CLOSE_AT, 60), { state: "closed", mine: entry() })
+    draft(at(OPEN_AT, 60))
+    await show()
+    expect(field("Story")!.value).toBe("A")
+    expect(text()).not.toContain("Not sent")
+  })
+
+  it("never shows a draft as an entry when nothing was sent", async () => {
+    serve(at(CLOSE_AT, 60), { state: "closed" })
+    window.localStorage.setItem(DRAFT, JSON.stringify({ story: "never sent" }))
+    await show()
+    expect(field("Story")).toBeNull()
+    expect(field("Your name")).toBeNull()
+    expect(text()).toContain("Not sent: this stayed on your phone")
+    expect(button("Already saved an entry?")).toBeDefined()
+  })
+})

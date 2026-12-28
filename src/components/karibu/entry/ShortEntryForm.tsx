@@ -79,6 +79,35 @@ function entryValues(mine: Mine): Values {
   return { projectName, story, fix, workflow, works, link: link ?? "" };
 }
 
+/** What was typed and never sent. It is only shown and copied: nothing here sends. */
+function Unsent({ answers }: { answers: { key: string; label: string; text: string }[] }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(answers.map(({ label, text }) => `${label}\n${text}`).join("\n\n"));
+      setCopied("Copied.");
+    } catch {
+      setCopied("This phone would not copy it. Press and hold the text to copy it.");
+    }
+  }
+  return (
+    <section className="space-y-3 rounded-card border border-clay bg-paper-card p-5 [overflow-wrap:anywhere] sm:p-6">
+      <h2 className={SUBHEAD}>Not sent: this stayed on your phone</h2>
+      <p className="font-inter text-body text-ink-soft">The judges cannot see this. Speak to an organiser.</p>
+      {answers.map(({ key, label, text }) => (
+        <div key={key}>
+          <p className="font-inter text-small text-ink-soft">{label}</p>
+          <p className="whitespace-pre-wrap font-inter text-body text-ink">{text}</p>
+        </div>
+      ))}
+      <Button variant="quiet" onClick={() => void copy()}>
+        Copy what was not sent
+      </Button>
+      <p role="status" className="font-inter text-small text-ink">{copied}</p>
+    </section>
+  );
+}
+
 export function ShortEntryForm({ cohort, questions }: { cohort: string; questions: readonly EntryQuestion[] }) {
   const url = `/api/impact-lab/entry?cohort=${encodeURIComponent(cohort)}`;
   const draftKey = `cck.entry.${cohort}`;
@@ -311,10 +340,23 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   }
 
   const isOpen = state === "open";
+  const closed = state === "closed";
+  // Once closed, the fields hold only what the server has. A draft newer than
+  // that was never sent, and is shown apart as such.
+  const saved = mine ? entryValues(mine) : {};
+  const fields = closed ? saved : values;
+  const newer = !mine?.entry || Number(values.savedAt ?? 0) > Date.parse(mine.entry.updatedAt);
+  const unsent =
+    closed && newer
+      ? [{ key: "projectName", label: "What is your build called?" }, ...questions, { key: "link", label: "Link" }]
+          .map(({ key, label }) => ({ key, label, text: values[key] ?? "" }))
+          .filter(({ key, text }) => text.trim() !== "" && text.trim() !== (saved[key] ?? ""))
+      : [];
+  const answerable = !closed || Boolean(mine?.entry);
 
   return (
     <div className="space-y-5">
-      {justSaved && mine && (
+      {justSaved && !closed && mine && (
         <section className="rounded-card border border-sand bg-paper-card p-5 sm:p-6">
           <h2 ref={savedRef} tabIndex={-1} className="flex items-center gap-2 font-display text-title font-medium text-ink outline-none">
             <CheckCircle aria-hidden="true" className="size-6 text-clay" />
@@ -350,14 +392,14 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </p>
       )}
 
-      {elsewhere && !mine && (
+      {elsewhere && !closed && !mine && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           Your entry was opened on another device. Open it with the newest edit code, sign in, or ask an organiser. If nothing
           was sent yet, you can join again below.
         </p>
       )}
 
-      {shown && !justSaved && mine && (
+      {shown && !closed && !justSaved && mine && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           {shown === "draft"
             ? "You are seeing what you typed on this phone. It is not sent yet: press Save changes to send it."
@@ -365,7 +407,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </p>
       )}
 
-      {!justSaved && mine?.entry && (
+      {(closed || !justSaved) && mine?.entry && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           <strong className="font-semibold">Sent at {nairobiTime(mine.entry.updatedAt)}.</strong>
           {isOpen ? " Anything you change after that counts only when you press Save changes." : ""}
@@ -395,6 +437,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </p>
       )}
 
+      {unsent.length > 0 && <Unsent answers={unsent} />}
+
       <form ref={formRef} onSubmit={save} noValidate className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
         {mine ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -408,6 +452,10 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
               </Button>
             )}
           </div>
+        ) : closed ? (
+          <Button variant="quiet" onClick={() => { setReopening(true); setMessage(null); }}>
+            Already saved an entry?
+          </Button>
         ) : (
           <>
             <Field label="Your name" error={errors.name}>
@@ -431,9 +479,11 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
           </>
         )}
 
+        {answerable && (
+        <>
         <Field label="What is your build called?" error={errors.projectName}>
           {(field) => (
-            <input {...field} type="text" autoComplete="off" maxLength={80} readOnly={!isOpen} value={values.projectName ?? ""} onChange={(e) => change("projectName", e.target.value)} className={CONTROL} />
+            <input {...field} type="text" autoComplete="off" maxLength={80} readOnly={!isOpen} value={fields.projectName ?? ""} onChange={(e) => change("projectName", e.target.value)} className={CONTROL} />
           )}
         </Field>
 
@@ -441,20 +491,22 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
           <Field
             key={q.key}
             label={q.label}
-            hint={`${q.hint} ${q.maxLength - (values[q.key]?.length ?? 0)} characters left.`}
+            hint={`${q.hint} ${q.maxLength - (fields[q.key]?.length ?? 0)} characters left.`}
             error={errors[q.key]}
           >
             {(field) => (
-              <textarea {...field} rows={q.maxLength > 200 ? 4 : 3} maxLength={q.maxLength} readOnly={!isOpen} value={values[q.key] ?? ""} onChange={(e) => change(q.key, e.target.value)} className={`${CONTROL} resize-y`} />
+              <textarea {...field} rows={q.maxLength > 200 ? 4 : 3} maxLength={q.maxLength} readOnly={!isOpen} value={fields[q.key] ?? ""} onChange={(e) => change(q.key, e.target.value)} className={`${CONTROL} resize-y`} />
             )}
           </Field>
         ))}
 
         <Field label="A link, if you have one" hint="Leave it empty if it only runs on your laptop." error={errors.link}>
           {(field) => (
-            <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" maxLength={500} readOnly={!isOpen} value={values.link ?? ""} onChange={(e) => change("link", e.target.value)} className={CONTROL} />
+            <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" maxLength={500} readOnly={!isOpen} value={fields.link ?? ""} onChange={(e) => change("link", e.target.value)} className={CONTROL} />
           )}
         </Field>
+        </>
+        )}
 
         {isOpen && (
           <>
