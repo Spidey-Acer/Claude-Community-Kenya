@@ -15,7 +15,7 @@ import { FormAlert, focusFirstInvalid } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { ANSWER_KEYS, draftForAccount, draftOverSaved } from "@/lib/impact-lab/entry-draft";
-import { nairobiTime, type EntryQuestion } from "@/lib/impact-lab/event-format";
+import { nairobiTime, nairobiWhen, type EntryQuestion } from "@/lib/impact-lab/event-format";
 
 /** Said beside the form and right above the button, in the same words. */
 export const SHORT_ENTRY_PRIVACY =
@@ -39,6 +39,7 @@ interface Reply {
   fields?: Record<string, string>;
   state?: "not_open" | "open" | "closed";
   openAt?: string | null;
+  closeAt?: string | null;
   /** Set once results are published. */
   winner?: { name: string; projectName: string } | null;
   /** The person is known from their signed-in account, not from this phone's cookie. */
@@ -87,6 +88,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [mine, setMine] = useState<Mine | null>(null);
   const [account, setAccount] = useState(false);
   const [openAt, setOpenAt] = useState<string | null>(null);
+  const [closeAt, setCloseAt] = useState<string | null>(null);
   const [winner, setWinner] = useState<Reply["winner"]>(null);
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -109,6 +111,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setMine(reply.mine ?? null);
       setAccount(Boolean(reply.account));
       setOpenAt(reply.openAt ?? null);
+      setCloseAt(reply.closeAt ?? null);
       setElsewhere(Boolean(reply.openedElsewhere));
       setSignedInAs(reply.signedInAs ?? null);
       setWinner(reply.winner ?? null);
@@ -354,11 +357,15 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </section>
       )}
 
+      {isOpen && closeAt && (
+        <p className="font-inter text-body text-ink-soft">Entries close {nairobiWhen(closeAt)}.</p>
+      )}
+
       {!isOpen && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           {state === "not_open"
             ? openAt && Date.parse(openAt) > Date.now()
-              ? `Entries open at ${nairobiTime(openAt)}. You can read the questions now. Reload this page then.`
+              ? `Entries open ${nairobiWhen(openAt)}. You can read the questions now.${nairobiWhen(openAt).startsWith("at ") ? " Reload this page then." : ""}`
               : "Entries are not open yet."
             : mine?.entry
               ? "Entries are closed. The judges have yours, as it reads below."

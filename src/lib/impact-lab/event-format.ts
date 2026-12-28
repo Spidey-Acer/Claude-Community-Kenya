@@ -179,6 +179,21 @@ export function nairobiTime(iso: string): string {
   return NAIROBI_TIME.format(new Date(iso)).replace(/\s/g, " ")
 }
 
+const NAIROBI_DAY = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Nairobi",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+})
+
+/** "at 5 PM", or "on Thursday 31 December at 5 PM" when that is not today in Nairobi. */
+export function nairobiWhen(iso: string, now = new Date()): string {
+  const day = (date: Date) => NAIROBI_DAY.format(date).replace(",", "")
+  const time = `at ${nairobiTime(iso).replace(":00", "")}`
+  const then = day(new Date(iso))
+  return then === day(now) ? time : `on ${then} ${time}`
+}
+
 /** `120` → "2:00". */
 export function clockLabel(totalSeconds: number): string {
   const s = Math.max(0, Math.round(totalSeconds))

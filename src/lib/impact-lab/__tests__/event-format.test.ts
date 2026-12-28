@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { clockLabel, formatForCohort, nairobiTime, SEASON_FINALE_COHORT, segmentAt } from "../event-format"
+import { clockLabel, formatForCohort, nairobiTime, nairobiWhen, SEASON_FINALE_COHORT, segmentAt } from "../event-format"
 
 describe("formatForCohort", () => {
   it("leaves every other event as it was", () => {
@@ -54,4 +54,12 @@ it("writes a clock", () => {
 it("writes a time as it reads in Nairobi", () => {
   expect(nairobiTime("2026-12-31T17:12:00Z")).toBe("8:12 PM")
   expect(nairobiTime("2026-12-31T21:05:00Z")).toBe("12:05 AM")
+})
+
+it("names the day of a time that is not today in Nairobi", () => {
+  const open = "2026-12-31T14:00:00Z"
+  expect(nairobiWhen(open, new Date("2026-12-29T09:00:00Z"))).toBe("on Thursday 31 December at 5 PM")
+  expect(nairobiWhen(open, new Date("2026-12-31T06:00:00Z"))).toBe("at 5 PM")
+  // 11 PM UTC on the 30th is already the 31st in Nairobi.
+  expect(nairobiWhen("2026-12-31T17:30:00Z", new Date("2026-12-30T23:00:00Z"))).toBe("at 8:30 PM")
 })
