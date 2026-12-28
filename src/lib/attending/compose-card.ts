@@ -37,7 +37,8 @@ const BODY_WEIGHT = 500
 
 /** Waits for the fonts the card uses; canvas would draw a fallback face otherwise. */
 export async function loadCardFonts(fonts: CardFonts): Promise<void> {
-  await Promise.all([
+  // A phone without Arial or Times refuses the fallback faces; the real ones still load.
+  await Promise.allSettled([
     document.fonts.load(`${DISPLAY_WEIGHT} 48px ${fonts.display}`),
     document.fonts.load(`${BODY_WEIGHT} 28px ${fonts.body}`),
   ])

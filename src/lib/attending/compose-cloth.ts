@@ -31,7 +31,8 @@ function initials(name: string) {
 }
 
 export async function loadClothFonts(fonts: CardFonts, card: ClothCard) {
-  await Promise.all([
+  // A phone without Arial or Times refuses the fallback faces; the real ones still load.
+  await Promise.allSettled([
     document.fonts.load(`750 120px ${fonts.display}`, card.name + initials(card.name) + DATE),
     document.fonts.load(`600 64px ${fonts.display}`, card.line),
     document.fonts.load(`600 44px ${fonts.body}`, [HEADING, TIME, PLACE, SIGNATURE].join(" ")),
