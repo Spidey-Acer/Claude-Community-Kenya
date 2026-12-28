@@ -14,7 +14,7 @@ import { CheckCircle } from "lucide-react";
 import { FormAlert, focusFirstInvalid } from "@/components/karibu/auth-form";
 import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
-import type { EntryQuestion } from "@/lib/impact-lab/event-format";
+import { nairobiTime, type EntryQuestion } from "@/lib/impact-lab/event-format";
 
 /** Said beside the form and right above the button, in the same words. */
 export const SHORT_ENTRY_PRIVACY =
@@ -37,6 +37,11 @@ interface Reply {
   code?: string;
   fields?: Record<string, string>;
   state?: "not_open" | "open" | "closed";
+  openAt?: string | null;
+  /** Set once results are published. */
+  winner?: { name: string; projectName: string } | null;
+  /** The person is known from their signed-in account, not from this phone's cookie. */
+  account?: boolean;
   mine?: Mine | null;
 }
 
@@ -75,6 +80,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [ready, setReady] = useState(false);
   const [state, setState] = useState<Reply["state"]>("open");
   const [mine, setMine] = useState<Mine | null>(null);
+  const [account, setAccount] = useState(false);
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const [winner, setWinner] = useState<Reply["winner"]>(null);
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -90,6 +98,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       const reply = (await (await fetch(url)).json()) as Reply;
       setState(reply.state ?? "open");
       setMine(reply.mine ?? null);
+      setAccount(Boolean(reply.account));
+      setOpenAt(reply.openAt ?? null);
+      setWinner(reply.winner ?? null);
       // A draft on the phone is newer than the saved entry: it is cleared on
       // every successful save.
       setValues({ ...(reply.mine ? entryValues(reply.mine) : {}), ...draft });
@@ -131,7 +142,10 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     setMessage(reply.error ?? "That did not work. Try again in a moment.");
     if (reply.code === "ENTRIES_CLOSED") void load();
     if (reply.code === "ENTRY_EXISTS") setReopening(true);
-    if (reply.code === "SIGNED_OUT") setMine(null);
+    if (reply.code === "SIGNED_OUT") {
+      setMine(null);
+      setAccount(false);
+    }
     if (reply.fields && formRef.current) focusFirstInvalid(formRef.current);
     return false;
   }
@@ -194,6 +208,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       if (!accept(reply) || !reply.mine) return;
       store(draftKey, null);
       setMine(reply.mine);
+      setAccount(false);
       setValues(entryValues(reply.mine));
       setReopening(false);
     });
@@ -206,6 +221,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setMine(null);
       setValues({});
       setJustSaved(false);
+      // A guest signed in to their account is still known after this.
+      await load();
     });
   }
 
@@ -249,7 +266,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             You are in, {mine.name.split(" ")[0]}.
           </h2>
           <p className="mt-2 font-inter text-body text-ink-soft">
-            The judges can see your entry. You can change it below until entries close.
+            {mine.entry ? `Sent at ${nairobiTime(mine.entry.updatedAt)}. ` : ""}The judges can see your entry. You can change
+            it below until entries close.
           </p>
           <p className="mt-3 font-inter text-body text-ink-soft">
             Your edit code is <strong className="font-semibold tracking-widest text-ink">{mine.editCode}</strong>. Take a
@@ -258,10 +276,26 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         </section>
       )}
 
+      {!justSaved && mine?.entry && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          <strong className="font-semibold">Sent at {nairobiTime(mine.entry.updatedAt)}.</strong>
+          {isOpen ? " Anything you change after that counts only when you press Save changes." : ""}
+        </p>
+      )}
+
+      {winner && (
+        <section className="rounded-card border border-sand bg-paper-card p-5 sm:p-6 [overflow-wrap:anywhere]">
+          <h2 className="font-display text-title font-medium text-ink">The winner: {winner.name}</h2>
+          <p className="mt-2 font-inter text-body text-ink-soft">{winner.projectName}</p>
+        </section>
+      )}
+
       {!isOpen && (
         <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
           {state === "not_open"
-            ? "Entries are not open yet."
+            ? openAt && Date.parse(openAt) > Date.now()
+              ? `Entries open at ${nairobiTime(openAt)}. You can read the questions now. Reload this page then.`
+              : "Entries are not open yet."
             : mine?.entry
               ? "Entries are closed. The judges have yours, as it reads below."
               : "Entries are closed. Speak to an organiser if you need help."}
@@ -271,12 +305,15 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       <form ref={formRef} onSubmit={save} noValidate className="space-y-5 rounded-card border border-sand bg-paper-card p-5 sm:p-6">
         {mine ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-inter text-body text-ink-soft">
+            <p className="font-inter text-body text-ink-soft [overflow-wrap:anywhere]">
               Entering as <strong className="font-semibold text-ink">{mine.name}</strong>
+              {account ? ` (${mine.email}), from your account.` : ""}
             </p>
-            <Button variant="quiet" onClick={signOut} disabled={busy}>
-              Not you?
-            </Button>
+            {!account && (
+              <Button variant="quiet" onClick={signOut} disabled={busy}>
+                Not you?
+              </Button>
+            )}
           </div>
         ) : (
           <>

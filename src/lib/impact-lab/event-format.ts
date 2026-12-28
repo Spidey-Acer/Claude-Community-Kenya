@@ -80,7 +80,7 @@ const SEASON_FINALE: EventFormat = {
         key: "story",
         field: "problemTackled",
         label: "Your story: what pain point have you been living with?",
-        hint: "One real thing from your own life or work. When does it bite, and what does it cost you?",
+        hint: "30 of 100. A good answer names one real pain of yours, when it bites and what it costs you.",
         heading: "The story",
         maxLength: 400,
       },
@@ -88,7 +88,7 @@ const SEASON_FINALE: EventFormat = {
         key: "fix",
         field: "pitch",
         label: "How does your build fix it, and how will it help you in 2027?",
-        hint: "What it does for you, in plain words.",
+        hint: "30 of 100. A good answer says what your build does about that pain and how you will use it in 2027.",
         heading: "How it fixes it in 2027",
         maxLength: 400,
       },
@@ -96,7 +96,7 @@ const SEASON_FINALE: EventFormat = {
         key: "workflow",
         field: "claudeUsage",
         label: "How did you build it with Claude?",
-        hint: "What you asked for, what went wrong and how you got past it. The Free plan is fine.",
+        hint: "25 of 100. A good answer says what you asked Claude for, what went wrong and how you got past it. The Free plan is fine.",
         heading: "How they built it with Claude",
         maxLength: 400,
       },
@@ -104,7 +104,7 @@ const SEASON_FINALE: EventFormat = {
         key: "works",
         field: "worksVsMocked",
         label: "What works right now?",
-        hint: "What a judge would see if they looked over your shoulder. Say what is not working yet.",
+        hint: "15 of 100. A good answer says what a judge would see working now, and what is not working yet.",
         heading: "What works now",
         maxLength: 200,
       },
@@ -165,6 +165,18 @@ const FORMAT_BY_COHORT: Readonly<Record<string, EventFormat>> = {
 /** The format for a cohort. Never throws: an unknown cohort gets the default. */
 export function formatForCohort(cohort: string): EventFormat {
   return FORMAT_BY_COHORT[cohort] ?? DEFAULT_FORMAT
+}
+
+const NAIROBI_TIME = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Nairobi",
+  hour: "numeric",
+  minute: "2-digit",
+})
+
+/** "8:12 PM" in Nairobi, whatever the phone's clock is set to. */
+export function nairobiTime(iso: string): string {
+  // Some engines put a narrow no-break space before PM.
+  return NAIROBI_TIME.format(new Date(iso)).replace(/\s/g, " ")
 }
 
 /** `120` → "2:00". */

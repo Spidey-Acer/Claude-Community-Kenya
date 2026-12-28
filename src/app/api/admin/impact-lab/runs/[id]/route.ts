@@ -1011,6 +1011,8 @@ const updateSchema = z.object({
   // is responsible for converting to an offset-bearing string (Z or numeric)
   // before it ever reaches this endpoint.
   submissionsCloseAt: z.string().datetime({ offset: true }).nullable().optional(),
+  // When entries open, in the same form. Null removes it (open straight away).
+  submissionsOpenAt: z.string().datetime({ offset: true }).nullable().optional(),
   // Move (or unassign, or place an unassigned participant) one participant
   // within this run's roster from the admin desk. Handled as its own branch,
   // separate from the rename/finalize fields above — a request combining a
@@ -1180,12 +1182,16 @@ export async function PATCH(
     )
   }
 
-  const { name, notes, isFinal, submissionsCloseAt } = validation.data
+  const { name, notes, isFinal, submissionsCloseAt, submissionsOpenAt } = validation.data
 
   const closeAtUpdate =
     submissionsCloseAt === undefined
       ? {}
       : { submissionsCloseAt: submissionsCloseAt ? new Date(submissionsCloseAt) : null }
+  const openAtUpdate =
+    submissionsOpenAt === undefined
+      ? {}
+      : { submissionsOpenAt: submissionsOpenAt ? new Date(submissionsOpenAt) : null }
 
   // Explanations may only describe teams that exist in this run's frozen result.
   let explanationsUpdate: Record<string, unknown> | undefined
@@ -1217,6 +1223,7 @@ export async function PATCH(
             ...(notes !== undefined ? { notes } : {}),
             ...explanationsUpdate,
             ...closeAtUpdate,
+            ...openAtUpdate,
           },
         }),
       ])
@@ -1240,6 +1247,7 @@ export async function PATCH(
         ...(isFinal === false ? { isFinal: false } : {}),
         ...explanationsUpdate,
         ...closeAtUpdate,
+        ...openAtUpdate,
       },
     })
   }
@@ -1255,6 +1263,7 @@ export async function PATCH(
       ...(name ? { name } : {}),
       ...(isFinal !== undefined ? { isFinal } : {}),
       ...(submissionsCloseAt !== undefined ? { submissionsCloseAt } : {}),
+      ...(submissionsOpenAt !== undefined ? { submissionsOpenAt } : {}),
     },
     ...getRequestMetadata(request),
   })

@@ -4,6 +4,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { extractFrozenTeams } from "@/lib/impact-lab/member"
 import { buildResultsInputFromRun, loadTeamFeedback } from "@/lib/impact-lab/results-input"
+import { tellApartSameNames } from "@/lib/impact-lab/same-project-names"
 import { buildSnapshot, isResultsSnapshot, type ResultsInput, type ResultsSnapshot } from "@/lib/impact-lab/results"
 import {
   isChampion,
@@ -157,6 +158,7 @@ export async function GET(request: NextRequest) {
   } else {
     const { input: inputBase, teams, submittedTeamIds, scoredTeamIds } =
       await buildResultsInputFromRun(prisma, run.id, run.result, rubric, event?.tracks ?? [])
+    inputBase.teams = tellApartSameNames(cohort, teams, inputBase.teams)
 
     const team = teams.find((t) => t.id === teamId)
     if (!team) {

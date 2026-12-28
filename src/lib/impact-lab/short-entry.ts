@@ -20,6 +20,7 @@ import type { EventRecord } from "./event-store"
 import { extractFrozenTeams } from "./member"
 import { batched } from "./batched"
 import { ensureSoloTeams, type SoloPlace } from "./solo-team"
+import { isResultsSnapshot } from "./results"
 import { findTeamFor, submissionWindow } from "./submission-state"
 
 export const NAME_MAX = 80
@@ -95,8 +96,24 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
 /** What a request needs from the cohort's final run, read once and passed along. */
 export interface EntryRun {
   id: string
+  openAt: Date | null
   closeAt: Date | null
   teams: Team[]
+  /** Set once results are published and the announcement named someone. */
+  winner: Winner | null
+}
+
+export interface Winner {
+  name: string
+  projectName: string
+}
+
+/** Only what was announced: never the top score on its own, and no placing below first. */
+function announcedWinner(snapshot: unknown, teams: Team[]): Winner | null {
+  if (!isResultsSnapshot(snapshot)) return null
+  const won = snapshot.overall[0] ?? snapshot.trackWinners.find((w) => w.basis === "announced")
+  const team = won && teams.find((t) => t.id === won.teamId)
+  return won && team ? { name: team.name, projectName: won.projectName } : null
 }
 
 /** The cohort's final run, or null when nobody has set one up yet. */
@@ -104,18 +121,39 @@ export async function loadEntryRun(cohort: string): Promise<EntryRun | null> {
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, submissionsCloseAt: true },
+    select: {
+      id: true,
+      result: true,
+      submissionsOpenAt: true,
+      submissionsCloseAt: true,
+      resultsPublishedAt: true,
+      resultsSnapshot: true,
+    },
   })
-  return run && { id: run.id, closeAt: run.submissionsCloseAt, teams: extractFrozenTeams(run.result) ?? [] }
+  if (!run) return null
+  const teams = extractFrozenTeams(run.result) ?? []
+  return {
+    id: run.id,
+    openAt: run.submissionsOpenAt,
+    closeAt: run.submissionsCloseAt,
+    teams,
+    winner: run.resultsPublishedAt ? announcedWinner(run.resultsSnapshot, teams) : null,
+  }
 }
 
 export type EntryState = "not_open" | "open" | "closed"
 
 /** Whether an entry can be saved now. DRAFT is not open yet; CLOSED and ARCHIVED are over. */
-export function entryState(event: Pick<EventRecord, "status">, closeAt: Date | null, now: Date): EntryState {
+export function entryState(
+  event: Pick<EventRecord, "status">,
+  closeAt: Date | null,
+  now: Date,
+  openAt: Date | null = null
+): EntryState {
   if (event.status === "DRAFT") return "not_open"
   if (event.status !== "LIVE") return "closed"
-  return submissionWindow(closeAt, now)
+  if (submissionWindow(closeAt, now) === "closed") return "closed"
+  return openAt && now < openAt ? "not_open" : "open"
 }
 
 /** A builder and their saved entry, or null when the participant is not in this cohort. */

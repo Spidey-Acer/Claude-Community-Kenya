@@ -979,7 +979,7 @@ model ImpactLabMatchRun {
   /// deadline. Editable by an organiser so a slipped demo slot needs a field
   /// change, not a database edit.
   submissionsCloseAt   DateTime?
-  /// When entries can start being sent. Null = open as soon as published.
+  /// Before this time entries can be read but not sent. Null = open.
   submissionsOpenAt    DateTime?
   /// Set by mark-final. Once non-null, no further scores may be written —
   /// the judging route rejects writes rather than silently accepting a score
