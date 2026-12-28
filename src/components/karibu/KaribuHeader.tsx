@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * KaribuHeader: the 56px top bar. Logo, the community name and a compact Join
- * link on phones; from `lg` it also carries the five doors, a sign-in link and the theme toggle (the phone menu sheet, which holds
+ * KaribuHeader: the 56px top bar. Logo, the community name, Sign in and a
+ * compact Join link on phones; from `lg` it also carries the five doors, a sign-in link and the theme toggle (the phone menu sheet, which holds
  * Appearance, does not exist on desktop). Only Home overlays its cover.
  */
 
@@ -85,6 +85,12 @@ export function KaribuHeader() {
           )}
           <KaribuThemeToggle />
         </nav>
+
+        {status === "unauthenticated" && (
+          <Link href="/login" className="-mr-1 inline-flex min-h-11 shrink-0 items-center px-1.5 font-inter text-small font-semibold text-ink lg:hidden">
+            Sign in
+          </Link>
+        )}
 
         {isAuthed ? (
           <HeaderMemberMenu name={session.user?.name} />
