@@ -392,11 +392,13 @@ describe("small things at the edges", () => {
 
   it("never opens late because a timer fired a fraction early", async () => {
     const real = performance.now.bind(performance)
-    let extra = 0
-    vi.spyOn(performance, "now").mockImplementation(() => real() + (extra += 0.01))
+    let behind = 0
+    vi.spyOn(performance, "now").mockImplementation(() => real() - behind)
     serve(at(OPEN_AT, -60), { state: "not_open" })
     await show()
     server.state = "open"
+    // The page's clock now runs a few milliseconds behind its timers.
+    behind = 5
     await wait(600_000)
     expect(field("Story")!.readOnly).toBe(false)
   })
