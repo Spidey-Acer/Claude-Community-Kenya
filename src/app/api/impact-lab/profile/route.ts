@@ -7,6 +7,7 @@ import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
 import { validCohort } from "@/lib/impact-lab/event-lifecycle"
 import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { isAddressProven } from "@/lib/guest/proof"
+import type { ImpactLabParticipant } from "@/generated/prisma/client"
 import { openRegistrationEvent, resolveMemberEvent } from "@/lib/impact-lab/event-store"
 import {
   checkMemberAccess,
@@ -36,6 +37,16 @@ function isTrackOnlyPayload(body: unknown): body is { interests: unknown } {
     Object.keys(body).length === 1 &&
     "interests" in body
   )
+}
+
+/**
+ * The row as this account may see it. A row is matched by address, and an
+ * account that never proved the address may hold someone else's: the phone
+ * number stays out for it.
+ */
+async function shownProfile(row: ImpactLabParticipant, account: { userId: string; email: string }) {
+  const profile = toMemberProfile(row)
+  return (await isAddressProven(account.userId, account.email)) ? profile : { ...profile, phone: null }
 }
 
 /**
@@ -69,7 +80,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     success: true,
     registered: true,
-    profile: toMemberProfile(row),
+    profile: await shownProfile(row, check),
     eventName: memberEvent.name,
     eventCohort: memberEvent.cohort,
   })
@@ -109,6 +120,17 @@ export async function PUT(request: NextRequest) {
   const closed = await guardClosedCohort(memberEvent.cohort)
   if (closed) return closed
 
+  if (!(await isAddressProven(check.userId, check.email))) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Confirm your email address to change this profile. Open claudekenya.org/verify-email.",
+        code: "EMAIL_UNVERIFIED",
+      },
+      { status: 403 }
+    )
+  }
+
   let body: unknown
   try {
     body = await request.json()
@@ -147,7 +169,7 @@ export async function PUT(request: NextRequest) {
   return NextResponse.json({
     success: true,
     message: "Profile saved.",
-    profile: toMemberProfile(updated),
+    profile: await shownProfile(updated, check),
   })
 }
 
@@ -227,7 +249,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       alreadyRegistered: true,
-      profile: toMemberProfile(existing),
+      profile: await shownProfile(existing, check),
     })
   }
 
@@ -245,7 +267,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           success: true,
           alreadyRegistered: true,
-          profile: toMemberProfile(row),
+          profile: await shownProfile(row, check),
         })
       }
     }
