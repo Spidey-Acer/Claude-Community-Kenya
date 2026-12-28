@@ -60,6 +60,8 @@ const SPREAD_MS = 20_000;
 const MAX_WAIT_MS = 2_000_000_000;
 
 const OFFLINE = "No connection. Your answers are safe on this phone. Try again when you are back online.";
+// Stays until they press again: a page that has reconnected has still not sent anything.
+const NOT_SENT = "No connection, so that may not have gone through. Your answers are safe on this phone. Press the button again.";
 
 /** localStorage can throw (private mode, storage full): losing the draft copy must not lose the form. */
 function store(key: string, values: Values | null) {
@@ -210,6 +212,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
               email: reply.signedInAs,
             }
           : null;
+      const typedBlind = new Set(blind.current);
       blind.current.clear();
       const offered = adopted ?? draft;
       const own = reply.signedInAs ? draftForAccount(offered, reply.signedInAs) : offered;
@@ -221,7 +224,11 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
         // Never drafted, so only the page holds them. Dropped with a draft that was another account's.
         const typed: Values = {};
         const unkept = reopeningRef.current ? ["eventCode", "email", "editCode"] : ["eventCode", ...(reply.mine ? [] : ["name", "email"])];
-        if (own === offered) for (const key of unkept) if (current[key] !== undefined) typed[key] = current[key];
+        for (const key of unkept) {
+          // Beside an adopted draft, a name or half an email from an older draft is someone else's.
+          const theirs = own === offered && (!adopted || key === "eventCode" || typedBlind.has(key));
+          if (theirs && current[key] !== undefined) typed[key] = current[key];
+        }
         return { ...(reply.mine ? entryValues(reply.mine) : {}), ...own, ...typed };
       });
       return true;
@@ -336,7 +343,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     try {
       await work();
     } catch {
-      setMessage(OFFLINE);
+      setMessage(NOT_SENT);
       revealAlert();
     } finally {
       setBusy(false);

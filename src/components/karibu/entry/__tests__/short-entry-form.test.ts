@@ -326,6 +326,21 @@ describe("a first load that fails", () => {
     expect(field("Story")!.value).toBe("typed blind")
     expect(field("Fix")!.value).toBe("")
   })
+
+  it("leaves no older name or half email under an account that is not on the list", async () => {
+    window.localStorage.setItem(DRAFT, JSON.stringify({ name: "Amani Test", email: "amani@" }))
+    await failThenType()
+    await press("Enter with the event code")
+    await type("Story", "typed blind")
+    offline = false
+    Object.assign(server, { signedInAs: "baraka@example.com" })
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait()
+    expect(field("Story")!.value).toBe("typed blind")
+    expect(field("Your name")!.value).toBe("")
+    expect(field("Your email")!.value).toBe("baraka@example.com")
+    expect(window.localStorage.getItem(DRAFT)).not.toContain("Amani")
+  })
 })
 
 describe("a save still running at closing", () => {
@@ -388,6 +403,24 @@ describe("small things at the edges", () => {
     await press("Try again")
     expect(field("Story")).not.toBeNull()
     expect(text()).not.toContain("No connection.")
+  })
+
+  it("keeps saying that a save may not have gone through, after the phone is back online", async () => {
+    serve(at(OPEN_AT, 3600), { state: "open", mine: entry() })
+    await show()
+    await type("Story", "changed")
+    offline = true
+    await press("Save changes")
+    expect(text()).toContain("may not have gone through")
+    offline = false
+    await act(async () => { window.dispatchEvent(new Event("online")) })
+    await wait(50)
+    expect(posts).toHaveLength(0)
+    expect(field("Story")!.value).toBe("changed")
+    expect(text()).toContain("may not have gone through")
+    await press("Save changes")
+    expect(posts).toHaveLength(1)
+    expect(text()).not.toContain("may not have gone through")
   })
 
   it("never opens late because a timer fired a fraction early", async () => {
