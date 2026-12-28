@@ -193,3 +193,21 @@ describe("a signed-in guest", () => {
     quiet.mockRestore()
   })
 })
+
+// What the admin field stores for 17:00 on Thursday in Nairobi (see the runs route test).
+it("opens at 17:00 Nairobi: refused at 16:59:59, accepted at 17:00:00", async () => {
+  const openAt = new Date("2026-12-31T17:00:00+03:00")
+  expect(openAt.toISOString()).toBe("2026-12-31T14:00:00.000Z")
+  vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt, closeAt: null, teams: [] })
+  vi.useFakeTimers({ toFake: ["Date"] })
+  try {
+    vi.setSystemTime(new Date("2026-12-31T16:59:59+03:00"))
+    cookie = encodeEntrySession(NIGHT, "p1")
+    expect((await POST(request("POST", answers))).status).toBe(403)
+    vi.setSystemTime(new Date("2026-12-31T17:00:00+03:00"))
+    expect((await POST(request("POST", answers))).status).toBe(200)
+  } finally {
+    vi.useRealTimers()
+    vi.mocked(loadEntryRun).mockResolvedValue(null)
+  }
+})
