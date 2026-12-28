@@ -96,7 +96,7 @@ export function resultsSubtitle(input: {
  * is nothing to explain.
  */
 export function didNotSubmitLine(hadTeam: boolean, solo = false): string | null {
-  if (hadTeam && solo) return "You did not send an entry, so it is not ranked.";
+  if (hadTeam && solo) return "You did not send an entry.";
   return hadTeam ? "Your team did not submit, so it is not ranked." : null;
 }
 

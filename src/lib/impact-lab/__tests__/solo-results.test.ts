@@ -6,10 +6,11 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {} }) }))
 
 import { ResultsView, type ResultsViewProps } from "@/app/dashboard/impact-lab/ResultsView"
-import { SEASON_FINALE_COHORT as FINALE } from "../event-format"
+import { formatForCohort, SEASON_FINALE_COHORT as FINALE } from "../event-format"
 import { serializeRubric } from "../judging"
 import { IMPACT_LAB_RUBRIC } from "../judging-rubrics"
-import { buildMemberPayload, type ResultsSnapshot } from "../results"
+import { buildMemberPayload, withOwnEntry, type ResultsSnapshot } from "../results"
+import type { EntryView } from "../short-entry"
 import { buildWinnerCards, buildYourTeamCards, soloOwnCards, soloWinnerCards } from "../results-cards"
 
 const ids = ["a", "b", "c", "d"]
@@ -99,5 +100,40 @@ describe("the solo results page", () => {
   it("shows the viewer their own entry and the judges' notes", () => {
     expect(words).toContain("Build B")
     expect(words).toContain("Clear problem.")
+  })
+})
+
+describe("an entry that was sent and not scored", () => {
+  const questions = formatForCohort(FINALE).shortEntry!.questions
+  const sent = {
+    projectName: "Build Z", link: "https://example.test/z", updatedAt: "2026-12-31T17:00:00.000Z",
+    ...Object.fromEntries(questions.map((q) => [q.key, `answer to ${q.key}`])),
+  } as unknown as EntryView
+  const base = () => buildMemberPayload(snapshot, "z", undefined, true)
+
+  it("is shown to its owner", () => {
+    const own = withOwnEntry(base(), { teamId: "z", proven: true, entry: sent, questions })
+    expect(own.yourTeam?.projectName).toBe("Build Z")
+    expect(own.yourTeam?.entry?.answers).toHaveLength(questions.length)
+  })
+  it("says nothing to an account that never proved its address", () => {
+    const own = withOwnEntry(buildMemberPayload(snapshot, "b", notes, true), { teamId: "b", proven: false, entry: sent, questions })
+    expect(own.yourTeam).toBeUndefined()
+    expect(own.viewerHadTeam).toBe(false)
+  })
+  it("thanks them for it, and tells only a non-sender that nothing was sent", () => {
+    const page = (yourTeam: ResultsViewProps["yourTeam"]) =>
+      renderToStaticMarkup(
+        createElement(ResultsView, {
+          results: { ...base().results!, ranking: [] }, cohort: FINALE, viewerHadTeam: true, yourTeam,
+          rubric: serializeRubric(IMPACT_LAB_RUBRIC),
+        }),
+      )
+    const html = page(withOwnEntry(base(), { teamId: "z", proven: true, entry: sent, questions }).yourTeam)
+    expect(html).toContain("Thank you for your entry")
+    expect(html).toContain(`answer to ${questions[0].key}`)
+    expect(html).not.toContain("did not send")
+    expect(page(undefined)).toContain("You did not send an entry.")
+    expect(page(undefined)).not.toContain("not ranked")
   })
 })

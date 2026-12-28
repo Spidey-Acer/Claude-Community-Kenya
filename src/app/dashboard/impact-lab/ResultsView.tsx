@@ -8,6 +8,7 @@ import type {
   MemberRankedTeam,
   ResultsTrackWinner,
   MemberTeamCard,
+  OwnEntry,
   TeamReviewPayload,
   UnrankedTeam,
 } from "@/lib/impact-lab/results";
@@ -72,6 +73,8 @@ export interface ResultsViewProps {
     unranked?: true;
     judgeNotes?: TeamJudgeNote[];
     review?: TeamReviewPayload;
+    /** Solo events: what the viewer sent. */
+    entry?: OwnEntry;
     /** The team's own public cards, one per honour — see `buildYourTeamCards`. */
     cards?: YourTeamCards;
     /**
@@ -531,6 +534,7 @@ function SoloResults({ results, viewerHadTeam, cohort, yourTeam }: Omit<ResultsV
       {yourTeam ? (
         <section aria-label="Your entry" className="space-y-4">
           <h2 className={SECTION_LABEL}>Your entry</h2>
+          <p className="font-inter text-small text-ink-soft">Thank you for your entry.</p>
           {yourTeam.cards ? (
             <YourTeamCardBlocks cards={yourTeam.cards} projectName={yourTeam.projectName} />
           ) : (
@@ -540,6 +544,22 @@ function SoloResults({ results, viewerHadTeam, cohort, yourTeam }: Omit<ResultsV
             <p className="font-inter text-small text-ink-soft">
               <span className="text-clay">Judges&apos; commendation:</span> {results.commendations[yourTeam.teamId]}
             </p>
+          )}
+          {yourTeam.entry && (
+            <dl className="space-y-3 rounded-card border border-sand bg-paper-card p-4">
+              {yourTeam.entry.answers.map((answer) => (
+                <div key={answer.heading}>
+                  <dt className={EYEBROW}>{answer.heading}</dt>
+                  <dd className="mt-1 whitespace-pre-line break-words font-inter text-small text-ink">{answer.text}</dd>
+                </div>
+              ))}
+              {yourTeam.entry.link && (
+                <div>
+                  <dt className={EYEBROW}>Link</dt>
+                  <dd className="mt-1 break-all font-inter text-small text-ink">{yourTeam.entry.link}</dd>
+                </div>
+              )}
+            </dl>
           )}
           <Feedback judgeNotes={yourTeam.judgeNotes} />
         </section>

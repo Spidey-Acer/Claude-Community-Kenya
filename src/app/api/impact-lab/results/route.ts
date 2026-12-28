@@ -7,9 +7,11 @@ import { listEvents, resolveMemberEvent } from "@/lib/impact-lab/event-store"
 import { checkMemberAccess, extractFrozenTeams } from "@/lib/impact-lab/member"
 import {
   buildMemberPayload,
+  withOwnEntry,
   type ResultsSnapshot,
   type TeamFeedback,
 } from "@/lib/impact-lab/results"
+import { loadEntry, loadEntryRun } from "@/lib/impact-lab/short-entry"
 import { serializeRubric } from "@/lib/impact-lab/judging"
 import { resultCardUrl } from "@/lib/impact-lab/result-card"
 import { buildWinnerCards, buildYourTeamCards, soloOwnCards, soloWinnerCards } from "@/lib/impact-lab/results-cards"
@@ -157,8 +159,20 @@ export async function GET(request: NextRequest) {
     if (cards) payload.yourTeam.cards = cards
   }
 
+  // A solo entrant gets their own entry back, but only on a proven address.
+  let body = payload
+  const format = formatForCohort(displayCohort).shortEntry
+  if (format && memberEvent) {
+    const user = await prisma.user.findUnique({ where: { id: check.userId }, select: { emailConfirmedAt: true } })
+    const proven = Boolean(user?.emailConfirmedAt)
+    const mine = proven
+      ? await loadEntry(displayCohort, memberEvent.participantId, format, await loadEntryRun(displayCohort))
+      : null
+    body = withOwnEntry(payload, { teamId: viewerTeamId, proven, entry: mine?.entry ?? null, questions: format.questions })
+  }
+
   return NextResponse.json({
-    ...payload,
+    ...body,
     eventName,
     eventCohort: displayCohort,
     rubric,

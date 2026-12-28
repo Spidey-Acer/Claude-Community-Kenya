@@ -21,6 +21,8 @@
  *    A team's own numbers live on its own private card.
  */
 
+import type { EntryQuestion } from "./event-format"
+import type { EntryView } from "./short-entry"
 import { trackOf, type TeamStanding } from "./judging"
 import type { Placement } from "./result-card"
 import type { WinnerCards, YourTeamCards } from "./results-cards"
@@ -552,6 +554,8 @@ export interface MemberResultsPayload {
     card?: MemberTeamCard
     /** True when this team took part but was not scored in the finals. */
     unranked?: true
+    /** Solo events: what the viewer themselves sent. */
+    entry?: OwnEntry
     /** Present only when a judge left a note on this team. */
     judgeNotes?: TeamJudgeNote[]
     /** Present only when the organiser has approved this team's review. */
@@ -707,6 +711,38 @@ function soloMemberPayload(snapshot: ResultsSnapshot, viewerTeamId: string | nul
     }
   }
   return payload
+}
+
+export interface OwnEntry {
+  link: string | null
+  answers: { heading: string; text: string }[]
+}
+
+/**
+ * Adds the viewer's own solo entry, scored or not. An address that was never
+ * proven gets nothing of its own back: the entry may belong to its real owner.
+ */
+export function withOwnEntry(
+  payload: MemberResultsPayload,
+  viewer: {
+    teamId: string | null
+    proven: boolean
+    entry: EntryView | null
+    questions: readonly Pick<EntryQuestion, "key" | "heading">[]
+  }
+): MemberResultsPayload {
+  const { yourTeam, ...rest } = payload
+  if (!viewer.proven) return { ...rest, viewerHadTeam: false }
+  const { teamId, entry } = viewer
+  if (!teamId || !entry) return payload
+  return {
+    ...rest,
+    yourTeam: {
+      ...(yourTeam ?? { teamId, showcase: { on: false, by: null } }),
+      projectName: entry.projectName,
+      entry: { link: entry.link || null, answers: viewer.questions.map((q) => ({ heading: q.heading, text: entry[q.key] })) },
+    },
+  }
 }
 
 /**
