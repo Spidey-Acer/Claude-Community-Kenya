@@ -95,6 +95,7 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
 /** What a request needs from the cohort's final run, read once and passed along. */
 export interface EntryRun {
   id: string
+  openAt: Date | null
   closeAt: Date | null
   teams: Team[]
 }
@@ -104,18 +105,31 @@ export async function loadEntryRun(cohort: string): Promise<EntryRun | null> {
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, submissionsCloseAt: true },
+    select: { id: true, result: true, submissionsOpenAt: true, submissionsCloseAt: true },
   })
-  return run && { id: run.id, closeAt: run.submissionsCloseAt, teams: extractFrozenTeams(run.result) ?? [] }
+  return (
+    run && {
+      id: run.id,
+      openAt: run.submissionsOpenAt,
+      closeAt: run.submissionsCloseAt,
+      teams: extractFrozenTeams(run.result) ?? [],
+    }
+  )
 }
 
 export type EntryState = "not_open" | "open" | "closed"
 
 /** Whether an entry can be saved now. DRAFT is not open yet; CLOSED and ARCHIVED are over. */
-export function entryState(event: Pick<EventRecord, "status">, closeAt: Date | null, now: Date): EntryState {
+export function entryState(
+  event: Pick<EventRecord, "status">,
+  closeAt: Date | null,
+  now: Date,
+  openAt: Date | null = null
+): EntryState {
   if (event.status === "DRAFT") return "not_open"
   if (event.status !== "LIVE") return "closed"
-  return submissionWindow(closeAt, now)
+  if (submissionWindow(closeAt, now) === "closed") return "closed"
+  return openAt && now < openAt ? "not_open" : "open"
 }
 
 /** A builder and their saved entry, or null when the participant is not in this cohort. */

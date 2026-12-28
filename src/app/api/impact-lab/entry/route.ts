@@ -90,7 +90,7 @@ async function resolveContext(
   if (!event || !format) return { ok: false, response: fail(404, "There is no entry form for this event.") }
   return {
     ok: true,
-    context: { event, format, run, state: entryState(event, run?.closeAt ?? null, new Date()) },
+    context: { event, format, run, state: entryState(event, run?.closeAt ?? null, new Date(), run?.openAt ?? null) },
   }
 }
 
@@ -104,6 +104,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     success: true,
     state,
+    openAt: run?.openAt?.toISOString() ?? null,
     closeAt: run?.closeAt?.toISOString() ?? null,
     mine: mine ? { ...mine, editCode: editCode(event.cohort, mine.email) } : null,
   })

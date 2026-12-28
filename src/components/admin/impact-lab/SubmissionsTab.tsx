@@ -46,6 +46,7 @@ interface MissingTeam {
 
 interface SubmissionsData {
   finalRunId: string | null
+  openAt: string | null
   closeAt: string | null
   teamCount: number
   staleRunIds: string[]
@@ -77,6 +78,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [opening, setOpening] = useState("")
   const [deadline, setDeadline] = useState("")
   const [expanded, setExpanded] = useState<string | null>(null)
   const [search, setSearch] = useState("")
@@ -90,6 +92,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
         `/api/admin/impact-lab/submissions?cohort=${cohort}`
       )
       setData(res)
+      setOpening(toLocalInput(res.openAt))
       setDeadline(toLocalInput(res.closeAt))
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load submissions")
@@ -102,18 +105,19 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
     void load()
   }, [load])
 
-  async function saveDeadline() {
+  async function saveTimes() {
     if (!data?.finalRunId) return
     setBusy(true)
     setError(null)
     try {
       await apiSend(`/api/admin/impact-lab/runs/${data.finalRunId}`, "PATCH", {
+        submissionsOpenAt: opening ? new Date(opening).toISOString() : null,
         submissionsCloseAt: deadline ? new Date(deadline).toISOString() : null,
       })
       await load()
-      setToast({ tone: "go", text: "Deadline saved" })
+      setToast({ tone: "go", text: "Times saved" })
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save the deadline")
+      setError(e instanceof Error ? e.message : "Failed to save the times")
     } finally {
       setBusy(false)
     }
@@ -233,13 +237,22 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
         </Notice>
       )}
 
-      <Panel title="Deadline">
+      <Panel title="Opening and closing">
         <div className="space-y-3">
           <p className="lab-meta">
             <span className="lab-count">{forRun.length}</span>
             <span>of {data.teamCount} teams submitted</span>
           </p>
           <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1 md:max-w-xs">
+              <Field
+                label="Entries open"
+                type="datetime-local"
+                value={opening}
+                onChange={(e) => setOpening(e.target.value)}
+                help="Short entry form only. Blank means open."
+              />
+            </div>
             <div className="min-w-0 flex-1 md:max-w-xs">
               <Field
                 label="Submissions close"
@@ -249,7 +262,7 @@ export function SubmissionsTab({ cohort }: { cohort: string }) {
                 help="Blank means open with no deadline."
               />
             </div>
-            <button type="button" onClick={saveDeadline} disabled={busy || !data.finalRunId} className="adm-btn mb-6">
+            <button type="button" onClick={saveTimes} disabled={busy || !data.finalRunId} className="adm-btn mb-6">
               Save
             </button>
           </div>

@@ -25,8 +25,8 @@ vi.mock("@/lib/impact-lab/short-entry", async (original) => ({
 import { rateLimit } from "@/lib/rate-limit"
 import { editCode, encodeEntrySession, eventCode } from "@/lib/impact-lab/entry-access"
 import { getEventByCohort } from "@/lib/impact-lab/event-store"
-import { createBuilder, findBuilder, loadEntry, saveEntry } from "@/lib/impact-lab/short-entry"
-import { POST, PUT } from "../route"
+import { createBuilder, findBuilder, loadEntry, loadEntryRun, saveEntry } from "@/lib/impact-lab/short-entry"
+import { GET, POST, PUT } from "../route"
 
 const answers = { projectName: "Diary", story: "a", fix: "b", workflow: "c", works: "d" }
 const request = (method: string, body: unknown, cohort = NIGHT) =>
@@ -92,6 +92,19 @@ describe("saving", () => {
     cookie = encodeEntrySession(NIGHT, "p1")
     expect((await POST(request("POST", answers))).status).toBe(403)
     expect(saveEntry).not.toHaveBeenCalled()
+  })
+
+  it("is refused before the opening time, and says when that is", async () => {
+    const openAt = new Date(Date.now() + 60_000)
+    vi.mocked(loadEntryRun).mockResolvedValue({ id: "r1", openAt, closeAt: null, teams: [] })
+    cookie = encodeEntrySession(NIGHT, "p1")
+    expect((await POST(request("POST", answers))).status).toBe(403)
+    expect((await PUT(request("PUT", { name: "Test Builder", email: "a@example.com", eventCode: eventCode(NIGHT) }))).status).toBe(403)
+    expect(saveEntry).not.toHaveBeenCalled()
+    expect(createBuilder).not.toHaveBeenCalled()
+    const read = await GET(new NextRequest(`http://localhost/api/impact-lab/entry?cohort=${NIGHT}`))
+    expect(await read.json()).toMatchObject({ state: "not_open", openAt: openAt.toISOString() })
+    vi.mocked(loadEntryRun).mockResolvedValue(null)
   })
 
   it("names the fields that need work", async () => {
