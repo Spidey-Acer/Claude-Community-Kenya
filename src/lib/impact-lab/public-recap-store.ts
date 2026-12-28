@@ -9,6 +9,7 @@
 
 import { prisma } from "@/lib/prisma"
 import { eventDayEAT } from "@/lib/event-dates"
+import { formatForCohort } from "./event-format"
 import { validCohort } from "./event-lifecycle"
 import { getEventByCohort, linkedCohortForPublicEvent } from "./event-store"
 import { extractFrozenTeams } from "./member"
@@ -119,7 +120,7 @@ export async function findPublicRecap(cohortInput: string): Promise<PublicRecap 
     },
     tracks: publicRecapTracks(impactLabEvent.tracks),
     champion: championFromSnapshot(snapshot),
-    trackWinners: trackWinnersFromSnapshot(snapshot),
+    trackWinners: trackWinnersFromSnapshot(snapshot, Boolean(formatForCohort(cohort).shortEntry)),
   }
 }
 
@@ -160,7 +161,8 @@ export async function findPublicEventResults(cohortInput: string): Promise<Event
   const secret = resultCardSecret()
   const cardPathFor = (teamId: string) =>
     secret ? resultCardPath(resultCardSlug(run.id, teamId, secret)) : null
-  return buildEventResults(run.resultsSnapshot, impactLabEvent?.name ?? cohort, cardPathFor)
+  const solo = Boolean(formatForCohort(cohort).shortEntry)
+  return buildEventResults(run.resultsSnapshot, impactLabEvent?.name ?? cohort, cardPathFor, solo)
 }
 
 /** The public event a cohort ran at, by the links `linkedCohortForPublicEvent` reads. */
