@@ -3,12 +3,12 @@
 import { Suspense, useEffect, useState, useTransition } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/karibu/AuthShell";
 import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
 import { PasswordInput } from "@/components/karibu/PasswordInput";
 import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
-import { safeCallback, withCallback } from "@/lib/guest/links";
+import { leaveFor, safeCallback, withCallback } from "@/lib/guest/links";
 
 type SignupField = "firstName" | "lastName" | "email" | "password";
 
@@ -16,7 +16,6 @@ type SignupField = "firstName" | "lastName" | "email" | "password";
 const FIELD_CLASS = `${INPUT} ${INPUT_INVALID}`;
 
 function SignupInner() {
-  const router = useRouter();
   const callback = safeCallback(useSearchParams().get("callbackUrl"));
   /** The server's answer once the form is in; the same for a new and a taken address. */
   const [done, setDone] = useState<string | null>(null);
@@ -31,8 +30,8 @@ function SignupInner() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (status === "authenticated") router.replace(callback ?? "/dashboard");
-  }, [status, callback, router]);
+    if (status === "authenticated") leaveFor(callback, "/dashboard", window.location);
+  }, [status, callback]);
 
   useEffect(() => {
     fetch("/api/csrf-token")

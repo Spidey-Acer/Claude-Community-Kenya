@@ -7,7 +7,7 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/karibu/AuthShell";
 import { FormAlert } from "@/components/karibu/auth-form";
 import { Button } from "@/components/karibu/kit";
-import { safeCallback, withCallback } from "@/lib/guest/links";
+import { leaveFor, safeCallback, withCallback } from "@/lib/guest/links";
 
 type Status = "verifying" | "success" | "error" | "sign-in";
 
@@ -136,7 +136,7 @@ function VerifyInner() {
           <>
             <CheckCircle2 aria-hidden="true" className="size-8 text-clay" />
             <p className="font-inter text-body text-ink">Your email address has been confirmed.</p>
-            <Button href={callback ?? "/dashboard"} className="w-full">
+            <Button onClick={() => leaveFor(callback, "/dashboard", window.location)} className="w-full">
               Continue
             </Button>
           </>

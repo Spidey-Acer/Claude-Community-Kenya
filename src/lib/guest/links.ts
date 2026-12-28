@@ -16,3 +16,14 @@ export function withCallback(href: string, raw: string | null | undefined): stri
   if (!callback) return href
   return `${href}${href.includes("?") ? "&" : "?"}callbackUrl=${encodeURIComponent(callback)}`
 }
+
+/**
+ * Leaves sign-in, sign-up or confirmation by loading the next page as a whole
+ * document. An app-router move would keep this page's rules, and the card page
+ * has stricter ones (CSP, no analytics). Never back to a sign-in form, which
+ * would reload for ever.
+ */
+export function leaveFor(raw: string | null | undefined, fallback: string, location: Pick<Location, "replace">): void {
+  const path = safeCallback(raw)
+  location.replace(path && !/^\/(login|signup)(?![\w-])/.test(path) ? path : fallback)
+}
