@@ -1,11 +1,12 @@
 /**
  * The draft kept on the phone, as it may fill a signed-in account's form: one
- * typed under another email belongs to whoever used the phone before.
+ * typed under another email, or under none, may belong to whoever used the
+ * phone before.
  * Client-safe: no imports.
  */
 export function draftForAccount(draft: Record<string, string>, email: string): Record<string, string> {
   const typed = draft.email?.trim().toLowerCase()
-  return typed && typed !== email ? {} : draft
+  return typed === email ? draft : {}
 }
 
 /** The entry's own fields, as against who is typing and the codes. */

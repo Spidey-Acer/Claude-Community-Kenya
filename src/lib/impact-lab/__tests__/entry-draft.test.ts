@@ -12,8 +12,8 @@ it("keeps the account's own, however it was typed", () => {
   expect(draftForAccount(draft, "amani@example.test")).toBe(draft)
 })
 
-it("keeps one that names nobody", () => {
-  expect(draftForAccount(answers, "amani@example.test")).toBe(answers)
+it("drops one typed before any email was filled in", () => {
+  expect(draftForAccount(answers, "amani@example.test")).toEqual({})
 })
 
 const saved = { projectName: "Diary", story: "as sent" }

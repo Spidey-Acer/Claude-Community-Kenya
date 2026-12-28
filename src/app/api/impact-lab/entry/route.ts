@@ -248,7 +248,12 @@ export async function POST(request: NextRequest) {
   const entry = await saveEntry(event.cohort, builder.id, builder.email, answers.data, format, run, key)
   if (entry === "elsewhere") return openedElsewhere()
   if (!entry) return fail(503, "That did not save. Try again in a moment.")
-  if (owned) await renameSoloTeam(event.cohort, builder.id, builder.name)
+  if (owned) {
+    // The entry is saved by now: a failed rename must not tell them otherwise.
+    await renameSoloTeam(event.cohort, builder.id, builder.name).catch((error: unknown) => {
+      console.error("Entry: saved, but the team was not renamed", error)
+    })
+  }
   return NextResponse.json({
     success: true,
     mine: {

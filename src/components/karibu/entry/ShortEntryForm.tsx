@@ -96,6 +96,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const [reopened, setReopened] = useState(false);
   const [shown, setShown] = useState<"draft" | "saved" | null>(null);
   const [elsewhere, setElsewhere] = useState(false);
+  const [signedInAs, setSignedInAs] = useState<string | null>(null);
   const [reopening, setReopening] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savedRef = useRef<HTMLHeadingElement>(null);
@@ -109,6 +110,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
       setAccount(Boolean(reply.account));
       setOpenAt(reply.openAt ?? null);
       setElsewhere(Boolean(reply.openedElsewhere));
+      setSignedInAs(reply.signedInAs ?? null);
       setWinner(reply.winner ?? null);
       const own = reply.signedInAs ? draftForAccount(draft, reply.signedInAs) : draft;
       if (own !== draft) store(draftKey, null);
@@ -135,7 +137,8 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     if (reopening) return;
     // The event code is not theirs to keep; everything else is, marked with whose it is.
     const kept = Object.fromEntries(Object.entries(next).filter(([k]) => k !== "eventCode"));
-    store(draftKey, mine ? { ...kept, email: mine.email } : kept);
+    const owner = mine?.email ?? signedInAs;
+    store(draftKey, owner ? { ...kept, email: owner } : kept);
     setJustSaved(false);
     if (errors[key]) setErrors(Object.fromEntries(Object.entries(errors).filter(([k]) => k !== key)));
   }
@@ -390,7 +393,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             </Field>
             <Field label="Event code" hint="Eight digits, on the screen in the room." error={errors.eventCode}>
               {(field) => (
-                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={10} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
+                <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={12} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
               )}
             </Field>
             <Button variant="quiet" onClick={() => { setReopening(true); setMessage(null); }}>
