@@ -177,6 +177,7 @@ model User {
   imageUrl                 String?
   active                   Boolean   @default(true)
   emailVerified            Boolean   @default(false)
+  emailConfirmedAt DateTime?
   emailVerificationToken   String?   @unique
   emailVerificationExpires DateTime?
   lastLogin                DateTime?
@@ -975,6 +976,7 @@ model ImpactLabMatchRun {
   /// deadline. Editable by an organiser so a slipped demo slot needs a field
   /// change, not a database edit.
   submissionsCloseAt   DateTime?
+  submissionsOpenAt    DateTime?
   /// Set by mark-final. Once non-null, no further scores may be written —
   /// the judging route rejects writes rather than silently accepting a score
   /// that can never reach the published result.
