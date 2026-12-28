@@ -262,13 +262,21 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             You are in, {mine.name.split(" ")[0]}.
           </h2>
           <p className="mt-2 font-inter text-body text-ink-soft">
-            The judges can see your entry. You can change it below until entries close.
+            {mine.entry ? `Sent at ${nairobiTime(mine.entry.updatedAt)}. ` : ""}The judges can see your entry. You can change
+            it below until entries close.
           </p>
           <p className="mt-3 font-inter text-body text-ink-soft">
             Your edit code is <strong className="font-semibold tracking-widest text-ink">{mine.editCode}</strong>. Take a
             screenshot: you need it to open your entry on another phone.
           </p>
         </section>
+      )}
+
+      {!justSaved && mine?.entry && (
+        <p role="status" className="rounded-card border border-sand bg-paper-card p-5 font-inter text-body text-ink">
+          <strong className="font-semibold">Sent at {nairobiTime(mine.entry.updatedAt)}.</strong>
+          {isOpen ? " Anything you change after that counts only when you press Save changes." : ""}
+        </p>
       )}
 
       {!isOpen && (
