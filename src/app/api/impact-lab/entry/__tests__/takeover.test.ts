@@ -21,7 +21,9 @@ const db = vi.hoisted(() => ({
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (db.cookie ? { value: db.cookie } : undefined) }) }))
 vi.mock("@/lib/auth-helpers", () => ({ getSessionUserId: async () => db.session }))
-vi.mock("@/lib/guest/guest-status", () => ({ loadGuestStatus: async () => "guest" }))
+vi.mock("@/lib/guest/guest-status", () => ({
+  loadGuestStatus: async (id: string) => (db.users[id]?.listed === false ? "not-listed" : "guest"),
+}))
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection: () => null }))
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => ({ success: true }) }))
 vi.mock("@/lib/impact-lab/event-store", () => ({
@@ -104,8 +106,8 @@ const rq = (method: string, body?: unknown) =>
 const answers = (story: string) => ({ projectName: "Diary", story, fix: "b", workflow: "c", works: "d" })
 
 /** One phone: its own cookie, and whoever is signed in on it. */
-function phone(session: string | null = null) {
-  let cookie: string | undefined
+function phone(session: string | null = null, held?: string) {
+  let cookie = held
   const act = async (request: NextRequest, handler: (r: NextRequest) => Promise<Response & { cookies?: unknown }>) => {
     db.cookie = cookie
     db.session = session
@@ -114,6 +116,7 @@ function phone(session: string | null = null) {
     return { status: response.status, body: await response.json() }
   }
   return {
+    cookie: () => cookie,
     join: (name = "Amani Test", email = EMAIL) =>
       act(rq("PUT", { name, email, eventCode: eventCode(NIGHT) }), PUT),
     reopen: (editCode: string, email = EMAIL) => act(rq("PUT", { email, editCode }), PUT),
@@ -220,4 +223,28 @@ it("writes nothing when the key changed between the check and the save", async (
   const result = await saveEntry(NIGHT, "p1", EMAIL, { ...answers("late"), link: null }, format, run, { held: "old" })
   expect(result).toBe("elsewhere")
   expect(db.subs).toEqual([])
+})
+
+describe("two people on one phone", () => {
+  it("a confirmed account is not handed the entry this phone holds for another email", async () => {
+    db.users.other = { firstName: "Other", lastName: "Person", email: "other@example.test", active: true, emailConfirmedAt: new Date() }
+    const first = phone()
+    await first.join()
+    await first.save("my story")
+    db.users.other.listed = false
+    const shared = phone("other", first.cookie())
+    const read = await shared.read()
+    expect(read.body.mine?.email).not.toBe(EMAIL)
+    await shared.save("defaced")
+    expect(db.subs.find((s) => s.lastEditedByEmail === EMAIL)?.problemTackled).toBe("my story")
+  })
+
+  it("a signed-in account cannot join or reopen under another email", async () => {
+    const shared = phone("guest")
+    const joined = await shared.join("Baraka Test", "baraka@example.test")
+    expect(joined.status).toBe(409)
+    expect(joined.body.error).toContain(EMAIL)
+    expect((await shared.reopen("AAAAAA", "baraka@example.test")).status).toBe(409)
+    expect(db.parts).toEqual([])
+  })
 })

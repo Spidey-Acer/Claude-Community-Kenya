@@ -144,9 +144,11 @@ async function signedInAccount(event: EventRecord): Promise<Account | null> {
 }
 
 /** The row this phone's cookie names. `stale` when its key has since changed. */
-async function cookieBuilder(cohort: string) {
+async function cookieBuilder(cohort: string, account: Account | null) {
   const session = await readEntrySession(cohort)
-  const row = session ? await findBuilderById(cohort, session.participantId) : null
+  const found = session ? await findBuilderById(cohort, session.participantId) : null
+  // A confirmed account wins over a phone signed in for another email.
+  const row = found && (!account || found.email.toLowerCase() === account.email) ? found : null
   const current = row !== null && row.entryKey === session?.entryKey
   return { builder: current ? row : null, stale: row !== null && !current }
 }
@@ -187,7 +189,7 @@ export async function GET(request: NextRequest) {
         ? { ...owned.mine, editCode: editCode(event.cohort, row.id, row.entryKey) }
         : { name: owned.account.name, email: owned.account.email, entry: null, editCode: "" }
   } else {
-    const { builder } = await cookieBuilder(event.cohort)
+    const { builder } = await cookieBuilder(event.cohort, account)
     const loaded = builder ? await loadEntry(event.cohort, builder.id, format, run) : null
     if (builder && loaded) mine = { ...loaded, editCode: editCode(event.cohort, builder.id, builder.entryKey) }
   }
@@ -213,7 +215,7 @@ export async function POST(request: NextRequest) {
 
   const account = await signedInAccount(event)
   const owned = await accountEntry(event.cohort, account, format, run)
-  const cookie = owned ? null : await cookieBuilder(event.cohort)
+  const cookie = owned ? null : await cookieBuilder(event.cohort, account)
   if (!owned && !cookie?.builder) {
     return cookie?.stale
       ? openedElsewhere()
@@ -279,6 +281,14 @@ export async function PUT(request: NextRequest) {
   if (!resolved.ok) return resolved.response
   const { event, format, run, state } = resolved.context
   const body: unknown = await request.json().catch(() => null)
+
+  // Anything else would set a cookie that this account then overrules.
+  const account = await signedInAccount(event)
+  const typed = (body as { email?: unknown } | null)?.email
+  if (account && typeof typed === "string" && typed.trim().toLowerCase() !== account.email) {
+    const error = `This phone is signed in as ${account.email}. Use that email, or sign out first.`
+    return fail(409, error, { fields: { email: error } })
+  }
 
   const reopening = typeof body === "object" && body !== null && "editCode" in body
   const signedIn = reopening

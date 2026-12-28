@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { forgetEntry } from "@/lib/member/forget-entry";
 import { initialsOf } from "./initials";
 
 const ITEM = "flex min-h-11 w-full items-center px-4 text-left font-inter text-body text-ink transition-colors hover:bg-paper-alt hover:text-clay";
@@ -59,7 +60,7 @@ export function HeaderMemberMenu({ name }: { name: string | null | undefined }) 
           <li><Link href="/dashboard" onClick={() => setOpenOn(null)} className={ITEM}>Dashboard</Link></li>
           <li><Link href="/dashboard#projects" onClick={() => setOpenOn(null)} className={ITEM}>My projects</Link></li>
           <li className="border-t border-sand">
-            <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className={ITEM}>Sign out</button>
+            <button type="button" onClick={() => void forgetEntry().then(() => signOut({ callbackUrl: "/" }))} className={ITEM}>Sign out</button>
           </li>
         </ul>
       )}
