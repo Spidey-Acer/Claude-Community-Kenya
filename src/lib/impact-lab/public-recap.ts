@@ -17,6 +17,7 @@
  * can open.
  */
 
+import { announcedWinners } from "./announced-winners"
 import type { ResultsSnapshot, ResultsTrackWinner } from "./results"
 import type { Track } from "./tracks"
 
@@ -135,9 +136,15 @@ export function championFromSnapshot(snapshot: ResultsSnapshot): PublicRecapCham
   return winner ? { projectName: winner.projectName } : null
 }
 
-/** One winner per track, in track order, each carrying its basis as a word. */
-export function trackWinnersFromSnapshot(snapshot: ResultsSnapshot): PublicRecapWinner[] {
+/**
+ * One winner per track, in track order, each carrying its basis as a word. A
+ * solo event keeps announced people only.
+ */
+export function trackWinnersFromSnapshot(snapshot: ResultsSnapshot, solo = false): PublicRecapWinner[] {
+  const announced = new Set(announcedWinners(snapshot).map((w) => w.teamId))
   return snapshot.trackWinners
+    .filter((w) => !solo || announced.has(w.teamId))
+    .map((w) => (solo ? { ...w, basis: "announced" as const } : w))
     .map((w) => ({ track: w.track, projectName: w.projectName, basisLabel: basisLabel(w.basis) }))
     .sort((a, b) => a.track.localeCompare(b.track))
 }

@@ -151,7 +151,7 @@ export async function GET(request: NextRequest) {
   const cardUrlFor = (teamId: string) => resultCardUrl(APP_URL, run.id, teamId)
   if (payload.results) {
     const winners = buildWinnerCards(snapshot, eventName, cardUrlFor)
-    payload.results.cards = solo ? soloWinnerCards(winners) : winners
+    payload.results.cards = solo ? soloWinnerCards(snapshot, winners) : winners
   }
   if (payload.yourTeam && viewerTeamId) {
     const built = buildYourTeamCards(snapshot, viewerTeamId, eventName, cardUrlFor(viewerTeamId))

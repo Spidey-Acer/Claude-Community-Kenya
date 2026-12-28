@@ -132,6 +132,8 @@ export interface PublicResultCard {
   overallRank: number | null
   /** "Jane K." style — first name plus last initial, never a full surname. */
   members: string[]
+  /** Set on a solo event's card only: the announced place, 1 upwards. */
+  soloPlace?: number
 }
 
 /**
@@ -236,6 +238,31 @@ export function teamPlaceLabel(
     .join(" · ")
 }
 
+const SOLO_PLACES: Record<number, string> = { 1: "Winner", 2: "Second place", 3: "Third place" }
+
+/** A solo event's words for an announced place. Never a track. */
+export function soloPlaceWords(place: number): string {
+  return SOLO_PLACES[place] ?? `${place}th place`
+}
+
+/** The one card an announced solo winner has. */
+export function soloHonour(place: number): Honour {
+  const words = soloPlaceWords(place)
+  return {
+    kind: place === 1 ? "track-winner" : place === 2 ? "second-overall" : place === 3 ? "third-overall" : "built",
+    surface: place === 1 ? "winner" : place === 2 ? "runner-up" : place === 3 ? "third" : "built",
+    placingLine: words.toUpperCase(),
+    subline: null,
+    label: words.toLowerCase(),
+    slug: words.toLowerCase().replace(/ /g, "-"),
+  }
+}
+
+function soloFields(place: number) {
+  const title = place === 1 ? "Winner" : place === 2 ? "Runner-up" : place === 3 ? "Third place" : "Built"
+  return { soloPlace: place, title: title as PublicResultCard["title"], track: "", champion: false, overallRank: null }
+}
+
 export function toPublicResultCard(input: {
   eventName: string
   eventDates: string
@@ -244,6 +271,8 @@ export function toPublicResultCard(input: {
   /** From `isChampion`. Defaults to false: the claim must be earned. */
   champion?: boolean
   memberFullNames: string[]
+  /** Solo events: the announced place. The card then names it and no track. */
+  soloPlace?: number
 }): PublicResultCard {
   return {
     eventName: input.eventName,
@@ -254,6 +283,7 @@ export function toPublicResultCard(input: {
     champion: input.champion === true,
     overallRank: input.placement.kind === "ranked" ? input.placement.overallRank : null,
     members: input.memberFullNames.map(shortName).filter((n) => n !== ""),
+    ...(input.soloPlace ? soloFields(input.soloPlace) : {}),
   }
 }
 
@@ -261,7 +291,7 @@ export function toPublicResultCard(input: {
 
 /** The fields the card's copy reads. `overallRank` may be absent on a legacy caller. */
 export type CardCopyInput = Pick<PublicResultCard, "title" | "champion" | "track" | "eventName"> &
-  Partial<Pick<PublicResultCard, "overallRank">>
+  Partial<Pick<PublicResultCard, "overallRank" | "soloPlace">>
 
 export type HonourKind =
   | "champion"
@@ -318,6 +348,7 @@ function fileSlug(text: string): string {
  * overall gets both, because each is its own announced fact.
  */
 export function cardHonours(card: CardCopyInput): Honour[] {
+  if (card.soloPlace) return [soloHonour(card.soloPlace)]
   const track = card.track.trim()
   const TRACK = track.toUpperCase()
   const honours: Honour[] = []
@@ -397,6 +428,9 @@ export function cardMembersLine(members: readonly string[], max = 6): string {
  * honour, the primary by default.
  */
 export function cardHeadline(card: CardCopyInput & Pick<PublicResultCard, "projectName">, honour: Honour = cardHonours(card)[0]): string {
+  if (card.soloPlace) {
+    return `${soloPlaceWords(card.soloPlace)} ${card.soloPlace === 1 ? "of" : "at"} ${card.eventName}: ${card.projectName}`
+  }
   switch (honour.kind) {
     case "champion":
       return `Champion of ${card.eventName}: ${card.projectName}`

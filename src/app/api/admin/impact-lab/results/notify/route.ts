@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { soloFor } from "@/lib/impact-lab/solo-mail"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
@@ -233,6 +234,7 @@ export async function POST(request: NextRequest) {
       ...sampleCard(rubric),
       eventName,
       eventDates: event?.dates ?? "",
+      solo: soloFor(cohort, run.snapshot, run.teams),
       announcementMode: run.snapshot.announcementMode ?? "podium",
       panelOverrodeScores: !placingsFollowScores(run.snapshot),
       overall: run.snapshot.overall,
@@ -333,6 +335,7 @@ export async function POST(request: NextRequest) {
       projectName: rankingRow.projectName,
       teamName: team.name,
       teamId: team.id,
+      solo: soloFor(cohort, run.snapshot, run.teams),
       table: team.table ?? null,
       eventName,
       eventDates: event?.dates ?? "",

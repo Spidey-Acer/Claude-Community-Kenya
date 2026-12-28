@@ -7,6 +7,7 @@
  * to learn a new shape.
  */
 
+import { announcedWinners } from "./announced-winners"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import {
@@ -114,7 +115,7 @@ export interface Winner {
 /** Only what was announced: never the top score on its own, and no placing below first. */
 function announcedWinner(snapshot: unknown, teams: Team[]): Winner | null {
   if (!isResultsSnapshot(snapshot)) return null
-  const won = snapshot.overall[0] ?? snapshot.trackWinners.find((w) => w.basis === "announced")
+  const won = announcedWinners(snapshot)[0]
   const team = won && teams.find((t) => t.id === won.teamId)
   return won && team ? { name: team.name, projectName: won.projectName } : null
 }

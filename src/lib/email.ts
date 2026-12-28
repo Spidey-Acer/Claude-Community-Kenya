@@ -20,6 +20,7 @@ import {
   CARD_POSTER,
   cardHeadline,
   cardHonours,
+  soloPlaceWords,
   cardPlacingLine,
   placementTitle,
   PODIUM_DEPTH,
@@ -566,6 +567,52 @@ export function resultsOrdinal(rank: number): string {
   return RESULTS_ORDINALS[rank] ?? `${rank}th`
 }
 
+/** A solo event's results mail: the announced winners, thanks, and the dashboard. */
+function soloResultsEmail(data: {
+  fullName: string
+  projectName: string
+  teamId?: string
+  eventName: string
+  dashboardUrl: string
+  shareUrl?: string | null
+  winners: (AnnouncedWinner & { name: string })[]
+}): { subject: string; html: string } {
+  const mine = data.winners.find((w) => w.teamId === data.teamId)
+  const place = mine ? soloPlaceWords(mine.rank) : null
+  const subject = place
+    ? `${place} ${mine!.rank === 1 ? "of" : "at"} ${data.eventName}`
+    : `Results are in for ${data.eventName}`
+  const line = (text: string) =>
+    `<p style="margin:0 0 16px;font-family:${BODY_FONT};font-size:15px;line-height:1.65;color:${DARK.text};">${text}</p>`
+  const link = (href: string, label: string) =>
+    line(`<a href="${esc(href)}" style="font-weight:600;color:${DARK.orange};">${label}</a>`)
+  const winners = data.winners
+    .map((w) => line(`<strong>${soloPlaceWords(w.rank)}:</strong> ${esc(w.name)}, ${esc(w.projectName)}`))
+    .join("")
+  const html = `
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${DARK.bg}" style="width:100%;background-color:${DARK.bg};">
+  <tr>
+    <td align="center" style="padding:28px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${DARK.card}" style="width:100%;max-width:600px;background-color:${DARK.card};border:1px solid ${DARK.hairline};border-radius:14px;">
+        <tr>
+          <td style="padding:28px 32px;">
+            ${line(`Hi ${esc(titleCaseName(data.fullName))},`)}
+            ${line(`Results are in for ${esc(data.eventName)}. Thank you for your entry, ${esc(data.projectName)}.`)}
+            ${winners}
+            ${mine && data.shareUrl ? link(data.shareUrl, "Share your result") : ""}
+            ${link(data.dashboardUrl, "Open my dashboard")}
+            <p style="margin:0;font-family:${BODY_FONT};font-size:11px;color:${DARK.dim};">${esc(data.eventName)} &middot; Claude Community Kenya</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>`
+  return { subject, html }
+}
+
 /**
  * Dark premium palette for the Impact Lab results email. Email clients can't
  * read CSS variables, so every value is a literal hex/rgba repeated wherever
@@ -731,7 +778,13 @@ export function impactLabResultsEmail(data: {
    * share Impact Lab's five criteria or its 1-5 scale.
    */
   rubric: JudgingRubric
+  /**
+   * Set for a solo event. The mail then names a place only for the announced
+   * people listed here, and carries no score, rank or track.
+   */
+  solo?: { winners: (AnnouncedWinner & { name: string })[] }
 }): { subject: string; html: string } {
+  if (data.solo) return soloResultsEmail({ ...data, winners: data.solo.winners })
   const mode = data.announcementMode ?? "podium"
   const ranked = data.placement?.kind === "ranked" ? data.placement : null
   const track = data.placement?.track ?? null

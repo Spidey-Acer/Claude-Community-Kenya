@@ -10,7 +10,8 @@
  */
 
 import { formatDay } from "@/lib/dates"
-import { buildWinnerCards, type WinnerCardCell } from "./results-cards"
+import { announcedWinners } from "./announced-winners"
+import { buildWinnerCards, soloWinnerCards, type WinnerCardCell } from "./results-cards"
 import type { ResultsSnapshot } from "./results"
 
 export interface EventWinnerCard extends WinnerCardCell {
@@ -32,6 +33,8 @@ export interface EventResults {
   commendations: EventCommendation[]
   /** "20 September 2026", the day the results email went out (Nairobi time). */
   emailedOn: string
+  /** A solo event: only announced winners, and only they have a card. */
+  solo?: boolean
 }
 
 /** ISO publish instant as a Nairobi calendar date, "20 September 2026". Falls back to the raw string. */
@@ -65,14 +68,22 @@ export function eventCommendations(snapshot: ResultsSnapshot): EventCommendation
 export function buildEventResults(
   snapshot: ResultsSnapshot,
   eventName: string,
-  cardPathFor: (teamId: string) => string | null
+  cardPathFor: (teamId: string) => string | null,
+  solo = false
 ): EventResults {
   const withHref = (cell: WinnerCardCell): EventWinnerCard => ({ ...cell, href: cardPathFor(cell.teamId) })
-  const cards = buildWinnerCards(snapshot, eventName, cardPathFor)
+  const all = buildWinnerCards(snapshot, eventName, cardPathFor)
+  const cards = solo ? soloWinnerCards(snapshot, all) : all
+  // A solo entrant who was not announced is not named here, commended or not.
+  const announced = new Set(announcedWinners(snapshot).map((w) => w.teamId))
+  const commendations = solo
+    ? Object.fromEntries(Object.entries(snapshot.commendations ?? {}).filter(([teamId]) => announced.has(teamId)))
+    : snapshot.commendations
   return {
     podium: cards.podium.map(withHref),
     tracks: cards.tracks.map(withHref),
-    commendations: eventCommendations(snapshot),
+    commendations: eventCommendations({ ...snapshot, commendations }),
+    ...(solo ? { solo } : {}),
     emailedOn: publishDateLine(snapshot.publishedAt),
   }
 }

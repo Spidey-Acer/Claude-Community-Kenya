@@ -4,9 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {} }) }))
+const findRun = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/prisma", () => ({ prisma: { impactLabMatchRun: { findFirst: findRun } } }))
 
 import { ResultsView, type ResultsViewProps } from "@/app/dashboard/impact-lab/ResultsView"
+import { announcedWinners } from "../announced-winners"
 import { formatForCohort, SEASON_FINALE_COHORT as FINALE } from "../event-format"
+import { loadEntryRun } from "../short-entry"
 import { serializeRubric } from "../judging"
 import { IMPACT_LAB_RUBRIC } from "../judging-rubrics"
 import { buildMemberPayload, withOwnEntry, type ResultsSnapshot } from "../results"
@@ -57,7 +61,7 @@ describe("the solo results payload", () => {
 
 describe("solo cards", () => {
   it("shows each winner once", () => {
-    const cards = soloWinnerCards(buildWinnerCards(snapshot, "Finale", urls))
+    const cards = soloWinnerCards(snapshot, buildWinnerCards(snapshot, "Finale", urls))
     expect(cards.podium).toHaveLength(1)
     expect(cards.podium[0].caption).toBe("Winner")
     expect(cards.tracks).toEqual([])
@@ -135,5 +139,42 @@ describe("an entry that was sent and not scored", () => {
     expect(html).not.toContain("did not send")
     expect(page(undefined)).toContain("You did not send an entry.")
     expect(page(undefined)).not.toContain("not ranked")
+  })
+})
+
+describe("a track winner that only the scores chose", () => {
+  const unannounced: ResultsSnapshot = {
+    ...snapshot,
+    announcementMode: "tracks",
+    overall: [],
+    trackWinners: [{ track: "Solo builds", teamId: "a", projectName: "Build A", basis: "score" }],
+  }
+  const cards = buildWinnerCards(unannounced, "Finale", urls)
+
+  it("is nobody's win in the helper, the answer or the cards", () => {
+    expect(announcedWinners(unannounced)).toEqual([])
+    expect(buildMemberPayload(unannounced, null, undefined, true).results?.trackWinners).toEqual([])
+    expect(soloWinnerCards(unannounced, cards)).toEqual({ podium: [], tracks: [] })
+    expect(soloOwnCards(unannounced, "a", buildYourTeamCards(unannounced, "a", "Finale", urls("a")))).toBeNull()
+  })
+  it("is not shown on the results page, even if a server sent it", () => {
+    const html = renderToStaticMarkup(
+      createElement(ResultsView, {
+        results: {
+          publishedAt: unannounced.publishedAt, announcementMode: "tracks", overall: [],
+          trackWinners: unannounced.trackWinners, ranking: [], cards,
+        },
+        cohort: FINALE, rubric: serializeRubric(IMPACT_LAB_RUBRIC),
+      }),
+    )
+    expect(html).not.toContain("Build A")
+    expect(html).not.toContain("Winner")
+  })
+  it("is not named on the entry page", async () => {
+    findRun.mockResolvedValue({
+      id: "run", result: { teams: [{ id: "a", name: "Amani", memberIds: ["p"] }] },
+      submissionsOpenAt: null, submissionsCloseAt: null, resultsPublishedAt: new Date(), resultsSnapshot: unannounced,
+    })
+    expect((await loadEntryRun(FINALE))?.winner).toBeNull()
   })
 })

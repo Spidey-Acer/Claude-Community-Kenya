@@ -17,6 +17,7 @@ import { REVIEW_PROVENANCE } from "@/lib/impact-lab/reviews";
 import type { TeamJudgeNote } from "@/lib/impact-lab/reviews";
 import { CopyLinkButton } from "@/app/impact-lab/results/[slug]/CopyLinkButton";
 import { ShowcaseToggle } from "./ShowcaseToggle";
+import { announcedWinners } from "@/lib/impact-lab/announced-winners";
 import { formatForCohort } from "@/lib/impact-lab/event-format";
 import { decidedByNote, didNotSubmitLine, yourTeamStandingLine } from "./resultsViewCopy";
 
@@ -520,12 +521,12 @@ export function ResultsView({ results, viewerHadTeam = false, cohort, yourTeam, 
  * one sentence on how they were chosen. No ranking, place or score.
  */
 function SoloResults({ results, viewerHadTeam, cohort, yourTeam }: Omit<ResultsViewProps, "rubric" | "cohort"> & { cohort: string }) {
-  const cards = results.cards;
-  const announced = cards ? (cards.podium.length > 0 ? cards.podium : cards.tracks) : [];
-  const named = results.overall.length > 0 ? results.overall : results.trackWinners;
-  const cells: WinnerCardCell[] = announced.length > 0
-    ? announced
-    : named.map((w) => ({ teamId: w.teamId, projectName: w.projectName, caption: "Winner", imageUrl: null }));
+  // Cards are matched against the announced list: a score alone names nobody.
+  const given = results.cards ? (results.cards.podium.length > 0 ? results.cards.podium : results.cards.tracks) : [];
+  const cells: WinnerCardCell[] = announcedWinners(results).map(
+    (w) =>
+      given.find((c) => c.teamId === w.teamId) ?? { teamId: w.teamId, projectName: w.projectName, caption: "Winner", imageUrl: null },
+  );
   const finalists = formatForCohort(cohort).finalistCount;
   const none = didNotSubmitLine(viewerHadTeam ?? false, true);
 

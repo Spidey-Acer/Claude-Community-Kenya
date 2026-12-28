@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { soloFor } from "@/lib/impact-lab/solo-mail"
 import { prisma } from "@/lib/prisma"
 import { checkApiPermission } from "@/lib/rbac"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
@@ -135,6 +136,7 @@ export async function GET(request: NextRequest) {
 
   let snapshot: ResultsSnapshot
   let teamName: string
+  let teamRoster: { id: string; name: string }[] = []
   let recipientCount: number
   let table: number | null
 
@@ -145,6 +147,7 @@ export async function GET(request: NextRequest) {
     snapshot = run.resultsSnapshot as unknown as ResultsSnapshot
 
     const teams = extractFrozenTeams(run.result) ?? []
+    teamRoster = teams
     const team = teams.find((t) => t.id === teamId)
     if (!team) {
       return NextResponse.json(
@@ -159,6 +162,7 @@ export async function GET(request: NextRequest) {
     const { input: inputBase, teams, submittedTeamIds, scoredTeamIds } =
       await buildResultsInputFromRun(prisma, run.id, run.result, rubric, event?.tracks ?? [])
     inputBase.teams = tellApartSameNames(cohort, teams, inputBase.teams)
+    teamRoster = teams
 
     const team = teams.find((t) => t.id === teamId)
     if (!team) {
@@ -222,7 +226,9 @@ export async function GET(request: NextRequest) {
   const placement = placementFor(snapshot, teamId)
 
   const dashboardUrl = `${APP_URL}/dashboard/impact-lab`
+  const solo = soloFor(cohort, snapshot, teamRoster)
   const built = impactLabResultsEmail({
+    solo,
     // The batch send personalises this per recipient; a team's email is
     // otherwise identical across its members, so "there" previews the
     // shared content rather than picking one teammate to stand in for all
@@ -268,7 +274,11 @@ export async function GET(request: NextRequest) {
       published,
       // The publish/correction dialogs' pre-confirm sentence — see
       // `announcementHeadline`'s own doc comment for why it exists.
-      headline: announcementHeadline(placement, effectiveMode),
+      headline: announcementHeadline(
+        placement,
+        effectiveMode,
+        solo && { place: solo.winners.find((w) => w.teamId === teamId)?.rank ?? null }
+      ),
     },
   })
 }

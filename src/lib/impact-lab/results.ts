@@ -21,6 +21,7 @@
  *    A team's own numbers live on its own private card.
  */
 
+import { announcedWinners } from "./announced-winners"
 import type { EntryQuestion } from "./event-format"
 import type { EntryView } from "./short-entry"
 import { trackOf, type TeamStanding } from "./judging"
@@ -681,8 +682,8 @@ export function buildMemberPayload(
  * score or community review, built field by field like the payload above.
  */
 function soloMemberPayload(snapshot: ResultsSnapshot, viewerTeamId: string | null, feedback?: TeamFeedback): MemberResultsPayload {
-  const named = ({ teamId, projectName }: { teamId: string; projectName: string }) => ({ teamId, projectName })
-  const overall = snapshot.overall.map((w) => ({ rank: w.rank, ...named(w) }))
+  const overall = snapshot.overall.length > 0 ? announcedWinners(snapshot) : []
+  const announced = new Set(announcedWinners(snapshot).map((w) => w.teamId))
   const commendation = viewerTeamId ? snapshot.commendations?.[viewerTeamId] : undefined
   const payload: MemberResultsPayload = {
     success: true,
@@ -692,7 +693,7 @@ function soloMemberPayload(snapshot: ResultsSnapshot, viewerTeamId: string | nul
       announcementMode: snapshot.announcementMode ?? "podium",
       overall,
       // With an overall winner named, the one track would say it twice.
-      trackWinners: overall.length > 0 ? [] : snapshot.trackWinners.filter((w) => w.basis === "announced"),
+      trackWinners: overall.length > 0 ? [] : snapshot.trackWinners.filter((w) => announced.has(w.teamId)),
       ranking: [],
       unranked: [],
       ...(commendation && viewerTeamId ? { commendations: { [viewerTeamId]: commendation } } : {}),
