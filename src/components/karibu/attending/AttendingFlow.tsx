@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { CARD_SIZES, MAX_NAME_LENGTH, buildCaption, type CardContent, type CardSize, type PhotoTransform } from "@/lib/attending/card-layout"
 import { decodePhoto, loadCardFonts, renderCardBlob, type CardFonts } from "@/lib/attending/compose-card"
-import { DISPLAY_FONT_CLASS } from "@/lib/attending/display-font"
+import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "@/lib/attending/display-font"
 import { designs } from "@/lib/attending/card-designs"
 import { ShareButtons } from "./ShareButtons"
 
@@ -88,8 +88,8 @@ export function AttendingFlow(props: AttendingFlowProps) {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-      <span ref={displayProbe} className={`sr-only ${DISPLAY_FONT_CLASS}`} aria-hidden>.</span>
-      <span ref={bodyProbe} className="sr-only font-inter" aria-hidden>.</span>
+      <span ref={displayProbe} className={`sr-only ${CARD_DISPLAY_CLASS}`} aria-hidden>.</span>
+      <span ref={bodyProbe} className={`sr-only ${CARD_BODY_CLASS}`} aria-hidden>.</span>
       <div className="space-y-5">
         {designs.length > 1 && (
           <fieldset className="flex flex-wrap gap-4 font-inter text-small text-ink">

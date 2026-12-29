@@ -457,6 +457,8 @@ html {
 /* The reader's own text size (TextSize.tsx). Text steps are in rem and follow. */
 html[data-text="small"] { font-size: 94%; }
 html[data-text="large"] { font-size: 115%; }
+/* Only text changes size: buttons keep their 44px and gaps stay as they are. */
+html[data-text] { --spacing: 4px; }
 
 body {
   background-color: var(--bg-primary);

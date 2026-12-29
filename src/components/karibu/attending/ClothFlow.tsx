@@ -16,7 +16,7 @@ import { CLOTH_DESIGNS } from "@/lib/attending/cloth-designs"
 import { CLOTH_HEIGHTS, type ClothSize } from "@/lib/attending/cloth-layout"
 import { decodePhoto, type CardFonts } from "@/lib/attending/compose-card"
 import { loadClothFonts, renderCardBlob, type ClothCard } from "@/lib/attending/compose-cloth"
-import { DISPLAY_FONT_CLASS } from "@/lib/attending/display-font"
+import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "@/lib/attending/display-font"
 import { PhotoControls } from "./AttendingFlow"
 import { ShareButtons } from "./ShareButtons"
 
@@ -135,8 +135,8 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-8">
-      <span ref={displayProbe} className={`sr-only ${DISPLAY_FONT_CLASS}`} aria-hidden>.</span>
-      <span ref={bodyProbe} className="sr-only font-inter" aria-hidden>.</span>
+      <span ref={displayProbe} className={`sr-only ${CARD_DISPLAY_CLASS}`} aria-hidden>.</span>
+      <span ref={bodyProbe} className={`sr-only ${CARD_BODY_CLASS}`} aria-hidden>.</span>
       {/* Stays in sight below the header while the choices scroll under it. */}
       <div className="sticky top-header z-10 -mx-5 bg-paper px-5 py-2 lg:mx-0 lg:self-start lg:px-0">
         <canvas

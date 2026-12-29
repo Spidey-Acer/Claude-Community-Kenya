@@ -13,7 +13,6 @@ import { AttendingFlow } from "@/components/karibu/attending/AttendingFlow"
 import { ClothFlowLazy } from "@/components/karibu/attending/ClothFlowLazy"
 import { FullLoadGate } from "@/components/karibu/attending/FullLoadGate"
 import { buildInfoLine, formatCardDate } from "@/lib/attending/card-layout"
-import { DISPLAY_FONT_CLASS } from "@/lib/attending/display-font"
 import { SITE_CONFIG } from "@/lib/constants"
 import { SEASON_FINALE_COHORT } from "@/lib/impact-lab/event-format"
 import { loadGuestStatus } from "@/lib/guest/guest-status"
@@ -21,6 +20,7 @@ import { loadAccount } from "@/lib/member/account"
 import { findCardEvent } from "@/lib/member/guest-night"
 import { CONFIRM_PATH, NOT_LISTED } from "@/lib/member/guest-view"
 import { VerifyEmailBanner } from "../VerifyEmailBanner"
+import { CARD_FONT_VARIABLES } from "./card-fonts"
 
 export const dynamic = "force-dynamic"
 
@@ -39,10 +39,10 @@ export default async function CardPage() {
   const dateLabel = event ? formatCardDate(event.date) : ""
 
   return (
-    <div className="pb-14 pt-6 sm:pt-10">
+    <div className={`${CARD_FONT_VARIABLES} pb-14 pt-6 sm:pt-10`}>
       <div className={`${WRAP} space-y-6`}>
         <header className="space-y-2">
-          <h1 className={`${DISPLAY_FONT_CLASS} break-words text-title-sm text-ink`}>
+          <h1 className="break-words font-display text-title-sm text-ink">
             {event ? <>I&rsquo;m attending {splitEventTitle(event.title, event.city)}</> : "Your card"}
           </h1>
           {status === "guest" && <p className={LEAD}>{NOTICE}</p>}

@@ -148,7 +148,7 @@
   .cover[data-ticket] { --dock-height: 3.875rem; }
   .cover[data-counts][data-ticket] { --dock-height: 8.1875rem; }
   .intro > p { max-width: 24rem; margin-block: 1rem; }
-  .controls, .numbers dt, .kicker { font-size: .8125rem; }
+  .controls, .numbers dt, .kicker { font-size: max(13px, .8125rem); }
   .controls { gap: 8px; padding-top: 8px; }
   .controls a { gap: 4px; }
   .controls a:first-child { margin-right: 0; }
@@ -250,7 +250,7 @@
 .caption .kicker, .ticketFace .kicker { color: var(--clay-dark); }
 .caption p + p { margin-top: .5rem; }
 .caption blockquote { font-size: 1rem; line-height: 1.3; margin-block: 1rem .35rem; }
-.caption small { display: block; font-size: .8125rem; color: var(--ink-soft); }
+.caption small { display: block; font-size: max(13px, .8125rem); color: var(--ink-soft); }
 .caption .save { position: relative; margin-top: 1rem; }
 
 /* In their words: a folding screen. Panels hinge on shared edges, so each
