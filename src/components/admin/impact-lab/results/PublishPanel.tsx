@@ -325,7 +325,7 @@ export function PublishPanel({
         </label>
       )}
 
-      <AnnouncementSelector
+      <AnnouncementSelector cohort={cohort}
         eligibleTeams={eligibleWinners}
         tracks={tracks}
         onChange={handleSelectionChange}

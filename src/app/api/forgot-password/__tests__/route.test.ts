@@ -6,6 +6,15 @@ import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 
+// Work the route leaves for after the response, run here by `settle`.
+const later = vi.hoisted(() => [] as (() => Promise<void>)[])
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (task: () => Promise<void>) => later.push(task),
+}))
+const settle = async () => {
+  for (const task of later.splice(0)) await task()
+}
 vi.mock("@/lib/csrf", () => ({ withCsrfProtection: vi.fn(() => null) }))
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ success: true, headers: new Headers() })),
@@ -34,6 +43,7 @@ function forgot(email: string): NextRequest {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  later.length = 0
   vi.mocked(prisma.user.findUnique).mockResolvedValue({
     id: "u1",
     email: "member@example.com",
@@ -47,6 +57,9 @@ describe("POST /api/forgot-password token storage", () => {
   it("stores sha256(token) and emails the raw token", async () => {
     const res = await POST(forgot("member@example.com"))
     expect(res.status).toBe(200)
+    // The mail leaves after the answer, so a known address is not slower.
+    expect(sendPasswordResetEmail).not.toHaveBeenCalled()
+    await settle()
 
     const resetUrl = vi.mocked(sendPasswordResetEmail).mock.calls[0][0].resetUrl
     const emailed = new URL(resetUrl).searchParams.get("token")

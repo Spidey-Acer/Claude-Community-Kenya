@@ -9,7 +9,7 @@ import { AuthShell } from "@/components/karibu/AuthShell";
 import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
 import { PasswordInput } from "@/components/karibu/PasswordInput";
 import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
-import { safeReturnPath } from "@/lib/safe-return-path";
+import { leaveFor, withCallback } from "@/lib/guest/links";
 
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
 
@@ -22,15 +22,12 @@ function LoginInner() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
-  // Redirect when session is confirmed. Uses router.replace to avoid adding a
-  // history entry and to stay within the SPA navigation model (no full reload).
+  // Leave once the session is confirmed: a full load, without a history entry.
   useEffect(() => {
     if (status !== "authenticated") return;
     const role = (session?.user as { role?: string } | undefined)?.role;
-    const safePath = safeReturnPath(rawCallback, window.location.origin);
-    const dest = safePath ?? (role && ADMIN_ROLES.has(role) ? "/admin" : "/dashboard");
-    router.replace(dest);
-  }, [status, session, rawCallback, router]);
+    leaveFor(rawCallback, role && ADMIN_ROLES.has(role) ? "/admin" : "/dashboard", window.location);
+  }, [status, session, rawCallback]);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -74,7 +71,7 @@ function LoginInner() {
       footer={
         <>
           New here?{" "}
-          <Link href="/signup" className={LINK}>
+          <Link href={withCallback("/signup", rawCallback)} className={LINK}>
             Create an account
           </Link>
         </>

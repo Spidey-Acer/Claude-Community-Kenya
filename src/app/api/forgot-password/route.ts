@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server"
+import { after, NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import crypto from "crypto"
 import { prisma } from "@/lib/prisma"
@@ -77,18 +77,17 @@ export async function POST(request: NextRequest) {
   const baseUrl = process.env.NEXTAUTH_URL || "https://www.claudekenya.org"
   const resetUrl = `${baseUrl}/reset-password?token=${token}`
 
-  // Awaited on purpose: a fire-and-forget promise dies when the serverless
-  // function freezes after the response, so the email silently never leaves.
-  // The response stays generic either way — account enumeration gets no signal.
-  const sent = await sendPasswordResetEmail({
-    to: user.email,
-    firstName: user.firstName,
-    resetUrl,
-    expiresInMinutes: TOKEN_TTL_MINUTES,
+  // Sent after the response (`after` keeps the function alive for it), so a
+  // known address answers in the same time as an unknown one.
+  after(async () => {
+    const sent = await sendPasswordResetEmail({
+      to: user.email,
+      firstName: user.firstName,
+      resetUrl,
+      expiresInMinutes: TOKEN_TTL_MINUTES,
+    })
+    if (!sent) console.error(`[forgot-password] reset email not sent for user ${user.id}`)
   })
-  if (!sent) {
-    console.error(`[forgot-password] reset email not sent for user ${user.id}`)
-  }
 
   return genericResponse
 }

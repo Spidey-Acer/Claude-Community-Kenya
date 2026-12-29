@@ -215,6 +215,8 @@ export type MemberAccessResult =
       authorized: true
       /** Session email, lowercased — participant emails are stored sanitized. */
       email: string
+      /** The signed-in account: what is proven is asked of it, not of the address. */
+      userId: string
     }
   | { authorized: false; response: NextResponse }
 
@@ -225,7 +227,7 @@ export type MemberAccessResult =
  */
 export async function checkMemberAccess(): Promise<MemberAccessResult> {
   const session = await auth()
-  if (!session?.user?.email) {
+  if (!session?.user?.email || !session.user.id) {
     return {
       authorized: false,
       response: NextResponse.json(
@@ -236,7 +238,7 @@ export async function checkMemberAccess(): Promise<MemberAccessResult> {
   }
 
   const user = await prisma.user.findUnique({
-    where: { email: session.user.email },
+    where: { id: session.user.id },
     select: { emailVerified: true },
   })
   if (!user) {
@@ -262,5 +264,5 @@ export async function checkMemberAccess(): Promise<MemberAccessResult> {
     }
   }
 
-  return { authorized: true, email: session.user.email.toLowerCase() }
+  return { authorized: true, email: session.user.email.toLowerCase(), userId: session.user.id }
 }

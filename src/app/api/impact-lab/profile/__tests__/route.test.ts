@@ -10,6 +10,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest } from "next/server"
 
+// These cases are a member who proved the address (see profile-phone.test.ts).
+vi.mock("@/lib/guest/proof", () => ({ isAddressProven: async () => true }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     impactLabParticipant: {

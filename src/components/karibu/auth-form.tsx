@@ -11,6 +11,15 @@ export function focusFirstInvalid(form: HTMLFormElement): void {
   });
 }
 
+/**
+ * Moves focus and the screen to an answer the page has just shown. On a small
+ * phone it can otherwise land above or below what is visible.
+ */
+export function revealMessage(element: Pick<HTMLElement, "focus" | "scrollIntoView"> | null, block: "start" | "center"): void {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block });
+}
+
 /** True for `name@host`. The server does the strict check; this only catches typos. */
 export function looksLikeEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+$/.test(value);

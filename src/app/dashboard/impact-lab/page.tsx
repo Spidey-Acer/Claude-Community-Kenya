@@ -31,19 +31,21 @@ export default async function ImpactLabPage({
   searchParams: Promise<{ cohort?: string }>;
 }) {
   const session = await auth();
-  if (!session?.user?.email) {
+  if (!session?.user?.email || !session.user.id) {
     redirect("/login?callbackUrl=/dashboard/impact-lab");
   }
 
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
-    select: { emailVerified: true },
+    select: { emailVerified: true, emailConfirmedAt: true },
   });
   if (!user) redirect("/login");
 
   const email = session.user.email.toLowerCase();
   const { cohort: requestedCohort } = await searchParams;
-  const memberEvents = await resolveMemberEvents(email);
+  // An unconfirmed account may be holding someone else's address: it is shown
+  // no history of that address, results view included.
+  const memberEvents = REQUIRE_EMAIL_VERIFICATION && !user.emailVerified ? [] : await resolveMemberEvents(email, session.user.id);
   const openEvent = await openRegistrationEvent();
   // With no event named in the URL, the event open right now leads. A
   // returning member who has not yet joined it lands on its registration
@@ -122,7 +124,7 @@ export default async function ImpactLabPage({
       ? await loadSoloState(
           activeEvent,
           picked?.participantId ?? null,
-          REQUIRE_EMAIL_VERIFICATION && !user.emailVerified,
+          !user.emailConfirmedAt,
         )
       : null;
 
@@ -140,7 +142,7 @@ export default async function ImpactLabPage({
             {cohortActive && activeEvent?.name ? activeEvent.name : "Impact Lab Hackathon"}
           </h1>
           <p className={`mt-2 ${LEAD}`}>
-            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: viewerProject, solo: solo !== null })}
+            {resultsSubtitle({ cohortActive: Boolean(cohortActive), published: resultsPublished, projectName: solo ? null : viewerProject, solo: solo !== null })}
           </p>
         </header>
 

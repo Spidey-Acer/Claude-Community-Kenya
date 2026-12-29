@@ -44,6 +44,7 @@ export async function GET(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(request.nextUrl.searchParams.get("cohort"))
   )
   if (!memberEvent) {

@@ -133,7 +133,7 @@ export default async function ImpactLabRecapPage({ params }: Params) {
               <Fact value={String(recap.numbers.teamsFormed)} label="Teams formed" />
               <Fact value={String(recap.numbers.projectsSubmitted)} label="Projects submitted" />
               <Fact value={String(recap.numbers.judges)} label="Judges" />
-              <Fact value={String(recap.numbers.tracksCount)} label="Tracks" />
+              {recap.numbers.tracksCount > 0 && <Fact value={String(recap.numbers.tracksCount)} label="Tracks" />}
             </dl>
           </section>
 

@@ -188,3 +188,22 @@ describe("PublicRecap privacy shape", () => {
     expect(json).not.toContain("github.com/")
   })
 })
+
+describe("a solo event's recap", () => {
+  const places = ["Amani", "Baraka", "Cheru"].map((projectName, i) => ({ rank: i + 1, teamId: `t${i + 1}`, projectName }))
+  const solo = (count: number): ResultsSnapshot => ({
+    ...championModeSnapshot(),
+    announcementMode: "podium",
+    overall: places.slice(0, count),
+    trackWinners: [{ track: "Solo builds", teamId: "t1", projectName: "Amani", basis: "announced" }],
+  })
+
+  it.each([
+    [1, []],
+    [2, ["Second place: Baraka"]],
+    [3, ["Second place: Baraka", "Third place: Cheru"]],
+  ])("names each of %i announced places once", (count, others) => {
+    expect(championFromSnapshot(solo(count))).toEqual({ projectName: "Amani" })
+    expect(trackWinnersFromSnapshot(solo(count), true).map((w) => `${w.track}: ${w.projectName}`)).toEqual(others)
+  })
+})

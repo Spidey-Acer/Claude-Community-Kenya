@@ -179,6 +179,10 @@ model User {
   emailVerified            Boolean   @default(false)
   emailVerificationToken   String?   @unique
   emailVerificationExpires DateTime?
+  /// Set only when a link mailed to this address was used (confirmation or
+  /// password reset). `emailVerified` is not proof: accounts were marked
+  /// verified without a mail while verification was off.
+  emailConfirmedAt         DateTime?
   lastLogin                DateTime?
   passwordResetToken       String?   @unique
   passwordResetExpires     DateTime?
@@ -944,6 +948,8 @@ model ImpactLabParticipant {
   /// own dashboard, otherwise the organiser's email. Kept so a disputed
   /// check-in can be traced rather than argued about.
   checkedInBy           String?
+  /// Used by the guest entry form.
+  entryKey              String?
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
@@ -975,6 +981,8 @@ model ImpactLabMatchRun {
   /// deadline. Editable by an organiser so a slipped demo slot needs a field
   /// change, not a database edit.
   submissionsCloseAt   DateTime?
+  /// Before this time entries can be read but not sent. Null = open.
+  submissionsOpenAt    DateTime?
   /// Set by mark-final. Once non-null, no further scores may be written —
   /// the judging route rejects writes rather than silently accepting a score
   /// that can never reach the published result.

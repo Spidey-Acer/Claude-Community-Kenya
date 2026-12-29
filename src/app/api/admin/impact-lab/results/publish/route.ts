@@ -12,6 +12,7 @@ import { buildResultsInputFromRun, looksLikePerTrackWinners } from "@/lib/impact
 import { buildSnapshot, type ResultsInput } from "@/lib/impact-lab/results"
 import { resolveRubric, RUBRIC_UNREADABLE, RubricReadError } from "@/lib/impact-lab/rubric-store"
 import { checkPublishReadiness, type ReadinessReport } from "@/lib/impact-lab/publish-readiness"
+import { tellApartSameNames } from "@/lib/impact-lab/same-project-names"
 import { buildRecipientList } from "@/lib/impact-lab/results-recipients"
 
 /**
@@ -229,6 +230,7 @@ export async function POST(request: NextRequest) {
     // preview-email route so the two never read the run differently.
     const { input: inputBase, teams, teamIds, submittedTeamIds, scoredTeamIds, displayName } =
       await buildResultsInputFromRun(tx, runId, run.result, rubric, event?.tracks ?? [])
+    inputBase.teams = tellApartSameNames(cohort, teams, inputBase.teams)
 
     // Every readiness check in one place (publish-readiness.ts), on the exact
     // input the snapshot will be built from. Unscored teams are left out of

@@ -165,7 +165,8 @@ export function looksLikePerTrackWinners(
   teamsMeta: ReadonlyMap<string, { track: string }>,
   allTracks: ReadonlySet<string>
 ): boolean {
-  if (announcedTeamIds.length === 0 || allTracks.size === 0) return false
+  // With one track its winner IS the overall winner: a solo event names one person.
+  if (announcedTeamIds.length === 0 || allTracks.size < 2) return false
   if (announcedTeamIds.length !== allTracks.size) return false
   const tracks = announcedTeamIds.map((id) => teamsMeta.get(id)?.track)
   if (tracks.some((t) => t === undefined)) return false

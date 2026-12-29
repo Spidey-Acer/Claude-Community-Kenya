@@ -15,6 +15,8 @@
  * `.create`/`.update`/`sendEmail` and find none.
  */
 
+import { announcedWinners } from "./announced-winners"
+import { formatForCohort } from "./event-format"
 import type { NextRequest } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getEventByCohort } from "./event-store"
@@ -142,7 +144,12 @@ export async function loadAdminCards(cohort: string, proposal: CardProposal): Pr
       snapshot.ranking.find((r) => r.teamId === team.id)?.projectName ??
       (snapshot.unranked ?? []).find((u) => u.teamId === team.id)?.projectName
     if (!projectName) continue
+    const solo = Boolean(formatForCohort(cohort).shortEntry)
+    const soloPlace = solo ? announcedWinners(snapshot).find((w) => w.teamId === team.id)?.rank : undefined
+    // No public page, so no card to list.
+    if (solo && !soloPlace) continue
     const card = toPublicResultCard({
+      soloPlace,
       eventName: event?.name ?? FALLBACK_EVENT_NAME,
       eventDates: event?.dates ?? "",
       projectName,

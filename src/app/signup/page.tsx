@@ -1,21 +1,24 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { signIn, useSession } from "next-auth/react";
+import { Suspense, useEffect, useState, useTransition, useRef } from "react";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/karibu/AuthShell";
-import { FormAlert, focusFirstInvalid, looksLikeEmail } from "@/components/karibu/auth-form";
+import { FormAlert, focusFirstInvalid, looksLikeEmail, revealMessage } from "@/components/karibu/auth-form";
 import { PasswordInput } from "@/components/karibu/PasswordInput";
 import { Button, Field, INPUT, INPUT_INVALID, LINK } from "@/components/karibu/kit";
+import { leaveFor, safeCallback, withCallback } from "@/lib/guest/links";
 
 type SignupField = "firstName" | "lastName" | "email" | "password";
 
 /** Input classes: the kit `INPUT`, with the red border Field asks for on `aria-invalid`. */
 const FIELD_CLASS = `${INPUT} ${INPUT_INVALID}`;
 
-export default function SignupPage() {
-  const router = useRouter();
+function SignupInner() {
+  const callback = safeCallback(useSearchParams().get("callbackUrl"));
+  /** The server's answer once the form is in; the same for a new and a taken address. */
+  const [done, setDone] = useState<string | null>(null);
   const { status } = useSession();
   const [csrfToken, setCsrfToken] = useState("");
   const [csrfFailed, setCsrfFailed] = useState(false);
@@ -25,8 +28,8 @@ export default function SignupPage() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (status === "authenticated") router.replace("/dashboard");
-  }, [status, router]);
+    if (status === "authenticated") leaveFor(callback, "/dashboard", window.location);
+  }, [status, callback]);
 
   useEffect(() => {
     fetch("/api/csrf-token")
@@ -37,6 +40,15 @@ export default function SignupPage() {
       })
       .catch(() => setCsrfFailed(true));
   }, [csrfAttempt]);
+
+  const donePanel = useRef<HTMLDivElement>(null);
+  const errorBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (done) revealMessage(donePanel.current, "start");
+  }, [done]);
+  useEffect(() => {
+    if (error) revealMessage(errorBox.current, "center");
+  }, [error]);
 
   function retryCsrf() {
     setCsrfFailed(false);
@@ -71,27 +83,42 @@ export default function SignupPage() {
         const res = await fetch("/api/signup", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-          body: JSON.stringify({ firstName, lastName, email, password }),
+          body: JSON.stringify({ firstName, lastName, email, password, callbackUrl: callback ?? undefined }),
         });
         const json = await res.json();
         if (!res.ok || !json.success) {
           setError(json.error || "Signup failed. Please try again.");
           return;
         }
-        const signInResult = await signIn("credentials", {
-          email,
-          password,
-          redirect: false,
-        });
-        if (signInResult?.error) {
-          router.push("/login");
-          return;
-        }
-        window.location.href = "/dashboard";
+        setDone(json.message);
       } catch {
         setError("Network error. Please try again.");
       }
     });
+  }
+
+  const signInHref = withCallback("/login", callback);
+
+  if (done) {
+    return (
+      <AuthShell heading="Next step" lead={done}>
+        <div ref={donePanel} tabIndex={-1} role="status" className="scroll-mt-64 space-y-4 focus:outline-none">
+          <p className="font-inter text-small text-ink-soft">
+            Check your spam folder too. If you already had an account, sign in or{" "}
+            <Link href="/forgot-password" className={LINK}>
+              reset your password
+            </Link>
+            .
+          </p>
+          <Button href={signInHref} className="w-full">
+            Sign in
+          </Button>
+          <Button href={withCallback("/login", withCallback("/verify-email", callback))} variant="outline" className="w-full">
+            Ask for a new link
+          </Button>
+        </div>
+      </AuthShell>
+    );
   }
 
   return (
@@ -102,7 +129,7 @@ export default function SignupPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className={LINK}>
+          <Link href={signInHref} className={LINK}>
             Sign in
           </Link>
         </>
@@ -162,7 +189,9 @@ export default function SignupPage() {
           .
         </p>
 
-        <FormAlert message={error} />
+        <div ref={errorBox} tabIndex={-1} className="focus:outline-none empty:hidden">
+          <FormAlert message={error} />
+        </div>
 
         {csrfFailed && (
           <div role="alert" className="flex flex-wrap items-center gap-3 font-inter text-small text-error">
@@ -178,5 +207,13 @@ export default function SignupPage() {
         </Button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <SignupInner />
+    </Suspense>
   );
 }

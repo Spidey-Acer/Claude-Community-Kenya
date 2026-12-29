@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   const run = await prisma.impactLabMatchRun.findFirst({
     where: { cohort, isFinal: true },
     orderBy: { createdAt: "desc" },
-    select: { id: true, result: true, submissionsCloseAt: true },
+    select: { id: true, result: true, submissionsOpenAt: true, submissionsCloseAt: true },
   })
 
   const submissions = await prisma.impactLabSubmission.findMany({
@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
     success: true,
     data: {
       finalRunId: run?.id ?? null,
+      openAt: run?.submissionsOpenAt?.toISOString() ?? null,
       closeAt: run?.submissionsCloseAt?.toISOString() ?? null,
       teamCount: teams.length,
       staleRunIds,

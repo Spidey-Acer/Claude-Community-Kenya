@@ -3,11 +3,11 @@ import { isAnalyticsDisabled } from "../attending-path"
 
 describe("isAnalyticsDisabled", () => {
   it("is true on the attending page", () => {
-    expect(isAnalyticsDisabled("/events/nairobi-meetup/attending")).toBe(true)
+    expect(isAnalyticsDisabled("/dashboard/card")).toBe(true)
   })
 
   it("is true with a trailing slash", () => {
-    expect(isAnalyticsDisabled("/events/nairobi-meetup/attending/")).toBe(true)
+    expect(isAnalyticsDisabled("/dashboard/card/")).toBe(true)
   })
 
   it("is false on the event page itself", () => {

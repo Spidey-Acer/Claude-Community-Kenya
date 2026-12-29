@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { AlertTriangle } from "lucide-react"
-import { PublishTeam, EventTrack, teamOptionLabel, AnnouncementSelection, looksLikeTrackWinners, PODIUM_LABELS } from "./shared"
+import { PublishTeam, EventTrack, teamOptionLabel, AnnouncementSelection, looksLikeTrackWinners, PODIUM_LABELS, soloPlacesNote } from "./shared"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
 
 /**
  * The team-picking widget shared by `PublishPanel` and `CorrectionPanel` — one
@@ -68,10 +69,12 @@ function TrackPickerGrid({
 }
 
 export function AnnouncementSelector({
+  cohort,
   eligibleTeams,
   tracks,
   onChange,
 }: {
+  cohort: string
   eligibleTeams: PublishTeam[]
   tracks: EventTrack[]
   onChange: (selection: AnnouncementSelection) => void
@@ -265,9 +268,15 @@ export function AnnouncementSelector({
 
       {mode === "podium" && announcedTeamIds.length !== 3 && (
         <p className="text-sm text-[var(--adm-wait)]">
-          {announcedTeamIds.length} of the usual 3 announced winners selected. Publishing with
-          fewer (or none) ranks everyone by score alone — confirm this is intended before
-          continuing.
+          {formatForCohort(cohort).shortEntry ? (
+            soloPlacesNote(announcedTeamIds, eligibleTeams)
+          ) : (
+            <>
+              {announcedTeamIds.length} of the usual 3 announced winners selected. Publishing with
+              fewer (or none) ranks everyone by score alone — confirm this is intended before
+              continuing.
+            </>
+          )}
         </p>
       )}
 

@@ -12,6 +12,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
+import { forgetEntry } from "@/lib/member/forget-entry";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronRight, X } from "lucide-react";
 import { SHEET_NAV, isNavActive, sheetAccountLinks } from "@/components/karibu/nav-links";
@@ -135,7 +136,7 @@ export function KaribuMenuSheet({ open, onClose, returnFocusRef }: KaribuMenuShe
                 <button
                   key={link.label}
                   type="button"
-                  onClick={() => signOut({ callbackUrl: "/" })}
+                  onClick={() => void forgetEntry().then(() => signOut({ callbackUrl: "/" }))}
                   className={BTN_OUTLINE}
                 >
                   {link.label}

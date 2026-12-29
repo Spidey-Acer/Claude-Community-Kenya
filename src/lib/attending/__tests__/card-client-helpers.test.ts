@@ -9,7 +9,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), "utf8")
 
 describe("display font probe", () => {
   it("the page heading and the font probe use the same DISPLAY_FONT_CLASS constant", () => {
-    const page = read("src/app/events/[slug]/attending/page.tsx")
+    const page = read("src/app/dashboard/card/page.tsx")
     const flow = read("src/components/karibu/attending/AttendingFlow.tsx")
     for (const source of [page, flow]) {
       expect(source).toMatch(/from "@\/lib\/attending\/display-font"/)

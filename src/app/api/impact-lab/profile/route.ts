@@ -5,6 +5,9 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { guardClosedCohort } from "@/lib/impact-lab/cohort-guard"
 import { validCohort } from "@/lib/impact-lab/event-lifecycle"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
+import { isAddressProven } from "@/lib/guest/proof"
+import type { ImpactLabParticipant } from "@/generated/prisma/client"
 import { openRegistrationEvent, resolveMemberEvent } from "@/lib/impact-lab/event-store"
 import {
   checkMemberAccess,
@@ -37,6 +40,16 @@ function isTrackOnlyPayload(body: unknown): body is { interests: unknown } {
 }
 
 /**
+ * The row as this account may see it. A row is matched by address, and an
+ * account that never proved the address may hold someone else's: the phone
+ * number stays out for it.
+ */
+async function shownProfile(row: ImpactLabParticipant, account: { userId: string; email: string }) {
+  const profile = toMemberProfile(row)
+  return (await isAddressProven(account.userId, account.email)) ? profile : { ...profile, phone: null }
+}
+
+/**
  * A member's own hackathon matching profile for their event, matched by
  * session email. GET/PUT operate on a row the admin Luma import created (or
  * a self-registration created); POST lets a signed-in member create that row
@@ -50,6 +63,7 @@ export async function GET(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(new URL(request.url).searchParams.get("cohort"))
   )
   if (!memberEvent) {
@@ -66,7 +80,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     success: true,
     registered: true,
-    profile: toMemberProfile(row),
+    profile: await shownProfile(row, check),
     eventName: memberEvent.name,
     eventCohort: memberEvent.cohort,
   })
@@ -89,6 +103,7 @@ export async function PUT(request: NextRequest) {
 
   const memberEvent = await resolveMemberEvent(
     check.email,
+    check.userId,
     validCohort(new URL(request.url).searchParams.get("cohort"))
   )
   if (!memberEvent) {
@@ -104,6 +119,17 @@ export async function PUT(request: NextRequest) {
 
   const closed = await guardClosedCohort(memberEvent.cohort)
   if (closed) return closed
+
+  if (!(await isAddressProven(check.userId, check.email))) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Confirm your email address to change this profile. Open claudekenya.org/verify-email.",
+        code: "EMAIL_UNVERIFIED",
+      },
+      { status: 403 }
+    )
+  }
 
   let body: unknown
   try {
@@ -143,7 +169,7 @@ export async function PUT(request: NextRequest) {
   return NextResponse.json({
     success: true,
     message: "Profile saved.",
-    profile: toMemberProfile(updated),
+    profile: await shownProfile(updated, check),
   })
 }
 
@@ -191,6 +217,15 @@ export async function POST(request: NextRequest) {
   const closed = await guardClosedCohort(openEvent.cohort)
   if (closed) return closed
 
+  // Below, a row already under this address is handed back. At a solo event
+  // that is one person's record, so the address has to be proven.
+  if (formatForCohort(openEvent.cohort).shortEntry && !(await isAddressProven(check.userId, check.email))) {
+    return NextResponse.json(
+      { success: false, error: "Please confirm your email address first.", code: "EMAIL_UNVERIFIED" },
+      { status: 403 }
+    )
+  }
+
   let body: unknown
   try {
     body = await request.json()
@@ -214,7 +249,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       alreadyRegistered: true,
-      profile: toMemberProfile(existing),
+      profile: await shownProfile(existing, check),
     })
   }
 
@@ -232,7 +267,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           success: true,
           alreadyRegistered: true,
-          profile: toMemberProfile(row),
+          profile: await shownProfile(row, check),
         })
       }
     }

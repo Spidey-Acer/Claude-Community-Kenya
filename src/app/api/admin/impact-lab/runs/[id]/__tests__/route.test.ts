@@ -934,3 +934,24 @@ describe("PATCH /api/admin/impact-lab/runs/[id] — addTeam", () => {
     expect(prisma.$transaction).not.toHaveBeenCalled()
   })
 })
+
+describe("entry opening time", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(prisma.impactLabMatchRun.findUnique).mockResolvedValue({ id: "run-1", cohort: "c", result: {} } as never)
+  })
+
+  it.each([
+    ["2026-12-31T17:00:00+03:00", new Date("2026-12-31T14:00:00Z")],
+    [null, null],
+  ])("saves %s", async (sent, stored) => {
+    const response = await PATCH(patchRequest({ submissionsOpenAt: sent }), { params: Promise.resolve({ id: "run-1" }) })
+    expect(response.status).toBe(200)
+    expect(prisma.impactLabMatchRun.update).toHaveBeenCalledWith({ where: { id: "run-1" }, data: { submissionsOpenAt: stored } })
+  })
+
+  it("refuses a time with no offset", async () => {
+    const response = await PATCH(patchRequest({ submissionsOpenAt: "2026-12-31T17:00" }), { params: Promise.resolve({ id: "run-1" }) })
+    expect(response.status).toBe(400)
+  })
+})

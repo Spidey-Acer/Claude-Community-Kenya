@@ -234,7 +234,7 @@ export function CorrectionPanel({ cohort }: { cohort: string }) {
         </ul>
       </div>
 
-      <AnnouncementSelector eligibleTeams={eligibleWinners} tracks={tracks} onChange={setSelection} />
+      <AnnouncementSelector cohort={cohort} eligibleTeams={eligibleWinners} tracks={tracks} onChange={setSelection} />
 
       {proposedSummary && (
         <div className="lab-warn">

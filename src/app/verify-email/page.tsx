@@ -2,16 +2,21 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/karibu/AuthShell";
 import { FormAlert } from "@/components/karibu/auth-form";
 import { Button } from "@/components/karibu/kit";
+import { leaveFor, safeCallback, withCallback } from "@/lib/guest/links";
 
-type Status = "verifying" | "success" | "error";
+type Status = "verifying" | "success" | "error" | "sign-in";
 
 function VerifyInner() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
+  const callback = safeCallback(searchParams.get("callbackUrl"));
+  const { status: session } = useSession();
+  const [resend, setResend] = useState<{ sending: boolean; ok?: string; error?: string }>({ sending: false });
   const [status, setStatus] = useState<Status>("verifying");
   const [error, setError] = useState<string>("");
   const ranRef = useRef(false);
@@ -23,7 +28,6 @@ function VerifyInner() {
     if (!token) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot guarded by ranRef
       setStatus("error");
-      setError("Missing verification token.");
       return;
     }
 
@@ -37,6 +41,10 @@ function VerifyInner() {
           body: JSON.stringify({ token }),
         });
         const json = await res.json();
+        if (res.status === 401) {
+          setStatus("sign-in");
+          return;
+        }
         if (!res.ok || !json.success) {
           setStatus("error");
           setError(json.error || "Verification failed.");
@@ -50,14 +58,46 @@ function VerifyInner() {
     })();
   }, [token]);
 
+  async function sendNewLink() {
+    setResend({ sending: true });
+    try {
+      const { csrfToken } = await (await fetch("/api/csrf-token")).json();
+      const res = await fetch("/api/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({ callbackUrl: callback ?? undefined }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setResend({ sending: false, error: json.error || "We could not send it, try again later." });
+        return;
+      }
+      setResend({ sending: false, ok: json.message });
+    } catch {
+      setResend({ sending: false, error: "We could not send it, try again later." });
+    }
+  }
+
   const heading =
-    status === "verifying" ? "Verifying your email" : status === "success" ? "Email verified" : "Verification failed";
+    status === "verifying"
+      ? "Confirming your email"
+      : status === "sign-in"
+        ? "Sign in to finish"
+        : status === "success"
+        ? "Email confirmed"
+        : token
+          ? "That link did not work"
+          : "Confirm your email";
   const lead =
     status === "verifying"
       ? "Hold on while we confirm your address."
-      : status === "success"
+      : status === "sign-in"
+        ? "Then your email is confirmed."
+        : status === "success"
         ? "Thanks for confirming. You're all set."
-        : "Something went wrong with the link.";
+        : token
+          ? "Something went wrong with the link."
+          : "We can send you a link.";
 
   return (
     <AuthShell heading={heading} lead={lead}>
@@ -74,12 +114,30 @@ function VerifyInner() {
           </p>
         )}
 
+        {status === "sign-in" && (
+          <>
+            <p className="font-inter text-body text-ink">
+              Use the password you chose when you created the account. If you did not create it, reset the password
+              first.
+            </p>
+            <Button
+              href={withCallback("/login", withCallback(`/verify-email?token=${encodeURIComponent(token)}`, callback))}
+              className="w-full"
+            >
+              Sign in
+            </Button>
+            <Button href="/forgot-password" variant="outline" className="w-full">
+              Reset password
+            </Button>
+          </>
+        )}
+
         {status === "success" && (
           <>
             <CheckCircle2 aria-hidden="true" className="size-8 text-clay" />
             <p className="font-inter text-body text-ink">Your email address has been confirmed.</p>
-            <Button href="/dashboard" className="w-full">
-              Go to dashboard
+            <Button onClick={() => leaveFor(callback, "/dashboard", window.location)} className="w-full">
+              Continue
             </Button>
           </>
         )}
@@ -88,11 +146,28 @@ function VerifyInner() {
           <>
             <FormAlert message={error} />
             <p className="font-inter text-small text-ink-soft">
-              If your link expired, sign in and request a new verification email from your dashboard.
+              A link works once, for 24 hours. If you already confirmed, just sign in. If not, sign in and ask for a new
+              link.
             </p>
-            <Button href="/login" variant="outline" className="w-full">
-              Sign in
-            </Button>
+            {session === "authenticated" ? (
+              <>
+                <FormAlert message={resend.error ?? null} />
+                {resend.ok ? (
+                  <p role="status" className="font-inter text-small text-ink">
+                    {resend.ok}
+                  </p>
+                ) : (
+                  <Button onClick={sendNewLink} loading={resend.sending} className="w-full">
+                    Send a new link
+                  </Button>
+                )}
+              </>
+            ) : (
+              // Signing in from here comes back to this page, where the new link can be asked for.
+              <Button href={withCallback("/login", withCallback("/verify-email", callback))} variant="outline" className="w-full">
+                Sign in
+              </Button>
+            )}
           </>
         )}
       </div>

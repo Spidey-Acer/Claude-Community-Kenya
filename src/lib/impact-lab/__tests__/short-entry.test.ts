@@ -55,6 +55,17 @@ describe("entryState", () => {
   ] as const)("%s closing at %s is %s", (status, closeAt, expected) => {
     expect(entryState({ status }, closeAt, now)).toBe(expected)
   })
+
+  const after = new Date("2026-12-31T18:01:00Z")
+  it.each([
+    ["LIVE", null, after, "not_open"],
+    ["LIVE", null, now, "open"],
+    ["LIVE", null, before, "open"],
+    ["LIVE", before, after, "closed"],
+    ["CLOSED", null, after, "closed"],
+  ] as const)("%s closing at %s and opening at %s is %s", (status, closeAt, openAt, expected) => {
+    expect(entryState({ status }, closeAt, now, openAt)).toBe(expected)
+  })
 })
 
 describe("retryWhenBusy", () => {

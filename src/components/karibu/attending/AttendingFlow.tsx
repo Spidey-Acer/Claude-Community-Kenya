@@ -1,22 +1,21 @@
 "use client"
 
 /**
- * The attending-card flow: find me, type a name, choose a photo, preview, share.
+ * The attending-card flow: type a name, choose a photo, preview, share. Who may
+ * reach it is decided by the page on the server.
  *
  * The name and the photo live only in this component's memory and are drawn on
- * a local canvas. This file makes no network calls (a test scans it); the only
- * request in the flow is the email lookup inside LookupForm.
+ * a local canvas. This file makes no network calls (a test scans it).
  */
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { CARD_SIZES, MAX_NAME_LENGTH, buildCaption, type CardContent, type CardSize, type PhotoTransform } from "@/lib/attending/card-layout"
-import { decodePhoto, drawCard, loadCardFonts, renderCardBlob, type CardFonts } from "@/lib/attending/compose-card"
+import { decodePhoto, loadCardFonts, renderCardBlob, type CardFonts } from "@/lib/attending/compose-card"
 import { DISPLAY_FONT_CLASS } from "@/lib/attending/display-font"
-import { LookupForm } from "./LookupForm"
+import { designs } from "@/lib/attending/card-designs"
 import { ShareButtons } from "./ShareButtons"
 
 export interface AttendingFlowProps {
-  slug: string
   eventTitle: string
   city: string
   dateLabel: string
@@ -29,8 +28,9 @@ const INPUT =
   "w-full rounded-lg border border-sand-2 bg-paper-card px-3 py-2.5 font-inter text-sm text-ink placeholder:text-ink-muted focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20"
 
 export function AttendingFlow(props: AttendingFlowProps) {
-  const { slug, eventTitle, city, dateLabel, infoLine, eventUrl } = props
-  const [found, setFound] = useState(false)
+  const { eventTitle, city, dateLabel, infoLine, eventUrl } = props
+  const [designId, setDesignId] = useState(designs[0].id)
+  const design = designs.find((d) => d.id === designId) ?? designs[0]
   const [name, setName] = useState("")
   const [photo, setPhoto] = useState<ImageBitmap | null>(null)
   const [transform, setTransform] = useState<PhotoTransform>(NO_ZOOM)
@@ -44,7 +44,6 @@ export function AttendingFlow(props: AttendingFlowProps) {
   const content: CardContent = { eventTitle, name: name.trim() || "Your name", infoLine, eventUrl }
 
   useEffect(() => {
-    if (!found) return
     const resolved: CardFonts = {
       display: getComputedStyle(displayProbe.current!).fontFamily || "serif",
       body: getComputedStyle(bodyProbe.current!).fontFamily || "sans-serif",
@@ -53,7 +52,7 @@ export function AttendingFlow(props: AttendingFlowProps) {
     loadCardFonts(resolved)
       .catch(() => undefined)
       .then(() => setFonts(resolved))
-  }, [found])
+  }, [])
 
   // Free the decoded bitmap when it is replaced and when the component unmounts.
   useEffect(() => () => photo?.close(), [photo])
@@ -64,7 +63,7 @@ export function AttendingFlow(props: AttendingFlowProps) {
     if (!canvas || !ctx || !fonts) return
     canvas.width = CARD_SIZES[size].width
     canvas.height = CARD_SIZES[size].height
-    drawCard(ctx, size, content, fonts, photo, transform)
+    design.draw(ctx, size, content, fonts, photo, transform)
   })
 
   async function choosePhoto(file: File | undefined) {
@@ -81,20 +80,28 @@ export function AttendingFlow(props: AttendingFlowProps) {
   const getCardBlob = useCallback(
     () => {
       if (!fonts) return Promise.reject(new Error("Card fonts are not ready"))
-      return renderCardBlob(size, content, fonts, photo, transform)
+      return renderCardBlob(size, content, fonts, photo, transform, design.draw)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `content` is rebuilt from the listed fields every render
-    [size, eventTitle, name, infoLine, eventUrl, fonts, photo, transform],
+    [size, eventTitle, name, infoLine, eventUrl, fonts, photo, transform, design],
   )
-
-  if (!found) return <LookupForm slug={slug} onFound={() => setFound(true)} />
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
       <span ref={displayProbe} className={`sr-only ${DISPLAY_FONT_CLASS}`} aria-hidden>.</span>
       <span ref={bodyProbe} className="sr-only font-inter" aria-hidden>.</span>
       <div className="space-y-5">
-        <p className="font-inter text-body text-ink">Found you. Make your card.</p>
+        {designs.length > 1 && (
+          <fieldset className="flex flex-wrap gap-4 font-inter text-small text-ink">
+            <legend className="mb-1 font-semibold">Design</legend>
+            {designs.map((option) => (
+              <label key={option.id} className="flex min-h-11 items-center gap-2">
+                <input type="radio" name="card-design" checked={design.id === option.id} onChange={() => setDesignId(option.id)} />
+                {option.name}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <label className="block space-y-1.5">
           <span className="font-inter text-small font-semibold text-ink">Name to print on the card</span>
           <input
@@ -153,9 +160,9 @@ interface PhotoControlsProps {
 }
 
 /** Zoom and pan sliders: how the photo sits inside the circle. */
-function PhotoControls({ transform, onChange }: PhotoControlsProps) {
+export function PhotoControls({ transform, onChange }: PhotoControlsProps) {
   const slider = (label: string, key: keyof PhotoTransform, min: number, max: number, step: number) => (
-    <label className="flex items-center gap-3 font-inter text-small text-ink">
+    <label className="flex min-h-11 items-center gap-3 font-inter text-small text-ink">
       <span className="w-14">{label}</span>
       <input
         type="range"
