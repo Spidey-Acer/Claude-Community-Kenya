@@ -34,7 +34,7 @@ export default async function Image({ params }: { params: Promise<{ cohort: stri
   const eventName = recap?.event.name ?? "Impact Lab"
   const headline = recap?.champion?.projectName ?? "The results are in"
   const sub = recap
-    ? `${recap.numbers.teamsFormed} teams · ${recap.numbers.projectsSubmitted} projects · ${recap.numbers.tracksCount} tracks`
+    ? `${recap.numbers.teamsFormed} teams · ${recap.numbers.projectsSubmitted} projects${recap.numbers.tracksCount > 0 ? ` · ${recap.numbers.tracksCount} tracks` : ""}`
     : "Claude Community Kenya"
   const displayFamily = fonts.some((f) => f.name === DISPLAY) ? DISPLAY : SANS
 

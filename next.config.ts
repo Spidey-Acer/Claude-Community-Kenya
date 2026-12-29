@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     // The start page shows a picture only if its file is there. "*" stands for [slug].
     "/events/*/start": ["./public/images/guides/finale-start/*"],
+    // A team's own page and its pictures: the page loads its preview picture's
+    // code, so it needs sharp as well.
+    "/impact-lab/results/**": ["./node_modules/@img/**"],
     "/api/showcase/media/finalize": ["./node_modules/@img/**"],
     "/api/admin/photos/finalize": ["./node_modules/@img/**"],
     "/api/admin/photos/presign": ["./node_modules/@img/**"],
