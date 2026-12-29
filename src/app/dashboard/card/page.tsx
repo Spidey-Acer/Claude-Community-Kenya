@@ -20,7 +20,6 @@ import { loadAccount } from "@/lib/member/account"
 import { findCardEvent } from "@/lib/member/guest-night"
 import { CONFIRM_PATH, NOT_LISTED } from "@/lib/member/guest-view"
 import { VerifyEmailBanner } from "../VerifyEmailBanner"
-import { CARD_FONT_VARIABLES } from "./card-fonts"
 
 export const dynamic = "force-dynamic"
 
@@ -39,7 +38,7 @@ export default async function CardPage() {
   const dateLabel = event ? formatCardDate(event.date) : ""
 
   return (
-    <div className={`${CARD_FONT_VARIABLES} pb-14 pt-6 sm:pt-10`}>
+    <div className="pb-14 pt-6 sm:pt-10">
       <div className={`${WRAP} space-y-6`}>
         <header className="space-y-2">
           <h1 className="break-words font-display text-title-sm text-ink">

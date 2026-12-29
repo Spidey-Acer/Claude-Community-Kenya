@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { CARD_SIZES, MAX_NAME_LENGTH, buildCaption, type CardContent, type CardSize, type PhotoTransform } from "@/lib/attending/card-layout"
 import { decodePhoto, loadCardFonts, renderCardBlob, type CardFonts } from "@/lib/attending/compose-card"
 import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "@/lib/attending/display-font"
+import { photoProblem } from "@/lib/attending/photo-problem"
 import { designs } from "@/lib/attending/card-designs"
 import { ShareButtons } from "./ShareButtons"
 
@@ -73,7 +74,7 @@ export function AttendingFlow(props: AttendingFlowProps) {
       setPhoto(await decodePhoto(file))
       setTransform(NO_ZOOM)
     } catch {
-      setPhotoError("We could not read that picture. Try a JPG or PNG.")
+      setPhotoError(await photoProblem(file))
     }
   }
 
@@ -163,7 +164,7 @@ interface PhotoControlsProps {
 export function PhotoControls({ transform, onChange }: PhotoControlsProps) {
   const slider = (label: string, key: keyof PhotoTransform, min: number, max: number, step: number) => (
     <label className="flex min-h-11 items-center gap-3 font-inter text-small text-ink">
-      <span className="w-14">{label}</span>
+      <span className="w-28 shrink-0">{label}</span>
       <input
         type="range"
         min={min}
@@ -171,7 +172,7 @@ export function PhotoControls({ transform, onChange }: PhotoControlsProps) {
         step={step}
         value={transform[key]}
         onChange={(event) => onChange({ ...transform, [key]: Number(event.target.value) })}
-        className="flex-1"
+        className="min-w-0 flex-1 accent-clay"
       />
     </label>
   )

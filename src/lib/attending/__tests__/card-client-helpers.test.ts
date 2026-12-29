@@ -8,13 +8,9 @@ const ROOT = process.cwd()
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8")
 
 describe("card fonts", () => {
-  it("the card page provides the two faces the probes read, apart from the site's own", () => {
-    const fonts = read("src/app/dashboard/card/card-fonts.ts")
-    expect(fonts).toMatch(/Fraunces\(\{[^}]*variable: "--font-card-display"/)
-    expect(fonts).toMatch(/Inter\(\{[^}]*variable: "--font-card-body"/)
-    expect(CARD_DISPLAY_CLASS).toContain("var(--font-card-display)")
-    expect(CARD_BODY_CLASS).toContain("var(--font-card-body)")
-    expect(read("src/app/dashboard/card/page.tsx")).toContain("${CARD_FONT_VARIABLES}")
+  it("the card is drawn in the site's own faces, read by the two probes", () => {
+    expect(CARD_DISPLAY_CLASS).toBe("font-display")
+    expect(CARD_BODY_CLASS).toBe("font-inter")
     for (const flow of ["AttendingFlow", "ClothFlow"]) {
       const source = read(`src/components/karibu/attending/${flow}.tsx`)
       expect(source).toMatch(/ref=\{displayProbe\} className=\{`sr-only \$\{CARD_DISPLAY_CLASS\}`\}/)

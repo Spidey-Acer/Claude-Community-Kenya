@@ -13,7 +13,7 @@ const DATE = "31 December 2026"
 const TIME = "Thursday, 5 PM till 8 AM"
 const PLACE = "Hackhouse Africa, Nairobi"
 const HEADING = `I’m attending   ·   ${TITLE}`
-const SIGNATURE = `Doors 4 PM   ·   ${WORDMARK}`
+const SIGNATURE = `Doors 4 PM · ${WORDMARK}`
 
 type Ctx = CanvasRenderingContext2D
 export interface ClothCard {
@@ -34,8 +34,8 @@ export async function loadClothFonts(fonts: CardFonts, card: ClothCard) {
   // A phone without Arial or Times refuses the fallback faces; the real ones still load.
   await Promise.allSettled([
     document.fonts.load(`750 120px ${fonts.display}`, card.name + initials(card.name) + DATE),
-    document.fonts.load(`600 64px ${fonts.display}`, card.line),
-    document.fonts.load(`600 44px ${fonts.body}`, [HEADING, TIME, PLACE, SIGNATURE].join(" ")),
+    document.fonts.load(`600 64px ${fonts.display}`, card.line + HEADING),
+    document.fonts.load(`600 44px ${fonts.body}`, [TIME, PLACE, SIGNATURE].join(" ")),
   ])
   await document.fonts.ready
 }
@@ -66,9 +66,9 @@ function footer(ctx: Ctx, fonts: CardFonts, art: Art, globe: ImageBitmap) {
   ctx.drawImage(globe, mark.x, mark.y, mark.size, mark.size)
   const row = (offset: number, height: number) => ({ x: x - width / 2, y: cy + offset - height / 2, width, height })
   typeset(ctx, fonts.display, 750, 66, DATE, row(-66, 68))
-  typeset(ctx, fonts.body, 600, 42, TIME, row(6, 56))
-  typeset(ctx, fonts.body, 600, 44, PLACE, row(71, 54))
-  typeset(ctx, fonts.body, 600, 35, SIGNATURE, layout.signature, 0.6)
+  typeset(ctx, fonts.body, 600, 37, TIME, row(6, 56))
+  typeset(ctx, fonts.body, 600, 37, PLACE, row(71, 54))
+  typeset(ctx, fonts.body, 600, 32, SIGNATURE, layout.signature)
   qr(ctx, layout.qr.x, layout.qr.y)
 }
 
@@ -115,7 +115,7 @@ export function drawClothCard(ctx: Ctx, card: ClothCard, fonts: CardFonts, globe
   const message = { ...saying, x: saying.x + inset, width: saying.width - inset * 2 }
   typeset(ctx, fonts.display, 600, 70, line, message, line.length > 28 ? 0 : 0.8)
   band(ctx, event, pairs.event)
-  typeset(ctx, fonts.body, 600, kanga ? 38 : 42, HEADING, { ...event, x: 540 - width / 2, width })
+  typeset(ctx, fonts.display, 600, kanga ? 40 : 44, HEADING, { ...event, x: 540 - width / 2, width })
   if (kanga && pairs.event.background === pairs.field.background) {
     ctx.fillStyle = pairs.field.text
     ctx.fillRect(event.x + 24, event.y + event.height - 3, event.width - 48, 3)
