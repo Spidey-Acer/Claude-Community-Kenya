@@ -6,7 +6,6 @@ import type { CardLine } from "./card-lines"
 import { CLOTH_MIXES, ink, ivory, type ClothDesign } from "./cloth-colours"
 import { CLOTH_HEIGHTS, clothLayout, fitName, type Box, type ClothSize } from "./cloth-layout"
 import { defaultTransform, drawCloth, drawKanga, type Art } from "./cloth-art"
-import { QR_MODULE, QR_ROWS, QR_SIZE } from "./card-qr"
 
 const TITLE = "Claude Impact Lab: Season Finale"
 const DATE = "31 December 2026"
@@ -46,17 +45,6 @@ function band(ctx: Ctx, box: Box, pair: { text: string; background: string }) {
   ctx.fillStyle = pair.text
 }
 
-function qr(ctx: Ctx, x: number, y: number) {
-  ctx.fillStyle = ivory
-  ctx.fillRect(x, y, QR_SIZE, QR_SIZE)
-  ctx.fillStyle = ink
-  QR_ROWS.forEach((row, i) => {
-    for (let j = 0; j < row.length; j++) {
-      if (row[j] === "1") ctx.fillRect(x + (j + 4) * QR_MODULE, y + (i + 4) * QR_MODULE, QR_MODULE, QR_MODULE)
-    }
-  })
-}
-
 function footer(ctx: Ctx, fonts: CardFonts, art: Art, globe: ImageBitmap) {
   const { layout, mix } = art
   const box = layout.footer
@@ -65,11 +53,10 @@ function footer(ctx: Ctx, fonts: CardFonts, art: Art, globe: ImageBitmap) {
   const mark = layout.globe
   ctx.drawImage(globe, mark.x, mark.y, mark.size, mark.size)
   const row = (offset: number, height: number) => ({ x: x - width / 2, y: cy + offset - height / 2, width, height })
-  typeset(ctx, fonts.display, 750, 66, DATE, row(-66, 68))
-  typeset(ctx, fonts.body, 600, 37, TIME, row(6, 56))
-  typeset(ctx, fonts.body, 600, 37, PLACE, row(71, 54))
+  typeset(ctx, fonts.display, 750, 80, DATE, row(-62, 88))
+  typeset(ctx, fonts.body, 600, 46, TIME, row(20, 58))
+  typeset(ctx, fonts.body, 600, 46, PLACE, row(82, 58))
   typeset(ctx, fonts.body, 600, 32, SIGNATURE, layout.signature)
-  qr(ctx, layout.qr.x, layout.qr.y)
 }
 
 /** Preview on a fresh 1080-wide context after loadClothFonts. Pass the complete official PNG bitmap. */

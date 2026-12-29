@@ -6,7 +6,7 @@ export async function photoProblem(file: File): Promise<string> {
   } catch {
     return "Your phone did not hand over that photo. If it is only online, in Google Photos for example, save it to your phone first."
   }
-  if (/ftyp(heic|heix|hevc|heim|heis|mif1|msf1)/.test(head) || /\.hei[cf]$/i.test(file.name)) {
+  if (/ftyp(heic|heix|hevc|heim|heis)/.test(head) || (/ftyp(mif1|msf1)/.test(head) && !head.includes("avif")) || /\.hei[cf]$/i.test(file.name)) {
     return "That photo is in the HEIC format, which this browser cannot open. Take a screenshot of the photo and choose the screenshot."
   }
   return "We could not open that picture. Choose another one, or a screenshot of it."
