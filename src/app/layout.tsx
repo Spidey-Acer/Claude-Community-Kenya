@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, IBM_Plex_Sans, Fraunces, Inter } from "next/font/google";
+import { JetBrains_Mono, IBM_Plex_Sans, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { WebVitals } from "@/components/WebVitals";
@@ -32,28 +33,32 @@ const ibmPlexSans = IBM_Plex_Sans({
   display: "swap",
 });
 
-// Upright Fraunces and Inter are on every public page, so only they preload.
-const fraunces = Fraunces({
+// Headlines and text are on every public page, so only they preload.
+const spaceGrotesk = Space_Grotesk({
   variable: "--font-display",
   subsets: ["latin"],
-  axes: ["SOFT", "opsz"],
   display: "swap",
 });
 
-// The italic (150 KB) is for the desktop band and the quotes on the home page.
-// It is its own face so that a page which shows neither never downloads it.
-const frauncesItalic = Fraunces({
+// Text: Monaspace Neon (SIL Open Font License), cut down to Latin letters.
+// The variable keeps its old name, which every page's text style reads.
+const neon = localFont({
+  variable: "--font-inter",
+  src: [
+    { path: "./fonts/monaspice-neon-Regular.woff", weight: "400", style: "normal" },
+    { path: "./fonts/monaspice-neon-Medium.woff", weight: "500", style: "normal" },
+    { path: "./fonts/monaspice-neon-Bold.woff", weight: "600 700", style: "normal" },
+  ],
+  adjustFontFallback: false,
+  display: "swap",
+});
+
+// For quotes only, so a page without one never downloads it.
+const neonItalic = localFont({
   preload: false,
   variable: "--font-display-italic",
-  subsets: ["latin"],
-  style: "italic",
-  axes: ["SOFT", "opsz"],
-  display: "swap",
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
+  src: [{ path: "./fonts/monaspice-neon-Italic.woff", weight: "400 700", style: "italic" }],
+  adjustFontFallback: false,
   display: "swap",
 });
 
@@ -142,7 +147,7 @@ const jsonLd = {
   "@type": "Organization",
   name: "Claude Community Kenya",
   url: "https://www.claudekenya.org",
-  logo: "https://www.claudekenya.org/images/cck-logo.webp",
+  logo: "https://www.claudekenya.org/images/cck-globe.webp",
   description:
     SITE_SELF_DESCRIPTION,
   sameAs: [SOCIAL_LINKS.twitter, SOCIAL_LINKS.discord, SOCIAL_LINKS.linkedin, SOCIAL_LINKS.instagram],
@@ -256,7 +261,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark persona-pro ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${fraunces.variable} ${frauncesItalic.variable} ${inter.variable}`}
+      className={`dark persona-pro ${jetbrainsMono.variable} ${ibmPlexSans.variable} ${spaceGrotesk.variable} ${neonItalic.variable} ${neon.variable}`}
     >
       <head>
         <script
@@ -271,7 +276,7 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){document.documentElement.classList.add('js');try{var t=localStorage.getItem('cck-theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();",
+              "(function(){document.documentElement.classList.add('js');try{var t=localStorage.getItem('cck-theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}var s=localStorage.getItem('cck-text');if(s==='small'||s==='large'){document.documentElement.setAttribute('data-text',s);}}catch(e){}})();",
           }}
         />
       </head>

@@ -4,7 +4,7 @@
 
 .month { display: grid; gap: 1.5rem var(--gutter); padding-block: clamp(2rem, 4vw, 3.25rem); grid-template-columns: minmax(0, 1fr); }
 .month + .month { border-top: 1px solid var(--sand-2); }
-.label { font: 500 1.25rem/1.2 var(--font-display), Georgia, serif; letter-spacing: -.02em; color: var(--ink-soft); }
+.label { font: 500 1.25rem/1.2 var(--font-display), ui-sans-serif, sans-serif; letter-spacing: -.02em; color: var(--ink-soft); }
 .items { display: grid; gap: 2rem var(--gutter); align-items: start; grid-template-columns: minmax(0, 1fr); }
 .earlier { width: 100%; }
 

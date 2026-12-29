@@ -3,7 +3,7 @@
 .photo { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .words { padding: .75rem .8rem .85rem; }
 .words p { font: 400 .875rem/1.4 var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
-.title { display: block; margin-bottom: .35rem; font: 500 clamp(1rem, 9.5cqi, 1.35rem)/1.1 var(--font-display), Georgia, serif; letter-spacing: -.025em; text-wrap: balance; }
+.title { display: block; margin-bottom: .35rem; font: 500 clamp(1rem, 9.5cqi, 1.35rem)/1.1 var(--font-display), ui-sans-serif, sans-serif; letter-spacing: -.025em; text-wrap: balance; }
 .printed .words { display: flex; flex: 1; flex-direction: column; justify-content: space-between; }
 .printed .title { font-size: clamp(1rem, 11.5cqi, 1.95rem); line-height: 1.04; letter-spacing: -.035em; }
 .page { position: absolute; inset: 9% 7% 9% auto; width: 60%; background: repeating-linear-gradient(color-mix(in srgb, var(--print) 72%, var(--shade)) 0 1px, transparent 1px 1.35rem); }

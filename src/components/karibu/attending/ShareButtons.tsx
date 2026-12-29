@@ -103,7 +103,7 @@ export function ShareButtons({ getCardBlob, caption, eventUrl, fileName = FILE_N
       <p className="font-inter text-small text-ink-soft">
         Download your card first, then attach it to your post.
       </p>
-      <p className="font-inter text-small text-ink-muted">Suggested caption: {caption}</p>
+      <p className="font-inter text-small text-ink-muted [overflow-wrap:anywhere]">Suggested caption: {caption}</p>
       {status && (
         <p role="status" className="font-inter text-small text-ink-soft">
           {status}

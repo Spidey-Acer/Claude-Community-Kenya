@@ -56,7 +56,7 @@ export function HeaderMemberMenu({ name }: { name: string | null | undefined }) 
         {initialsOf(name)}
       </button>
       {open && (
-        <ul id="member-menu" className="absolute right-0 top-[calc(100%+0.5rem)] w-52 overflow-hidden rounded-card border border-sand bg-paper-card py-1 shadow-lg">
+        <ul id="member-menu" data-panel className="absolute right-0 top-[calc(100%+0.5rem)] w-52 overflow-hidden rounded-card border border-sand bg-paper-card py-1 shadow-lg">
           <li><Link href="/dashboard" onClick={() => setOpenOn(null)} className={ITEM}>Dashboard</Link></li>
           <li><Link href="/dashboard#projects" onClick={() => setOpenOn(null)} className={ITEM}>My projects</Link></li>
           <li className="border-t border-sand">

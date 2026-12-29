@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { SiteImage } from "@/components/karibu/kit/SiteImage";
+import { GlobeMark } from "@/components/karibu/GlobeMark";
 import { KaribuConversation } from "./KaribuConversation";
 import { KaribuSkipButton } from "./KaribuSkipButton";
 import { FOCUSABLE_SELECTOR, handleTrapKeyDown } from "./focus-trap";
@@ -101,14 +101,7 @@ export function KaribuModal() {
           >
             <div className="flex justify-between items-center px-5 py-3.5 border-b border-white/5">
               <div className="flex items-center gap-2">
-                <SiteImage
-                  fallback={false}
-                  src="/images/cck-logo-wordmark.webp"
-                  alt="Claude Community Kenya"
-                  width={24}
-                  height={24}
-                  className="rounded"
-                />
+                <GlobeMark size={24} />
                 <span className="font-sans text-sm text-text-primary font-medium">
                   Claude Community Kenya
                 </span>

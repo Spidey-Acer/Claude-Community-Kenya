@@ -16,7 +16,7 @@ export function YoursTabs({ tabs }: { tabs: { key: string; label: string; count:
 
   return (
     <>
-      <div role="tablist" aria-label="Yours" onKeyDown={onKeyDown} className="mb-3 flex gap-1 rounded-card bg-paper-alt p-1">
+      <div role="tablist" aria-label="Yours" onKeyDown={onKeyDown} className="mb-3 flex gap-1 overflow-x-auto rounded-card bg-paper-alt p-1">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -27,7 +27,7 @@ export function YoursTabs({ tabs }: { tabs: { key: string; label: string; count:
             aria-controls={`yours-panel-${t.key}`}
             tabIndex={active === t.key ? 0 : -1}
             onClick={() => setActive(t.key)}
-            className={`min-h-11 min-w-0 flex-auto rounded-ctl px-1.5 font-inter text-small font-semibold transition-colors ${
+            className={`min-h-11 shrink-0 grow whitespace-nowrap rounded-ctl px-1.5 font-inter text-small font-semibold transition-colors ${
               active === t.key ? "bg-paper-card text-ink shadow-sm" : "text-ink-muted hover:text-ink"
             }`}
           >

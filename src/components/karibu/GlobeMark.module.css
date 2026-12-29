@@ -1,0 +1,11 @@
+.mark { position: relative; display: block; flex: none; }
+.turn { position: absolute; inset: 0; opacity: 0; }
+/* One turn when a page opens, then it rests with Nairobi in front. */
+@media (prefers-reduced-motion: no-preference) {
+  .turn {
+    background: url("/images/cck-globe-turn.webp") 0 0 / 6000% 100% no-repeat;
+    animation: turn 4.8s steps(60, jump-none) .5s, show 4.8s .5s;
+  }
+}
+@keyframes turn { to { background-position: 100% 0; } }
+@keyframes show { from, to { opacity: 1; } }

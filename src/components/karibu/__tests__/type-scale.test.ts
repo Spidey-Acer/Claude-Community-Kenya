@@ -28,11 +28,11 @@ describe("figures", () => {
 
 describe("type scale", () => {
   it.each([
-    ["--text-display", "34px"], ["--text-title", "26px"], ["--text-subtitle", "19px"],
-    ["--text-body", "16px"], ["--text-small", "14px"], ["--text-caption", "13px"],
+    ["--text-display", "1.875rem"], ["--text-title", "1.4375rem"], ["--text-subtitle", "1.0625rem"],
+    ["--text-body", ".90625rem"], ["--text-small", "max(13px, .84375rem)"], ["--text-caption", "max(13px, .8125rem)"],
     ["--radius-ctl", "8px"], ["--radius-card", "12px"], ["--radius-panel", "20px"],
   ])("globals.css defines %s as %s", (name, value) => {
-    expect(css).toMatch(new RegExp(`${name}:\\s*${value}`));
+    expect(css).toContain(`${name}: ${value};`);
   });
 
   it("kit class strings carry no arbitrary text size, no uppercase, no newsreader", () => {
