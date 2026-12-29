@@ -232,7 +232,7 @@
   /* ─── Karibu rebuilt: shared size scale (phone first) ───
    * Utilities: text-display|title|subtitle|body|small|caption (+ -sm / -lg
    * steps), rounded-ctl|card|panel, h-ctl|h-header|h-tabs. In rem, so the
-   * reader's own text size counts. Nothing under 13px (.8125rem). */
+   * reader's own text size counts. Nothing under 13px, whatever size is set. */
   --text-display: 1.875rem;
   --text-display--line-height: 1.08;
   --text-display-sm: 2.375rem;
@@ -247,9 +247,9 @@
   --text-subtitle--line-height: 1.3;
   --text-body: .90625rem;
   --text-body--line-height: 1.6;
-  --text-small: .84375rem;
+  --text-small: max(13px, .84375rem);
   --text-small--line-height: 1.45;
-  --text-caption: .8125rem;
+  --text-caption: max(13px, .8125rem);
   --text-caption--line-height: 1.4;
 
   --radius-ctl: 8px;

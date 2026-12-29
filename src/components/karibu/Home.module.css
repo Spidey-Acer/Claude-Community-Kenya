@@ -6,7 +6,8 @@
   background: transparent;
   border-color: rgb(255 255 255 / 18%);
 }
-.header[data-cover] :is(span, a, button) { color: var(--scrim-text); }
+/* Pale over the photo, except in a panel that brings its own paper. */
+.header[data-cover] :is(span, a, button):not([data-panel] *) { color: var(--scrim-text); }
 .header[data-cover] nav :is(a, button):hover { background: rgb(255 255 255 / 13%); border-radius: var(--radius-ctl); }
 .header[data-cover] :focus-visible, .home .hero :focus-visible, .home .join :focus-visible,
 .profile:focus-visible .typeFace { outline-color: var(--scrim-text); }

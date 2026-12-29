@@ -54,7 +54,7 @@ describe("nav-links", () => {
   });
 
   it("offers sign out only to a signed-in visitor", () => {
-    expect(sheetAccountLinks(false)).toEqual([{ label: "Sign in", href: "/login" }]);
+    expect(sheetAccountLinks(false)).toEqual([{ label: "Sign in", href: "/login" }, JOIN_NAV]);
     expect(sheetAccountLinks(true)).toEqual([
       { label: "Dashboard", href: "/dashboard" },
       { label: "Sign out", action: "signOut" },

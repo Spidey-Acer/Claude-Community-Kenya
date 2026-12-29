@@ -50,7 +50,7 @@ export interface SheetAccountLink {
 
 /** Account row(s) at the foot of the menu sheet. */
 export function sheetAccountLinks(isAuthed: boolean): SheetAccountLink[] {
-  if (!isAuthed) return [{ label: "Sign in", href: "/login" }];
+  if (!isAuthed) return [{ label: "Sign in", href: "/login" }, JOIN_NAV];
   return [
     { label: "Dashboard", href: "/dashboard" },
     { label: "Sign out", action: "signOut" },
