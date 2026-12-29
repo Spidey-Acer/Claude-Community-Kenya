@@ -18,6 +18,7 @@ import { ChevronRight, X } from "lucide-react";
 import { SHEET_NAV, isNavActive, sheetAccountLinks } from "@/components/karibu/nav-links";
 import { handleTrapKeyDown } from "@/components/karibu/focus-trap";
 import { KaribuThemeToggle } from "@/components/karibu/KaribuThemeToggle";
+import { TextSize } from "@/components/karibu/TextSize";
 import { BTN_OUTLINE, Button } from "@/components/karibu/kit";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 
@@ -112,6 +113,10 @@ export function KaribuMenuSheet({ open, onClose, returnFocusRef }: KaribuMenuShe
           <div className="flex flex-col gap-2">
             <p className="font-inter text-caption font-semibold text-ink-muted">Appearance</p>
             <KaribuThemeToggle variant="segmented" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="font-inter text-caption font-semibold text-ink-muted">Text size</p>
+            <TextSize variant="segmented" />
           </div>
           {/* Social links share a row; account links get their own row so no label wraps at 360px. */}
           <div className="grid grid-cols-2 gap-2">

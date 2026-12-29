@@ -454,6 +454,10 @@ html {
   scroll-behavior: smooth;
 }
 
+/* The reader's own text size (TextSize.tsx). Text steps are in rem and follow. */
+html[data-text="small"] { font-size: 94%; }
+html[data-text="large"] { font-size: 115%; }
+
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);

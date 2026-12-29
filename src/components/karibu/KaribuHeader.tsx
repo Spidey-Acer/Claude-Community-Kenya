@@ -15,6 +15,7 @@ import { useSession } from "next-auth/react";
 import { JOIN_NAV, PRIMARY_NAV, isNavActive } from "@/components/karibu/nav-links";
 import { NavPending } from "@/components/karibu/NavPending";
 import { KaribuThemeToggle } from "@/components/karibu/KaribuThemeToggle";
+import { TextSize } from "@/components/karibu/TextSize";
 import { WRAP } from "@/components/karibu/kit";
 import { HeaderMemberMenu } from "@/components/member/HeaderMemberMenu";
 
@@ -83,6 +84,7 @@ export function KaribuHeader() {
               Sign in
             </Link>
           )}
+          <TextSize />
           <KaribuThemeToggle />
         </nav>
 
