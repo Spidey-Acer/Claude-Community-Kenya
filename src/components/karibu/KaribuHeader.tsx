@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * KaribuHeader: the 56px top bar. Logo, the community name, Sign in and a
- * compact Join link on phones; from `lg` it also carries the five doors, a sign-in link and the theme toggle (the phone menu sheet, which holds
+ * KaribuHeader: the 56px top bar. Logo, the community name on one line and
+ * Sign in on phones (Join is on the cover and at the foot of the pages); from `lg` it also carries the five doors, a sign-in link and the theme toggle (the phone menu sheet, which holds
  * Appearance, does not exist on desktop). Only Home overlays its cover.
  */
 
@@ -50,7 +50,7 @@ export function KaribuHeader() {
             priority
             className="h-[34px] w-[34px] shrink-0 rounded-full"
           />
-          <span className="min-w-0 font-display text-body font-medium leading-tight text-ink lg:text-subtitle">
+          <span className="min-w-0 truncate font-display text-body font-semibold leading-tight tracking-tight text-ink lg:text-subtitle">
             Claude Community Kenya
           </span>
         </Link>
@@ -87,7 +87,7 @@ export function KaribuHeader() {
         </nav>
 
         {status === "unauthenticated" && (
-          <Link href="/login" className="-mr-1 inline-flex min-h-11 shrink-0 items-center px-1.5 font-inter text-small font-semibold text-ink lg:hidden">
+          <Link href="/login" className="inline-flex h-11 shrink-0 items-center rounded-ctl bg-band-bg px-4 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover lg:hidden">
             Sign in
           </Link>
         )}
@@ -98,7 +98,7 @@ export function KaribuHeader() {
           // Held in place but unseen while the session loads, so a member never sees "Join" flash.
           <Link
             href={JOIN_NAV.href}
-            className={`inline-flex h-11 shrink-0 items-center rounded-ctl bg-band-bg px-4 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover ${status === "loading" ? "invisible" : ""}`}
+            className={`hidden h-11 shrink-0 items-center rounded-ctl bg-band-bg px-4 font-inter text-small font-semibold text-on-band transition-colors hover:bg-band-bg-hover lg:inline-flex ${status === "loading" ? "invisible" : ""}`}
           >
             {JOIN_NAV.label}
           </Link>
