@@ -162,7 +162,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
             accept="image/*"
             className="sr-only"
             tabIndex={-1}
-            aria-label="Your photo"
+            aria-hidden="true"
             onChange={(e) => {
               void choosePhoto(e.target.files?.[0])
               // So the same photo can be chosen again.

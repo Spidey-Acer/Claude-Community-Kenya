@@ -164,7 +164,7 @@ interface PhotoControlsProps {
 export function PhotoControls({ transform, onChange }: PhotoControlsProps) {
   const slider = (label: string, key: keyof PhotoTransform, min: number, max: number, step: number) => (
     <label className="flex min-h-11 items-center gap-3 font-inter text-small text-ink">
-      <span className="w-14">{label}</span>
+      <span className="w-28 shrink-0">{label}</span>
       <input
         type="range"
         min={min}
@@ -172,7 +172,7 @@ export function PhotoControls({ transform, onChange }: PhotoControlsProps) {
         step={step}
         value={transform[key]}
         onChange={(event) => onChange({ ...transform, [key]: Number(event.target.value) })}
-        className="flex-1"
+        className="min-w-0 flex-1 accent-clay"
       />
     </label>
   )
