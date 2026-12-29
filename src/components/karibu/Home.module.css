@@ -6,7 +6,7 @@
   background: transparent;
   border-color: rgb(255 255 255 / 18%);
 }
-.header[data-cover] :is(span, nav a, button) { color: var(--scrim-text); }
+.header[data-cover] :is(span, a, button) { color: var(--scrim-text); }
 .header[data-cover] nav :is(a, button):hover { background: rgb(255 255 255 / 13%); border-radius: var(--radius-ctl); }
 .header[data-cover] :focus-visible, .home .hero :focus-visible, .home .join :focus-visible,
 .profile:focus-visible .typeFace { outline-color: var(--scrim-text); }
@@ -15,17 +15,17 @@
   .header span { font-size: .875rem; }
 }
 .home {
-  --space: clamp(3.5rem, 7vw, 7rem);
+  --space: clamp(2.5rem, 5.5vw, 5.5rem);
   --gutter: clamp(1rem, 2vw, 1.75rem);
-  --section-size: clamp(2.125rem, 4.35vw, 3.85rem);
+  --section-size: clamp(1.625rem, 3.2vw, 2.75rem);
   --story-size: var(--size-story);
   overflow-wrap: anywhere;
 }
 .home :is(h1, h2, h3, blockquote) {
-  font-family: var(--font-display), Georgia, serif;
+  font-family: var(--font-display), ui-sans-serif, sans-serif;
   text-wrap: balance;
-  font-weight: 500;
-  letter-spacing: -.04em;
+  font-weight: 600;
+  letter-spacing: -.035em;
   line-height: 1.08;
 }
 .home h3 { font-size: var(--story-size); letter-spacing: -.028em; }
@@ -71,16 +71,15 @@
 .cover:not([data-ticket], [data-counts]) { grid-template-rows: 1fr minmax(var(--control-height), auto); }
 .intro { margin-block: auto; }
 .home .intro h1 {
-  font-size: clamp(2.7rem, min(7.8vw, 13svh), 7.65rem);
+  font-size: clamp(2.5rem, min(6.2vw, 11svh), 5.75rem);
   line-height: .97;
   letter-spacing: -.045em;
   word-spacing: .045em;
-  font-variation-settings: "opsz" 85, "SOFT" 42;
 }
 .intro > p, .join p {
   max-width: 28rem;
-  font-size: clamp(1rem, 1.45vw, 1.25rem);
-  line-height: 1.5;
+  font-size: clamp(.9375rem, 1.2vw, 1.0625rem);
+  line-height: 1.55;
   margin-block: clamp(1rem, 3.2svh, 2rem);
 }
 .actions { display: flex; align-items: stretch; flex-wrap: wrap; gap: 12px; }
@@ -104,7 +103,7 @@
   padding-block: 6px;
 }
 .numbers > div { display: flex; flex-direction: column-reverse; }
-.numbers dd { font: 500 clamp(1.6rem, 3.2vw, 2.75rem)/1.1 var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
+.numbers dd { font: 600 clamp(1.4rem, 2.6vw, 2.25rem)/1.1 var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
 .numbers dt, .controls, .album figcaption, .feature figcaption, .voice figcaption, .kicker {
   font-size: .875rem;
   line-height: 1.45;
@@ -134,7 +133,7 @@
       linear-gradient(90deg, rgb(16 10 6 / 40%), transparent 80%);
   }
   .cover { padding-top: max(5rem, 17svh); }
-  .home .intro h1 { font-size: clamp(2.7rem, min(13.75vw, 10.5svh), 5.8rem); }
+  .home .intro h1 { font-size: clamp(2.4rem, min(11vw, 9svh), 4.6rem); }
   .numbers { gap: 1.5rem; }
 }
 @media (max-width: 700px) {
@@ -142,7 +141,8 @@
     background: linear-gradient(180deg, rgb(13 10 7 / 96%), rgb(13 10 7 / 68%) 56px, rgb(13 10 7 / 6%) 18%,
       rgb(13 10 7 / 68%) 26%, rgb(13 10 7 / 75%) 55%, rgb(13 10 7 / 91%) 83%, #120e0a);
   }
-  .cover { --control-height: 53px; padding-top: max(5rem, 25svh); padding-bottom: calc(var(--tabs) + 1rem); gap: 1rem; }
+  .hero { min-height: min(100svh, 43rem); }
+  .cover { --control-height: 53px; padding-top: clamp(5rem, 25svh, 12rem); padding-bottom: calc(var(--tabs) + 1rem); gap: 1rem; }
   .cover[data-counts] { --dock-height: 3.5625rem; }
   .cover[data-ticket] { --dock-height: 3.875rem; }
   .cover[data-counts][data-ticket] { --dock-height: 8.1875rem; }
@@ -151,7 +151,7 @@
   .controls { gap: 8px; padding-top: 8px; }
   .controls a { gap: 4px; }
   .controls a:first-child { margin-right: 0; }
-  .home .intro h1 { font-size: clamp(2.65rem, min(15.5vw, 10svh), 5rem); }
+  .home .intro h1 { font-size: clamp(2.25rem, min(12.2vw, 8svh), 3.6rem); }
   .dock { flex-direction: column; align-items: stretch; gap: 12px; }
   .heroTicket { width: calc(100% - 6px); margin: 0 6px 6px 0; }
   .heroTicket .ticketFace > div { padding: .625rem .85rem; }
@@ -169,7 +169,7 @@
   .cover { --control-height: 49px; padding-block: 4.25rem calc(var(--tabs) + .4rem); gap: .5rem; }
   .cover[data-counts][data-ticket] { --dock-height: 7rem; }
   .intro > p { margin-block: .625rem; font-size: .9375rem; }
-  .home .intro h1 { font-size: 2.65rem; }
+  .home .intro h1 { font-size: 2.25rem; }
   .numbers { padding-block: 0; }
   .dock { gap: .5rem; }
   .controls { padding-top: .25rem; }
@@ -209,10 +209,10 @@
 }
 .feature, .grid, .screen, .posts, .profiles, .partners { margin-top: clamp(1.6rem, 3vw, 2.75rem); }
 .feature { row-gap: 2.5rem; }
-.feature h3 { font-size: clamp(2rem, 3.3vw, 2.75rem); margin-block: .75rem 1rem; }
+.feature h3 { font-size: clamp(1.5rem, 2.6vw, 2.125rem); margin-block: .75rem 1rem; }
 .feature blockquote { font-size: var(--story-size); line-height: 1.25; }
 .feature > div figure { margin-block: 1.5rem; border-left: 2px solid var(--clay); padding-left: 1.1rem; }
-.home :is(.feature, .caption) blockquote { font-family: var(--font-display-italic), Georgia, serif; font-style: italic; }
+.home :is(.feature, .caption) blockquote { font-family: var(--font-display-italic), ui-monospace, monospace; font-style: italic; }
 .feature figcaption { margin-top: .65rem; color: var(--ink-muted); }
 
 /* The picture window inside a print's white border. */
@@ -233,7 +233,7 @@
 .album button:hover { border-color: var(--ink); }
 
 /* A photo with its caption card lying over the lower edge. */
-.grid { display: grid; gap: clamp(3rem, 6vw, 5.5rem) var(--gutter); grid-template-columns: minmax(0, 1fr); margin-top: clamp(3rem, 7vw, 6rem); }
+.grid { display: grid; gap: clamp(2rem, 5vw, 4.5rem) var(--gutter); grid-template-columns: minmax(0, 1fr); margin-top: clamp(2rem, 5.5vw, 5rem); }
 .grid > *, .posts > *, .profiles > *, .screen > * { min-width: 0; }
 .story { position: relative; }
 .storyPhoto { margin-inline: .25rem .75rem; }
@@ -248,7 +248,7 @@
 .caption p { color: var(--ink-soft); }
 .caption .kicker, .ticketFace .kicker { color: var(--clay-dark); }
 .caption p + p { margin-top: .5rem; }
-.caption blockquote { font-size: 1.1875rem; line-height: 1.3; margin-block: 1rem .35rem; }
+.caption blockquote { font-size: 1rem; line-height: 1.3; margin-block: 1rem .35rem; }
 .caption small { display: block; font-size: .8125rem; color: var(--ink-soft); }
 .caption .save { position: relative; margin-top: 1rem; }
 
@@ -269,7 +269,7 @@
 }
 .voice:nth-child(even) { transform: perspective(900px) rotateY(-4deg); }
 .voice:nth-child(odd) { --panel: color-mix(in srgb, var(--card-face) 84%, var(--edge)); }
-.voice figure { display: flex; flex-direction: column; height: 100%; padding: clamp(1.4rem, 2.6vw, 2.5rem); gap: 2rem; }
+.voice figure { display: flex; flex-direction: column; height: 100%; padding: clamp(1.25rem, 2.4vw, 2.25rem); gap: 1.25rem; }
 .voice blockquote { font-size: var(--story-size); line-height: 1.22; }
 .voice figcaption { color: var(--ink-soft); margin-top: auto; }
 .voice strong { color: var(--ink); display: block; margin-bottom: .25rem; }
@@ -281,8 +281,8 @@
 .profile, .post, .ticket { display: block; position: relative; }
 /* Prints overlap their neighbours: the focused one comes to the front. */
 .profile:focus-visible, .post:focus-visible { z-index: 1; }
-.home .profile h3 { font-size: clamp(2.125rem, 4.6vw, 4rem); line-height: 1; }
-.profile .typeFace { min-height: 15rem; }
+.home .profile h3 { font-size: clamp(1.625rem, 3.4vw, 3rem); line-height: 1.05; }
+.profile .typeFace { min-height: 11rem; }
 .profile:nth-child(odd) .typeFace { background: var(--band-bg); color: var(--on-band); }
 .invitation { display: flex; gap: .75rem; flex-direction: column; justify-content: center; align-items: start; color: var(--ink-soft); }
 .invitation h3 { color: var(--ink); }
@@ -292,7 +292,7 @@
 .posts { display: grid; gap: 2rem var(--gutter); }
 .postText { padding: 1.5rem .5rem 0; }
 .postText h3, .work h3 { margin-top: .4rem; }
-.post:first-child .postText h3 { font-size: clamp(1.625rem, 3vw, 2.6rem); }
+.post:first-child .postText h3 { font-size: clamp(1.375rem, 2.3vw, 2rem); }
 .post:not(:first-child) .typeFace { background: var(--paper-alt); color: var(--ink); }
 .post:nth-child(3n) .typeFace { background: var(--panel-dark); color: var(--scrim-text); }
 .post:nth-child(2) { margin-right: 1.75rem; }
@@ -305,7 +305,7 @@
 .work { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: 1.5rem; padding-block: 1rem; }
 .work + .work { border-top: 1px solid var(--sand-2); }
 .home .workPrint > div > div { padding: 6px; }
-.initial { position: relative; overflow: hidden; display: grid; place-items: center; aspect-ratio: 1; background: var(--band-bg); color: var(--on-band); font: 500 2.75rem/1 var(--font-display), Georgia, serif; }
+.initial { position: relative; overflow: hidden; display: grid; place-items: center; aspect-ratio: 1; background: var(--band-bg); color: var(--on-band); font: 500 2.75rem/1 var(--font-display), ui-sans-serif, sans-serif; }
 .work:nth-child(even) .initial { background: var(--panel-dark); color: var(--scrim-text); }
 
 /* Tickets. The stub is torn along the punched line. */
@@ -337,26 +337,26 @@
 .dates > :not(.nextTicket) { margin-inline: 0 12%; }
 .nextTicket time { font-size: clamp(2.75rem, 5vw, 4rem); padding-inline: 1.25rem 1.5rem; }
 .nextTicket .ticketFace > div { padding: clamp(1.25rem, 2.6vw, 2.25rem); }
-.nextTicket .ticketFace p:nth-child(2) { font: 500 clamp(1.45rem, 2.6vw, 2.1rem)/1.1 var(--font-display), Georgia, serif; letter-spacing: -.03em; margin-block: .35rem; }
+.nextTicket .ticketFace p:nth-child(2) { font: 600 clamp(1.25rem, 2.1vw, 1.7rem)/1.15 var(--font-display), ui-sans-serif, sans-serif; letter-spacing: -.03em; margin-block: .35rem; }
 .dates + .more { margin-top: 1.25rem; }
 
 /* The report: a booklet whose cover swings open. */
 .report { row-gap: 2.5rem; }
-.report h2 { margin-block: .75rem 1.75rem; font-size: clamp(2.125rem, 4.8vw, 4.25rem); }
+.report h2 { margin-block: .75rem 1.5rem; font-size: clamp(1.625rem, 3.6vw, 3.1rem); }
 .booklet { margin: 0 1.5rem 1.5rem .5rem; aspect-ratio: .82; max-width: 27rem; }
 .home .booklet { --cover-face: var(--band-bg); --open: 0deg; }
 .page { position: absolute; inset: 9% 7% 9% auto; width: 60%; background: repeating-linear-gradient(color-mix(in srgb, var(--print) 72%, var(--shade)) 0 1px, transparent 1px 1.35rem); }
 .bookletPhoto { position: absolute; inset: 0 0 24%; overflow: hidden; }
 .booklet p { position: absolute; inset: auto 0 0; min-height: 27%; background: var(--band-bg); padding: 1.1rem 1.4rem; color: var(--on-band); font-size: .875rem; }
-.booklet p b { display: block; font: 500 clamp(1.45rem, 2.4vw, 1.95rem)/1.08 var(--font-display), Georgia, serif; letter-spacing: -.03em; margin-bottom: .5rem; }
+.booklet p b { display: block; font: 500 clamp(1.45rem, 2.4vw, 1.95rem)/1.08 var(--font-display), ui-sans-serif, sans-serif; letter-spacing: -.03em; margin-bottom: .5rem; }
 .bookletPhoto:not(:has(img)) { inset: 0; padding: 1.75rem 1.4rem; }
 .bookletPhoto:not(:has(img)) + p { display: none; }
-.bookletInitial { position: absolute; inset: 1.75rem 1.4rem auto; color: var(--on-band); font: 500 clamp(2.7rem, 5vw, 4.25rem)/.98 var(--font-display), Georgia, serif; letter-spacing: -.04em; }
+.bookletInitial { position: absolute; inset: 1.75rem 1.4rem auto; color: var(--on-band); font: 500 clamp(2.7rem, 5vw, 4.25rem)/.98 var(--font-display), ui-sans-serif, sans-serif; letter-spacing: -.04em; }
 
 .bookletDate { font-family: var(--font-figure); font-variant-numeric: lining-nums tabular-nums; }
 
 .partners { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: var(--gutter); }
-.partners li { font: 500 clamp(1.1875rem, 2vw, 1.5rem)/1.2 var(--font-display), Georgia, serif; color: var(--ink-soft); }
+.partners li { font: 500 clamp(1.1875rem, 2vw, 1.5rem)/1.2 var(--font-display), ui-sans-serif, sans-serif; color: var(--ink-soft); }
 .join { position: relative; isolation: isolate; color: var(--scrim-text); background: var(--panel-dark); text-align: center; padding-block: calc(var(--space) + 2rem); overflow: hidden; }
 .join > img { z-index: -2; }
 .join::before { content: ""; position: absolute; inset: 0; background: rgb(18 12 7 / 74%); z-index: -1; }

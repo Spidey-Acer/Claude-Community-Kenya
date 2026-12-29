@@ -9,7 +9,7 @@
  *
  * Sizes come from the shared scale in `globals.css` (`text-display`, `text-title`,
  * `text-subtitle`, `text-body`, `text-small`, `text-caption`; radii `rounded-ctl|card|panel`;
- * control height `min-h-ctl` = 52px). Headings use `font-display` (Fraunces).
+ * control height `min-h-ctl` = 52px). Headings use `font-display` (Space Grotesk), text `font-inter` (Monaspace Neon).
  */
 
 export const WRAP = "mx-auto max-w-[1180px] px-5 md:px-10";

@@ -1,7 +1,7 @@
 /* The home page's objects at inner-page scale. All depth comes from Slab;
    this file sets faces, type and layout only. */
 .title, .heading, .words {
-  font-family: var(--font-display), Georgia, serif;
+  font-family: var(--font-display), ui-sans-serif, sans-serif;
   font-weight: 500;
   letter-spacing: -.04em;
   text-wrap: balance;
@@ -46,7 +46,7 @@
 .body { align-self: center; min-width: 0; padding: .9rem 1.15rem; }
 /* A stub that carries words sits on top, torn off along its lower edge. */
 .tall { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-.tall .stub { font-family: var(--font-display), Georgia, serif; text-align: left; padding: 1.1rem 1.35rem 1.2rem; font-size: 1.45rem; line-height: 1.12; letter-spacing: -.02em; }
+.tall .stub { font-family: var(--font-display), ui-sans-serif, sans-serif; text-align: left; padding: 1.1rem 1.35rem 1.2rem; font-size: 1.45rem; line-height: 1.12; letter-spacing: -.02em; }
 .tall .stub::after { inset: auto 3px -2px 3px; width: auto; height: 4px; background-size: 8px 4px; }
 .tall .body { align-self: stretch; display: flex; flex-direction: column; padding: 1.25rem 1.35rem 1.35rem; }
 @media (min-width: 740px) {
@@ -77,7 +77,7 @@
 .card .place { font-weight: 600; }
 .cardLink { display: block; height: 100%; border-radius: 2px; }
 .cardLink > [data-slab] { height: calc(100% - .75rem); }
-.initials { display: grid; place-items: center; height: 100%; background: var(--band-bg); color: var(--on-band); font: 500 clamp(2.5rem, 6vw, 4.5rem)/1 var(--font-display), Georgia, serif; }
+.initials { display: grid; place-items: center; height: 100%; background: var(--band-bg); color: var(--on-band); font: 500 clamp(2.5rem, 6vw, 4.5rem)/1 var(--font-display), ui-sans-serif, sans-serif; }
 
 /* The same paper in both themes, for a page that never changes colour. */
 .fixedPaper { --print: #FFFDF8; --edge: #76593A; }

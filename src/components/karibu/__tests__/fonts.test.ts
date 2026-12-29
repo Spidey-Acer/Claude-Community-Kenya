@@ -28,10 +28,10 @@ describe("fonts", () => {
   });
 
   it("preloads the upright display face and leaves the italic until a page shows it", () => {
-    expect(face("fraunces")).toContain('variable: "--font-display"');
-    expect(face("fraunces")).not.toMatch(/italic|preload: false/);
-    expect(face("frauncesItalic")).toContain('style: "italic"');
-    expect(face("frauncesItalic")).toContain("preload: false");
+    expect(face("spaceGrotesk")).toContain('variable: "--font-display"');
+    expect(face("spaceGrotesk")).not.toMatch(/italic|preload: false/);
+    expect(face("neonItalic")).toContain('style: "italic"');
+    expect(face("neonItalic")).toContain("preload: false");
   });
 
   it("never lets the browser fake a slant on the public pages", () => {

@@ -30,9 +30,9 @@ export function KaribuHome(props: Props) {
       <SlabMotion />
       <Cover {...props} />
       <div id="stories" className={styles.sections}>
+        <Calendar {...props} />
         <HomeStories photos={photos} />
         <Reading {...props} />
-        <Calendar {...props} />
         {latestReport && <Report report={latestReport} healthLabCover={healthLabCover} />}
         <section className={WRAP} aria-labelledby="support-title">
           <h2 className={styles.heading} id="support-title">Our venue partners</h2>
