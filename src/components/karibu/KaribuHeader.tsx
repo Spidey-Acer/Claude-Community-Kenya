@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import styles from "./Home.module.css";
-import { SiteImage } from "@/components/karibu/kit/SiteImage";
+import { GlobeMark } from "@/components/karibu/GlobeMark";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { JOIN_NAV, PRIMARY_NAV, isNavActive } from "@/components/karibu/nav-links";
@@ -42,15 +42,7 @@ export function KaribuHeader() {
           aria-label="Claude Community Kenya, home"
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 lg:flex-none"
         >
-          <SiteImage
-            fallback={false}
-            src="/images/cck-logo.webp"
-            alt=""
-            width={34}
-            height={34}
-            priority
-            className="h-[34px] w-[34px] shrink-0 rounded-full"
-          />
+          <GlobeMark turn={pathname} priority />
           <span className="min-w-0 truncate font-display text-small font-semibold leading-tight tracking-tight text-ink sm:text-body lg:text-subtitle">
             Claude Community Kenya
           </span>

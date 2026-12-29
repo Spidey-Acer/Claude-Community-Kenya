@@ -147,7 +147,7 @@ const jsonLd = {
   "@type": "Organization",
   name: "Claude Community Kenya",
   url: "https://www.claudekenya.org",
-  logo: "https://www.claudekenya.org/images/cck-logo.webp",
+  logo: "https://www.claudekenya.org/images/cck-globe.webp",
   description:
     SITE_SELF_DESCRIPTION,
   sameAs: [SOCIAL_LINKS.twitter, SOCIAL_LINKS.discord, SOCIAL_LINKS.linkedin, SOCIAL_LINKS.instagram],

@@ -18,7 +18,7 @@
  */
 
 import Link from "next/link";
-import { SiteImage } from "@/components/karibu/kit/SiteImage";
+import { GlobeMark } from "@/components/karibu/GlobeMark";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { NewTabNote, WRAP } from "@/components/karibu/kit";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
@@ -47,14 +47,7 @@ export function KaribuFooter() {
       >
         <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
           <div className="flex items-center gap-2.5">
-            <SiteImage
-              fallback={false}
-              src="/images/cck-logo.webp"
-              alt=""
-              width={34}
-              height={34}
-              className="h-[34px] w-[34px] rounded-full"
-            />
+            <GlobeMark />
             <span className="font-display text-body font-medium text-ink">Claude Community Kenya</span>
           </div>
           <p className="max-w-[460px] font-inter text-body sm:text-small text-ink-soft">
