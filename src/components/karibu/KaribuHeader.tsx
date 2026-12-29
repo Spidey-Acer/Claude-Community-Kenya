@@ -51,7 +51,7 @@ export function KaribuHeader() {
             priority
             className="h-[34px] w-[34px] shrink-0 rounded-full"
           />
-          <span className="min-w-0 truncate font-display text-body font-semibold leading-tight tracking-tight text-ink lg:text-subtitle">
+          <span className="min-w-0 truncate font-display text-small font-semibold leading-tight tracking-tight text-ink sm:text-body lg:text-subtitle">
             Claude Community Kenya
           </span>
         </Link>
