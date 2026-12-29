@@ -1,4 +1,3 @@
-import { QR_SIZE } from "./card-qr"
 import type { PhotoTransform } from "./card-layout"
 import type { ClothDesign } from "./cloth-colours"
 
@@ -37,16 +36,14 @@ export function clothLayout(design: ClothDesign, size: ClothSize, rows: number) 
   const columns = rows === 1 ? (square ? 4 : 3) : (square ? 5 : 4)
   const split = 1080 - Math.round(photoHeight * (square ? 1.045 : 1))
   const cy = base + (square ? 120 : 126)
-  const globeSize = kanga ? 130 : 164
+  const globeSize = kanga ? 176 : 190
   const margin = kanga ? edge + 4 : 36
-  const qrX = 1080 - margin - QR_SIZE
   const globeEnd = margin + globeSize
+  const right = 1080 - margin
   return {
     height, top, end, aperture,
-    // Even coordinates keep six-pixel QR modules sharp after a 2:1 reduction.
-    qr: { x: qrX, y: 2 * Math.round((cy - QR_SIZE / 2) / 2) },
     globe: { x: margin, y: cy - globeSize / 2, size: globeSize },
-    details: { x: (globeEnd + qrX) / 2, width: qrX - globeEnd - (kanga ? 18 : 44), cy },
+    details: { x: (globeEnd + right) / 2, width: right - globeEnd - 44, cy },
     signature: band(2 * cy - base - (kanga ? 5 : 0), 46),
     event: band(kanga ? base - heading : top, heading),
     name: band(nameY, name),

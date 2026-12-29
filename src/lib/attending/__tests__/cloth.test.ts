@@ -3,7 +3,6 @@ import { CLOTH_MIXES, clay, ink, ivory, oat } from "../cloth-colours"
 import { CLOTH_HEIGHTS, clothLayout, fitName, photoCrop } from "../cloth-layout"
 import { kangaPlan, nameClothPlan } from "../cloth-plan"
 import { CARD_LINES } from "../card-lines"
-import { QR_ROWS, QR_SIZE } from "../card-qr"
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map(i => {
@@ -70,14 +69,10 @@ describe("cloth layout", () => {
           expect(l.tray.y + l.tray.height).toBeGreaterThan(l.name.y)
           expect(l.aperture.y).toBeGreaterThanOrEqual(l.top)
           expect(l.photo.y).toBeGreaterThanOrEqual(l.top)
-          expect(l.qr.y % 2).toBe(0)
-          expect(l.qr.x % 2).toBe(0)
-          expect(l.qr.y + QR_SIZE).toBeLessThanOrEqual(l.end)
           expect(l.globe.y + l.globe.size).toBeLessThanOrEqual(l.end)
           expect(l.globe.x + l.globe.size).toBeLessThan(l.details.x - l.details.width / 2)
-          expect(l.details.x + l.details.width / 2).toBeLessThan(l.qr.x)
+          expect(l.details.x + l.details.width / 2).toBeLessThanOrEqual(1080 - l.globe.x)
           expect(l.name.y + l.name.height).toEqual(l.saying.y)
-          expect(l.footer.height).toBeGreaterThan(QR_SIZE)
           expect(l.footer.y + l.footer.height).toBe(size === "story" ? 1650 : l.end)
           if (size === "story") expect(l.top).toBe(270)
         }
@@ -112,11 +107,9 @@ describe("cloth layout", () => {
       expect(plan.motif).not.toEqual(plan.companion)
     }
     for (const size of ["portrait", "square", "story"] as const) {
-      const { globe, details, qr, height } = clothLayout("name-cloth", size, 1)
+      const { globe, details } = clothLayout("name-cloth", size, 1)
       expect(globe.x).toBeGreaterThanOrEqual(36)
-      expect(qr.x + QR_SIZE).toBeLessThanOrEqual(1080 - 36)
-      expect(qr.y + QR_SIZE).toBeLessThanOrEqual(height - 36)
-      expect(details.x - globe.x - globe.size).toEqual(qr.x - details.x)
+      expect(details.x - globe.x - globe.size).toEqual(1080 - globe.x - details.x)
     }
   })
 
@@ -135,10 +128,7 @@ describe("cloth layout", () => {
     }
   })
 
-  it("ships nine sayings and a square QR with four clear modules per side", () => {
+  it("ships nine sayings", () => {
     expect(new Set(Object.values(CARD_LINES).flat()).size).toBe(9)
-    expect(QR_SIZE).toBeGreaterThanOrEqual(190)
-    expect(QR_SIZE).toBe(6 * (QR_ROWS.length + 8))
-    for (const row of QR_ROWS) expect(row).toMatch(/^[01]{29}$/)
   })
 })

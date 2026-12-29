@@ -18,6 +18,7 @@ import { CLOTH_HEIGHTS, type ClothSize } from "@/lib/attending/cloth-layout"
 import { decodePhoto, type CardFonts } from "@/lib/attending/compose-card"
 import { loadClothFonts, renderCardBlob, type ClothCard } from "@/lib/attending/compose-cloth"
 import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "@/lib/attending/display-font"
+import { cardFileName } from "@/lib/attending/card-file-name"
 import { photoProblem } from "@/lib/attending/photo-problem"
 import { PhotoControls } from "./AttendingFlow"
 import { ShareButtons } from "./ShareButtons"
@@ -71,6 +72,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   const [problem, setProblem] = useState<string | null>(null)
   const [opening, setOpening] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
+  const rendering = useRef<Promise<void>>(Promise.resolve())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const displayProbe = useRef<HTMLSpanElement>(null)
   const bodyProbe = useRef<HTMLSpanElement>(null)
@@ -97,8 +99,8 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
       .catch(() => setProblem("We could not load the card. Refresh the page to try again."))
   }, [])
 
-  // Free the decoded bitmap when it is replaced and when the component unmounts.
-  useEffect(() => () => photo?.close(), [photo])
+  // Free the decoded bitmap when it is replaced or the page closes, but not under a download that still draws it.
+  useEffect(() => () => void rendering.current.finally(() => photo?.close()), [photo])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -137,7 +139,9 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
 
   async function getCardBlob() {
     if (!globe) throw new Error("The card is not ready")
-    return renderCardBlob(card, fonts(), globe, photo)
+    const blob = renderCardBlob(card, fonts(), globe, photo)
+    rendering.current = blob.then(() => undefined, () => undefined)
+    return blob
   }
 
   return (
@@ -237,7 +241,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           getCardBlob={getCardBlob}
           caption={buildCaption(eventTitle, city, dateLabel, eventUrl)}
           eventUrl={eventUrl}
-          fileName={`${eventSlug}-${design.id}-${size}.jpg`}
+          fileName={cardFileName(eventSlug, card)}
           fileType="image/jpeg"
         />
       </div>
