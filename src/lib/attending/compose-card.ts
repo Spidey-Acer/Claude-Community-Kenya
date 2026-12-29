@@ -45,9 +45,34 @@ export async function loadCardFonts(fonts: CardFonts): Promise<void> {
   await document.fonts.ready
 }
 
-/** Decodes a chosen photo with its EXIF orientation applied, so phone photos are not sideways. */
-export function decodePhoto(file: File): Promise<ImageBitmap> {
-  return createImageBitmap(file, { imageOrientation: "from-image" })
+/** Twice the card's width: sharp when zoomed, and light enough for a cheap phone. */
+const PHOTO_EDGE = 2160
+
+/**
+ * Opens a chosen photo upright and shrinks it. The browser's own <img> reads
+ * a 200 megapixel picture in pieces, where createImageBitmap needs 800 MB.
+ */
+export async function decodePhoto(file: File): Promise<ImageBitmap> {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error("The browser cannot open this picture"))
+      image.src = url
+    })
+    const scale = Math.min(1, PHOTO_EDGE / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement("canvas")
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const ctx = canvas.getContext("2d")
+    if (!ctx) throw new Error("Canvas unavailable")
+    ctx.imageSmoothingQuality = "high"
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return await createImageBitmap(canvas)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 function drawSlotText(ctx: Ctx, slotSpec: TextSlot, text: string, family: string, weight: number): void {

@@ -7,7 +7,8 @@
  * file makes no network calls (a test scans it).
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { BTN_OUTLINE, INPUT } from "@/components/karibu/kit/tokens"
+import { ImagePlus } from "lucide-react"
+import { BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, INPUT } from "@/components/karibu/kit/tokens"
 import { CARD_LINES, type CardLine } from "@/lib/attending/card-lines"
 import { MAX_NAME_LENGTH, buildCaption, type PhotoTransform } from "@/lib/attending/card-layout"
 import { defaultTransform } from "@/lib/attending/cloth-art"
@@ -17,6 +18,7 @@ import { CLOTH_HEIGHTS, type ClothSize } from "@/lib/attending/cloth-layout"
 import { decodePhoto, type CardFonts } from "@/lib/attending/compose-card"
 import { loadClothFonts, renderCardBlob, type ClothCard } from "@/lib/attending/compose-cloth"
 import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "@/lib/attending/display-font"
+import { photoProblem } from "@/lib/attending/photo-problem"
 import { PhotoControls } from "./AttendingFlow"
 import { ShareButtons } from "./ShareButtons"
 
@@ -67,6 +69,8 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   const [transform, setTransform] = useState<PhotoTransform>(NO_ZOOM)
   const [globe, setGlobe] = useState<ImageBitmap | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [opening, setOpening] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const displayProbe = useRef<HTMLSpanElement>(null)
   const bodyProbe = useRef<HTMLSpanElement>(null)
@@ -119,12 +123,15 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   async function choosePhoto(file: File | undefined) {
     setProblem(null)
     if (!file) return
+    setOpening(true)
     try {
       const next = await decodePhoto(file)
       setTransform(defaultTransform(next))
       setPhoto(next)
     } catch {
-      setProblem("We could not read that picture. Try a JPG or PNG.")
+      setProblem(await photoProblem(file))
+    } finally {
+      setOpening(false)
     }
   }
 
@@ -148,6 +155,49 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
       </div>
 
       <div className="mt-4 space-y-6 lg:mt-0">
+        <div className="space-y-2">
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Your photo"
+            onChange={(e) => {
+              void choosePhoto(e.target.files?.[0])
+              // So the same photo can be chosen again.
+              e.target.value = ""
+            }}
+          />
+          <button type="button" disabled={opening} onClick={() => photoInput.current?.click()} className={`w-full gap-2 ${photo ? BTN_OUTLINE : BTN_PRIMARY}`}>
+            <ImagePlus className="h-5 w-5" aria-hidden /> {opening ? "Opening your photo…" : photo ? "Change the photo" : "Add your photo"}
+          </button>
+          {problem && <p role="alert" className="rounded-card border border-error bg-paper-card p-3 font-inter text-small text-ink">{problem}</p>}
+          {photo ? (
+            <>
+              <PhotoControls transform={transform} onChange={setTransform} />
+              <button type="button" onClick={() => setPhoto(null)} className={`w-full ${BTN_QUIET}`}>Remove the photo</button>
+            </>
+          ) : (
+            <p className="font-inter text-small text-ink-muted">You can leave it out. Your initials or the pattern take its place.</p>
+          )}
+        </div>
+
+        <label className="block space-y-1.5">
+          <span className="font-inter text-small font-semibold text-ink">Name on the card</span>
+          <input className={INPUT} value={name} maxLength={MAX_NAME_LENGTH} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="font-inter text-small font-semibold text-ink">Your line</span>
+          <select className={INPUT} value={line} onChange={(e) => setLine(e.target.value as CardLine)}>
+            {Object.entries(CARD_LINES).map(([heading, lines]) => (
+              <optgroup key={heading} label={heading}>
+                {lines.map((option) => <option key={option}>{option}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+
         <Group title="Design" className="grid grid-cols-2 gap-2">
           {CLOTH_DESIGNS.map((option) => (
             <Choice key={option.id} name="card-design" checked={design.id === option.id} onSelect={() => setDesignId(option.id)}>
@@ -156,20 +206,17 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           ))}
         </Group>
 
-        {Object.entries(CARD_LINES).map(([heading, lines]) => (
-          <Group key={heading} title={heading} className="grid gap-2">
-            {lines.map((option) => (
-              <Choice key={option} name="card-line" checked={line === option} onSelect={() => setLine(option)}>
-                {option}
-              </Choice>
-            ))}
-          </Group>
-        ))}
-
         <Group title="Colours" className="grid grid-cols-2 gap-2">
           {CLOTH_MIXES[design.id].map((option, index) => (
             <Choice key={option.label} name="card-colours" checked={mix === index} onSelect={() => setMix(index as 0 | 1 | 2 | 3)}>
-              {option.label}
+              <span className="flex items-center justify-center gap-2">
+                <span aria-hidden className="flex overflow-hidden rounded-full border border-sand-2">
+                  {[option.pairs.field, option.pairs.name, option.pairs.event].map((pair, i) => (
+                    <span key={i} className="h-4 w-2.5" style={{ background: pair.background }} />
+                  ))}
+                </span>
+                {option.label}
+              </span>
             </Choice>
           ))}
         </Group>
@@ -185,17 +232,6 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
             </Choice>
           ))}
         </Group>
-
-        <label className="block space-y-1.5">
-          <span className="font-inter text-small font-semibold text-ink">Name to print on the card</span>
-          <input className={INPUT} value={name} maxLength={MAX_NAME_LENGTH} autoComplete="off" onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="block space-y-1.5">
-          <span className="font-inter text-small font-semibold text-ink">Your photo, if you like</span>
-          <input type="file" accept="image/*" className="block min-h-12 w-full font-inter text-small text-ink-soft" onChange={(e) => choosePhoto(e.target.files?.[0])} />
-        </label>
-        {problem && <p role="alert" className="font-inter text-small text-ink-soft">{problem}</p>}
-        {photo && <PhotoControls transform={transform} onChange={setTransform} />}
 
         <ShareButtons
           getCardBlob={getCardBlob}

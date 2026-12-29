@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { CARD_SIZES, MAX_NAME_LENGTH, buildCaption, type CardContent, type CardSize, type PhotoTransform } from "@/lib/attending/card-layout"
 import { decodePhoto, loadCardFonts, renderCardBlob, type CardFonts } from "@/lib/attending/compose-card"
 import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "@/lib/attending/display-font"
+import { photoProblem } from "@/lib/attending/photo-problem"
 import { designs } from "@/lib/attending/card-designs"
 import { ShareButtons } from "./ShareButtons"
 
@@ -73,7 +74,7 @@ export function AttendingFlow(props: AttendingFlowProps) {
       setPhoto(await decodePhoto(file))
       setTransform(NO_ZOOM)
     } catch {
-      setPhotoError("We could not read that picture. Try a JPG or PNG.")
+      setPhotoError(await photoProblem(file))
     }
   }
 
