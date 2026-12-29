@@ -201,7 +201,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           getCardBlob={getCardBlob}
           caption={buildCaption(eventTitle, city, dateLabel, eventUrl)}
           eventUrl={eventUrl}
-          fileName={`${eventSlug}-attending.jpg`}
+          fileName={`${eventSlug}-${design.id}-${size}.jpg`}
           fileType="image/jpeg"
         />
       </div>

@@ -55,7 +55,7 @@ export function ShareButtons({ getCardBlob, caption, eventUrl, fileName = FILE_N
       setStatus(IMAGE_ERROR)
       return
     }
-    setStatus("Card downloaded. Attach it to your LinkedIn post.")
+    setStatus("Your card is on its way to Downloads. If your phone asks, tap Download. Then attach it to your post.")
   }
 
   async function shareSheet() {
