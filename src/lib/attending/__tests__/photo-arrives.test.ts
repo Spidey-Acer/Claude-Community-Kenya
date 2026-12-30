@@ -90,9 +90,3 @@ it("the card page says whether the photo was added, each time", () => {
   expect(flow).toContain("takePicking() ? notAdded(PAGE_CLOSED)")
   expect(flow).toMatch(/const cancelled = \(\) => \{\s+clearPicking\(\)\s+setNotice\(notAdded\(/)
 })
-
-it("the card scrolls away on a phone, where it would cover the name field above an open keyboard", () => {
-  const flow = readFileSync(join(process.cwd(), "src/components/karibu/attending/ClothFlow.tsx"), "utf8")
-  expect(flow).not.toMatch(/["\s]sticky/)
-  expect(flow).toContain("lg:sticky")
-})

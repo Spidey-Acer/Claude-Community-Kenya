@@ -177,7 +177,7 @@ export function PhotoControls({ transform, onChange }: PhotoControlsProps) {
     </label>
   )
   return (
-    <div>
+    <div className="space-y-2">
       {slider("Zoom", "zoom", 1, 4, 0.05)}
       {slider("Left / right", "panX", -1, 1, 0.02)}
       {slider("Up / down", "panY", -1, 1, 0.02)}

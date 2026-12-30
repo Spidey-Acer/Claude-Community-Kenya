@@ -26,7 +26,7 @@ const FILE_NAME = "claude-community-attending.png"
 const IMAGE_ERROR = "We could not make the image. Try another photo."
 const REVOKE_DELAY_MS = 1000
 const BUTTON =
-  "flex min-h-12 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-card border border-sand-2 bg-paper-card px-3 py-2 font-inter text-caption font-semibold text-ink transition-colors hover:border-ink"
+  "inline-flex min-h-12 items-center gap-2 rounded-full border border-sand-2 bg-paper-card px-4 py-2.5 font-inter text-caption font-semibold text-ink transition-colors hover:border-ink"
 
 function linkedInShareUrl(eventUrl: string): string {
   return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(eventUrl)}`
@@ -85,22 +85,21 @@ export function ShareButtons({ getCardBlob, caption, eventUrl, fileName = FILE_N
 
   return (
     <div className="space-y-3">
-      <button type="button" onClick={download} className={`w-full px-2! text-small! ${BTN_PRIMARY}`}>
+      <button type="button" onClick={download} className={`w-full gap-2 text-small! ${BTN_PRIMARY}`}>
         <Download className="h-5 w-5" aria-hidden /> Download your card
       </button>
-      {/* Each row is filled edge to edge, however many buttons the phone has room for. */}
-      <div className="flex flex-wrap gap-2 lg:max-w-md">
+      <div className="flex flex-wrap gap-2">
         {canShareFiles && (
           <button type="button" onClick={shareSheet} className={BUTTON}>
-            <Share2 className="h-4 w-4 shrink-0" aria-hidden /> Share
+            <Share2 className="h-4 w-4" aria-hidden /> Share
           </button>
         )}
-        <button type="button" onClick={copyCaption} className={BUTTON}>
-          <Copy className="h-4 w-4 shrink-0" aria-hidden /> Copy caption
-        </button>
         <a href={linkedInShareUrl(eventUrl)} target="_blank" rel="noopener noreferrer" className={BUTTON}>
-          <Linkedin className="h-4 w-4 shrink-0" aria-hidden /> Post on LinkedIn
+          <Linkedin className="h-4 w-4" aria-hidden /> Post on LinkedIn
         </a>
+        <button type="button" onClick={copyCaption} className={BUTTON}>
+          <Copy className="h-4 w-4" aria-hidden /> Copy caption
+        </button>
       </div>
       <p role="status" className="font-inter text-caption text-ink-soft">
         {status ?? "Download your card first, then attach it to your post."}
