@@ -7,7 +7,7 @@
  * file makes no network calls (a test scans it).
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { ImagePlus } from "lucide-react"
+import { ImagePlus, X } from "lucide-react"
 import { BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, INPUT } from "@/components/karibu/kit/tokens"
 import { CARD_LINES, type CardLine } from "@/lib/attending/card-lines"
 import { MAX_NAME_LENGTH, buildCaption, type PhotoTransform } from "@/lib/attending/card-layout"
@@ -75,7 +75,6 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   const [, setRedraws] = useState(0)
   const [opening, setOpening] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
-  const problemRef = useRef<HTMLParagraphElement>(null)
   const rendering = useRef<Promise<void>>(Promise.resolve())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const displayProbe = useRef<HTMLSpanElement>(null)
@@ -105,11 +104,6 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
 
   // Free the decoded bitmap when it is replaced or the page closes, but not under a download that still draws it.
   useEffect(() => () => void rendering.current.finally(() => photo?.close()), [photo])
-
-  // On a small phone the message opens behind the bottom tabs, and the photo seems to vanish.
-  useEffect(() => {
-    if (problem) problemRef.current?.scrollIntoView({ block: "nearest" })
-  }, [problem])
 
   // A phone may drop the preview's graphics memory behind the photo picker. It comes back empty, so draw again.
   useEffect(() => {
@@ -190,6 +184,15 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           aria-label={`Preview of your ${design.name} card: ${printed}, ${line}`}
           className="mx-auto block h-auto max-h-[40svh] w-auto max-w-full rounded-card border border-sand-2 lg:max-h-[75svh]"
         />
+        {/* On the preview, the one part always in sight: below the button it opened behind the bottom tabs. */}
+        {problem && (
+          <div role="alert" className="absolute inset-x-5 bottom-4 flex items-start rounded-card border border-error bg-paper-card lg:inset-x-2">
+            <p className="min-w-0 flex-1 py-3 pl-3 font-inter text-small text-ink">{problem}</p>
+            <button type="button" aria-label="Close this message" onClick={() => setProblem(null)} className="flex size-11 shrink-0 items-center justify-center text-ink">
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="mt-4 space-y-6 lg:mt-0">
@@ -206,7 +209,6 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           <button type="button" disabled={opening} onClick={openPicker} className={`w-full gap-2 ${photo ? BTN_OUTLINE : BTN_PRIMARY}`}>
             <ImagePlus className="h-5 w-5" aria-hidden /> {opening ? "Opening your photo…" : photo ? "Change the photo" : "Add your photo"}
           </button>
-          {problem && <p ref={problemRef} role="alert" className="rounded-card border border-error bg-paper-card p-3 font-inter text-small text-ink">{problem}</p>}
           {photo ? (
             <>
               <PhotoControls transform={transform} onChange={setTransform} />
