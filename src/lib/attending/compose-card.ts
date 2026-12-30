@@ -48,6 +48,16 @@ export async function loadCardFonts(fonts: CardFonts): Promise<void> {
 /** Twice the card's width: sharp when zoomed, and light enough for a cheap phone. */
 const PHOTO_EDGE = 2160
 
+/** drawImage stays silent when a big photo runs out of memory, and leaves every pixel see-through. */
+function isBlank(source: HTMLCanvasElement): boolean {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 16
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })
+  if (!ctx) return false
+  ctx.drawImage(source, 0, 0, 16, 16)
+  return ctx.getImageData(0, 0, 16, 16).data.every((value) => value === 0)
+}
+
 /**
  * Opens a chosen photo upright and shrinks it. The browser's own <img> reads
  * a 200 megapixel picture in pieces, where createImageBitmap needs 800 MB.
@@ -65,10 +75,12 @@ export async function decodePhoto(file: File): Promise<ImageBitmap> {
     const canvas = document.createElement("canvas")
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
-    const ctx = canvas.getContext("2d")
+    // Kept in main memory: a cheap phone drops graphics memory while its photo picker covers the page.
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })
     if (!ctx) throw new Error("Canvas unavailable")
     ctx.imageSmoothingQuality = "high"
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    if (isBlank(canvas)) throw new Error("The browser drew nothing for this picture")
     return await createImageBitmap(canvas)
   } finally {
     URL.revokeObjectURL(url)

@@ -20,6 +20,7 @@ import { loadClothFonts, renderCardBlob, type ClothCard } from "@/lib/attending/
 import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "@/lib/attending/display-font"
 import { cardFileName } from "@/lib/attending/card-file-name"
 import { photoProblem } from "@/lib/attending/photo-problem"
+import { PAGE_CLOSED, clearPicking, markPicking, takePicking } from "@/lib/attending/picking-mark"
 import { PhotoControls } from "./AttendingFlow"
 import { ShareButtons } from "./ShareButtons"
 
@@ -69,9 +70,12 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   const [photo, setPhoto] = useState<ImageBitmap | null>(null)
   const [transform, setTransform] = useState<PhotoTransform>(NO_ZOOM)
   const [globe, setGlobe] = useState<ImageBitmap | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
+  // This component renders in the browser only (ClothFlowLazy), so storage is there on the first render.
+  const [problem, setProblem] = useState<string | null>(() => (takePicking() ? PAGE_CLOSED : null))
+  const [, setRedraws] = useState(0)
   const [opening, setOpening] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
+  const problemRef = useRef<HTMLParagraphElement>(null)
   const rendering = useRef<Promise<void>>(Promise.resolve())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const displayProbe = useRef<HTMLSpanElement>(null)
@@ -102,6 +106,26 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   // Free the decoded bitmap when it is replaced or the page closes, but not under a download that still draws it.
   useEffect(() => () => void rendering.current.finally(() => photo?.close()), [photo])
 
+  // On a small phone the message opens behind the bottom tabs, and the photo seems to vanish.
+  useEffect(() => {
+    if (problem) problemRef.current?.scrollIntoView({ block: "nearest" })
+  }, [problem])
+
+  // A phone may drop the preview's graphics memory behind the photo picker. It comes back empty, so draw again.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const redraw = () => setRedraws((n) => n + 1)
+    canvas?.addEventListener("contextrestored", redraw)
+    return () => canvas?.removeEventListener("contextrestored", redraw)
+  }, [])
+
+  // The picker was closed without a photo. React does not pass this event on for a file field.
+  useEffect(() => {
+    const input = photoInput.current
+    input?.addEventListener("cancel", clearPicking)
+    return () => input?.removeEventListener("cancel", clearPicking)
+  }, [])
+
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext("2d")
@@ -122,7 +146,17 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
     }
   })
 
+  function openPicker() {
+    const input = photoInput.current
+    if (!input) return
+    // Emptied here, not after a choice, so the same photo can be chosen again and the field keeps its file while it is read.
+    input.value = ""
+    markPicking()
+    input.click()
+  }
+
   async function choosePhoto(file: File | undefined) {
+    clearPicking()
     setProblem(null)
     if (!file) return
     setOpening(true)
@@ -167,16 +201,12 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
             className="sr-only"
             tabIndex={-1}
             aria-hidden="true"
-            onChange={(e) => {
-              void choosePhoto(e.target.files?.[0])
-              // So the same photo can be chosen again.
-              e.target.value = ""
-            }}
+            onChange={(e) => void choosePhoto(e.target.files?.[0])}
           />
-          <button type="button" disabled={opening} onClick={() => photoInput.current?.click()} className={`w-full gap-2 ${photo ? BTN_OUTLINE : BTN_PRIMARY}`}>
+          <button type="button" disabled={opening} onClick={openPicker} className={`w-full gap-2 ${photo ? BTN_OUTLINE : BTN_PRIMARY}`}>
             <ImagePlus className="h-5 w-5" aria-hidden /> {opening ? "Opening your photo…" : photo ? "Change the photo" : "Add your photo"}
           </button>
-          {problem && <p role="alert" className="rounded-card border border-error bg-paper-card p-3 font-inter text-small text-ink">{problem}</p>}
+          {problem && <p ref={problemRef} role="alert" className="rounded-card border border-error bg-paper-card p-3 font-inter text-small text-ink">{problem}</p>}
           {photo ? (
             <>
               <PhotoControls transform={transform} onChange={setTransform} />

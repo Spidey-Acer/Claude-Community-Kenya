@@ -24,6 +24,7 @@ const COMPOSER_FILES = [
   "src/lib/attending/compose-cloth.ts",
   "src/lib/attending/cloth-art.ts",
   "src/lib/attending/cloth-designs.ts",
+  "src/lib/attending/picking-mark.ts",
 ]
 const COPY_FILES = [
   ...COMPOSER_FILES,
