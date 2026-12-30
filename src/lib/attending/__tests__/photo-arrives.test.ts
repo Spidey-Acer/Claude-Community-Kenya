@@ -80,15 +80,15 @@ it("the card page shows its message fixed under the header, always in sight, and
   const flow = readFileSync(join(process.cwd(), "src/components/karibu/attending/ClothFlow.tsx"), "utf8")
   expect(flow).toMatch(/notice\.good \? "status" : "alert"\}\s+className=\{`fixed /)
   expect(flow).toContain('addEventListener("contextrestored"')
-  expect(flow).toContain('addEventListener("cancel", cancelled)')
+  expect(flow).toContain('addEventListener("cancel", onNone)')
 })
 
 it("the card page says whether the photo was added, each time", () => {
   const flow = readFileSync(join(process.cwd(), "src/components/karibu/attending/ClothFlow.tsx"), "utf8")
   expect(flow).toMatch(/setPhoto\(next\)\s+setNotice\(\{ good: true, title: "Photo added"/)
-  expect(flow).toContain("setNotice(notAdded(await photoProblem(file)))")
+  expect(flow).toContain("setNotice({ ...notAdded(await photoProblem(file)), retry: true })")
   expect(flow).toContain("takePicking() ? notAdded(PAGE_CLOSED)")
-  expect(flow).toMatch(/const cancelled = \(\) => \{\s+clearPicking\(\)\s+setCameBackEmpty\(true\)\s+setNotice\(\{\s+\.\.\.notAdded\(/)
+  expect(flow).toMatch(/const nothingArrived = \(\) => \{\s+clearPicking\(\)\s+setCameBackEmpty\(true\)\s+setNotice\(\{ \.\.\.notAdded\(/)
 })
 
 it("after a picker that gave nothing, the next one lets the phone choose another app", () => {
@@ -96,4 +96,14 @@ it("after a picker that gave nothing, the next one lets the phone choose another
   expect(flow).toContain('const ANY_APP = "image/*,text/plain"')
   expect(flow).toContain("accept={cameBackEmpty ? ANY_APP : PHOTO_PICKER}")
   expect(flow).toMatch(/notice\.retry && \(/)
+})
+
+it("there is a way in that opens no other app, and one that uses only the browser's own button", () => {
+  const flow = readFileSync(join(process.cwd(), "src/components/karibu/attending/ClothFlow.tsx"), "utf8")
+  expect(flow.match(/Take a photo here/g)).toHaveLength(2)
+  const plain = flow.slice(flow.indexOf('id="plain-photo"'), flow.indexOf("When a photo does not arrive"))
+  expect(plain).not.toContain("accept=")
+  const config = readFileSync(join(process.cwd(), "next.config.ts"), "utf8")
+  expect(config).toContain("camera=(self)")
+  expect(config.match(/camera=\(self\)/g)).toHaveLength(1)
 })
