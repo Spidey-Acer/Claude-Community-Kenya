@@ -232,6 +232,9 @@ html .adm.adm ::selection { background: var(--adm-go-fill); color: var(--adm-on-
 .adm-btn[data-variant="ghost"] { background: transparent; border-color: transparent; color: var(--adm-text-2); }
 .adm-btn[data-variant="ghost"]:hover { background: var(--adm-l3); }
 .adm-btn[data-icon] { width: 44px; padding: 0; }
+/* Buttons that belong together. As wide as its buttons; once they wrap, every row is filled to the same edges. */
+.adm-btn-group { display: flex; flex-wrap: wrap; gap: 8px; width: fit-content; max-width: 100%; }
+.adm-btn-group > .adm-btn { flex: 1 1 auto; }
 .adm-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 200px; padding: 4px; display: grid; background: var(--adm-l3); border: 1px solid var(--adm-line-strong); border-radius: 4px; }
 .adm-link { color: var(--adm-go); font-weight: 600; font-family: var(--font-mono); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .adm-link:hover { color: var(--adm-text); }
