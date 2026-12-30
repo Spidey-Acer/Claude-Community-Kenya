@@ -41,10 +41,10 @@ export default async function CardPage() {
     <div className="pb-14 pt-6 sm:pt-10">
       <div className={`${WRAP} space-y-6`}>
         <header className="space-y-2">
-          <h1 className="break-words font-display text-title-sm text-ink">
+          <h1 className="break-words font-display text-title text-ink sm:text-title-sm">
             {event ? <>I&rsquo;m attending {splitEventTitle(event.title, event.city)}</> : "Your card"}
           </h1>
-          {status === "guest" && <p className={LEAD}>{NOTICE}</p>}
+          {status === "guest" && <p className="font-inter text-small text-ink-soft">{NOTICE}</p>}
         </header>
 
         {!event && <p className={LEAD}>There is no card to make right now.</p>}

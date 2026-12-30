@@ -26,7 +26,7 @@ const FILE_NAME = "claude-community-attending.png"
 const IMAGE_ERROR = "We could not make the image. Try another photo."
 const REVOKE_DELAY_MS = 1000
 const BUTTON =
-  "inline-flex min-h-12 items-center gap-2 rounded-full border border-sand-2 bg-paper-card px-5 py-2.5 font-inter text-small font-semibold text-ink transition-colors hover:border-ink"
+  "inline-flex min-h-12 items-center gap-2 rounded-full border border-sand-2 bg-paper-card px-4 py-2.5 font-inter text-caption font-semibold text-ink transition-colors hover:border-ink"
 
 function linkedInShareUrl(eventUrl: string): string {
   return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(eventUrl)}`
@@ -85,7 +85,7 @@ export function ShareButtons({ getCardBlob, caption, eventUrl, fileName = FILE_N
 
   return (
     <div className="space-y-3">
-      <button type="button" onClick={download} className={`w-full gap-2 ${BTN_PRIMARY}`}>
+      <button type="button" onClick={download} className={`w-full gap-2 text-small! ${BTN_PRIMARY}`}>
         <Download className="h-5 w-5" aria-hidden /> Download your card
       </button>
       <div className="flex flex-wrap gap-2">
@@ -101,10 +101,10 @@ export function ShareButtons({ getCardBlob, caption, eventUrl, fileName = FILE_N
           <Copy className="h-4 w-4" aria-hidden /> Copy caption
         </button>
       </div>
-      <p role="status" className="font-inter text-small text-ink-soft">
+      <p role="status" className="font-inter text-caption text-ink-soft">
         {status ?? "Download your card first, then attach it to your post."}
       </p>
-      <p className="rounded-card bg-paper-alt p-3 font-inter text-small text-ink-muted [overflow-wrap:anywhere]">{caption}</p>
+      <p className="rounded-card bg-paper-alt p-3 font-inter text-caption text-ink-muted [overflow-wrap:anywhere]">{caption}</p>
     </div>
   )
 }

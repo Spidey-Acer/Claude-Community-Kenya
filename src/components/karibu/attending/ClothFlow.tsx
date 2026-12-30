@@ -7,7 +7,7 @@
  * file makes no network calls (a test scans it).
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { ImagePlus, X } from "lucide-react"
+import { CircleCheck, ImagePlus, TriangleAlert, X } from "lucide-react"
 import { BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, INPUT } from "@/components/karibu/kit/tokens"
 import { CARD_LINES, type CardLine } from "@/lib/attending/card-lines"
 import { MAX_NAME_LENGTH, buildCaption, type PhotoTransform } from "@/lib/attending/card-layout"
@@ -26,11 +26,20 @@ import { ShareButtons } from "./ShareButtons"
 
 const GLOBE_SRC = "/images/cards/community-globe.png"
 const SIZES: { id: ClothSize; label: string; note: string }[] = [
-  { id: "portrait", label: "Post", note: "1080 x 1350" },
-  { id: "story", label: "Status", note: "1080 x 1920" },
-  { id: "square", label: "Square", note: "1080 x 1080" },
+  { id: "portrait", label: "Post", note: "4:5" },
+  { id: "story", label: "Status", note: "9:16" },
+  { id: "square", label: "Square", note: "1:1" },
 ]
 const NO_ZOOM: PhotoTransform = { zoom: 1, panX: 0, panY: 0 }
+/** How long good news stays on the preview. A line under the button keeps saying it. */
+const GOOD_NEWS_MS = 6000
+
+interface Notice {
+  good?: boolean
+  title: string
+  text: string
+}
+const notAdded = (text: string): Notice => ({ title: "Photo not added", text })
 
 export interface ClothFlowProps {
   defaultName: string
@@ -44,9 +53,9 @@ export interface ClothFlowProps {
 /** A radio drawn as a thumb-sized button. */
 function Choice({ name, checked, onSelect, children }: { name: string; checked: boolean; onSelect: () => void; children: ReactNode }) {
   return (
-    <label className="relative flex min-h-12 cursor-pointer items-center justify-center rounded-card border border-sand-2 bg-paper-card px-3 py-2 text-center font-inter text-small font-semibold text-ink has-[:checked]:border-clay has-[:checked]:bg-band-bg has-[:checked]:text-on-band has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay">
+    <label className="relative flex min-h-12 cursor-pointer items-center justify-center rounded-card border border-sand-2 bg-paper-card px-2 py-2 text-center font-inter text-caption font-semibold text-ink has-[:checked]:border-clay has-[:checked]:bg-band-bg has-[:checked]:text-on-band has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay">
       <input type="radio" name={name} checked={checked} onChange={onSelect} className="absolute inset-0 cursor-pointer opacity-0" />
-      <span>{children}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
     </label>
   )
 }
@@ -54,7 +63,7 @@ function Choice({ name, checked, onSelect, children }: { name: string; checked: 
 function Group({ title, className, children }: { title: string; className: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 font-inter text-small font-semibold text-ink">{title}</legend>
+      <legend className="mb-2 font-inter text-caption font-semibold text-ink">{title}</legend>
       <div className={className}>{children}</div>
     </fieldset>
   )
@@ -71,7 +80,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   const [transform, setTransform] = useState<PhotoTransform>(NO_ZOOM)
   const [globe, setGlobe] = useState<ImageBitmap | null>(null)
   // This component renders in the browser only (ClothFlowLazy), so storage is there on the first render.
-  const [problem, setProblem] = useState<string | null>(() => (takePicking() ? PAGE_CLOSED : null))
+  const [notice, setNotice] = useState<Notice | null>(() => (takePicking() ? notAdded(PAGE_CLOSED) : null))
   const [, setRedraws] = useState(0)
   const [opening, setOpening] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
@@ -99,7 +108,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
       .decode()
       .then(() => createImageBitmap(image))
       .then(setGlobe)
-      .catch(() => setProblem("We could not load the card. Refresh the page to try again."))
+      .catch(() => setNotice({ title: "Card not loaded", text: "Refresh the page to try again." }))
   }, [])
 
   // Free the decoded bitmap when it is replaced or the page closes, but not under a download that still draws it.
@@ -116,9 +125,19 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   // The picker was closed without a photo. React does not pass this event on for a file field.
   useEffect(() => {
     const input = photoInput.current
-    input?.addEventListener("cancel", clearPicking)
-    return () => input?.removeEventListener("cancel", clearPicking)
-  }, [])
+    const cancelled = () => {
+      clearPicking()
+      setNotice(notAdded(photo ? "You did not choose a new one, so the card keeps the photo it has." : "You did not choose one."))
+    }
+    input?.addEventListener("cancel", cancelled)
+    return () => input?.removeEventListener("cancel", cancelled)
+  }, [photo])
+
+  useEffect(() => {
+    if (!notice?.good) return
+    const timer = setTimeout(() => setNotice(null), GOOD_NEWS_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -151,15 +170,16 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
 
   async function choosePhoto(file: File | undefined) {
     clearPicking()
-    setProblem(null)
+    setNotice(null)
     if (!file) return
     setOpening(true)
     try {
       const next = await decodePhoto(file)
       setTransform(defaultTransform(next))
       setPhoto(next)
+      setNotice({ good: true, title: "Photo added", text: "It is on your card now." })
     } catch {
-      setProblem(await photoProblem(file))
+      setNotice(notAdded(await photoProblem(file)))
     } finally {
       setOpening(false)
     }
@@ -185,10 +205,14 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           className="mx-auto block h-auto max-h-[40svh] w-auto max-w-full rounded-card border border-sand-2 lg:max-h-[75svh]"
         />
         {/* On the preview, the one part always in sight: below the button it opened behind the bottom tabs. */}
-        {problem && (
-          <div role="alert" className="absolute inset-x-5 bottom-4 flex items-start rounded-card border border-error bg-paper-card lg:inset-x-2">
-            <p className="min-w-0 flex-1 py-3 pl-3 font-inter text-small text-ink">{problem}</p>
-            <button type="button" aria-label="Close this message" onClick={() => setProblem(null)} className="flex size-11 shrink-0 items-center justify-center text-ink">
+        {notice && (
+          <div role={notice.good ? "status" : "alert"} className={`absolute inset-x-5 bottom-4 flex items-start rounded-card border-2 bg-paper-card shadow-lg lg:inset-x-2 ${notice.good ? "border-success" : "border-error"}`}>
+            {notice.good ? <CircleCheck className="ml-3 mt-3 h-5 w-5 shrink-0 text-success" aria-hidden /> : <TriangleAlert className="ml-3 mt-3 h-5 w-5 shrink-0 text-error" aria-hidden />}
+            <p className="min-w-0 flex-1 py-3 pl-2 font-inter text-caption text-ink">
+              <strong className="block font-semibold">{notice.title}</strong>
+              {notice.text}
+            </p>
+            <button type="button" aria-label="Close this message" onClick={() => setNotice(null)} className="flex size-11 shrink-0 items-center justify-center text-ink">
               <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
@@ -206,25 +230,28 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
             aria-hidden="true"
             onChange={(e) => void choosePhoto(e.target.files?.[0])}
           />
-          <button type="button" disabled={opening} onClick={openPicker} className={`w-full gap-2 ${photo ? BTN_OUTLINE : BTN_PRIMARY}`}>
+          <button type="button" disabled={opening} onClick={openPicker} className={`w-full gap-2 text-small! ${photo ? BTN_OUTLINE : BTN_PRIMARY}`}>
             <ImagePlus className="h-5 w-5" aria-hidden /> {opening ? "Opening your photo…" : photo ? "Change the photo" : "Add your photo"}
           </button>
           {photo ? (
             <>
+              <p className="flex items-center gap-2 font-inter text-caption text-ink">
+                <CircleCheck className="h-4 w-4 shrink-0 text-success" aria-hidden /> Photo added. Move it with the sliders.
+              </p>
               <PhotoControls transform={transform} onChange={setTransform} />
-              <button type="button" onClick={() => setPhoto(null)} className={`w-full ${BTN_QUIET}`}>Remove the photo</button>
+              <button type="button" onClick={() => { setPhoto(null); setNotice(null) }} className={`w-full text-small! ${BTN_QUIET}`}>Remove the photo</button>
             </>
           ) : (
-            <p className="font-inter text-small text-ink-muted">You can leave it out. Your initials or the pattern take its place.</p>
+            <p className="font-inter text-caption text-ink-muted">You can leave it out. Your initials or the pattern take its place.</p>
           )}
         </div>
 
         <label className="block space-y-1.5">
-          <span className="font-inter text-small font-semibold text-ink">Name on the card</span>
+          <span className="font-inter text-caption font-semibold text-ink">Name on the card</span>
           <input className={INPUT} value={name} maxLength={MAX_NAME_LENGTH} autoComplete="off" onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="block space-y-1.5">
-          <span className="font-inter text-small font-semibold text-ink">Your line</span>
+          <span className="font-inter text-caption font-semibold text-ink">Your line</span>
           <select className={INPUT} value={line} onChange={(e) => setLine(e.target.value as CardLine)}>
             {Object.entries(CARD_LINES).map(([heading, lines]) => (
               <optgroup key={heading} label={heading}>
@@ -245,8 +272,9 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
         <Group title="Colours" className="grid grid-cols-2 gap-2">
           {CLOTH_MIXES[design.id].map((option, index) => (
             <Choice key={option.label} name="card-colours" checked={mix === index} onSelect={() => setMix(index as 0 | 1 | 2 | 3)}>
-              <span className="flex items-center justify-center gap-2">
-                <span aria-hidden className="flex overflow-hidden rounded-full border border-sand-2">
+              {/* The name drops under its colours where the two do not fit side by side. */}
+              <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                <span aria-hidden className="flex shrink-0 overflow-hidden rounded-full border border-sand-2">
                   {[option.pairs.field, option.pairs.name, option.pairs.event].map((pair, i) => (
                     <span key={i} className="h-4 w-2.5" style={{ background: pair.background }} />
                   ))}
@@ -256,7 +284,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
             </Choice>
           ))}
         </Group>
-        <button type="button" onClick={() => setShuffle(shuffle + 1)} className={`w-full ${BTN_OUTLINE}`}>
+        <button type="button" onClick={() => setShuffle(shuffle + 1)} className={`w-full text-small! ${BTN_OUTLINE}`}>
           Shuffle the pattern
         </button>
 
