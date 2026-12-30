@@ -34,8 +34,18 @@ const NO_ZOOM: PhotoTransform = { zoom: 1, panX: 0, panY: 0 }
 /** How long good news stays on screen. A line under the button keeps saying it. */
 const GOOD_NEWS_MS = 4000
 
+/**
+ * Pictures alone open the phone's own photo picker, and some phones (seen on a
+ * Redmi 15C) hand the page nothing after "Done". One more file type makes Chrome
+ * ask which app to use instead: Files, the gallery or the camera.
+ */
+const PHOTO_PICKER = "image/*"
+const ANY_APP = "image/*,text/plain"
+
 interface Notice {
   good?: boolean
+  /** Offers a button that asks for the photo again. */
+  retry?: boolean
   title: string
   text: string
 }
@@ -83,6 +93,8 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   const [notice, setNotice] = useState<Notice | null>(() => (takePicking() ? notAdded(PAGE_CLOSED) : null))
   const [, setRedraws] = useState(0)
   const [opening, setOpening] = useState(false)
+  /** A picker closed without a photo, so the next one is opened the other way. */
+  const [cameBackEmpty, setCameBackEmpty] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
   const rendering = useRef<Promise<void>>(Promise.resolve())
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -122,16 +134,25 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
     return () => canvas?.removeEventListener("contextrestored", redraw)
   }, [])
 
-  // The picker was closed without a photo. React does not pass this event on for a file field.
+  // The picker closed without a photo: the guest left it, or the phone lost their choice. The page cannot
+  // tell which, so the message covers both. React does not pass this event on for a file field.
   useEffect(() => {
     const input = photoInput.current
     const cancelled = () => {
       clearPicking()
-      setNotice(notAdded(photo ? "No new photo was chosen. The card keeps the one it has." : "No photo was chosen."))
+      setCameBackEmpty(true)
+      setNotice({
+        ...notAdded(
+          cameBackEmpty
+            ? "Still no photo from your phone. Take one with the camera, or open this page in another browser."
+            : "Your phone sent no photo to this page. If you picked one, try again and pick it from Files or Gallery.",
+        ),
+        retry: true,
+      })
     }
     input?.addEventListener("cancel", cancelled)
     return () => input?.removeEventListener("cancel", cancelled)
-  }, [photo])
+  }, [cameBackEmpty])
 
   useEffect(() => {
     if (!notice?.good) return
@@ -210,6 +231,11 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
             </button>
           </div>
           <p className="pr-3 font-inter text-caption text-ink">{notice.text}</p>
+          {notice.retry && (
+            <div className="pr-3 pt-3">
+              <button type="button" onClick={openPicker} className={`w-full px-2! text-small! ${BTN_PRIMARY}`}>Try again another way</button>
+            </div>
+          )}
         </div>
       )}
       {/* Stays in sight below the header while the choices scroll under it. */}
@@ -227,7 +253,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           <input
             ref={photoInput}
             type="file"
-            accept="image/*"
+            accept={cameBackEmpty ? ANY_APP : PHOTO_PICKER}
             className="sr-only"
             tabIndex={-1}
             aria-hidden="true"
