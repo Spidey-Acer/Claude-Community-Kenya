@@ -8,6 +8,7 @@ import { useId, useState } from "react";
 import type { PhotoView } from "@/lib/data";
 import { PhotoLightbox } from "@/components/gallery/PhotoLightbox";
 import { Button } from "../kit/Button";
+import { BTN_GROUP } from "../kit/tokens";
 import { SiteImage } from "../kit/SiteImage";
 import { Slab } from "../kit/Slab";
 import styles from "./PrintGallery.module.css";
@@ -51,7 +52,7 @@ export function PrintGallery({ photos, limit = 9 }: { photos: readonly GalleryPh
           </li>
         ))}
       </ul>
-      <div className={styles.actions}>
+      <div className={`mt-6 ${BTN_GROUP}`}>
         {photos.length > limit && (
           <Button variant="outline" aria-controls={gridId} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? "Show fewer" : `Show all ${photos.length} photos`}

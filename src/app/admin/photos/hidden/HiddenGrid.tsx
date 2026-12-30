@@ -28,11 +28,11 @@ export function HiddenGrid({ photos }: { photos: SitePhoto[] }) {
       {found.length === 0 && <EmptyState kind="nomatch" message="Nothing matches. Clear the filters to see everything." />}
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
         {found.map((p) => (
-          <li key={p.src} className="adm-panel mt-0! grid content-start">
+          <li key={p.src} className="adm-panel mt-0! flex flex-col">
             <Photo src={p.src} alt="" className={`aspect-square w-full object-cover ${p.hidden ? "opacity-40 grayscale" : ""}`} />
-            <div className="grid gap-2 p-2">
+            <div className="flex flex-1 flex-col gap-2 p-2">
               <span className="break-words font-mono text-[13px]">{p.name}</span>
-              {p.hidden && <span className="adm-badge justify-self-start" data-tone="fail">Hidden</span>}
+              {p.hidden && <span className="adm-badge self-start" data-tone="fail">Hidden</span>}
               {p.note && <p className="break-words text-[13px]">{p.note}</p>}
               {p.retired && <p className="break-words text-[13px]">{p.retired}</p>}
               {p.canToggle && <HiddenPhotoToggle src={p.src} hidden={p.hidden} />}

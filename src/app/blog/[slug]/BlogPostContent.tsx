@@ -12,7 +12,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/karibu/motion/Reveal";
 import { ARTICLE_CODE, ARTICLE_LINK, ArticleLayout } from "@/components/karibu/ArticleLayout";
 import { CodeBlock } from "@/components/karibu/CodeBlock";
-import { SiteImage, Slab, SlabMotion, BTN_OUTLINE, H2, NewTabNote, PostCard, SUBHEAD, WRAP } from "@/components/karibu/kit";
+import { SiteImage, Slab, SlabMotion, BTN_GROUP, BTN_OUTLINE, H2, NewTabNote, PostCard, SUBHEAD, WRAP } from "@/components/karibu/kit";
 import { parseBlocks, type Block, type InlineToken } from "@/lib/blog-markdown";
 import { dedupeTags, normalizeTag, tagLabel } from "@/lib/blog-tags";
 import { CopyLinkButton } from "./CopyLinkButton";
@@ -238,7 +238,7 @@ export function BlogPostContent({ post, relatedPosts, twitterShareUrl, linkedinS
 
         <div className="border-t border-sand pt-6">
           <h2 className={`${SUBHEAD} mb-3`}>Share this post</h2>
-          <div className="flex flex-wrap gap-3">
+          <div className={BTN_GROUP}>
             <a href={twitterShareUrl} target="_blank" rel="noopener noreferrer" className={BTN_OUTLINE}>
               Twitter / X
               <NewTabNote />

@@ -453,15 +453,17 @@ export function ParticipantsTab({ cohort }: ParticipantsTabProps) {
         onChange={(e) => setSearch(e.target.value)}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="adm-btn" data-variant="primary" aria-expanded={showForm} onClick={() => setShowForm((s) => !s)}>
-          <Plus className="h-4 w-4" /> Add person
-        </button>
-        <button type="button" className="adm-btn" onClick={() => fileRef.current?.click()}>
-          <Upload className="h-4 w-4" /> Import CSV
-        </button>
-        <a className="adm-btn" href={`/api/admin/impact-lab/participants/export?cohort=${cohort}`}>
-          <Download className="h-4 w-4" /> Export
-        </a>
+        <div className="adm-btn-group">
+          <button type="button" className="adm-btn" data-variant="primary" aria-expanded={showForm} onClick={() => setShowForm((s) => !s)}>
+            <Plus className="h-4 w-4" /> Add person
+          </button>
+          <button type="button" className="adm-btn" onClick={() => fileRef.current?.click()}>
+            <Upload className="h-4 w-4" /> Import CSV
+          </button>
+          <a className="adm-btn" href={`/api/admin/impact-lab/participants/export?cohort=${cohort}`}>
+            <Download className="h-4 w-4" /> Export
+          </a>
+        </div>
         <Check label="Remove people not in the imported file" checked={dropMissing} onChange={setDropMissing} />
         <input ref={fileRef} type="file" accept=".csv" onChange={onFile} className="hidden" />
       </div>

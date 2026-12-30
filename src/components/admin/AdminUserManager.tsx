@@ -206,7 +206,7 @@ export function AdminUserManager({
               user.id === currentUserId ? (
                 "\u2014"
               ) : (
-                <span key="actions" className="flex flex-wrap gap-2">
+                <span key="actions" className="adm-btn-group">
                   <button type="button" className="adm-btn" onClick={() => { setResetPasswordFor(user.id); setNewPassword("") }}>Reset password</button>
                   <button
                     type="button"
