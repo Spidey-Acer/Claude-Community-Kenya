@@ -88,5 +88,12 @@ it("the card page says whether the photo was added, each time", () => {
   expect(flow).toMatch(/setPhoto\(next\)\s+setNotice\(\{ good: true, title: "Photo added"/)
   expect(flow).toContain("setNotice(notAdded(await photoProblem(file)))")
   expect(flow).toContain("takePicking() ? notAdded(PAGE_CLOSED)")
-  expect(flow).toMatch(/const cancelled = \(\) => \{\s+clearPicking\(\)\s+setNotice\(notAdded\(/)
+  expect(flow).toMatch(/const cancelled = \(\) => \{\s+clearPicking\(\)\s+setCameBackEmpty\(true\)\s+setNotice\(\{\s+\.\.\.notAdded\(/)
+})
+
+it("after a picker that gave nothing, the next one lets the phone choose another app", () => {
+  const flow = readFileSync(join(process.cwd(), "src/components/karibu/attending/ClothFlow.tsx"), "utf8")
+  expect(flow).toContain('const ANY_APP = "image/*,text/plain"')
+  expect(flow).toContain("accept={cameBackEmpty ? ANY_APP : PHOTO_PICKER}")
+  expect(flow).toMatch(/notice\.retry && \(/)
 })
