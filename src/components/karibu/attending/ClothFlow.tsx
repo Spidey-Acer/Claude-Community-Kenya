@@ -31,7 +31,7 @@ const SIZES: { id: ClothSize; label: string; note: string }[] = [
   { id: "square", label: "Square", note: "1:1" },
 ]
 const NO_ZOOM: PhotoTransform = { zoom: 1, panX: 0, panY: 0 }
-/** How long good news stays on the preview. A line under the button keeps saying it. */
+/** How long good news stays on screen. A line under the button keeps saying it. */
 const GOOD_NEWS_MS = 6000
 
 interface Notice {
@@ -127,7 +127,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
     const input = photoInput.current
     const cancelled = () => {
       clearPicking()
-      setNotice(notAdded(photo ? "You did not choose a new one, so the card keeps the photo it has." : "You did not choose one."))
+      setNotice(notAdded(photo ? "No new photo was chosen. The card keeps the one it has." : "No photo was chosen."))
     }
     input?.addEventListener("cancel", cancelled)
     return () => input?.removeEventListener("cancel", cancelled)
@@ -196,6 +196,22 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
     <div className="lg:grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-8">
       <span ref={displayProbe} className={`sr-only ${CARD_DISPLAY_CLASS}`} aria-hidden>.</span>
       <span ref={bodyProbe} className={`sr-only ${CARD_BODY_CLASS}`} aria-hidden>.</span>
+      {/* Fixed under the header: anywhere on the page itself, a short screen or enlarged text can hide it. */}
+      {notice && (
+        <div
+          role={notice.good ? "status" : "alert"}
+          className={`fixed inset-x-4 top-[calc(var(--spacing-header)+0.5rem)] z-40 max-h-[70svh] overflow-y-auto rounded-card border-2 bg-paper-card pb-3 pl-3 shadow-lg lg:left-auto lg:w-96 ${notice.good ? "border-success" : "border-error"}`}
+        >
+          <div className="flex items-center gap-2">
+            {notice.good ? <CircleCheck className="h-5 w-5 shrink-0 text-success" aria-hidden /> : <TriangleAlert className="h-5 w-5 shrink-0 text-error" aria-hidden />}
+            <strong className="min-w-0 flex-1 font-inter text-small font-semibold text-ink">{notice.title}</strong>
+            <button type="button" aria-label="Close this message" onClick={() => setNotice(null)} className="flex size-11 shrink-0 items-center justify-center text-ink">
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+          <p className="pr-3 font-inter text-caption text-ink">{notice.text}</p>
+        </div>
+      )}
       {/* Stays in sight below the header while the choices scroll under it. */}
       <div className="sticky top-header z-10 -mx-5 bg-paper px-5 py-2 lg:mx-0 lg:self-start lg:px-0">
         <canvas
@@ -204,19 +220,6 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           aria-label={`Preview of your ${design.name} card: ${printed}, ${line}`}
           className="mx-auto block h-auto max-h-[40svh] w-auto max-w-full rounded-card border border-sand-2 lg:max-h-[75svh]"
         />
-        {/* On the preview, the one part always in sight: below the button it opened behind the bottom tabs. */}
-        {notice && (
-          <div role={notice.good ? "status" : "alert"} className={`absolute inset-x-5 bottom-4 flex items-start rounded-card border-2 bg-paper-card shadow-lg lg:inset-x-2 ${notice.good ? "border-success" : "border-error"}`}>
-            {notice.good ? <CircleCheck className="ml-3 mt-3 h-5 w-5 shrink-0 text-success" aria-hidden /> : <TriangleAlert className="ml-3 mt-3 h-5 w-5 shrink-0 text-error" aria-hidden />}
-            <p className="min-w-0 flex-1 py-3 pl-2 font-inter text-caption text-ink">
-              <strong className="block font-semibold">{notice.title}</strong>
-              {notice.text}
-            </p>
-            <button type="button" aria-label="Close this message" onClick={() => setNotice(null)} className="flex size-11 shrink-0 items-center justify-center text-ink">
-              <X className="h-5 w-5" aria-hidden />
-            </button>
-          </div>
-        )}
       </div>
 
       <div className="mt-4 space-y-6 lg:mt-0">

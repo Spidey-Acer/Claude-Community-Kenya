@@ -76,9 +76,9 @@ describe("the picking mark", () => {
   })
 })
 
-it("the card page shows its message on the preview, in sight, and draws again after graphics memory is lost", () => {
+it("the card page shows its message fixed under the header, always in sight, and draws again after graphics memory is lost", () => {
   const flow = readFileSync(join(process.cwd(), "src/components/karibu/attending/ClothFlow.tsx"), "utf8")
-  expect(flow).toMatch(/className="sticky top-header[\s\S]*?notice\.good \? "status" : "alert"[\s\S]*?<div className="mt-4 space-y-6/)
+  expect(flow).toMatch(/notice\.good \? "status" : "alert"\}\s+className=\{`fixed /)
   expect(flow).toContain('addEventListener("contextrestored"')
   expect(flow).toContain('addEventListener("cancel", cancelled)')
 })

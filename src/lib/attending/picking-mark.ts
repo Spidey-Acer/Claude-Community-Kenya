@@ -7,7 +7,7 @@
 const KEY = "cck-card-picking"
 
 export const PAGE_CLOSED =
-  "Your phone closed this page while you were choosing a photo, so the photo did not arrive. Close your other apps, then add it again."
+  "Your phone closed this page while you were choosing. Close your other apps, then add the photo again."
 
 // Storage can be switched off in the browser; the card works without the mark.
 export function markPicking(): void {
