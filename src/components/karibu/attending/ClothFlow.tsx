@@ -4,10 +4,11 @@
  * The Finale's card maker: pick a design, a line and colours, type a name, add a
  * photo if you like, download. The preview and the download are drawn by the
  * same function. The name and photo live only in this component's memory; this
- * file makes no network calls (a test scans it).
+ * file makes no network calls (a test scans it). When a photo does not arrive,
+ * send-photo-report.ts tells the site about the phone, never about the guest.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { CircleCheck, ImagePlus, TriangleAlert, X } from "lucide-react"
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
+import { Camera, CircleCheck, ImagePlus, TriangleAlert, X } from "lucide-react"
 import { BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, INPUT } from "@/components/karibu/kit/tokens"
 import { CARD_LINES, type CardLine } from "@/lib/attending/card-lines"
 import { MAX_NAME_LENGTH, buildCaption, type PhotoTransform } from "@/lib/attending/card-layout"
@@ -21,7 +22,10 @@ import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "@/lib/attending/display-fon
 import { cardFileName } from "@/lib/attending/card-file-name"
 import { photoProblem } from "@/lib/attending/photo-problem"
 import { PAGE_CLOSED, clearPicking, markPicking, takePicking } from "@/lib/attending/picking-mark"
+import type { PhotoReport, PhotoWay } from "@/lib/attending/photo-report"
+import { sendPhotoReport } from "@/lib/attending/send-photo-report"
 import { PhotoControls } from "./AttendingFlow"
+import { SelfieCamera, hasCamera } from "./SelfieCamera"
 import { ShareButtons } from "./ShareButtons"
 
 const GLOBE_SRC = "/images/cards/community-globe.png"
@@ -41,6 +45,8 @@ const GOOD_NEWS_MS = 4000
  */
 const PHOTO_PICKER = "image/*"
 const ANY_APP = "image/*,text/plain"
+const CAMERA_BLOCKED = "The camera is blocked for this page. Allow it in the browser's settings for this site, then try again."
+const CAMERA_FAILED = "The camera did not open. Close any app that is using it, then try again."
 
 interface Notice {
   good?: boolean
@@ -70,6 +76,27 @@ function Choice({ name, checked, onSelect, children }: { name: string; checked: 
   )
 }
 
+/** A file field that also says when it closed without a file. React does not pass that event on. */
+function PhotoField({ fieldRef, onFile, onNone, ...rest }: { fieldRef: RefObject<HTMLInputElement | null>; onFile: (file: File) => void; onNone: () => void } & ComponentProps<"input">) {
+  useEffect(() => {
+    const field = fieldRef.current
+    field?.addEventListener("cancel", onNone)
+    return () => field?.removeEventListener("cancel", onNone)
+  }, [fieldRef, onNone])
+  return (
+    <input
+      ref={fieldRef}
+      type="file"
+      onChange={(e) => {
+        const file = e.target.files?.[0]
+        if (file) onFile(file)
+        else onNone()
+      }}
+      {...rest}
+    />
+  )
+}
+
 function Group({ title, className, children }: { title: string; className: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
@@ -95,7 +122,12 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
   const [opening, setOpening] = useState(false)
   /** A picker closed without a photo, so the next one is opened the other way. */
   const [cameBackEmpty, setCameBackEmpty] = useState(false)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
+  const plainInput = useRef<HTMLInputElement>(null)
+  /** The try under way, for the report if it brings no photo. */
+  const attempt = useRef<{ way: PhotoWay; openedAt: number; hidden: boolean }>({ way: "picker", openedAt: 0, hidden: false })
+  const failedBefore = useRef(false)
   const rendering = useRef<Promise<void>>(Promise.resolve())
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const displayProbe = useRef<HTMLSpanElement>(null)
@@ -134,25 +166,21 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
     return () => canvas?.removeEventListener("contextrestored", redraw)
   }, [])
 
-  // The picker closed without a photo: the guest left it, or the phone lost their choice. The page cannot
-  // tell which, so the message covers both. React does not pass this event on for a file field.
   useEffect(() => {
-    const input = photoInput.current
-    const cancelled = () => {
-      clearPicking()
-      setCameBackEmpty(true)
-      setNotice({
-        ...notAdded(
-          cameBackEmpty
-            ? "Still no photo from your phone. Take one with the camera, or open this page in another browser."
-            : "Your phone sent no photo to this page. If you picked one, try again and pick it from Files or Gallery.",
-        ),
-        retry: true,
-      })
+    const covered = () => {
+      if (document.hidden) attempt.current.hidden = true
     }
-    input?.addEventListener("cancel", cancelled)
-    return () => input?.removeEventListener("cancel", cancelled)
-  }, [cameBackEmpty])
+    document.addEventListener("visibilitychange", covered)
+    return () => document.removeEventListener("visibilitychange", covered)
+  }, [])
+
+  const pageWasClosed = useRef(notice?.text === PAGE_CLOSED)
+  useEffect(() => {
+    if (!pageWasClosed.current) return
+    pageWasClosed.current = false
+    failedBefore.current = true
+    void sendPhotoReport({ way: "picker", outcome: "page-closed" })
+  }, [])
 
   useEffect(() => {
     if (!notice?.good) return
@@ -180,27 +208,65 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
     }
   })
 
+  function begin(way: PhotoWay) {
+    attempt.current = { way, openedAt: Date.now(), hidden: false }
+  }
+
+  function report(outcome: PhotoReport["outcome"], facts: { file?: File; errorName?: string } = {}) {
+    const { way, openedAt, hidden } = attempt.current
+    failedBefore.current = outcome !== "added-after-failure"
+    void sendPhotoReport({
+      way,
+      outcome,
+      files: facts.file ? 1 : 0,
+      fileType: facts.file?.type,
+      fileKb: facts.file ? Math.round(facts.file.size / 1024) : 0,
+      secondsOpen: Math.max(0, Math.round((Date.now() - openedAt) / 1000)),
+      pageWasHidden: hidden,
+      errorName: facts.errorName,
+    })
+  }
+
   function openPicker() {
     const input = photoInput.current
     if (!input) return
     // Emptied here, not after a choice, so the same photo can be chosen again and the field keeps its file while it is read.
     input.value = ""
+    begin(cameBackEmpty ? "any-app" : "picker")
     markPicking()
     input.click()
   }
 
-  async function choosePhoto(file: File | undefined) {
+  function openCamera() {
+    setNotice(null)
+    begin("camera")
+    setCameraOpen(true)
+  }
+
+  function addPhoto(next: ImageBitmap) {
+    setTransform(defaultTransform(next))
+    setPhoto(next)
+    setNotice({ good: true, title: "Photo added", text: "It is on your card now." })
+    if (failedBefore.current) report("added-after-failure")
+  }
+
+  /** The guest left the picker, or the phone lost their choice. The page cannot tell which, so the message covers both. */
+  const nothingArrived = () => {
+    clearPicking()
+    setCameBackEmpty(true)
+    setNotice({ ...notAdded("Your phone sent no photo to this page. If you picked one, take a photo here instead, or try another way."), retry: true })
+    report("cancelled")
+  }
+
+  async function choosePhoto(file: File) {
     clearPicking()
     setNotice(null)
-    if (!file) return
     setOpening(true)
     try {
-      const next = await decodePhoto(file)
-      setTransform(defaultTransform(next))
-      setPhoto(next)
-      setNotice({ good: true, title: "Photo added", text: "It is on your card now." })
+      addPhoto(await decodePhoto(file))
     } catch {
-      setNotice(notAdded(await photoProblem(file)))
+      report("unreadable", { file })
+      setNotice({ ...notAdded(await photoProblem(file)), retry: true })
     } finally {
       setOpening(false)
     }
@@ -217,6 +283,21 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
     <div className="lg:grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-8">
       <span ref={displayProbe} className={`sr-only ${CARD_DISPLAY_CLASS}`} aria-hidden>.</span>
       <span ref={bodyProbe} className={`sr-only ${CARD_BODY_CLASS}`} aria-hidden>.</span>
+      {cameraOpen && (
+        <SelfieCamera
+          onPhoto={(next) => {
+            setCameraOpen(false)
+            addPhoto(next)
+          }}
+          onClose={() => setCameraOpen(false)}
+          onFail={(errorName) => {
+            setCameraOpen(false)
+            setCameBackEmpty(true)
+            setNotice(notAdded(errorName === "NotAllowedError" ? CAMERA_BLOCKED : CAMERA_FAILED))
+            report("camera-failed", { errorName })
+          }}
+        />
+      )}
       {/* Fixed under the header: anywhere on the page itself, a short screen or enlarged text can hide it. */}
       {notice && (
         <div
@@ -232,8 +313,9 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           </div>
           <p className="pr-3 font-inter text-caption text-ink">{notice.text}</p>
           {notice.retry && (
-            <div className="pr-3 pt-3">
-              <button type="button" onClick={openPicker} className={`w-full px-2! text-small! ${BTN_PRIMARY}`}>Try again another way</button>
+            <div className="space-y-2 pr-3 pt-3">
+              {hasCamera() && <button type="button" onClick={openCamera} className={`w-full px-2! text-small! ${BTN_PRIMARY}`}>Take a photo here</button>}
+              <button type="button" onClick={openPicker} className={`w-full px-2! text-small! ${BTN_OUTLINE}`}>Try again another way</button>
             </div>
           )}
         </div>
@@ -250,18 +332,38 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
 
       <div className="mt-4 space-y-6 lg:mt-0">
         <div className="space-y-2">
-          <input
-            ref={photoInput}
-            type="file"
+          <PhotoField
+            fieldRef={photoInput}
             accept={cameBackEmpty ? ANY_APP : PHOTO_PICKER}
             className="sr-only"
             tabIndex={-1}
             aria-hidden="true"
-            onChange={(e) => void choosePhoto(e.target.files?.[0])}
+            onFile={(file) => void choosePhoto(file)}
+            onNone={nothingArrived}
           />
           <button type="button" disabled={opening} onClick={openPicker} className={`w-full gap-2 text-small! ${photo ? BTN_OUTLINE : BTN_PRIMARY}`}>
             <ImagePlus className="h-5 w-5" aria-hidden /> {opening ? "Opening your photo…" : photo ? "Change the photo" : "Add your photo"}
           </button>
+          {hasCamera() && (
+            <button type="button" disabled={opening} onClick={openCamera} className={`w-full gap-2 text-small! ${BTN_OUTLINE}`}>
+              <Camera className="h-5 w-5" aria-hidden /> Take a photo here
+            </button>
+          )}
+          {cameBackEmpty && !photo && (
+            // The browser's own button, with no help from this page's code and no limit on the kind of file.
+            <div className="rounded-card border border-sand-2 bg-paper-card p-3 font-inter text-caption text-ink">
+              <label htmlFor="plain-photo" className="mb-2 block font-semibold">Or choose the photo with this plain button</label>
+              <PhotoField
+                id="plain-photo"
+                fieldRef={plainInput}
+                className="block min-h-11 w-full"
+                onClick={() => begin("plain-field")}
+                onFile={(file) => void choosePhoto(file)}
+                onNone={nothingArrived}
+              />
+              <p className="mt-2 text-ink-muted">When a photo does not arrive, this page tells us your browser and phone model so we can fix it. Never your photo or name.</p>
+            </div>
+          )}
           {photo ? (
             <>
               <p className="flex items-center gap-2 font-inter text-caption text-ink">

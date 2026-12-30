@@ -93,6 +93,8 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: buildAttendingCsp(process.env.NODE_ENV === "development"),
           },
+          // Replaces the site-wide value: this page alone may ask for the camera, to take the card's photo.
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), interest-cohort=()" },
         ],
       },
       {

@@ -25,6 +25,7 @@ const COMPOSER_FILES = [
   "src/lib/attending/cloth-art.ts",
   "src/lib/attending/cloth-designs.ts",
   "src/lib/attending/picking-mark.ts",
+  "src/components/karibu/attending/SelfieCamera.tsx",
 ]
 const COPY_FILES = [
   ...COMPOSER_FILES,
@@ -67,6 +68,26 @@ describe("photo stays in the browser", () => {
   it.each(COMPOSER_FILES)("%s makes no network calls", (file) => {
     const code = stripComments(read(file))
     expect(code).not.toMatch(/\b(fetch|FormData|XMLHttpRequest|sendBeacon|WebSocket|EventSource)\b/)
+  })
+})
+
+describe("the report about a photo that did not arrive", () => {
+  const sender = stripComments(read("src/lib/attending/send-photo-report.ts"))
+
+  it("goes to this site's own route and is never handed the photo or the name", () => {
+    expect(sender.match(/fetch\(/g)).toHaveLength(1)
+    expect(sender).toContain('fetch("/api/card/photo-report"')
+    expect(sender).not.toMatch(/\b(File|Blob|ImageBitmap|FormData|canvas)\b/)
+    const flow = stripComments(read("src/components/karibu/attending/ClothFlow.tsx"))
+    const report = flow.slice(flow.indexOf("function report("), flow.indexOf("function openPicker("))
+    expect(report).not.toMatch(/\bname\b|file\.name|printed|transform/)
+  })
+
+  it("the route logs the facts and leaves out who sent them", () => {
+    const route = stripComments(read("src/app/api/card/photo-report/route.ts"))
+    expect(route).toContain('console.warn(JSON.stringify({ kind: "card-photo", ...report.data }))')
+    expect(route).toContain("if (!userId)")
+    expect(route).toContain("withCsrfProtection(request)")
   })
 })
 
