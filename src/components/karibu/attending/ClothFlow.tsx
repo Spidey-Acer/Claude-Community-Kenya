@@ -294,7 +294,7 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           ))}
         </Group>
         <div className="grid grid-cols-2 gap-2 lg:flex">
-          <button type="button" onClick={() => setShuffle(shuffle + 1)} className={`px-2! ${SMALLER} ${BTN_OUTLINE}`}>Shuffle pattern</button>
+          <button type="button" onClick={() => setShuffle(shuffle + 1)} className={`px-2! ${SMALLER} ${BTN_OUTLINE}`}>New pattern</button>
           {seeCard("px-2!")}
         </div>
 
