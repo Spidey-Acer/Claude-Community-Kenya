@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { CircleCheck, ImagePlus, TriangleAlert, X } from "lucide-react"
-import { BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, INPUT } from "@/components/karibu/kit/tokens"
+import { BTN_OUTLINE, BTN_PRIMARY, INPUT } from "@/components/karibu/kit/tokens"
 import { CARD_LINES, type CardLine } from "@/lib/attending/card-lines"
 import { MAX_NAME_LENGTH, buildCaption, type PhotoTransform } from "@/lib/attending/card-layout"
 import { defaultTransform } from "@/lib/attending/cloth-art"
@@ -31,6 +31,9 @@ const SIZES: { id: ClothSize; label: string; note: string }[] = [
   { id: "square", label: "Square", note: "1:1" },
 ]
 const NO_ZOOM: PhotoTransform = { zoom: 1, panX: 0, panY: 0 }
+const PREVIEW_ID = "your-card"
+/** Under the 52px main action, still a full thumb target. */
+const SMALLER = "min-h-11! text-small!"
 /** How long good news stays on screen. A line under the button keeps saying it. */
 const GOOD_NEWS_MS = 4000
 
@@ -53,7 +56,7 @@ export interface ClothFlowProps {
 /** A radio drawn as a thumb-sized button. */
 function Choice({ name, checked, onSelect, children }: { name: string; checked: boolean; onSelect: () => void; children: ReactNode }) {
   return (
-    <label className="relative flex min-h-12 cursor-pointer items-center justify-center rounded-card border border-sand-2 bg-paper-card px-2 py-2 text-center font-inter text-caption font-semibold text-ink has-[:checked]:border-clay has-[:checked]:bg-band-bg has-[:checked]:text-on-band has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay">
+    <label className="relative flex min-h-12 cursor-pointer items-center justify-center rounded-card border border-sand-2 bg-paper-card px-1 py-2 text-center font-inter text-caption font-semibold text-ink has-[:checked]:border-clay has-[:checked]:bg-band-bg has-[:checked]:text-on-band has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-clay">
       <input type="radio" name={name} checked={checked} onChange={onSelect} className="absolute inset-0 cursor-pointer opacity-0" />
       <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
     </label>
@@ -192,6 +195,16 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
     return blob
   }
 
+  const pickerButton = (label: string) => (
+    <button type="button" disabled={opening} onClick={openPicker} className={`${SMALLER} ${photo ? `px-2! ${BTN_OUTLINE}` : BTN_PRIMARY}`}>
+      {!photo && <ImagePlus className="h-5 w-5 shrink-0" aria-hidden />}
+      {opening ? "Opening your photo…" : label}
+    </button>
+  )
+
+  /** The way back up on a phone, where the card scrolls away while its colours change. */
+  const seeCard = (width: string) => <a href={`#${PREVIEW_ID}`} className={`lg:hidden ${width} ${SMALLER} ${BTN_OUTLINE}`}>See your card</a>
+
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-8">
       <span ref={displayProbe} className={`sr-only ${CARD_DISPLAY_CLASS}`} aria-hidden>.</span>
@@ -212,13 +225,17 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           <p className="pr-3 font-inter text-caption text-ink">{notice.text}</p>
         </div>
       )}
-      {/* Stays in sight below the header while the choices scroll under it. */}
-      <div className="sticky top-header z-10 -mx-5 bg-paper px-5 py-2 lg:mx-0 lg:self-start lg:px-0">
+      {/* Stays in sight beside the choices on wide screens only. On a phone it would cover half the
+          screen, and everything above an open keyboard. */}
+      <div id={PREVIEW_ID} className="lg:sticky lg:top-header lg:self-start lg:py-2">
+        {/* These are the first size drawn, so the page does not jump when the card appears. */}
         <canvas
           ref={canvasRef}
+          width={1080}
+          height={CLOTH_HEIGHTS.portrait}
           role="img"
           aria-label={`Preview of your ${design.name} card: ${printed}, ${line}`}
-          className="mx-auto block h-auto max-h-[40svh] w-auto max-w-full rounded-card border border-sand-2 lg:max-h-[75svh]"
+          className="mx-auto block h-auto max-h-[max(40svh,260px)] w-auto max-w-full rounded-card border border-sand-2 lg:max-h-[75svh]"
         />
       </div>
 
@@ -233,36 +250,25 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
             aria-hidden="true"
             onChange={(e) => void choosePhoto(e.target.files?.[0])}
           />
-          <button type="button" disabled={opening} onClick={openPicker} className={`w-full gap-2 text-small! ${photo ? BTN_OUTLINE : BTN_PRIMARY}`}>
-            <ImagePlus className="h-5 w-5" aria-hidden /> {opening ? "Opening your photo…" : photo ? "Change the photo" : "Add your photo"}
-          </button>
           {photo ? (
+            // The sliders come first, so they and the card they move fit on one small screen.
             <>
               <p className="flex items-center gap-2 font-inter text-caption text-ink">
-                <CircleCheck className="h-4 w-4 shrink-0 text-success" aria-hidden /> Photo added. Move it with the sliders.
+                <CircleCheck className="h-4 w-4 shrink-0 text-success" aria-hidden /> Photo added. You can move it.
               </p>
               <PhotoControls transform={transform} onChange={setTransform} />
-              <button type="button" onClick={() => { setPhoto(null); setNotice(null) }} className={`w-full text-small! ${BTN_QUIET}`}>Remove the photo</button>
+              <div className="grid grid-cols-2 gap-2">
+                {pickerButton("Change photo")}
+                <button type="button" onClick={() => { setPhoto(null); setNotice(null) }} className={`px-2! ${SMALLER} ${BTN_OUTLINE}`}>Remove photo</button>
+              </div>
             </>
           ) : (
-            <p className="font-inter text-caption text-ink-muted">You can leave it out. Your initials or the pattern take its place.</p>
+            <div className="text-center lg:text-left">
+              {pickerButton("Add your photo")}
+              <p className="mt-2 font-inter text-caption text-ink-muted">You can leave it out. Your initials or the pattern take its place.</p>
+            </div>
           )}
         </div>
-
-        <label className="block space-y-1.5">
-          <span className="font-inter text-caption font-semibold text-ink">Name on the card</span>
-          <input className={INPUT} value={name} maxLength={MAX_NAME_LENGTH} autoComplete="off" onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="block space-y-1.5">
-          <span className="font-inter text-caption font-semibold text-ink">Your line</span>
-          <select className={INPUT} value={line} onChange={(e) => setLine(e.target.value as CardLine)}>
-            {Object.entries(CARD_LINES).map(([heading, lines]) => (
-              <optgroup key={heading} label={heading}>
-                {lines.map((option) => <option key={option}>{option}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </label>
 
         <Group title="Design" className="grid grid-cols-2 gap-2">
           {CLOTH_DESIGNS.map((option) => (
@@ -287,11 +293,13 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
             </Choice>
           ))}
         </Group>
-        <button type="button" onClick={() => setShuffle(shuffle + 1)} className={`w-full text-small! ${BTN_OUTLINE}`}>
-          Shuffle the pattern
-        </button>
+        <div className="grid grid-cols-2 gap-2 lg:flex">
+          <button type="button" onClick={() => setShuffle(shuffle + 1)} className={`px-2! ${SMALLER} ${BTN_OUTLINE}`}>Shuffle pattern</button>
+          {seeCard("px-2!")}
+        </div>
 
-        <Group title="Size" className="grid grid-cols-3 gap-2">
+        {/* Three in a row where "Square" fits whole, two where enlarged text needs the room. */}
+        <Group title="Size" className="grid grid-cols-[repeat(auto-fit,minmax(3.7rem,1fr))] gap-2">
           {SIZES.map((option) => (
             <Choice key={option.id} name="card-size" checked={size === option.id} onSelect={() => setSize(option.id)}>
               {option.label}
@@ -300,6 +308,22 @@ export function ClothFlow({ defaultName, eventSlug, eventTitle, city, dateLabel,
           ))}
         </Group>
 
+        <label className="block">
+          <span className="mb-2 block font-inter text-caption font-semibold text-ink">Name on the card</span>
+          <input className={INPUT} value={name} maxLength={MAX_NAME_LENGTH} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="mb-2 block font-inter text-caption font-semibold text-ink">Your line</span>
+          <select className={INPUT} value={line} onChange={(e) => setLine(e.target.value as CardLine)}>
+            {Object.entries(CARD_LINES).map(([heading, lines]) => (
+              <optgroup key={heading} label={heading}>
+                {lines.map((option) => <option key={option}>{option}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+
+        {seeCard("w-full")}
         <ShareButtons
           getCardBlob={getCardBlob}
           caption={buildCaption(eventTitle, city, dateLabel, eventUrl)}

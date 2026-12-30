@@ -79,7 +79,7 @@ export default async function CardPage() {
         )}
 
         {/* A full load, so the card page's strict policy does not follow to the dashboard. */}
-        <a href="/dashboard" className={BTN_OUTLINE}>Back to your dashboard</a>
+        <a href="/dashboard" className={`w-full min-h-11! text-small! sm:w-auto ${BTN_OUTLINE}`}>Back to your dashboard</a>
       </div>
     </div>
   )
