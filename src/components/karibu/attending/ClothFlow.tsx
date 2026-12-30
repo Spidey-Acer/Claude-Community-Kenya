@@ -32,7 +32,7 @@ const SIZES: { id: ClothSize; label: string; note: string }[] = [
 ]
 const NO_ZOOM: PhotoTransform = { zoom: 1, panX: 0, panY: 0 }
 /** How long good news stays on screen. A line under the button keeps saying it. */
-const GOOD_NEWS_MS = 6000
+const GOOD_NEWS_MS = 4000
 
 interface Notice {
   good?: boolean
