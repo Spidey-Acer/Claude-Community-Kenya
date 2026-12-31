@@ -55,8 +55,10 @@ describe("rehearsal", () => {
     expect(rehearsalSeconds("15")).toBe(15);
     expect(rehearsalSeconds("600")).toBe(600);
   });
-  it.each([undefined, "", "0", "601", "-5", "1e2", "ten", ["15", "20"]])("keeps the real clock for %j", (value) => {
-    expect(rehearsalSeconds(value)).toBeNull();
+  it("keeps the real clock for anything else", () => {
+    for (const value of [undefined, "", "0", "601", "-5", "1e2", "ten", ["15", "20"]]) {
+      expect(rehearsalSeconds(value)).toBeNull();
+    }
   });
 });
 

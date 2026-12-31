@@ -129,7 +129,7 @@ export function NewYearCountdown({ serverNow, rehearse }: { serverNow: number; r
           <Clock time={time} />
           {time.left > LAST_SECONDS && (
             <p className={styles.where}>
-              Midnight in Nairobi{theirs && <span>, {theirs} where you are</span>}
+              Midnight in Nairobi{theirs && <> <span>{theirs} where you are</span></>}
             </p>
           )}
         </div>

@@ -32,36 +32,40 @@
 .face {
   grid-area: 1 / 1;
   z-index: 2;
-  display: grid;
-  place-content: center;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: clamp(.75rem, 2.6svh, 2.25rem);
   text-align: center;
 }
 .stage .title {
   font: 600 clamp(1.25rem, min(3.6vw, 6svh), 4.5rem) / 1.1 var(--font-display), ui-sans-serif, sans-serif;
   letter-spacing: -.03em;
+  white-space: nowrap;
 }
+/* The figures take whatever height the border, the bar and the small text leave. */
 .clock {
   display: flex;
   gap: .16em;
-  font-size: min(17.5vw, 38svh);
+  width: 4.16em;
+  font-size: min(17.5vw, 54svh - 88px);
 }
-.unit { display: grid; justify-items: center; }
+.unit { display: flex; flex-direction: column; align-items: center; }
 .figures {
   display: flex;
   font: 700 1em / .82 var(--font-figure);
   letter-spacing: 0;
 }
-.figures > span { width: .64em; text-align: center; }
+.figures > span { flex: none; width: .64em; text-align: center; }
 .unitName {
   margin-top: .75em;
   font-size: clamp(.875rem, min(1.7vw, 3svh), 2rem);
   font-weight: 600;
   line-height: 1.2;
 }
-.where { font-size: clamp(.875rem, min(1.7vw, 3svh), 2rem); font-weight: 600; line-height: 1.35; text-wrap: balance; }
-.where span { display: inline-block; }
+.where { font-size: clamp(.875rem, min(1.7vw, 3svh), 2rem); font-weight: 600; line-height: 1.35; white-space: nowrap; }
+.where span { display: block; }
 
 .last {
   font: 700 min(64vw, 68svh) / .8 var(--font-figure);
@@ -76,21 +80,23 @@
 /* The year, behind the confetti */
 .night {
   grid-area: 1 / 1;
-  display: grid;
-  place-content: center;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: clamp(.75rem, 2.6svh, 2rem);
   text-align: center;
 }
-.greeting { display: grid; justify-items: center; gap: clamp(.5rem, 2svh, 1.5rem); }
+.greeting { display: flex; flex-direction: column; align-items: center; gap: clamp(.5rem, 2svh, 1.5rem); }
 .stage .happy {
   font: 600 clamp(1.75rem, min(6.4vw, 10svh), 7rem) / 1.05 var(--font-display), ui-sans-serif, sans-serif;
   letter-spacing: -.035em;
+  white-space: nowrap;
 }
 .year {
   display: block;
   padding: .04em .06em;
-  font: 700 min(35vw, 50svh) / .86 var(--font-figure);
+  font: 700 min(35vw, 46svh) / .86 var(--font-figure);
   letter-spacing: -.05em;
   color: var(--cream);
 }
@@ -100,7 +106,7 @@
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-.saying { font-size: clamp(1.0625rem, min(2.4vw, 4svh), 2.75rem); font-weight: 600; line-height: 1.3; }
+.saying { font-size: clamp(1.0625rem, min(2.4vw, 4svh), 2.75rem); font-weight: 600; line-height: 1.3; white-space: nowrap; }
 .night[data-burst] .year { animation: pop 1100ms var(--spring) 120ms backwards; }
 .night[data-burst] :is(.happy, .saying, .again) { animation: rise 700ms var(--ease-entrance) 700ms backwards; }
 @keyframes pop { from { opacity: 0; transform: scale(.25); } }
@@ -112,6 +118,8 @@
   display: inline-flex;
   align-items: center;
   gap: .5rem;
+  flex: none;
+  white-space: nowrap;
   min-height: 48px;
   padding-inline: 1.25rem;
   border: 1px solid color-mix(in srgb, var(--cream) 55%, transparent);
@@ -147,12 +155,12 @@
 
 /* An upright phone stacks the clock, so the figures can be read across a room. */
 @media (max-aspect-ratio: 4/5) {
-  .clock { flex-direction: column; gap: clamp(.75rem, 2.4svh, 1.5rem); font-size: min(44vw, 19svh); }
-  .unitName { margin-top: .5rem; }
-  .face { padding-inline: 18vw; }
+  .clock { flex-direction: column; gap: 1.8svh; width: auto; font-size: min(44vw, 18svh, 37.7svh - 13.2vw - 92px); }
+  .unitName { margin-top: .4rem; font-size: clamp(.875rem, 2svh, 1.5rem); }
+  .face { padding-inline: 18vw; gap: 1.8svh; }
   .stage .title { font-size: clamp(1.375rem, min(6.6vw, 4svh), 3.5rem); }
   .where { font-size: clamp(.8125rem, min(3.7vw, 2.4svh), 1.75rem); }
-  .where span { display: block; }
+  .where span { white-space: normal; text-wrap: balance; }
   .last { font-size: min(56vw, 60svh); }
   .stage .happy { font-size: clamp(1.75rem, 10vw, 6rem); }
   .year { font-size: min(68vw, 31svh); }

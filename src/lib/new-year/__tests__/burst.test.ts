@@ -12,7 +12,10 @@ describe.each(SCREENS)("the burst on %s", (_, width, height) => {
 
   it("starts as the whole cloth, every square flat and in its place", () => {
     for (const piece of torn) {
-      expect(poseAt(piece, 0)).toEqual({ x: cloth.x + piece.sx + piece.width / 2, y: cloth.y + piece.sy + piece.height / 2, angle: 0, facing: 1 });
+      const { x, y, angle, facing } = poseAt(piece, 0)!;
+      expect([x, y, Math.abs(angle), facing]).toEqual([
+        cloth.x + piece.sx + piece.width / 2, cloth.y + piece.sy + piece.height / 2, 0, 1,
+      ]);
     }
     expect(torn.reduce((area, p) => area + p.width * p.height, 0)).toBe(cloth.width * cloth.height);
   });

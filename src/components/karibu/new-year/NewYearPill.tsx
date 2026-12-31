@@ -9,14 +9,15 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * The way from the home page to the countdown. It lies over the top of the cover
- * photo, under the header, so the cover keeps its own height and layout.
+ * photo, under the header, so the cover keeps its own height and layout. From `sm` up it
+ * keeps to the right, clear of the headline.
  */
 export function NewYearPill({ serverNow }: { serverNow: number }) {
   const { hours, minutes, seconds, left } = useNewYearClock(serverNow, null);
   return (
     <Link
       href="/new-year"
-      className="absolute left-1/2 top-[calc(var(--spacing-header)+.75rem)] z-40 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-band-bg px-5 font-inter text-small font-semibold text-on-band shadow-[var(--shadow-cast)] transition-colors hover:bg-band-bg-hover focus-visible:outline-on-band! lg:top-[5.5rem]"
+      className="absolute left-1/2 top-[calc(var(--spacing-header)+.75rem)] z-40 inline-flex min-h-11 -translate-x-1/2 sm:left-auto sm:right-5 sm:translate-x-0 items-center gap-2 whitespace-nowrap rounded-full bg-band-bg px-5 font-inter text-small font-semibold text-on-band shadow-[var(--shadow-cast)] transition-colors hover:bg-band-bg-hover focus-visible:outline-on-band! md:right-10 lg:top-[5.5rem]"
     >
       {left > 0 ? (
         <span>
