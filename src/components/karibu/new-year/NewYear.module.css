@@ -1,0 +1,164 @@
+/* Full screen, for a projector and for phones. One look in both themes: it is
+   midnight either way. The three colours are the community card's cloth dyes
+   (src/lib/attending/cloth-colours.ts), which the canvas prints with. */
+.stage {
+  --cloth: #D97757;
+  --night: #141413;
+  --cream: #FAF9F5;
+  --bar: 52px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--bar);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 20rem;
+  /* Until the canvas paints, or if it never does, the clock sits on plain cloth. */
+  background: var(--cloth);
+  color: var(--night);
+}
+.stage[data-arrived] { background: var(--night); color: var(--cream); }
+.cloth {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The clock, on the cloth */
+.face {
+  grid-area: 1 / 1;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(.75rem, 2.6svh, 2.25rem);
+  text-align: center;
+}
+.stage .title {
+  font: 600 clamp(1.25rem, min(3.6vw, 6svh), 4.5rem) / 1.1 var(--font-display), ui-sans-serif, sans-serif;
+  letter-spacing: -.03em;
+}
+.clock {
+  display: flex;
+  gap: .16em;
+  font-size: min(17.5vw, 38svh);
+}
+.unit { display: grid; justify-items: center; }
+.figures {
+  display: flex;
+  font: 700 1em / .82 var(--font-figure);
+  letter-spacing: 0;
+}
+.figures > span { width: .64em; text-align: center; }
+.unitName {
+  margin-top: .75em;
+  font-size: clamp(.875rem, min(1.7vw, 3svh), 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.where { font-size: clamp(.875rem, min(1.7vw, 3svh), 2rem); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.where span { display: inline-block; }
+
+.last {
+  font: 700 min(64vw, 68svh) / .8 var(--font-figure);
+  letter-spacing: -.04em;
+}
+.last span { display: block; animation: beat 900ms var(--ease-entrance); }
+@keyframes beat {
+  from { opacity: 0; transform: scale(1.45); }
+  35% { opacity: 1; transform: scale(1); }
+}
+
+/* The year, behind the confetti */
+.night {
+  grid-area: 1 / 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(.75rem, 2.6svh, 2rem);
+  text-align: center;
+}
+.greeting { display: grid; justify-items: center; gap: clamp(.5rem, 2svh, 1.5rem); }
+.stage .happy {
+  font: 600 clamp(1.75rem, min(6.4vw, 10svh), 7rem) / 1.05 var(--font-display), ui-sans-serif, sans-serif;
+  letter-spacing: -.035em;
+}
+.year {
+  display: block;
+  padding: .04em .06em;
+  font: 700 min(35vw, 50svh) / .86 var(--font-figure);
+  letter-spacing: -.05em;
+  color: var(--cream);
+}
+.year[data-printed] {
+  background: var(--print) center / 100% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.saying { font-size: clamp(1.0625rem, min(2.4vw, 4svh), 2.75rem); font-weight: 600; line-height: 1.3; }
+.night[data-burst] .year { animation: pop 1100ms var(--spring) 120ms backwards; }
+.night[data-burst] :is(.happy, .saying, .again) { animation: rise 700ms var(--ease-entrance) 700ms backwards; }
+@keyframes pop { from { opacity: 0; transform: scale(.25); } }
+@keyframes rise { from { opacity: 0; transform: translateY(1.25rem); } }
+
+/* Above the confetti, so it can be read and pressed while the pieces fall. */
+.again {
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 48px;
+  padding-inline: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--cream) 55%, transparent);
+  border-radius: var(--radius-card);
+  background: var(--night);
+  color: var(--cream);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.again svg { width: 1.25rem; height: 1.25rem; }
+.again:hover { background: var(--cloth); color: var(--night); }
+
+/* The strip along the foot */
+.bar {
+  grid-area: 2 / 1;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(.5rem, env(safe-area-inset-right));
+  background: var(--night);
+  color: var(--cream);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.home { display: inline-flex; align-items: center; gap: .625rem; min-width: 0; min-height: 44px; }
+.home > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rehearsal { display: inline-flex; align-items: center; min-height: 44px; flex: none; text-decoration: underline; text-underline-offset: 4px; }
+.full { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: auto; cursor: pointer; }
+.full svg { width: 1.25rem; height: 1.25rem; }
+.stage :focus-visible { outline-color: var(--cream); }
+
+/* An upright phone stacks the clock, so the figures can be read across a room. */
+@media (max-aspect-ratio: 4/5) {
+  .clock { flex-direction: column; gap: clamp(.75rem, 2.4svh, 1.5rem); font-size: min(44vw, 19svh); }
+  .unitName { margin-top: .5rem; }
+  .face { padding-inline: 18vw; }
+  .stage .title { font-size: clamp(1.375rem, min(6.6vw, 4svh), 3.5rem); }
+  .where { font-size: clamp(.8125rem, min(3.7vw, 2.4svh), 1.75rem); }
+  .where span { display: block; }
+  .last { font-size: min(56vw, 60svh); }
+  .stage .happy { font-size: clamp(1.75rem, 10vw, 6rem); }
+  .year { font-size: min(68vw, 31svh); }
+  .year > span { display: block; }
+  .saying { font-size: clamp(1.125rem, 5vw, 2.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .last span, .night[data-burst] :is(.year, .happy, .saying, .again) { animation: none; }
+}

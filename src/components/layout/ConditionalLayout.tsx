@@ -43,8 +43,8 @@ export function ConditionalLayout({
   const isAdmin = pathname.startsWith("/admin");
   const isDashboard = pathname.startsWith("/dashboard");
   // /timer is a projector display for the room — no nav, no footer, no chrome
-  // competing with a clock people read from across a hall.
-  const isBareDisplay = pathname.startsWith("/timer") || pathname.startsWith("/judge");
+  // competing with a clock people read from across a hall. So is /new-year.
+  const isBareDisplay = pathname.startsWith("/timer") || pathname.startsWith("/judge") || pathname === "/new-year";
   // Karibu (warm-light) is the default identity; the few routes still on the
   // Terminal Noir chrome are listed in isLegacyChromePath.
   const isKaribu = !isLegacyChromePath(pathname);

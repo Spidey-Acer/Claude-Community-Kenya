@@ -3,6 +3,8 @@ import { KaribuHome } from "@/components/karibu/KaribuHome";
 import { loadHomeData } from "@/lib/home/home-data";
 import { withEventCover } from "@/lib/event-photos";
 import { loadPublicPhotos } from "@/lib/hidden-photos";
+import { NewYearPill } from "@/components/karibu/new-year/NewYearPill";
+import { newYearVisit } from "@/lib/new-year/new-year";
 import type { Event } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -37,16 +39,21 @@ export default async function Home() {
   // Uploaded posters bypass the event photo takedown list. On the home
   // page only show the album photo that passed this request's filter.
   const withPhoto = (event: Event) => withEventCover({ ...event, posterUrl: undefined }, photos);
+  // New Year's Eve and New Year's Day only. It takes itself down.
+  const newYearNow = newYearVisit();
   return (
-    <KaribuHome
-      {...homeData}
-      nextEvent={homeData.nextEvent && withPhoto(homeData.nextEvent)}
-      lastEvent={homeData.lastEvent && withPhoto(homeData.lastEvent)}
-      seasonDates={homeData.seasonDates.map(withPhoto)}
-      seasonHeld={homeData.seasonHeld.map(withPhoto)}
-      flagPhotos={photos.flag}
-      photos={photos}
-      healthLabCover={photos.healthLab[0]}
-    />
+    <>
+      {newYearNow !== null && <NewYearPill serverNow={newYearNow} />}
+      <KaribuHome
+        {...homeData}
+        nextEvent={homeData.nextEvent && withPhoto(homeData.nextEvent)}
+        lastEvent={homeData.lastEvent && withPhoto(homeData.lastEvent)}
+        seasonDates={homeData.seasonDates.map(withPhoto)}
+        seasonHeld={homeData.seasonHeld.map(withPhoto)}
+        flagPhotos={photos.flag}
+        photos={photos}
+        healthLabCover={photos.healthLab[0]}
+      />
+    </>
   );
 }
