@@ -42,10 +42,11 @@ export async function POST(request: NextRequest) {
   }
 
   // Check and consume in one conditional write, so a link works once.
+  const emailVerificationToken = hashVerificationToken(parsed.data.token)
   const { count } = await prisma.user.updateMany({
     where: {
       id: userId,
-      emailVerificationToken: hashVerificationToken(parsed.data.token),
+      emailVerificationToken,
       emailVerificationExpires: { gt: new Date() },
       active: true,
     },
@@ -59,6 +60,16 @@ export async function POST(request: NextRequest) {
   })
 
   if (count === 0) {
+    // A refresh or a second tap finds the link already used. Saying it failed
+    // sends a confirmed member off to ask for mail they do not need. A link
+    // still on file is another account's, or expired, and stays refused.
+    const [me, pending] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId }, select: { active: true, emailConfirmedAt: true } }),
+      prisma.user.findUnique({ where: { emailVerificationToken }, select: { id: true } }),
+    ])
+    if (me?.active && me.emailConfirmedAt && !pending) {
+      return NextResponse.json({ success: true, message: "Your email is already confirmed." })
+    }
     return NextResponse.json(
       { success: false, error: "This link is invalid, has expired, or belongs to another account." },
       { status: 400 }
