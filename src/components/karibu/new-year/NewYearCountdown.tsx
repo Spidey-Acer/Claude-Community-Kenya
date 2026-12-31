@@ -96,7 +96,9 @@ function Year() {
   );
 }
 
-export function NewYearCountdown({ serverNow, rehearse }: { serverNow: number; rehearse: number | null }) {
+type Props = { serverNow: number; rehearse: number | null; wishesOpen: boolean };
+
+export function NewYearCountdown({ serverNow, rehearse, wishesOpen }: Props) {
   const time = useNewYearClock(serverNow, rehearse);
   const arrived = time.left === 0;
   // Fixed on the first render: someone who opens the page on New Year's Day gets confetti, not a torn clock.
@@ -139,7 +141,8 @@ export function NewYearCountdown({ serverNow, rehearse }: { serverNow: number; r
           <GlobeMark size={28} />
           <span>Claude Community Kenya</span>
         </Link>
-        {rehearse !== null && <Link href="/new-year" className={styles.rehearsal}>End rehearsal</Link>}
+        {rehearse !== null && <Link href="/new-year" className={styles.barLink}>End rehearsal</Link>}
+        {wishesOpen && <Link href="/new-year/wishes" className={styles.barLink}>Write a wish</Link>}
         {fullscreen.supported && (
           <button type="button" className={styles.full} onClick={fullscreen.toggle} aria-label={fullscreen.on ? "Leave full screen" : "Full screen"}>
             {fullscreen.on ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}

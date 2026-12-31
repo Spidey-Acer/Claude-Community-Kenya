@@ -11,6 +11,7 @@
  * See docs/superpowers/specs/2026-08-28-conversations-live-design.md.
  */
 
+import { WISHES_SESSION_TITLE } from "@/lib/new-year/wishes"
 import { isConversationOver } from "@/lib/conversations/closing"
 import { prisma } from "@/lib/prisma"
 import { decodeHtmlEntities } from "@/lib/input-sanitization"
@@ -424,7 +425,8 @@ export async function getOpenQuestionSession(
   eventId: string
 ): Promise<OpenQuestionSessionView | null> {
   const session = await prisma.eventQuestionSession.findFirst({
-    where: { eventId, isOpen: true },
+    // New Year wishes have a page of their own.
+    where: { eventId, isOpen: true, title: { not: WISHES_SESSION_TITLE } },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,

@@ -17,6 +17,7 @@ import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { questionSubmissionSchema } from "@/lib/events/participation-schemas"
 import { hashSubmitterIp } from "@/lib/events/ip-hash"
 import { visitorLimitKey } from "@/lib/visitor-address"
+import { WISHES_SESSION_TITLE } from "@/lib/new-year/wishes"
 
 /** Combined daily cap per hashed IP, across questions + contributions. */
 const DAILY_SUBMISSION_CAP = 400 // 100 people on one venue address, a few each
@@ -100,7 +101,7 @@ export async function POST(
   // to the same session queries.ts's getOpenQuestionSession shows on the
   // public page, or a submission could land in a session nobody sees.
   const session = await prisma.eventQuestionSession.findFirst({
-    where: { eventId: event.id, isOpen: true },
+    where: { eventId: event.id, isOpen: true, title: { not: WISHES_SESSION_TITLE } },
     orderBy: { createdAt: "desc" },
     select: { id: true },
   })

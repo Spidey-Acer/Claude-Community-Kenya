@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NewYearCountdown } from "@/components/karibu/new-year/NewYearCountdown";
 import { COMMUNITY_SHARE_IMAGE, SITE_CONFIG } from "@/lib/constants";
 import { rehearsalSeconds } from "@/lib/new-year/new-year";
+import { findWishesSession } from "@/lib/new-year/wishes-store";
 
 /**
  * The New Year's Eve countdown, for the build night's projector and for phones.
@@ -29,13 +30,23 @@ function requestTime(): number {
   return Date.now();
 }
 
+/** The clock never waits on this answer being yes: with no database there is simply no link. */
+async function wishesAreOpen(): Promise<boolean> {
+  try {
+    return (await findWishesSession())?.isOpen ?? false;
+  } catch (error) {
+    console.error("[NEW_YEAR_WISHES] Failed to read for the countdown:", error);
+    return false;
+  }
+}
+
 export default async function NewYearPage({
   searchParams,
 }: {
   searchParams: Promise<{ rehearse?: string | string[] }>;
 }) {
-  const { rehearse } = await searchParams;
+  const [{ rehearse }, wishesOpen] = await Promise.all([searchParams, wishesAreOpen()]);
   const seconds = rehearsalSeconds(rehearse);
   // The key starts a fresh countdown when a rehearsal ends.
-  return <NewYearCountdown key={seconds ?? "midnight"} serverNow={requestTime()} rehearse={seconds} />;
+  return <NewYearCountdown key={seconds ?? "midnight"} serverNow={requestTime()} rehearse={seconds} wishesOpen={wishesOpen} />;
 }

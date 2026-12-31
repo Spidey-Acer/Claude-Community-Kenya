@@ -149,7 +149,7 @@
 .stage[data-arrived] .bar { background: none; }
 .home { display: inline-flex; align-items: center; gap: .625rem; min-width: 0; min-height: 44px; }
 .home > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rehearsal { display: inline-flex; align-items: center; min-height: 44px; flex: none; text-decoration: underline; text-underline-offset: 4px; }
+.barLink { display: inline-flex; align-items: center; min-height: 44px; flex: none; text-decoration: underline; text-underline-offset: 4px; }
 .full { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: auto; cursor: pointer; }
 .full svg { width: 1.25rem; height: 1.25rem; }
 .stage :focus-visible { outline-color: var(--cream); }
