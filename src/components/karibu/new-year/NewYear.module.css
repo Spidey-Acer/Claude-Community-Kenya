@@ -146,6 +146,7 @@
   font-size: .875rem;
   font-weight: 600;
 }
+.stage[data-arrived] .bar { background: none; }
 .home { display: inline-flex; align-items: center; gap: .625rem; min-width: 0; min-height: 44px; }
 .home > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rehearsal { display: inline-flex; align-items: center; min-height: 44px; flex: none; text-decoration: underline; text-underline-offset: 4px; }
@@ -165,6 +166,12 @@
   .stage .happy { font-size: clamp(1.75rem, 10vw, 6rem); }
   .year { font-size: min(68vw, 31svh); }
   .year > span { display: block; }
+  /* Two rows now: the left half of the print for "20", the right half for "27". */
+  .year[data-printed] {
+    background-image: var(--print), var(--print);
+    background-position: 0 0, 100% 100%;
+    background-size: 200% 50%;
+  }
   .saying { font-size: clamp(1.125rem, 5vw, 2.5rem); }
 }
 @media (prefers-reduced-motion: reduce) {
