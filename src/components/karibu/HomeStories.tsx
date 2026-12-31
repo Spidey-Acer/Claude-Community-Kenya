@@ -2,7 +2,7 @@ import Link from "next/link";
 import { community, entryHref, publicEntries, type Entry, type Story } from "@/data/stories";
 import type { PublicPhotos } from "@/lib/hidden-photos";
 import { HEALTH_LAB_COHORT, type StaticPhoto } from "./photos";
-import { Button, SiteImage, Slab, WRAP } from "./kit";
+import { BTN_GROUP, Button, SiteImage, Slab, WRAP } from "./kit";
 import { WaveEdge } from "./Wave";
 import { SaveStory, SavedStories } from "./SavedStories";
 import { StoryPhotos } from "./StoryPhotos";
@@ -30,7 +30,7 @@ function Feature({ story, photos }: { story: Story; photos: StaticPhoto[] }) {
           <blockquote cite={story.source}>“{story.quote}”</blockquote>
           <figcaption>{story.attribution ?? story.name}</figcaption>
         </figure>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={BTN_GROUP}>
           <Button href={entryHref(story)} variant="outline">Read the story</Button>
           <SaveStory href={entryHref(story)} title={story.title} />
         </div>

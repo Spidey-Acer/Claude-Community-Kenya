@@ -4,6 +4,7 @@
  */
 
 import { Resend } from "resend"
+import { decodeHtmlEntities } from "@/lib/input-sanitization"
 import { VOLUNTEER_ROLE_LABELS as SHARED_VOLUNTEER_ROLE_LABELS } from "@/lib/volunteer-roles"
 import type { JudgingRubric } from "@/lib/impact-lab/judging"
 import type { AnnouncedWinner, ResultsTrackWinner } from "@/lib/impact-lab/results"
@@ -19,6 +20,7 @@ import {
   CARD_POSTER,
   cardHeadline,
   cardHonours,
+  soloPlaceWords,
   cardPlacingLine,
   placementTitle,
   PODIUM_DEPTH,
@@ -63,6 +65,19 @@ function stripHtml(html: string): string {
     .trim()
 }
 
+/** One log line and one audit entry a day, so organisers learn mail is refused. Never the address. */
+async function reportMailRefused(reason: string): Promise<void> {
+  try {
+    const { firstToday } = await import("@/lib/rate-limit")
+    if (!(await firstToday("MAIL_REFUSED_ALERT"))) return
+    console.warn(JSON.stringify({ kind: "mail-refused", reason }))
+    const { logAudit, SYSTEM_USER_ID } = await import("@/lib/audit-log")
+    await logAudit({ userId: SYSTEM_USER_ID, action: "REJECT", entity: "Mail", changes: { reason } })
+  } catch (error) {
+    console.error("[EMAIL] Refused mail not recorded:", error instanceof Error ? error.name : "error")
+  }
+}
+
 export async function sendEmail({
   to,
   subject,
@@ -83,13 +98,20 @@ export async function sendEmail({
   }
 
   try {
-    await getResend().emails.send({
+    const result = await getResend().emails.send({
       from: `${EMAIL_FROM_NAME} <${EMAIL_FROM}>`,
       to: Array.isArray(to) ? to : [to],
       subject,
       html,
       text: text || stripHtml(html),
     })
+    // A refused mail (daily limit, bad address) is returned, not thrown. The
+    // name only: the message can carry the address.
+    if (result?.error) {
+      console.error("[EMAIL] Send refused:", result.error.name)
+      await reportMailRefused(result.error.name)
+      return false
+    }
     return true
   } catch (error) {
     console.error("[EMAIL] Failed to send email:", error)
@@ -233,8 +255,8 @@ export async function sendSpeakerApplicationNotification(data: {
   const applicantHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Application Received — Claude Community Kenya</h2>
-      <p>Hi ${esc(data.name)},</p>
-      <p>We've received your speaker application for <strong>"${esc(data.topic)}"</strong>.</p>
+      <p>Hi there,</p>
+      <p>We've received your talk proposal.</p>
       <p>Our team will review it and get back to you within 5 business days.</p>
       <p>In the meantime, join our community on <a href="https://discord.gg/CkD9QWjsHm" style="color:#00ff41;">Discord</a>.</p>
       <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
@@ -302,8 +324,8 @@ export async function sendIdeaSubmissionNotification(data: {
   const applicantHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Idea Received — Claude Community Kenya</h2>
-      <p>Hi ${esc(data.name)},</p>
-      <p>We've received your submission for <strong>"${esc(data.title)}"</strong>.</p>
+      <p>Hi there,</p>
+      <p>We've received your idea.</p>
       <p>We'll review it and reach out if we can help connect you with collaborators or resources.</p>
       <p>Join our <a href="https://discord.gg/CkD9QWjsHm" style="color:#00ff41;">Discord community</a> to connect with other builders now.</p>
       <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
@@ -318,46 +340,6 @@ export async function sendIdeaSubmissionNotification(data: {
     allowed.confirmation && sendEmail({
       to: data.email,
       subject: "Your Idea Submission — Claude Community Kenya",
-      html: applicantHtml,
-    }),
-  ])
-  return adminSent
-}
-
-export async function sendProjectSubmissionNotification(data: {
-  name: string
-  email: string
-  projectName: string
-  status: string
-}): Promise<boolean> {
-  const adminHtml = `
-    <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
-      <h2 style="color:#00ff41;">New Project Submission</h2>
-      <p><strong>Project:</strong> ${esc(data.projectName)}</p>
-      <p><strong>Status:</strong> ${esc(data.status)}</p>
-      <p><strong>Submitted by:</strong> ${esc(data.name)} &lt;${esc(data.email)}&gt;</p>
-      <p><a href="${APP_URL}/admin" style="color:#00ff41;">Review in Admin Dashboard →</a></p>
-    </div>
-  `
-  const applicantHtml = `
-    <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
-      <h2 style="color:#00ff41;">Project Received — Claude Community Kenya</h2>
-      <p>Hi ${esc(data.name)},</p>
-      <p>We've received your submission for <strong>"${esc(data.projectName)}"</strong>.</p>
-      <p>We'll review it and feature it on our Projects page once approved.</p>
-      <p>Join our <a href="https://discord.gg/CkD9QWjsHm" style="color:#00ff41;">Discord community</a> to connect with other builders.</p>
-      <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
-    </div>
-  `
-  const [adminSent] = await Promise.all([
-    sendEmail({
-      to: EMAIL_TO_ADMIN,
-      subject: `New Project Submission: ${data.projectName.slice(0, 100)} — ${data.name}`,
-      html: adminHtml,
-    }),
-    sendEmail({
-      to: data.email,
-      subject: "Your Project Submission — Claude Community Kenya",
       html: applicantHtml,
     }),
   ])
@@ -425,7 +407,7 @@ export async function sendJoinApplicationNotification(data: {
   const applicantHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Welcome to Claude Community Kenya!</h2>
-      <p>Hi ${esc(data.name)},</p>
+      <p>Hi there,</p>
       <p>${esc(copy.opening)}</p>
       <p style="margin:24px 0;">
         <a href="https://discord.gg/CkD9QWjsHm" style="display:inline-block;background:#00ff41;color:#0a0a0a;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;">Join Discord →</a>
@@ -469,7 +451,7 @@ export async function sendVolunteerApplicationNotification(data: {
   const applicantHtml = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Volunteer Application Received — Claude Community Kenya</h2>
-      <p>Hi ${esc(data.name)},</p>
+      <p>Hi there,</p>
       <p>We've received your volunteer application for the <strong>${esc(roleLabel)}</strong> role.</p>
       <p>Our team will review it and get back to you soon.</p>
       <p>In the meantime, join our community on <a href="https://discord.gg/CkD9QWjsHm" style="color:#00ff41;">Discord</a>.</p>
@@ -500,13 +482,13 @@ export async function sendEmailVerificationEmail(data: {
   const html = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Verify your email</h2>
-      <p>Hi ${esc(data.firstName)},</p>
+      <p>Hi there,</p>
       <p>Welcome to Claude Community Kenya. Tap the button below to verify your email address. This link expires in ${data.expiresInHours} hours.</p>
       <p style="margin:24px 0;">
         <a href="${data.verifyUrl}" style="display:inline-block;background:#00ff41;color:#0a0a0a;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;">Verify Email</a>
       </p>
       <p style="color:#8a8a8a;font-size:12px;">If the button doesn't work, paste this URL into your browser:<br>${esc(data.verifyUrl)}</p>
-      <p style="color:#8a8a8a;font-size:12px;">If you didn't create a CCK account, you can safely ignore this email.</p>
+      <p style="color:#8a8a8a;font-size:12px;">If you didn't create a CCK account, do not press the button. You can ignore this email.</p>
       <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
     </div>
   `
@@ -526,7 +508,7 @@ export async function sendPasswordResetEmail(data: {
   const html = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
       <h2 style="color:#00ff41;">Reset your password</h2>
-      <p>Hi ${esc(data.firstName)},</p>
+      <p>Hi there,</p>
       <p>We received a request to reset your password. Click the button below to choose a new one. This link expires in ${data.expiresInMinutes} minutes.</p>
       <p style="margin:24px 0;">
         <a href="${data.resetUrl}" style="display:inline-block;background:#00ff41;color:#0a0a0a;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;">Reset Password</a>
@@ -583,6 +565,52 @@ export function impactLabAccountEmail(data: {
 const RESULTS_ORDINALS: Record<number, string> = { 1: "1st", 2: "2nd", 3: "3rd" }
 export function resultsOrdinal(rank: number): string {
   return RESULTS_ORDINALS[rank] ?? `${rank}th`
+}
+
+/** A solo event's results mail: the announced winners, thanks, and the dashboard. */
+function soloResultsEmail(data: {
+  fullName: string
+  projectName: string
+  teamId?: string
+  eventName: string
+  dashboardUrl: string
+  shareUrl?: string | null
+  winners: (AnnouncedWinner & { name: string })[]
+}): { subject: string; html: string } {
+  const mine = data.winners.find((w) => w.teamId === data.teamId)
+  const place = mine ? soloPlaceWords(mine.rank) : null
+  const subject = place
+    ? `${place} ${mine!.rank === 1 ? "of" : "at"} ${data.eventName}`
+    : `Results are in for ${data.eventName}`
+  const line = (text: string) =>
+    `<p style="margin:0 0 16px;font-family:${BODY_FONT};font-size:15px;line-height:1.65;color:${DARK.text};">${text}</p>`
+  const link = (href: string, label: string) =>
+    line(`<a href="${esc(href)}" style="font-weight:600;color:${DARK.orange};">${label}</a>`)
+  const winners = data.winners
+    .map((w) => line(`<strong>${soloPlaceWords(w.rank)}:</strong> ${esc(w.name)}, ${esc(w.projectName)}`))
+    .join("")
+  const html = `
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${DARK.bg}" style="width:100%;background-color:${DARK.bg};">
+  <tr>
+    <td align="center" style="padding:28px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${DARK.card}" style="width:100%;max-width:600px;background-color:${DARK.card};border:1px solid ${DARK.hairline};border-radius:14px;">
+        <tr>
+          <td style="padding:28px 32px;">
+            ${line(`Hi ${esc(titleCaseName(data.fullName))},`)}
+            ${line(`Results are in for ${esc(data.eventName)}. Thank you for your entry, ${esc(data.projectName)}.`)}
+            ${winners}
+            ${mine && data.shareUrl ? link(data.shareUrl, "Share your result") : ""}
+            ${link(data.dashboardUrl, "Open my dashboard")}
+            <p style="margin:0;font-family:${BODY_FONT};font-size:11px;color:${DARK.dim};">${esc(data.eventName)} &middot; Claude Community Kenya</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>`
+  return { subject, html }
 }
 
 /**
@@ -750,7 +778,13 @@ export function impactLabResultsEmail(data: {
    * share Impact Lab's five criteria or its 1-5 scale.
    */
   rubric: JudgingRubric
+  /**
+   * Set for a solo event. The mail then names a place only for the announced
+   * people listed here, and carries no score, rank or track.
+   */
+  solo?: { winners: (AnnouncedWinner & { name: string })[] }
 }): { subject: string; html: string } {
+  if (data.solo) return soloResultsEmail({ ...data, winners: data.solo.winners })
   const mode = data.announcementMode ?? "podium"
   const ranked = data.placement?.kind === "ranked" ? data.placement : null
   const track = data.placement?.track ?? null
@@ -1271,10 +1305,13 @@ export async function sendApplicationReviewEmail(data: {
       ? "Demo Request"
       : "Join Application"
 
+  // Older rows hold the name encoded; decode first so it is escaped exactly once.
+  const name = decodeHtmlEntities(data.name)
+
   const html = `
     <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid ${statusColor};">
       <h2 style="color:${statusColor};">Your ${typeLabel}: ${statusWord}</h2>
-      <p>Hi ${esc(data.name)},</p>
+      <p>Hi ${esc(name)},</p>
       ${
         data.status === "approved"
           ? `<p>Great news! Your ${typeLabel.toLowerCase()} has been approved. We'll be in touch with next steps.</p>`

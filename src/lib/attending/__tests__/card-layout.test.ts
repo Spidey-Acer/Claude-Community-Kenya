@@ -3,6 +3,7 @@ import {
   CARD_COLOURS,
   CARD_SIZES,
   buildCaption,
+  cardAddress,
   computeLayout,
   fitText,
   photoSourceRect,
@@ -93,6 +94,21 @@ describe("pngHasExifChunk", () => {
   it("is true when an eXIf chunk is present", () => {
     const png = new Uint8Array([...signature, ...chunk("IHDR", 13), ...chunk("eXIf", 6), ...chunk("IEND", 0)])
     expect(pngHasExifChunk(png)).toBe(true)
+  })
+})
+
+describe("cardAddress", () => {
+  const long = "https://www.claudekenya.org/events/nairobi-claude-impact-lab-season-finale-my1lnmnu"
+
+  it("prints the short events address, which a reader can type", () => {
+    expect(cardAddress(long)).toBe("claudekenya.org/events")
+  })
+
+  it("fits both cards without being cut", () => {
+    for (const size of ["portrait", "square"] as const) {
+      const fitted = fitText(measure, cardAddress(long), computeLayout(size).footerUrl)
+      expect(fitted.lines).toEqual(["claudekenya.org/events"])
+    }
   })
 })
 

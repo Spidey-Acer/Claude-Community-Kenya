@@ -6,6 +6,7 @@ import { requireAdminSession } from "@/lib/auth-helpers"
 import { prisma } from "@/lib/prisma"
 import { hasPermission, type UserRole } from "@/lib/rbac"
 import { formatDate } from "@/lib/utils"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
@@ -31,7 +32,7 @@ export default async function DemoDetailPage({ params }: { params: Promise<{ id:
         ["Presenter", r.name],
         ["Email", <a key="mail" href={`mailto:${r.email}`}>{r.email}</a>],
         ["Length", `${r.estimatedTime} min`],
-        ["Event", event && <a key="event" className="inline-flex min-h-11 items-center" href={`/events/${event.slug}`}>{event.title}</a>],
+        ["Event", event && <a key="event" className="inline-flex min-h-11 items-center" href={`/events/${event.slug}`}>{decodeStored(event.title)}</a>],
         ["Display order", r.displayOrder],
         ["Received", formatDate(r.createdAt.toISOString())],
         ["Reviewed", r.reviewedAt ? formatDate(r.reviewedAt.toISOString()) : null],

@@ -1,0 +1,44 @@
+/* The instrument band: at most 180px high on a desktop, one swipeable row below that.
+   The overrides only make the instruments compact; nothing is cut off or hidden. */
+.adm .adm-band { display: flex; min-width: 0; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.adm .adm-band-item { display: grid; flex: 0 0 min(86%, 380px); min-width: 0; scroll-snap-align: start; }
+.adm .adm-band-item:only-child { flex-basis: 100%; }
+@media (min-width: 1024px) {
+  .adm .adm-band { overflow: visible; }
+  .adm .adm-band-item { flex: 1 1 0; }
+  .adm .adm-band-item[data-wide] { flex-grow: 2; }
+}
+.adm .adm-band .adm-panel-body { align-content: center; padding: 12px 12px 8px; }
+.adm .adm-band .adm-none { margin: 0; padding: 8px 0; }
+
+/* Bars: name, track and figure on one line. Two columns when the instrument is wide. */
+.adm .adm-band .adm-bars { gap: 1px; }
+.adm .adm-band .adm-bars li > * { grid-template-columns: minmax(0, 1fr) minmax(32px, 1fr) auto; align-items: center; gap: 0 8px; min-height: 0; padding: 0; line-height: 20px; font-size: 13px; }
+.adm .adm-band .adm-bar-label { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm .adm-band .adm-bars .adm-bar-track { grid-area: 1 / 2; }
+.adm .adm-band .adm-bar-value { grid-area: 1 / 3; }
+@media (min-width: 640px) {
+  .adm .adm-band-item[data-wide] .adm-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+}
+
+/* Trend: a lower plot and a one-line readout. */
+.adm .adm-band .adm-trend-y, .adm .adm-band .adm-trend svg { height: 56px; }
+.adm .adm-band .adm-probe-out { min-height: 20px; }
+
+/* Stages stay side by side; a state is not a funnel, so no step between them. */
+.adm .adm-band .adm-flow { flex-direction: row; align-items: stretch; gap: 6px; }
+.adm .adm-band .adm-flow li { flex: 1; flex-direction: column; align-items: stretch; gap: 0; }
+.adm .adm-band .adm-flow-gap { display: none; }
+.adm .adm-band .adm-flow-stage { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 8px; }
+.adm .adm-band .adm-flow-value { font-size: 22px; }
+
+/* Four states side by side fit a phone's card. */
+@media (max-width: 767px) {
+  .adm .adm-band .adm-flow { gap: 4px; }
+  .adm .adm-band .adm-flow-stage { padding: 6px 3px; }
+}
+
+/* The small dial: ring on the left, its readout beside it. */
+.adm .adm-band .adm-dial-small { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 10px; }
+.adm .adm-band .adm-dial-small svg { max-width: 128px; }
+.adm .adm-band .adm-dial-small .adm-probe-out { justify-content: flex-start; text-align: left; }

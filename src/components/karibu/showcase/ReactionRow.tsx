@@ -62,7 +62,8 @@ export function ReactionRow({ slug, initialCounts, initialMine, signedIn }: Reac
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Reactions">
+    // Five even columns on a phone, so the fifth never drops to a line of its own.
+    <div className="grid w-full grid-cols-5 items-center gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-2" role="group" aria-label="Reactions">
       {REACTION_EMOJI.map((emoji) => {
         const count = counts[emoji] ?? 0
         const isMine = mine.includes(emoji)
@@ -79,7 +80,7 @@ export function ReactionRow({ slug, initialCounts, initialMine, signedIn }: Reac
             aria-label={`${emoji} reaction, ${count} so far${signedIn ? "" : " — sign in to react"}`}
             title={signedIn ? undefined : "Sign in to react"}
             className={cn(
-              "inline-flex items-center gap-1.5 min-h-11 rounded-full border px-3 py-1.5 font-inter text-small",
+              "inline-flex items-center justify-center gap-1 min-h-11 rounded-full border px-1 py-1.5 font-inter text-small sm:gap-1.5 sm:px-3",
               "transition-colors focus-visible:outline-none focus-visible:ring-2",
               "focus-visible:ring-clay focus-visible:ring-offset-2",
               isMine
@@ -94,7 +95,7 @@ export function ReactionRow({ slug, initialCounts, initialMine, signedIn }: Reac
         )
       })}
       {!signedIn && (
-        <span className="font-inter text-caption text-ink-muted">
+        <span className="col-span-full font-inter text-caption text-ink-muted">
           <Link href="/login" className="font-semibold text-clay underline underline-offset-2">
             Sign in
           </Link>{" "}

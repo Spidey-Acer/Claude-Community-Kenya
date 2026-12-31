@@ -12,6 +12,7 @@ import {
   CARD_SIZES,
   EYEBROW,
   WORDMARK,
+  cardAddress,
   computeLayout,
   fitText,
   photoSourceRect,
@@ -36,16 +37,54 @@ const BODY_WEIGHT = 500
 
 /** Waits for the fonts the card uses; canvas would draw a fallback face otherwise. */
 export async function loadCardFonts(fonts: CardFonts): Promise<void> {
-  await Promise.all([
+  // A phone without Arial or Times refuses the fallback faces; the real ones still load.
+  await Promise.allSettled([
     document.fonts.load(`${DISPLAY_WEIGHT} 48px ${fonts.display}`),
     document.fonts.load(`${BODY_WEIGHT} 28px ${fonts.body}`),
   ])
   await document.fonts.ready
 }
 
-/** Decodes a chosen photo with its EXIF orientation applied, so phone photos are not sideways. */
-export function decodePhoto(file: File): Promise<ImageBitmap> {
-  return createImageBitmap(file, { imageOrientation: "from-image" })
+/** Twice the card's width: sharp when zoomed, and light enough for a cheap phone. */
+const PHOTO_EDGE = 2160
+
+/** drawImage stays silent when a big photo runs out of memory, and leaves every pixel see-through. */
+function isBlank(source: HTMLCanvasElement): boolean {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 16
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })
+  if (!ctx) return false
+  ctx.drawImage(source, 0, 0, 16, 16)
+  return ctx.getImageData(0, 0, 16, 16).data.every((value) => value === 0)
+}
+
+/**
+ * Opens a chosen photo upright and shrinks it. The browser's own <img> reads
+ * a 200 megapixel picture in pieces, where createImageBitmap needs 800 MB.
+ */
+export async function decodePhoto(file: File): Promise<ImageBitmap> {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error("The browser cannot open this picture"))
+      image.src = url
+    })
+    const scale = Math.min(1, PHOTO_EDGE / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement("canvas")
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    // Kept in main memory: a cheap phone drops graphics memory while its photo picker covers the page.
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })
+    if (!ctx) throw new Error("Canvas unavailable")
+    ctx.imageSmoothingQuality = "high"
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    if (isBlank(canvas)) throw new Error("The browser drew nothing for this picture")
+    return await createImageBitmap(canvas)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 function drawSlotText(ctx: Ctx, slotSpec: TextSlot, text: string, family: string, weight: number): void {
@@ -95,7 +134,7 @@ function drawFooter(ctx: Ctx, layout: CardLayout, content: CardContent, fonts: C
   ctx.fillStyle = CARD_COLOURS.ink
   ctx.fillRect(band.x, band.y, band.width, band.height)
   ctx.fillStyle = CARD_COLOURS.cream
-  drawSlotText(ctx, layout.footerUrl, content.eventUrl, fonts.body, BODY_WEIGHT)
+  drawSlotText(ctx, layout.footerUrl, cardAddress(content.eventUrl), fonts.body, BODY_WEIGHT)
   drawSlotText(ctx, layout.footerName, WORDMARK, fonts.body, BODY_WEIGHT)
 }
 
@@ -131,13 +170,14 @@ export async function renderCardBlob(
   fonts: CardFonts,
   photo: ImageBitmap | null,
   transform: PhotoTransform,
+  draw: typeof drawCard = drawCard,
 ): Promise<Blob> {
   const canvas = document.createElement("canvas")
   canvas.width = CARD_SIZES[size].width
   canvas.height = CARD_SIZES[size].height
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Canvas is not available in this browser")
-  drawCard(ctx, size, content, fonts, photo, transform)
+  draw(ctx, size, content, fonts, photo, transform)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"))
   if (!blob) throw new Error("Could not export the card")
   if (pngHasExifChunk(new Uint8Array(await blob.arrayBuffer()))) {

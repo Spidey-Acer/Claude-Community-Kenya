@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FileText } from "lucide-react";
+import { BTN_GROUP, BTN_OUTLINE, BTN_PRIMARY } from "@/components/karibu/kit/tokens";
 import type { ConversationsReportView } from "@/lib/conversations/queries";
 
 /**
@@ -33,20 +34,20 @@ export function ConversationsReportCard({
               {firstParagraph}
             </p>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className={`mt-3 ${BTN_GROUP}`}>
             {report.reportUrl && (
               <a
                 href={report.reportUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-11 inline-flex items-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-3 py-1.5 text-small font-inter font-semibold text-on-band transition-colors hover:bg-band-bg-hover"
+                className={BTN_PRIMARY}
               >
                 Read the report
               </a>
             )}
             <Link
               href={`/conversations/${report.event.slug}`}
-              className="min-h-11 inline-flex items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-3 py-1.5 text-small font-inter text-ink-soft transition-colors hover:border-clay hover:text-clay"
+              className={BTN_OUTLINE}
             >
               See the conversation
             </Link>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { rejectUnlessCron } from "@/lib/cron-auth"
+import { runRecorded } from "@/lib/ops/job-run"
 import { prisma } from "@/lib/prisma"
 import { buildEventBundle, isBundleStale } from "@/lib/gallery/bundle"
 
@@ -25,37 +26,44 @@ export async function GET(request: NextRequest) {
   const rejected = rejectUnlessCron(request)
   if (rejected) return rejected
 
-  const candidates = await prisma.event.findMany({
-    where: { photos: { some: { storageKey: { not: null } } } },
-    select: { id: true, slug: true, bundleGeneratedAt: true },
-    orderBy: { bundleGeneratedAt: { sort: "asc", nulls: "first" } },
-  })
+  return runRecorded("gallery-bundles", async (run) => {
+    const candidates = await prisma.event.findMany({
+      where: { photos: { some: { storageKey: { not: null } } } },
+      select: { id: true, slug: true, bundleGeneratedAt: true },
+      orderBy: { bundleGeneratedAt: { sort: "asc", nulls: "first" } },
+    })
 
-  // A failed album is logged and skipped. It keeps its old bundleGeneratedAt,
-  // so it sorts first again tomorrow; stopping on it would block every album
-  // behind it for good.
-  const failed: string[] = []
-  for (const event of candidates) {
-    if (!(await isBundleStale(event.id))) continue
-    try {
-      const result = await buildEventBundle(event.slug)
-      return NextResponse.json({
-        success: true,
-        data: { rebuilt: event.slug, ...result, failed },
-      })
-    } catch (err) {
-      failed.push(event.slug)
-      console.error(
-        `[cron/gallery-bundles] rebuild failed for ${event.slug}: ${err instanceof Error ? err.message : String(err)}`,
+    // A failed album is logged and skipped. It keeps its old bundleGeneratedAt,
+    // so it sorts first again tomorrow; stopping on it would block every album
+    // behind it for good.
+    const failed: string[] = []
+    let lastError: unknown
+    for (const event of candidates) {
+      if (!(await isBundleStale(event.id))) continue
+      try {
+        const result = await buildEventBundle(event.slug)
+        run.counts({ rebuilt: 1, failed: failed.length })
+        return NextResponse.json({
+          success: true,
+          data: { rebuilt: event.slug, ...result, failed },
+        })
+      } catch (err) {
+        failed.push(event.slug)
+        lastError = err
+        console.error(
+          `[cron/gallery-bundles] rebuild failed for ${event.slug}: ${err instanceof Error ? err.message : String(err)}`,
+        )
+      }
+    }
+
+    run.counts({ rebuilt: 0, failed: failed.length })
+    if (failed.length > 0) {
+      run.fail(lastError)
+      return NextResponse.json(
+        { success: false, error: `Rebuild failed for ${failed.join(", ")}` },
+        { status: 500 },
       )
     }
-  }
-
-  if (failed.length > 0) {
-    return NextResponse.json(
-      { success: false, error: `Rebuild failed for ${failed.join(", ")}` },
-      { status: 500 },
-    )
-  }
-  return NextResponse.json({ success: true, data: { rebuilt: null } })
+    return NextResponse.json({ success: true, data: { rebuilt: null } })
+  })
 }

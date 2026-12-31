@@ -127,7 +127,7 @@ export type ReportReasonValue = (typeof REPORT_REASONS)[number]["value"]
 /**
  * Marker for a GIF picked from GIPHY rather than uploaded to R2.
  *
- * Every other media item is claimed by an R2 key under the poster's own pending
+ * Every other media item is claimed by an R2 key under the poster's own media
  * prefix, which is what proves it is theirs. A picked GIF has no object and no
  * key, so it carries this prefix instead and is pinned by host on the way in.
  *

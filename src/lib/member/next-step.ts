@@ -1,6 +1,7 @@
 /** The one thing to do next. First match wins; `now` is passed in. */
 import { soloCopy } from "@/components/member/solo-event-copy";
 import { countdownLabel } from "./countdown";
+import { CARD_PATH, NOT_LISTED } from "./guest-view";
 import type { SoloNight } from "./solo";
 
 /** How long published results stay the headline before the next event takes over. */
@@ -42,6 +43,8 @@ const recent = (published: Date, now: Date) => {
 
 /** The solo night's own steps: card and what to bring, then the entry on the night, then results. */
 function soloStep(solo: SoloNight, now: Date): NextStep | null {
+  // An unproven address keeps its ordinary next step; the dashboard asks for the proof on its own card.
+  if (solo.state.unverified) return null;
   const copy = soloCopy(solo.state);
   const step = (action: StepAction | null, extra?: Partial<NextStep>): NextStep => ({ kind: "solo", title: copy.title, body: copy.description, action, ...extra });
   const { stage, entered } = solo.state;
@@ -52,7 +55,7 @@ function soloStep(solo: SoloNight, now: Date): NextStep | null {
   }
   // A window shut before the night has come says nothing yet: the member still needs the card and what to bring.
   const ahead = solo.eventHref !== null && !solo.night && solo.publishedAt === null;
-  if (stage === "closed" && !(ahead && !entered)) return solo.registered || entered ? step(null) : null;
+  if (stage === "closed" && !(ahead && !entered)) return solo.registered || entered || (solo.night && solo.full) ? step(null) : null;
   if (entered) return step(copy.action, { deadline });
   // On the night anyone in the room may enter, unless the event is full.
   if (stage === "open" && solo.night && (solo.registered || !solo.full)) {
@@ -67,7 +70,7 @@ function soloStep(solo: SoloNight, now: Date): NextStep | null {
     kind: "solo",
     title: before.title,
     body: before.description,
-    action: { label: "Make my card", href: `${solo.eventHref}/attending` },
+    action: { label: "Make my card", href: CARD_PATH },
     secondary: { label: "Event page", href: solo.eventHref },
   };
 }
@@ -105,13 +108,15 @@ export function nextStep(f: StepFacts, now: Date): NextStep {
   }
   if (f.unregistered) {
     const { title, eventHref, registerUrl, full } = f.unregistered;
+    // Nothing here says why a place cannot be taken.
+    if (full) {
+      return { kind: "register", title, body: NOT_LISTED, action: { label: "See the event page", href: eventHref } };
+    }
     return {
       kind: "register",
-      title: full ? `${title} is full` : `Register for ${title}`,
-      body: full
-        ? "Luma has a waitlist. Joining it does not promise a place. If you registered with another address, you are all set."
-        : "We do not hold a registration for your account. If you registered with another address, you are all set.",
-      action: registerUrl ? { label: full ? "Join the waitlist" : "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
+      title: `Register for ${title}`,
+      body: NOT_LISTED,
+      action: registerUrl ? { label: "Register", href: registerUrl, external: true } : { label: "See the event", href: eventHref },
       secondary: registerUrl ? { label: "See the event", href: eventHref } : undefined,
     };
   }

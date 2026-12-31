@@ -93,7 +93,9 @@ export function DeadlineCountdown({
       const json: WindowResponse = await res.json();
       // A failed refetch keeps the deadline already on screen: one blip of
       // venue wifi must not blank a running clock for everyone watching it.
-      if (!res.ok || !json.success || !json.closeAt) return;
+      // A solo event refuses this route but still sends its closing time.
+      const solo = (json as { code?: string }).code === "USE_ENTRY_FORM";
+      if ((!solo && (!res.ok || !json.success)) || !json.closeAt) return;
       setCloseAt(json.closeAt);
       setServerClosed(json.status === "closed");
       setOffsetMs(json.serverNow ? Date.parse(json.serverNow) - Date.now() : 0);

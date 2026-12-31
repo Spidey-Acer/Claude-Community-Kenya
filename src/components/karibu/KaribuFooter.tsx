@@ -18,7 +18,7 @@
  */
 
 import Link from "next/link";
-import { SiteImage } from "@/components/karibu/kit/SiteImage";
+import { GlobeMark } from "@/components/karibu/GlobeMark";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 import { NewTabNote, WRAP } from "@/components/karibu/kit";
 import { SITE_SELF_DESCRIPTION } from "@/lib/constants";
@@ -47,14 +47,7 @@ export function KaribuFooter() {
       >
         <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1">
           <div className="flex items-center gap-2.5">
-            <SiteImage
-              fallback={false}
-              src="/images/cck-logo.webp"
-              alt=""
-              width={34}
-              height={34}
-              className="h-[34px] w-[34px] rounded-full"
-            />
+            <GlobeMark />
             <span className="font-display text-body font-medium text-ink">Claude Community Kenya</span>
           </div>
           <p className="max-w-[460px] font-inter text-body sm:text-small text-ink-soft">
@@ -88,7 +81,7 @@ export function KaribuFooter() {
         <div className="flex flex-col gap-2 font-inter text-caption text-ink-muted lg:col-span-3 lg:row-start-3 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:border-t lg:border-sand lg:pt-6">
           <p className="lg:max-w-[780px]">
             Independently operated. Anthropic-supported via the Claude Community Ambassadors program (event
-            funding + API credits). Views expressed here are community-held, not Anthropic&apos;s positions.
+            funding and other support). Views expressed here are community-held, not Anthropic&apos;s positions.
             &ldquo;Claude&rdquo; is a trademark of Anthropic PBC.
           </p>
           <p className="lg:shrink-0">© 2026 Claude Community Kenya. A community, not a product.</p>

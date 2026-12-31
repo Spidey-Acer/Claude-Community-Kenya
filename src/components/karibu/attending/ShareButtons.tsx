@@ -10,20 +10,23 @@
 
 import { useState, useSyncExternalStore } from "react"
 import { Download, Linkedin, Copy, Share2 } from "lucide-react"
+import { BTN_PRIMARY } from "@/components/karibu/kit/tokens"
 import { isShareCancelled } from "@/lib/attending/share-outcome"
 
 interface ShareButtonsProps {
-  /** Renders the card at the chosen size and returns the PNG. */
+  /** Renders the card at the chosen size and returns the picture. */
   getCardBlob: () => Promise<Blob>
   caption: string
   eventUrl: string
+  fileName?: string
+  fileType?: "image/png" | "image/jpeg"
 }
 
 const FILE_NAME = "claude-community-attending.png"
 const IMAGE_ERROR = "We could not make the image. Try another photo."
 const REVOKE_DELAY_MS = 1000
 const BUTTON =
-  "inline-flex items-center gap-2 rounded-full border border-sand-2 bg-paper-card px-5 py-2.5 font-inter text-small font-semibold text-ink transition-colors hover:border-ink"
+  "inline-flex min-h-12 items-center gap-2 rounded-full border border-sand-2 bg-paper-card px-4 py-2.5 font-inter text-caption font-semibold text-ink transition-colors hover:border-ink"
 
 function linkedInShareUrl(eventUrl: string): string {
   return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(eventUrl)}`
@@ -36,7 +39,7 @@ function canShareFilesNow(): boolean {
 }
 const subscribeNever = () => () => undefined
 
-export function ShareButtons({ getCardBlob, caption, eventUrl }: ShareButtonsProps) {
+export function ShareButtons({ getCardBlob, caption, eventUrl, fileName = FILE_NAME, fileType = "image/png" }: ShareButtonsProps) {
   const canShareFiles = useSyncExternalStore(subscribeNever, canShareFilesNow, () => false)
   const [status, setStatus] = useState<string | null>(null)
 
@@ -45,7 +48,7 @@ export function ShareButtons({ getCardBlob, caption, eventUrl }: ShareButtonsPro
       const url = URL.createObjectURL(await getCardBlob())
       const link = document.createElement("a")
       link.href = url
-      link.download = FILE_NAME
+      link.download = fileName
       link.click()
       // Some browsers start the save after click() returns; revoke late.
       setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
@@ -53,13 +56,13 @@ export function ShareButtons({ getCardBlob, caption, eventUrl }: ShareButtonsPro
       setStatus(IMAGE_ERROR)
       return
     }
-    setStatus("Card downloaded. Attach it to your LinkedIn post.")
+    setStatus("Your card is on its way to Downloads. If your phone asks, tap Download. Then attach it to your post.")
   }
 
   async function shareSheet() {
     let file: File
     try {
-      file = new File([await getCardBlob()], FILE_NAME, { type: "image/png" })
+      file = new File([await getCardBlob()], fileName, { type: fileType })
     } catch {
       setStatus(IMAGE_ERROR)
       return
@@ -82,10 +85,10 @@ export function ShareButtons({ getCardBlob, caption, eventUrl }: ShareButtonsPro
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={download} className={BUTTON}>
-          <Download className="h-4 w-4" aria-hidden /> Download PNG
-        </button>
+      <button type="button" onClick={download} className={`w-full gap-2 text-small! ${BTN_PRIMARY}`}>
+        <Download className="h-5 w-5" aria-hidden /> Download your card
+      </button>
+      <div className="flex flex-wrap gap-2">
         {canShareFiles && (
           <button type="button" onClick={shareSheet} className={BUTTON}>
             <Share2 className="h-4 w-4" aria-hidden /> Share
@@ -98,15 +101,10 @@ export function ShareButtons({ getCardBlob, caption, eventUrl }: ShareButtonsPro
           <Copy className="h-4 w-4" aria-hidden /> Copy caption
         </button>
       </div>
-      <p className="font-inter text-small text-ink-soft">
-        Download your card first, then attach it to your post.
+      <p role="status" className="font-inter text-caption text-ink-soft">
+        {status ?? "Download your card first, then attach it to your post."}
       </p>
-      <p className="font-inter text-small text-ink-muted">Suggested caption: {caption}</p>
-      {status && (
-        <p role="status" className="font-inter text-small text-ink-soft">
-          {status}
-        </p>
-      )}
+      <p className="rounded-card bg-paper-alt p-3 font-inter text-caption text-ink-muted [overflow-wrap:anywhere]">{caption}</p>
     </div>
   )
 }

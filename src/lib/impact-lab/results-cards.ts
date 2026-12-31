@@ -10,7 +10,8 @@
  * public fact (announced winners, score-order ranks, track placings).
  */
 
-import { cardHonours, isChampion, overallRunnersUp, placementFor, placementTitle, type Honour } from "./result-card"
+import { announcedWinners } from "./announced-winners"
+import { cardHonours, isChampion, soloHonour, overallRunnersUp, placementFor, placementTitle, type Honour } from "./result-card"
 import type { ResultsSnapshot } from "./results"
 
 /** One card on the winners rows. `imageUrl` is `null` when no card URL can be derived (no signing secret). */
@@ -135,4 +136,25 @@ export function buildYourTeamCards(
     url: cardUrl,
     honours: cardHonours(input).map((h) => ({ kind: h.kind, label: h.label, slug: h.slug, placingLine: h.placingLine })),
   }
+}
+
+/** A solo event's winners row: each announced winner once, and nobody else. */
+export function soloWinnerCards(snapshot: ResultsSnapshot, { podium, tracks }: WinnerCards): WinnerCards {
+  const announced = new Set(announcedWinners(snapshot).map((w) => w.teamId))
+  // An announced solo winner has one card, so no honour index.
+  const cells = (podium.length > 0 ? podium : tracks)
+    .filter((c) => announced.has(c.teamId))
+    .map((c) => ({ ...c, imageUrl: c.imageUrl?.split("?")[0] ?? null }))
+  return { podium: cells.length === 1 ? [{ ...cells[0], caption: "Winner" }] : cells, tracks: [] }
+}
+
+/**
+ * A solo entrant's own card: the first honour, and only for an announced
+ * winner. Any other card would print a place in score order nobody was told.
+ */
+export function soloOwnCards(snapshot: ResultsSnapshot, teamId: string, cards: YourTeamCards | null): YourTeamCards | null {
+  const place = announcedWinners(snapshot).find((w) => w.teamId === teamId)?.rank
+  if (!cards || !place) return null
+  const { kind, label, slug, placingLine } = soloHonour(place)
+  return { url: cards.url, honours: [{ kind, label, slug, placingLine }] }
 }

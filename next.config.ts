@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   // dies with ERR_DLOPEN_FAILED in production. Force-include them on the
   // routes that import sharp (directly or via gallery derivatives).
   outputFileTracingIncludes: {
+    // The start page shows a picture only if its file is there. "*" stands for [slug].
+    "/events/*/start": ["./public/images/guides/finale-start/*"],
+    // A team's own page and its pictures: the page loads its preview picture's
+    // code, so it needs sharp as well.
+    "/impact-lab/results/**": ["./node_modules/@img/**"],
     "/api/showcase/media/finalize": ["./node_modules/@img/**"],
     "/api/admin/photos/finalize": ["./node_modules/@img/**"],
     "/api/admin/photos/presign": ["./node_modules/@img/**"],
@@ -31,6 +36,8 @@ const nextConfig: NextConfig = {
     // The migrations route reads `prisma/migrations/*/migration.sql` with a
     // runtime readdir, which tracing cannot follow.
     "/api/admin/db/migrations": ["./prisma/migrations/**"],
+    "/api/admin/ops/health": ["./prisma/migrations/**"],
+    "/admin/settings": ["./prisma/migrations/**"],
   },
   experimental: {
     optimizePackageImports: ["framer-motion", "lucide-react"],
@@ -86,6 +93,8 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: buildAttendingCsp(process.env.NODE_ENV === "development"),
           },
+          // Replaces the site-wide value: this page alone may ask for the camera, to take the card's photo.
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), interest-cohort=()" },
         ],
       },
       {

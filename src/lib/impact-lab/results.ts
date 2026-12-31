@@ -21,6 +21,9 @@
  *    A team's own numbers live on its own private card.
  */
 
+import { announcedWinners } from "./announced-winners"
+import type { EntryQuestion } from "./event-format"
+import type { EntryView } from "./short-entry"
 import { trackOf, type TeamStanding } from "./judging"
 import type { Placement } from "./result-card"
 import type { WinnerCards, YourTeamCards } from "./results-cards"
@@ -552,6 +555,8 @@ export interface MemberResultsPayload {
     card?: MemberTeamCard
     /** True when this team took part but was not scored in the finals. */
     unranked?: true
+    /** Solo events: what the viewer themselves sent. */
+    entry?: OwnEntry
     /** Present only when a judge left a note on this team. */
     judgeNotes?: TeamJudgeNote[]
     /** Present only when the organiser has approved this team's review. */
@@ -597,8 +602,11 @@ export function buildMemberPayload(
    * pass another team's. It rides inside `yourTeam`, so a viewer with no
    * resolvable team can receive none of it by construction.
    */
-  feedback?: TeamFeedback
+  feedback?: TeamFeedback,
+  /** A solo event: only what was announced, and no rank or score of anyone. */
+  solo = false
 ): MemberResultsPayload {
+  if (solo) return soloMemberPayload(snapshot, viewerTeamId, feedback)
   // Champion mode sends no rank of any team: not the ranking table, not the
   // viewer's own score rank. Winners come from `overall` and `trackWinners`.
   const championMode = (snapshot.announcementMode ?? "podium") === "champion"
@@ -666,6 +674,76 @@ export function buildMemberPayload(
   }
 
   return payload
+}
+
+/**
+ * A solo event's results as anyone may receive them: the announced winners,
+ * and for the viewer their own entry and the judges' notes. No ranking, rank,
+ * score or community review, built field by field like the payload above.
+ */
+function soloMemberPayload(snapshot: ResultsSnapshot, viewerTeamId: string | null, feedback?: TeamFeedback): MemberResultsPayload {
+  const overall = snapshot.overall.length > 0 ? announcedWinners(snapshot) : []
+  const announced = new Set(announcedWinners(snapshot).map((w) => w.teamId))
+  const commendation = viewerTeamId ? snapshot.commendations?.[viewerTeamId] : undefined
+  const payload: MemberResultsPayload = {
+    success: true,
+    published: true,
+    results: {
+      publishedAt: snapshot.publishedAt,
+      announcementMode: snapshot.announcementMode ?? "podium",
+      overall,
+      // With an overall winner named, the one track would say it twice.
+      trackWinners: overall.length > 0 ? [] : snapshot.trackWinners.filter((w) => announced.has(w.teamId)),
+      ranking: [],
+      unranked: [],
+      ...(commendation && viewerTeamId ? { commendations: { [viewerTeamId]: commendation } } : {}),
+    },
+    viewerHadTeam: viewerTeamId !== null,
+  }
+  const row = viewerTeamId
+    ? [...snapshot.ranking, ...(snapshot.unranked ?? [])].find((r) => r.teamId === viewerTeamId)
+    : undefined
+  if (viewerTeamId && row) {
+    payload.yourTeam = {
+      teamId: viewerTeamId,
+      projectName: row.projectName,
+      ...(feedback && feedback.judgeNotes.length > 0 ? { judgeNotes: feedback.judgeNotes } : {}),
+      showcase: { on: isShowcased(snapshot, viewerTeamId), by: showcaseGrantedBy(snapshot, viewerTeamId) },
+    }
+  }
+  return payload
+}
+
+export interface OwnEntry {
+  link: string | null
+  answers: { heading: string; text: string }[]
+}
+
+/**
+ * Adds the viewer's own solo entry, scored or not. An address that was never
+ * proven gets nothing of its own back: the entry may belong to its real owner.
+ */
+export function withOwnEntry(
+  payload: MemberResultsPayload,
+  viewer: {
+    teamId: string | null
+    proven: boolean
+    entry: EntryView | null
+    questions: readonly Pick<EntryQuestion, "key" | "heading">[]
+  }
+): MemberResultsPayload {
+  const { yourTeam, ...rest } = payload
+  if (!viewer.proven) return { ...rest, viewerHadTeam: false }
+  const { teamId, entry } = viewer
+  if (!teamId || !entry) return payload
+  return {
+    ...rest,
+    yourTeam: {
+      ...(yourTeam ?? { teamId, showcase: { on: false, by: null } }),
+      projectName: entry.projectName,
+      entry: { link: entry.link || null, answers: viewer.questions.map((q) => ({ heading: q.heading, text: entry[q.key] })) },
+    },
+  }
 }
 
 /**

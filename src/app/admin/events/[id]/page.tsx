@@ -14,14 +14,16 @@ import { prisma } from "@/lib/prisma"
 import { formatDate } from "@/lib/utils"
 import { goesWithEvent } from "../goes-with"
 import { EVENT_TYPE_LABELS } from "../labels"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const dynamic = "force-dynamic"
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminSession()
   const { id } = await params
-  const event = await prisma.event.findUnique({ where: { id } })
-  if (!event) notFound()
+  const row = await prisma.event.findUnique({ where: { id } })
+  if (!row) notFound()
+  const event = decodeStored(row)
   const impact = await eventDeleteImpact(id, prisma)
 
   const list = (value: unknown) => (value as string[] | null) ?? []

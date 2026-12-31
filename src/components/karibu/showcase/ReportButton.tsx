@@ -83,13 +83,13 @@ export function ReportButton({ targetId }: ReportButtonProps) {
   }
 
   return (
-    <div ref={rootRef} className="relative inline-block">
+    <div ref={rootRef} className="relative w-full sm:w-auto">
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-sand px-4 font-inter text-small text-ink-muted transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-sand px-4 font-inter text-small text-ink-muted transition-colors hover:border-clay hover:text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
       >
         <Flag className="size-4" aria-hidden="true" />
         Report

@@ -49,7 +49,7 @@ export function BlogForm({ post }: { post?: BlogRecord }) {
         <div className="grid gap-4">
           <Field label="Title" maxLength={200} value={values.title} error={errors.title} onChange={(e) => set("title", e.target.value)} />
           <TextArea label="Excerpt" help={`Shown on cards. ${values.excerpt.length} of 500.`} rows={3} maxLength={500} value={values.excerpt} error={errors.excerpt} onChange={(e) => set("excerpt", e.target.value)} />
-          <TextArea label="Content" help="Markdown. At least 50 characters." rows={18} value={values.content} error={errors.content} onChange={(e) => set("content", e.target.value)} />
+          <TextArea label="Content" help="Markdown. At least 50 characters. Raw HTML tags are removed on save; in a code sample, write a tag as &amp;lt;div&amp;gt;." rows={18} value={values.content} error={errors.content} onChange={(e) => set("content", e.target.value)} />
         </div>
       </Panel>
       <Panel title="Cover">

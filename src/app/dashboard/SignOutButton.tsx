@@ -3,12 +3,14 @@
 import { signOut } from "next-auth/react";
 import { LogOut } from "lucide-react";
 import { useTransition } from "react";
+import { forgetEntry } from "@/lib/member/forget-entry";
 
 export function SignOutButton() {
   const [isPending, startTransition] = useTransition();
 
   function handleSignOut() {
     startTransition(async () => {
+      await forgetEntry();
       await signOut({ redirect: false });
       window.location.href = "/";
     });

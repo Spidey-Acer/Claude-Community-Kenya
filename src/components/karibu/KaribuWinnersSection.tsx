@@ -21,7 +21,7 @@ import type { EventResults, EventWinnerCard } from "@/lib/impact-lab/event-resul
 import { H2 } from "./kit/tokens";
 
 export function KaribuWinnersSection({ results }: { results: EventResults }) {
-  const { podium, tracks, commendations, emailedOn } = results;
+  const { podium, tracks, commendations, emailedOn, solo } = results;
   if (podium.length === 0 && tracks.length === 0) return null;
 
   return (
@@ -49,7 +49,7 @@ export function KaribuWinnersSection({ results }: { results: EventResults }) {
       )}
 
       <p className="mt-5 font-inter text-small text-ink-muted">
-        Every team&apos;s card is on their dashboard; results were emailed on {emailedOn}.
+        {solo ? "Results" : "Every team's card is on their dashboard; results"} were emailed on {emailedOn}.
       </p>
     </section>
   );

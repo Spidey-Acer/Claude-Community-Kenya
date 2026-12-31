@@ -1,9 +1,7 @@
-/** Five things a member can start, as a compact row. */
+/** Five things a member can start, as one button group. */
 import Link from "next/link";
 import { Code2, HandHeart, Lightbulb, MessagesSquare, Mic } from "lucide-react";
-
-const CHIP =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border border-sand-2 bg-paper-card px-4 font-inter text-small font-semibold text-ink transition-colors hover:border-clay hover:text-clay";
+import { BTN_GROUP, BTN_OUTLINE } from "@/components/karibu/kit/tokens";
 
 export function DoSomething({ conversationHref }: { conversationHref: string }) {
   const items = [
@@ -14,10 +12,10 @@ export function DoSomething({ conversationHref }: { conversationHref: string }) 
     { label: "Join a conversation", href: conversationHref, icon: MessagesSquare },
   ];
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className={BTN_GROUP}>
       {items.map(({ label, href, icon: Icon }) => (
         <li key={label}>
-          <Link href={href} className={CHIP}>
+          <Link href={href} className={`w-full px-4! text-small! ${BTN_OUTLINE}`}>
             <Icon aria-hidden="true" className="size-4 shrink-0 text-clay" />
             {label}
           </Link>

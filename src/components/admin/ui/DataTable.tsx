@@ -1,6 +1,6 @@
 "use client"
 
-import type { MouseEvent, ReactNode } from "react"
+import { isValidElement, type MouseEvent, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { EmptyState } from "./EmptyState"
 
@@ -30,6 +30,9 @@ interface Props {
   error?: string
   onRetry?: () => void
 }
+
+/** A dash stands for "no value": it lines a column up, and says nothing in a stacked row. */
+const isDash = (cell: ReactNode) => (isValidElement<{ children?: ReactNode }>(cell) ? cell.props.children : cell) === "\u2014"
 
 export function DataTable({ label, columns, rows, emptyMessage, emptyAction, filtered, error, onRetry }: Props) {
   const router = useRouter()
@@ -64,6 +67,7 @@ export function DataTable({ label, columns, rows, emptyMessage, emptyAction, fil
               <td
                 key={columns[i].header}
                 className={columns[i].numeric ? "adm-num" : columns[i].nowrap ? "adm-nowrap" : undefined}
+                data-empty={isDash(cell) ? "" : undefined}
                 data-phone={columns[i].hideOnPhone ? "hide" : undefined}
               >
                 {cell}

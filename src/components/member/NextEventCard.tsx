@@ -4,6 +4,7 @@ import { Ticket } from "@/components/karibu/inner/Ticket";
 import { eventDayMonth } from "@/components/karibu/kit/event-title";
 import { BADGE_CLAY, BTN_OUTLINE, BTN_PRIMARY, META, SUBHEAD } from "@/components/karibu/kit/tokens";
 import { countdownLabel } from "@/lib/member/countdown";
+import { CARD_PATH } from "@/lib/member/guest-view";
 import type { NextEvent } from "@/lib/member/next-event";
 import { Countdown } from "./Countdown";
 import { ImHereButton } from "./ImHereButton";
@@ -13,7 +14,7 @@ import { eventDateLabel } from "./dates";
 export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
   const { day, month } = eventDayMonth(event.date);
   const page = `/events/${event.slug}`;
-  const state = event.mine === "checked-in" ? "You are checked in" : event.mine === "registered" ? "You are registered" : event.soldOut ? "Full" : null;
+  const state = event.mine === "checked-in" ? "You are checked in" : event.mine === "registered" ? "You are registered" : null;
   return (
     <Ticket shape="side" strong stub={<>{day}<small className="block">{month}</small></>}>
       <p className="font-inter text-caption font-semibold text-clay">
@@ -26,10 +27,10 @@ export function NextEventCard({ event, now }: { event: NextEvent; now: Date }) {
       {state && <p className="mt-2"><span className={BADGE_CLAY}>{state}</span></p>}
       <div className="mt-3 flex flex-col gap-2">
         {event.checkInCohort && <ImHereButton cohort={event.checkInCohort} />}
-        {event.cardOpen && (
-          <Link href={`${page}/attending`} className={event.mine === "registered" && !event.checkInCohort ? BTN_PRIMARY : BTN_OUTLINE}>Make my card</Link>
+        {event.cardOpen && event.onList && (
+          <a href={CARD_PATH} className={event.mine === "registered" && !event.checkInCohort ? BTN_PRIMARY : BTN_OUTLINE}>Make my card</a>
         )}
-        <Link href={page} className={BTN_OUTLINE}>Event page</Link>
+        <Link href={page} className={BTN_OUTLINE}>{event.soldOut ? "See the event page" : "Event page"}</Link>
       </div>
     </Ticket>
   );

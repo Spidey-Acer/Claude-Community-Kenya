@@ -1,23 +1,21 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { DISPLAY_FONT_CLASS } from "../display-font"
+import { CARD_BODY_CLASS, CARD_DISPLAY_CLASS } from "../display-font"
 import { isShareCancelled } from "../share-outcome"
 
 const ROOT = process.cwd()
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8")
 
-describe("display font probe", () => {
-  it("the page heading and the font probe use the same DISPLAY_FONT_CLASS constant", () => {
-    const page = read("src/app/events/[slug]/attending/page.tsx")
-    const flow = read("src/components/karibu/attending/AttendingFlow.tsx")
-    for (const source of [page, flow]) {
-      expect(source).toMatch(/from "@\/lib\/attending\/display-font"/)
-      expect(source).toContain("DISPLAY_FONT_CLASS")
+describe("card fonts", () => {
+  it("the card is drawn in the site's own faces, read by the two probes", () => {
+    expect(CARD_DISPLAY_CLASS).toBe("font-display")
+    expect(CARD_BODY_CLASS).toBe("font-inter")
+    for (const flow of ["AttendingFlow", "ClothFlow"]) {
+      const source = read(`src/components/karibu/attending/${flow}.tsx`)
+      expect(source).toMatch(/ref=\{displayProbe\} className=\{`sr-only \$\{CARD_DISPLAY_CLASS\}`\}/)
+      expect(source).toMatch(/ref=\{bodyProbe\} className=\{`sr-only \$\{CARD_BODY_CLASS\}`\}/)
     }
-    expect(page).not.toMatch(/className="font-display/)
-    expect(flow).not.toContain("font-serif")
-    expect(DISPLAY_FONT_CLASS).toBe("font-display")
   })
 })
 

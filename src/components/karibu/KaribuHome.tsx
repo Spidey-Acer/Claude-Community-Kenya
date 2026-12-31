@@ -6,7 +6,7 @@ import type { PublicPhotos } from "@/lib/hidden-photos";
 import { formatDay, recapDate } from "@/lib/dates";
 import { isOnNow } from "@/lib/events/event-list";
 import { FaqAccordion } from "./FaqAccordion";
-import { Button, SiteImage, Slab, SlabMotion, TYPE_LABEL, WRAP, eventDayMonth, splitEventTitle, splitTitleCity } from "./kit";
+import { BTN_GROUP, Button, SiteImage, Slab, SlabMotion, TYPE_LABEL, WRAP, eventDayMonth, splitEventTitle, splitTitleCity } from "./kit";
 import { TYPE_LABELS } from "@/lib/showcase/constants";
 import { ReportCover } from "./ReportCover";
 import { PhotoFlag } from "./PhotoFlag";
@@ -30,9 +30,9 @@ export function KaribuHome(props: Props) {
       <SlabMotion />
       <Cover {...props} />
       <div id="stories" className={styles.sections}>
+        <Calendar {...props} />
         <HomeStories photos={photos} />
         <Reading {...props} />
-        <Calendar {...props} />
         {latestReport && <Report report={latestReport} healthLabCover={healthLabCover} />}
         <section className={WRAP} aria-labelledby="support-title">
           <h2 className={styles.heading} id="support-title">Our venue partners</h2>
@@ -236,7 +236,7 @@ function Report({ report, healthLabCover }: { report: LatestReport; healthLabCov
         <div>
           <p className={styles.kicker}>{["Latest report", city, date].filter(Boolean).join(" · ")}</p>
           <h2 className={styles.heading} id="report-title">{title}</h2>
-          <div className={styles.actions}>
+          <div className={BTN_GROUP}>
             <Button href={report.href} external={report.external}>Read the report</Button>
             <Button variant="outline" href="/reports">All reports</Button>
           </div>

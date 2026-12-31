@@ -8,7 +8,7 @@ import { useEffect } from "react"
  * Goes away with the bridge.
  */
 export function labelCells(root: ParentNode) {
-  root.querySelectorAll<HTMLTableElement>("table:not(.adm-table)").forEach((table) => {
+  root.querySelectorAll<HTMLTableElement>("table:not(.adm-table, .adm-matrix, .adm-sr)").forEach((table) => {
     const headings = Array.from(table.querySelectorAll("thead th"), (th) => th.textContent?.trim() ?? "")
     table.querySelectorAll("tbody tr").forEach((row) => {
       Array.from(row.children).forEach((cell, i) => {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { getSessionUserId } from "@/lib/auth-helpers"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
 import {
@@ -11,10 +12,13 @@ import {
   eventCodeMatches,
   readEntrySession,
 } from "@/lib/impact-lab/entry-access"
+import { loadGuestStatus } from "@/lib/guest/guest-status"
+import { prisma } from "@/lib/prisma"
 import { formatForCohort, type ShortEntryFormat } from "@/lib/impact-lab/event-format"
 import { validCohort } from "@/lib/impact-lab/event-lifecycle"
 import { getEventByCohort, type EventRecord } from "@/lib/impact-lab/event-store"
 import {
+  claimBuilder,
   createBuilder,
   entrySchema,
   entryState,
@@ -24,20 +28,31 @@ import {
   identitySchema,
   loadEntry,
   loadEntryRun,
+  NAME_MAX,
+  renameSoloTeam,
+  rotateKey,
   saveEntry,
+  takeOverBuilder,
   type EntryRun,
   type EntryState,
+  type SaveKey,
 } from "@/lib/impact-lab/short-entry"
 
 /**
- * One builder's entry on a short-entry night. No account: the event code
- * proves they are in the room, the cookie keeps their phone on their own
- * entry, and the edit code moves it to another phone.
+ * One builder's entry on a short-entry night. No account needed: the event
+ * code proves they are in the room, the cookie keeps their phone on their own
+ * entry, and the edit code moves it to another phone. A signed-in confirmed
+ * account needs none of the three for its own email: joining without the code
+ * is for guests, opening a saved entry for any confirmed account.
+ *
+ * Anyone in the room can type anyone's email, so a join proves nothing. Until
+ * an entry is saved, each join gives the row a new key and only the latest
+ * one works; after that a join is refused.
  *
  * GET reads this phone's entry, PUT signs the phone in, POST saves the entry,
  * DELETE signs the phone out. Nobody can name an entry that is not
- * theirs: the participant always comes from the cookie, or from an email
- * together with its edit code.
+ * theirs: the participant always comes from the cookie, from an email
+ * together with its edit code, or from a confirmed guest's own account.
  */
 
 /**
@@ -46,6 +61,9 @@ import {
  * before closing, so 150 people need 1,500; this is twice that.
  */
 const ROOM_LIMIT: RateLimitConfig = { name: "impact-lab-entry", maxRequests: 3000, windowInSeconds: 600 }
+
+/** Wrong event codes only, per address: right ones never count against a room. */
+const WRONG_CODE_LIMIT: RateLimitConfig = { name: "impact-lab-entry-wrong-code", maxRequests: 300, windowInSeconds: 600 }
 
 /** Guesses at one person's edit code. Keyed on the email, so a room is not affected. */
 function editCodeLimit(cohort: string, email: string): RateLimitConfig {
@@ -73,6 +91,8 @@ interface EntryContext {
   format: ShortEntryFormat
   run: EntryRun | null
   state: EntryState
+  /** The moment `state` was judged at. */
+  now: Date
 }
 
 /** The event behind `?cohort=`, or the refusal to send. */
@@ -88,24 +108,109 @@ async function resolveContext(
   const [event, run] =
     cohort && format ? await Promise.all([getEventByCohort(cohort), loadEntryRun(cohort)]) : [null, null]
   if (!event || !format) return { ok: false, response: fail(404, "There is no entry form for this event.") }
+  const now = new Date()
   return {
     ok: true,
-    context: { event, format, run, state: entryState(event, run?.closeAt ?? null, new Date()) },
+    context: { event, format, run, now, state: entryState(event, run?.closeAt ?? null, now, run?.openAt ?? null) },
   }
+}
+
+type Identity = z.infer<typeof identitySchema>
+
+interface Account extends Identity {
+  /** On this event's guest list, so entering needs no event code. */
+  guest: boolean
+}
+
+/**
+ * The signed-in account when it has proven its email address, else null. Any
+ * failure is null too: the way in without an account must not depend on this.
+ */
+async function signedInAccount(event: EventRecord): Promise<Account | null> {
+  try {
+    const userId = await getSessionUserId()
+    if (!userId) return null
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { firstName: true, lastName: true, email: true, active: true, emailConfirmedAt: true },
+    })
+    if (!user?.active || !user.emailConfirmedAt) return null
+    const name = `${user.firstName} ${user.lastName}`.trim().slice(0, NAME_MAX)
+    const identity = identitySchema.safeParse({ name, email: user.email }).data
+    if (!identity) return null
+    const guest =
+      event.publicEventId !== null && (await loadGuestStatus(userId, event.publicEventId)) === "guest"
+    return { ...identity, guest }
+  } catch (error) {
+    console.error("Entry: the account check failed", error)
+    return null
+  }
+}
+
+/** The row this phone's cookie names. `staleId` instead when its key has since changed. */
+async function cookieBuilder(cohort: string, account: Account | null) {
+  const session = await readEntrySession(cohort)
+  const found = session ? await findBuilderById(cohort, session.participantId) : null
+  // A confirmed account wins over a phone signed in for another email.
+  const row = found && (!account || found.email.toLowerCase() === account.email) ? found : null
+  const current = row !== null && row.entryKey === session?.entryKey
+  return { builder: current ? row : null, staleId: row !== null && !current ? row.id : null }
+}
+
+/** The account's own row, when it may use it: as a guest, or because it has an entry. */
+async function accountEntry(
+  cohort: string,
+  account: Account | null,
+  format: ShortEntryFormat,
+  run: EntryRun | null
+) {
+  if (!account) return null
+  const id = await findBuilder(cohort, account.email)
+  const mine = id ? await loadEntry(cohort, id, format, run) : null
+  return account.guest || mine?.entry ? { account, id, mine } : null
+}
+
+/** The participant id for this identity, registered now if new. Null when that failed. */
+async function registerBuilder(cohort: string, { name, email }: Identity): Promise<string | null> {
+  const existing = (await findBuilder(cohort, email)) ?? (await createBuilder(cohort, { name, email }))
+  // Null when another phone registered this email in between the two calls.
+  return existing ?? (await findBuilder(cohort, email))
 }
 
 export async function GET(request: NextRequest) {
   const resolved = await resolveContext(request)
   if (!resolved.ok) return resolved.response
-  const { event, format, run, state } = resolved.context
+  const { event, format, run, state, now } = resolved.context
 
-  const participantId = await readEntrySession(event.cohort)
-  const mine = participantId ? await loadEntry(event.cohort, participantId, format, run) : null
+  const account = await signedInAccount(event)
+  const owned = await accountEntry(event.cohort, account, format, run)
+  let mine: (Awaited<ReturnType<typeof loadEntry>> & { editCode: string }) | null = null
+  let openedOnAnother = false
+  if (owned) {
+    // With nothing saved the account's name is shown, and there is no code yet.
+    const row = owned.id && owned.mine?.entry ? await findBuilderById(event.cohort, owned.id) : null
+    mine =
+      owned.mine && row
+        ? { ...owned.mine, name: owned.account.name, editCode: editCode(event.cohort, row.id, row.entryKey) }
+        : { name: owned.account.name, email: owned.account.email, entry: null, editCode: "" }
+  } else {
+    const { builder, staleId } = await cookieBuilder(event.cohort, account)
+    openedOnAnother = staleId !== null
+    const loaded = builder ? await loadEntry(event.cohort, builder.id, format, run) : null
+    if (builder && loaded) mine = { ...loaded, editCode: editCode(event.cohort, builder.id, builder.entryKey) }
+  }
   return NextResponse.json({
     success: true,
     state,
+    // The form keeps time by this, not by the phone's clock.
+    now: now.toISOString(),
+    openAt: run?.openAt?.toISOString() ?? null,
+    winner: run?.winner ?? null,
     closeAt: run?.closeAt?.toISOString() ?? null,
-    mine: mine ? { ...mine, editCode: editCode(event.cohort, mine.email) } : null,
+    mine,
+    ...(owned ? { account: true } : {}),
+    ...(openedOnAnother ? { openedElsewhere: true } : {}),
+    ...(account ? { signedInAs: account.email } : {}),
   })
 }
 
@@ -118,26 +223,63 @@ export async function POST(request: NextRequest) {
   const { event, format, run, state } = resolved.context
   if (state !== "open") return fail(403, NOT_SAVED[state], { code: "ENTRIES_CLOSED" })
 
-  const participantId = await readEntrySession(event.cohort)
-  const builder = participantId ? await findBuilderById(event.cohort, participantId) : null
-  if (!builder) return fail(401, "Start with your name, email and the event code.", { code: "SIGNED_OUT" })
+  const account = await signedInAccount(event)
+  const owned = await accountEntry(event.cohort, account, format, run)
+  const cookie = owned ? null : await cookieBuilder(event.cohort, account)
+  if (!owned && !cookie?.builder) {
+    return cookie?.staleId
+      ? openedElsewhere(await loadEntry(event.cohort, cookie.staleId, format, run))
+      : fail(401, "Start with your name, email and the event code.", { code: "SIGNED_OUT" })
+  }
 
   const answers = entrySchema(format).safeParse(await request.json().catch(() => null))
   if (!answers.success) {
     return fail(400, "Check the fields marked below.", { fields: fieldErrors(answers.error) })
   }
 
-  const entry = await saveEntry(event.cohort, builder.id, builder.email, answers.data, format, run)
+  let builder = cookie?.builder ?? null
+  let key: SaveKey = { held: builder?.entryKey ?? null }
+  if (owned) {
+    // Registered only now, so a refused entry leaves no one on the roster.
+    const id = owned.id ?? (await registerBuilder(event.cohort, owned.account))
+    const row = id ? await findBuilderById(event.cohort, id) : null
+    if (!row) return fail(503, "That did not save. Try again in a moment.")
+    // Every account save writes the account's name, before placing: a new team takes it from the row.
+    key = { set: await takeOverBuilder(row.id, owned.account.name) }
+    builder = { ...row, name: owned.account.name }
+  }
+  if (!builder) return fail(503, "That did not save. Try again in a moment.")
+
+  const entry = await saveEntry(event.cohort, builder.id, builder.email, answers.data, format, run, key)
+  // Read afresh: whoever took the key may have saved, and placed the team, since this request began.
+  if (entry === "elsewhere") {
+    return openedElsewhere(await loadEntry(event.cohort, builder.id, format, await loadEntryRun(event.cohort)))
+  }
   if (!entry) return fail(503, "That did not save. Try again in a moment.")
+  if (owned) {
+    // The entry is saved by now: a failed rename must not tell them otherwise.
+    await renameSoloTeam(event.cohort, builder.id, builder.name).catch((error: unknown) => {
+      console.error("Entry: saved, but the team was not renamed", error)
+    })
+  }
   return NextResponse.json({
     success: true,
     mine: {
       name: builder.name,
       email: builder.email,
       entry,
-      editCode: editCode(event.cohort, builder.email),
+      editCode: editCode(event.cohort, builder.id, "set" in key ? key.set : key.held),
     },
+    ...(account ? { account: true } : {}),
   })
+}
+
+/** Joining again is refused once an entry is saved, so it is only offered before that. */
+function openedElsewhere(mine: { entry: unknown } | null): NextResponse {
+  const error = mine?.entry
+    ? "Your entry was opened on another device. What you typed here is still on this phone. Open it with the newest edit code, sign in, or ask an organiser."
+    : "Your email was opened on another phone. What you typed is still here: join again, or sign in to your account, then send it."
+  return fail(401, error, { code: "OPENED_ELSEWHERE" })
 }
 
 const reopenSchema = z.object({
@@ -161,21 +303,31 @@ export async function PUT(request: NextRequest) {
   const { event, format, run, state } = resolved.context
   const body: unknown = await request.json().catch(() => null)
 
+  // Anything else would set a cookie that this account then overrules.
+  const account = await signedInAccount(event)
+  const typed = (body as { email?: unknown } | null)?.email
+  if (account && typeof typed === "string" && typed.trim().toLowerCase() !== account.email) {
+    const error = `This phone is signed in as ${account.email}. Use that email, or sign out first.`
+    return fail(409, error, { fields: { email: error } })
+  }
+
   const reopening = typeof body === "object" && body !== null && "editCode" in body
-  const id = reopening
+  const signedIn = reopening
     ? await reopen(request, event.cohort, body)
     : state === "open"
-      ? await join(event.cohort, format, run, body)
+      ? await join(request, event.cohort, format, run, body)
       : fail(403, NOT_SAVED[state], { code: "ENTRIES_CLOSED" })
-  if (id instanceof NextResponse) return id
+  if (signedIn instanceof NextResponse) return signedIn
+  const { id, entryKey } = signedIn
 
   const mine = await loadEntry(event.cohort, id, format, run)
   if (!mine) return fail(503, "That did not work. Try again in a moment.")
   const response = NextResponse.json({
     success: true,
-    mine: { ...mine, editCode: editCode(event.cohort, mine.email) },
+    mine: { ...mine, editCode: editCode(event.cohort, id, entryKey) },
+    ...(account ? { account: true } : {}),
   })
-  response.cookies.set(ENTRY_COOKIE, encodeEntrySession(event.cohort, id), {
+  response.cookies.set(ENTRY_COOKIE, encodeEntrySession(event.cohort, id, entryKey), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -185,45 +337,46 @@ export async function PUT(request: NextRequest) {
   return response
 }
 
-/** The participant id for a new builder, or the refusal. */
+type SignedIn = { id: string; entryKey: string | null }
+
+/** The row and key for a builder joining with the event code, or the refusal. */
 async function join(
+  request: NextRequest,
   cohort: string,
   format: ShortEntryFormat,
   run: EntryRun | null,
   body: unknown
-): Promise<string | NextResponse> {
+): Promise<SignedIn | NextResponse> {
   const identity = identitySchema.safeParse(body)
   if (!identity.success) {
     return fail(400, "Check the fields marked below.", { fields: fieldErrors(identity.error) })
   }
   const code = (body as { eventCode?: unknown }).eventCode
   if (typeof code !== "string" || !eventCodeMatches(cohort, code)) {
+    const wrong = await rateLimit(request, WRONG_CODE_LIMIT)
+    if (!wrong.success) return fail(429, "Too many wrong codes from this network. Ask an organiser.")
     return fail(401, "That event code is not right.", {
       fields: { eventCode: "That code is not right. It is on the screen in the room." },
     })
   }
 
-  const { name, email } = identity.data
-  const existing = (await findBuilder(cohort, email)) ?? (await createBuilder(cohort, { name, email }))
-  // Null when another phone registered this email in between the two calls.
-  const id = existing ?? (await findBuilder(cohort, email))
+  const id = await registerBuilder(cohort, identity.data)
   if (!id) return fail(503, "That did not work. Try again in a moment.")
 
-  // An email with a saved entry opens only with its edit code. Otherwise
-  // anyone in the room could overwrite the entry of anyone whose email they
-  // know. With nothing saved yet there is nothing to protect, and this is
-  // someone whose first reply got lost.
-  const mine = await loadEntry(cohort, id, format, run)
-  if (mine?.entry) {
+  // An email with a saved entry opens only with its edit code, or from its
+  // confirmed account. With nothing saved there is nothing to protect yet, and
+  // the new key leaves whoever joined before with nothing.
+  const entryKey = await claimBuilder(cohort, id)
+  if (!entryKey) {
     return fail(409, "There is already an entry with this email. Open it with your edit code.", {
       code: "ENTRY_EXISTS",
     })
   }
-  return id
+  return { id, entryKey }
 }
 
-/** The participant id behind an email and its edit code, or the refusal. */
-async function reopen(request: NextRequest, cohort: string, body: unknown): Promise<string | NextResponse> {
+/** The row and key behind an email and its edit code, or the refusal. */
+async function reopen(request: NextRequest, cohort: string, body: unknown): Promise<SignedIn | NextResponse> {
   const parsed = reopenSchema.safeParse(body)
   if (!parsed.success || !parsed.data.email) return fail(400, "Enter your email and your edit code.")
   const { email, editCode: typed } = parsed.data
@@ -232,8 +385,12 @@ async function reopen(request: NextRequest, cohort: string, body: unknown): Prom
   if (!guesses.success) return fail(429, "Too many tries for this email. Ask an organiser for the code.")
 
   // One message for both cases, so this cannot be used to learn who is here.
-  const id = editCodeMatches(cohort, email, typed) ? await findBuilder(cohort, email) : null
-  return id ?? fail(401, "That email and edit code do not match.")
+  const id = await findBuilder(cohort, email)
+  const row = id ? await findBuilderById(cohort, id) : null
+  const matched = row && editCodeMatches(cohort, row.id, row.entryKey, typed) ? row : null
+  // Every use of a code makes a new one: only the latest phone holds the entry.
+  const entryKey = matched ? await rotateKey(matched.id, matched.entryKey) : null
+  return matched && entryKey ? { id: matched.id, entryKey } : fail(401, "That email and edit code do not match. A code works once. Use the newest one, or ask an organiser.")
 }
 
 /** Sign this phone out, for a phone or laptop two builders share. */

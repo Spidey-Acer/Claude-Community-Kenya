@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { logAudit, getRequestMetadata } from "@/lib/audit-log"
 import { getEventByCohort, resolveAdminCohort } from "@/lib/impact-lab/event-store"
 import { buildResultsInputFromRun, looksLikePerTrackWinners } from "@/lib/impact-lab/results-input"
+import { tellApartSameNames } from "@/lib/impact-lab/same-project-names"
 import {
   buildSnapshot,
   carryCommendations,
@@ -158,13 +159,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error, code }, { status })
     }
     const event = await getEventByCohort(cohort)
-    const { input: inputBase } = await buildResultsInputFromRun(
+    const { input: inputBase, teams } = await buildResultsInputFromRun(
       prisma,
       run.id,
       run.result,
       rubric,
       event?.tracks ?? []
     )
+    inputBase.teams = tellApartSameNames(cohort, teams, inputBase.teams)
     const input: ResultsInput = {
       ...inputBase,
       publishedAt: run.resultsPublishedAt.toISOString(),
@@ -269,8 +271,9 @@ export async function POST(request: NextRequest) {
     }
 
     const rubric = await resolveRubric(cohort, tx)
-    const { input: inputBase, teamIds, submittedTeamIds, scoredTeamIds, displayName } =
+    const { input: inputBase, teams, teamIds, submittedTeamIds, scoredTeamIds, displayName } =
       await buildResultsInputFromRun(tx, runId, run.result, rubric, event?.tracks ?? [])
+    inputBase.teams = tellApartSameNames(cohort, teams, inputBase.teams)
 
     // Announced winners must be real teams in this run, named once each, and
     // must have a submission — identical to publish's own step 4, so a

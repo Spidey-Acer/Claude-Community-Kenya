@@ -192,3 +192,26 @@ describe("POST /api/reset-password ends other sessions", () => {
     expect((row as Row & { passwordChangedAt?: unknown }).passwordChangedAt).toBeUndefined()
   })
 })
+
+describe("POST /api/reset-password proves the address", () => {
+  const body = { token: RAW_TOKEN, password: NEW_PASSWORD }
+  const request = () =>
+    new NextRequest("http://localhost/api/reset-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+
+  it("sets emailConfirmedAt in the same write that consumes the token", async () => {
+    row = {
+      id: "u1", email: "amina@example.test", active: true, passwordHash: "old",
+      passwordResetToken: STORED, passwordResetExpires: new Date(Date.now() + 60_000),
+    }
+    expect((await POST(request())).status).toBe(200)
+    expect(vi.mocked(prisma.user.updateMany).mock.calls[0][0].data).toMatchObject({
+      emailConfirmedAt: expect.any(Date),
+      emailVerified: true,
+      passwordResetToken: null,
+    })
+  })
+})

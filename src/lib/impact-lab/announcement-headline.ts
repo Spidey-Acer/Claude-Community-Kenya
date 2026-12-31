@@ -5,7 +5,7 @@
  * its HTTP handlers.
  */
 import { resultsOrdinal } from "@/lib/email"
-import { placementTitle, type Placement } from "./result-card"
+import { placementTitle, soloPlaceWords, type Placement } from "./result-card"
 
 /**
  * The one-line sentence an organiser reads before confirming a publish or a
@@ -22,8 +22,11 @@ import { placementTitle, type Placement } from "./result-card"
  */
 export function announcementHeadline(
   placement: Placement | null,
-  mode: "podium" | "tracks" | "champion"
+  mode: "podium" | "tracks" | "champion",
+  /** A solo event: the announced place, or null for everybody else. */
+  solo?: { place: number | null }
 ): string {
+  if (solo) return solo.place ? `${soloPlaceWords(solo.place)}.` : "Results are in, with no place stated."
   if (!placement) return "Not part of the published result."
   if (placement.kind === "participant") return "Took part — not scored in the finals."
   const title = placementTitle(placement)

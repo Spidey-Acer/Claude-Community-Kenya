@@ -12,11 +12,13 @@ import { useEffect, useRef, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
+import { forgetEntry } from "@/lib/member/forget-entry";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronRight, X } from "lucide-react";
 import { SHEET_NAV, isNavActive, sheetAccountLinks } from "@/components/karibu/nav-links";
 import { handleTrapKeyDown } from "@/components/karibu/focus-trap";
 import { KaribuThemeToggle } from "@/components/karibu/KaribuThemeToggle";
+import { TextSize } from "@/components/karibu/TextSize";
 import { BTN_OUTLINE, Button } from "@/components/karibu/kit";
 import { useSocialLinks } from "@/contexts/SocialLinksContext";
 
@@ -112,6 +114,10 @@ export function KaribuMenuSheet({ open, onClose, returnFocusRef }: KaribuMenuShe
             <p className="font-inter text-caption font-semibold text-ink-muted">Appearance</p>
             <KaribuThemeToggle variant="segmented" />
           </div>
+          <div className="flex flex-col gap-2">
+            <p className="font-inter text-caption font-semibold text-ink-muted">Text size</p>
+            <TextSize variant="segmented" />
+          </div>
           {/* Social links share a row; account links get their own row so no label wraps at 360px. */}
           <div className="grid grid-cols-2 gap-2">
             {whatsapp && (
@@ -135,7 +141,7 @@ export function KaribuMenuSheet({ open, onClose, returnFocusRef }: KaribuMenuShe
                 <button
                   key={link.label}
                   type="button"
-                  onClick={() => signOut({ callbackUrl: "/" })}
+                  onClick={() => void forgetEntry().then(() => signOut({ callbackUrl: "/" }))}
                   className={BTN_OUTLINE}
                 >
                   {link.label}

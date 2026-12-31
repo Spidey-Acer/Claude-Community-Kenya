@@ -1,26 +1,39 @@
-import { NextRequest, NextResponse } from "next/server"
+import { after, NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import bcrypt from "bcryptjs"
 import crypto from "crypto"
 import { prisma } from "@/lib/prisma"
+import { personName } from "@/lib/person-name"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
-import { zodSanitizeEmail, zodSanitizeString } from "@/lib/input-sanitization"
+import { zodSanitizeEmail } from "@/lib/input-sanitization"
 import { sendEmailVerificationEmail } from "@/lib/email"
 import { REQUIRE_EMAIL_VERIFICATION } from "@/lib/email-verification"
 import { hashVerificationToken } from "@/lib/reset-token"
+import { withCallback } from "@/lib/guest/links"
 
 const VERIFICATION_TTL_HOURS = 24
 
 const signupSchema = z.object({
-  firstName: z.string().min(1).max(60).transform(zodSanitizeString),
-  lastName: z.string().min(1).max(60).transform(zodSanitizeString),
+  firstName: personName(1, 60),
+  lastName: personName(1, 60),
   email: z.string().email().transform(zodSanitizeEmail),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
     .max(128, "Password too long"),
+  callbackUrl: z.string().max(512).optional(),
 })
+
+/** Null when a request sent at the same moment made the account first. */
+async function unlessTaken<T>(create: Promise<T>): Promise<T | null> {
+  try {
+    return await create
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") return null
+    throw error
+  }
+}
 
 export async function POST(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
@@ -54,24 +67,45 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const { firstName, lastName, email, password } = parsed.data
+  const { firstName, lastName, email, password, callbackUrl } = parsed.data
+
+  // One answer for a new and a taken address, so sign-up cannot be used to find
+  // out who has an account. The slow hash runs on both paths.
+  const done = NextResponse.json({
+    success: true,
+    message: REQUIRE_EMAIL_VERIFICATION
+      ? "Check your email for a link. Nothing after ten minutes? Sign in and ask for a new one."
+      : "You can sign in now.",
+  })
+  const passwordHash = await bcrypt.hash(password, 12)
 
   const existing = await prisma.user.findUnique({ where: { email } })
-  if (existing) {
-    // Don't leak whether email is registered — return a generic success-shaped
-    // message so account-enumeration attacks don't get a clean signal.
-    return NextResponse.json({
-      success: true,
-      message: "If that email is available, your account is being created.",
-    })
-  }
-
-  const passwordHash = await bcrypt.hash(password, 12)
+  if (existing) return done
 
   // With verification off, no token is minted and no mail is sent — the quota
   // stays available for password resets. See @/lib/email-verification.
   if (!REQUIRE_EMAIL_VERIFICATION) {
-    await prisma.user.create({
+    await unlessTaken(
+      prisma.user.create({
+        data: {
+          email,
+          passwordHash,
+          firstName,
+          lastName,
+          role: "MEMBER",
+          active: true,
+          emailVerified: true,
+        },
+      })
+    )
+    return done
+  }
+
+  const verificationToken = crypto.randomBytes(32).toString("hex")
+  const verificationExpires = new Date(Date.now() + VERIFICATION_TTL_HOURS * 60 * 60_000)
+
+  const created = await unlessTaken(
+    prisma.user.create({
       data: {
         email,
         passwordHash,
@@ -79,51 +113,29 @@ export async function POST(request: NextRequest) {
         lastName,
         role: "MEMBER",
         active: true,
-        emailVerified: true,
+        emailVerified: false,
+        emailVerificationToken: hashVerificationToken(verificationToken),
+        emailVerificationExpires: verificationExpires,
       },
     })
-    return NextResponse.json({
-      success: true,
-      message: "Account created. You can sign in now.",
-    })
-  }
-
-  const verificationToken = crypto.randomBytes(32).toString("hex")
-  const verificationExpires = new Date(Date.now() + VERIFICATION_TTL_HOURS * 60 * 60_000)
-
-  const created = await prisma.user.create({
-    data: {
-      email,
-      passwordHash,
-      firstName,
-      lastName,
-      role: "MEMBER",
-      active: true,
-      emailVerified: false,
-      emailVerificationToken: hashVerificationToken(verificationToken),
-      emailVerificationExpires: verificationExpires,
-    },
-  })
+  )
+  if (!created) return done
 
   const baseUrl = process.env.NEXTAUTH_URL || "https://www.claudekenya.org"
-  const verifyUrl = `${baseUrl}/verify-email?token=${verificationToken}`
+  const verifyUrl = withCallback(`${baseUrl}/verify-email?token=${verificationToken}`, callbackUrl)
 
-  // Awaited on purpose: on serverless, returning the response freezes the
-  // function and kills an in-flight fire-and-forget send — the email silently
-  // never leaves. Signup still succeeds if delivery fails (sendEmail catches
-  // internally); the user can resend from the dashboard.
-  const sent = await sendEmailVerificationEmail({
-    to: created.email,
-    firstName: created.firstName,
-    verifyUrl,
-    expiresInHours: VERIFICATION_TTL_HOURS,
+  // Sent after the response (`after` keeps the function alive for it), so a new
+  // address answers like a taken one, in words and in time, refused mail or not.
+  // The signed-in resend screen is where a refusal is said.
+  after(async () => {
+    const sent = await sendEmailVerificationEmail({
+      to: created.email,
+      firstName: created.firstName,
+      verifyUrl,
+      expiresInHours: VERIFICATION_TTL_HOURS,
+    })
+    if (!sent) console.error(`[signup] verification email not sent for user ${created.id}`)
   })
-  if (!sent) {
-    console.error(`[signup] verification email not sent for user ${created.id}`)
-  }
 
-  return NextResponse.json({
-    success: true,
-    message: "Account created. Check your email to verify your address.",
-  })
+  return done
 }

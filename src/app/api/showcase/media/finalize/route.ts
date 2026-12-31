@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3"
 import { z } from "zod"
@@ -6,8 +7,8 @@ import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { perMember, rateLimit, RateLimits } from "@/lib/rate-limit"
 import { getSessionUserId } from "@/lib/auth-helpers"
-import { deleteObject, publicUrl, r2Bucket, r2Client } from "@/lib/gallery/r2"
-import { sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/showcase/media"
+import { deleteObject, isMissingObject, publicUrl, r2Bucket, r2Client } from "@/lib/gallery/r2"
+import { finalMediaPrefix, isPendingMediaKey, sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/showcase/media"
 
 /**
  * POST /api/showcase/media/finalize — decide what an uploaded object actually is.
@@ -19,6 +20,10 @@ import { sniffMediaKind, validateMediaSize, type MediaDescriptor } from "@/lib/s
  *
  * Images are re-encoded through sharp, which both strips EXIF (location data
  * in a phone screenshot is a real leak) and gives us true dimensions.
+ *
+ * The member's upload address stays usable after this call, so what was checked
+ * is written to a new key they were never given an address for, and the pending
+ * object is deleted. Posts made before this keep their files under pending/.
  */
 
 /** Enough to cover every signature we check. */
@@ -74,19 +79,40 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Invalid request" }, { status: 400 })
   }
 
-  // A member may only finalize keys under their own pending prefix. Without
-  // this, a signed-in user could point finalize at anyone else's object.
-  if (!parsed.key.startsWith(`showcase/pending/${userId}/`)) {
+  // A member may only finalize their own pending uploads, by the exact key.
+  // This route copies and deletes, so a key that storage could read as another
+  // path ("..") must not get through.
+  if (!isPendingMediaKey(parsed.key, userId)) {
     return NextResponse.json({ success: false, error: "Unknown upload" }, { status: 403 })
   }
 
   try {
+    // Posts made before files moved on finalize still show their pending key.
+    const shown = await prisma.communitySubmission.findFirst({
+      where: { media: { array_contains: [{ key: parsed.key }] } },
+      select: { id: true },
+    })
+    if (shown) {
+      return NextResponse.json(
+        { success: false, error: "That file is already on a post. Upload it again to reuse it." },
+        { status: 409 },
+      )
+    }
+
     const client = r2Client()
     const Bucket = r2Bucket()
 
     // One read: the bytes whose kind is checked are the bytes decoded and
     // written back. A second read could return a different file.
-    const object = await client.send(new GetObjectCommand({ Bucket, Key: parsed.key }))
+    const object = await client
+      .send(new GetObjectCommand({ Bucket, Key: parsed.key }))
+      .catch((error: unknown) => {
+        if (isMissingObject(error)) return null
+        throw error
+      })
+    if (!object) {
+      return NextResponse.json({ success: false, error: "Unknown upload" }, { status: 400 })
+    }
     // Nothing allowed is larger than a demo video, so do not pull more.
     const declared = validateMediaSize("mp4", object.ContentLength ?? 1)
     if (!declared.ok) {
@@ -107,6 +133,8 @@ export async function POST(request: NextRequest) {
 
     let width = 0
     let height = 0
+    let body: Buffer = buffer
+    let contentType = kind === "gif" ? "image/gif" : "video/mp4"
 
     if (kind === "image") {
       // Re-encode and write back over the original. sharp drops all metadata
@@ -119,25 +147,29 @@ export async function POST(request: NextRequest) {
         .rotate()
         .toBuffer({ resolveWithObject: true })
 
-      const contentType = CONTENT_TYPE_BY_FORMAT[info.format]
-      if (!contentType) {
+      const encodedType = CONTENT_TYPE_BY_FORMAT[info.format]
+      if (!encodedType) {
         await deleteObject(parsed.key)
         return NextResponse.json({ success: false, error: NOT_ALLOWED }, { status: 400 })
       }
 
-      await client.send(
-        new PutObjectCommand({ Bucket, Key: parsed.key, Body: data, ContentType: contentType }),
-      )
-
+      body = data
+      contentType = encodedType
       // Dimensions come from the re-encoded output, not the original: a 90°
       // orientation tag swaps them.
       width = info.width
       height = info.height
     }
 
+    const key = `${finalMediaPrefix(userId)}${randomUUID()}`
+    await client.send(new PutObjectCommand({ Bucket, Key: key, Body: body, ContentType: contentType }))
+    // Nothing can point at the pending object now, so a failure here only
+    // leaves an unused file behind.
+    await deleteObject(parsed.key).catch(() => console.error("[SHOWCASE] Pending upload not deleted"))
+
     const media: MediaDescriptor = {
-      key: parsed.key,
-      url: publicUrl(parsed.key),
+      key,
+      url: publicUrl(key),
       width,
       height,
       kind,

@@ -22,6 +22,7 @@ import type {
 } from "@/lib/impact-lab/member";
 import type { Judge, OnStage } from "@/lib/impact-lab/roster";
 import { SOCIAL_LINKS } from "@/lib/constants";
+import { BTN_GROUP, BTN_OUTLINE, BTN_PRIMARY } from "@/components/karibu/kit/tokens";
 import { DeadlineCountdown } from "./DeadlineCountdown";
 import { MatchProfileForm, type MatchProfileTrack } from "./MatchProfileForm";
 import { TeamReveal } from "./TeamReveal";
@@ -490,10 +491,11 @@ export function ImpactLabClient({
                 Not attending? Nothing to do. This card only concerns the event
                 currently running.
               </p>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className={`mt-4 ${BTN_GROUP}`}>
                 <button
                   onClick={() => setRegistering(true)}
-                  className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded-ctl border border-band-bg bg-band-bg px-4 py-1.5 text-small font-inter font-semibold text-on-band hover:bg-band-bg-hover transition-colors sm:w-auto"
+                  type="button"
+                  className={BTN_PRIMARY}
                 >
                   Register now
                 </button>
@@ -501,7 +503,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.discord}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-clay transition-colors"
+                  className={BTN_OUTLINE}
                 >
                   Discord
                 </a>
@@ -509,7 +511,7 @@ export function ImpactLabClient({
                   href={SOCIAL_LINKS.whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-sand bg-paper-card px-4 py-1.5 text-small font-inter text-ink-soft hover:border-clay hover:text-clay transition-colors"
+                  className={BTN_OUTLINE}
                 >
                   WhatsApp
                 </a>

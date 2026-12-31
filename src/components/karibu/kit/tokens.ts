@@ -9,7 +9,7 @@
  *
  * Sizes come from the shared scale in `globals.css` (`text-display`, `text-title`,
  * `text-subtitle`, `text-body`, `text-small`, `text-caption`; radii `rounded-ctl|card|panel`;
- * control height `min-h-ctl` = 52px). Headings use `font-display` (Fraunces).
+ * control height `min-h-ctl` = 52px). Headings use `font-display` (Space Grotesk), text `font-inter` (Monaspace Neon).
  */
 
 export const WRAP = "mx-auto max-w-[1180px] px-5 md:px-10";
@@ -42,6 +42,13 @@ export const BTN_OUTLINE = `${BTN_BASE} border border-sand-2 bg-paper-card text-
 export const BTN_QUIET = `${BTN_BASE} text-ink hover:bg-paper-alt active:bg-paper-alt`;
 /** Outline button for a `PANEL_DARK` slab: light text and border that stay readable in both themes. */
 export const BTN_ON_DARK = `${BTN_BASE} border border-on-panel-dark-muted text-on-panel-dark hover:border-on-panel-dark hover:bg-on-panel-dark/10 active:bg-on-panel-dark/10 focus-visible:ring-offset-panel-dark`;
+/**
+ * Wraps two or more buttons that belong together. Every row is filled edge to
+ * edge, however many buttons the phone has room for, so none sits short or
+ * alone at half width. From `sm` up the group is only as wide as its buttons,
+ * so they stay their natural size on one line.
+ */
+export const BTN_GROUP = "flex w-full flex-wrap gap-2 *:flex-auto sm:w-fit";
 /** Paper button for the clay join band. */
 export const BTN_ON_BAND = `${BTN_BASE} bg-paper text-ink hover:bg-paper-card active:bg-paper-card`;
 /**

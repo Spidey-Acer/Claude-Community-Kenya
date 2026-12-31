@@ -10,11 +10,14 @@
  *   their own entry on another phone;
  * - the session cookie: keeps that phone signed in to that one entry.
  *
+ * The edit code and the cookie are both bound to the participant row's random
+ * entryKey, so changing the key shuts out everyone who held the old ones.
+ *
  * Each HMAC input starts with its own purpose, so no value here can stand in
  * for another, or for the judge cookie signed with the same secret.
  */
 
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers"
 
 export const ENTRY_COOKIE = "il_entry"
@@ -38,18 +41,27 @@ function same(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-/** The six-digit code organisers read out for this event. */
+/** The eight-digit code organisers read out for this event. */
 export function eventCode(cohort: string): string {
-  return String(mac("event", cohort).readUInt32BE(0) % 1_000_000).padStart(6, "0")
+  return String(mac("event", cohort).readUInt32BE(0) % 100_000_000).padStart(8, "0")
 }
 
 export function eventCodeMatches(cohort: string, input: string): boolean {
-  return same(input.replace(/\s/g, ""), eventCode(cohort))
+  return same(input.replace(/[\s-]/g, ""), eventCode(cohort))
+}
+
+/** "12345678" as "1234 5678", which is easier to read off a screen and type. */
+export function spacedCode(code: string): string {
+  return `${code.slice(0, 4)} ${code.slice(4)}`
+}
+
+export function newEntryKey(): string {
+  return randomBytes(16).toString("base64url")
 }
 
 /** The builder's own code for reopening their entry. */
-export function editCode(cohort: string, email: string): string {
-  const digest = mac("edit", `${cohort}:${email}`)
+export function editCode(cohort: string, participantId: string, entryKey: string | null): string {
+  const digest = mac("edit", `${cohort}:${participantId}:${entryKey ?? ""}`)
   let code = ""
   for (let i = 0; i < EDIT_CODE_LENGTH; i++) {
     code += EDIT_CODE_ALPHABET[digest[i] % EDIT_CODE_ALPHABET.length]
@@ -57,21 +69,32 @@ export function editCode(cohort: string, email: string): string {
   return code
 }
 
-export function editCodeMatches(cohort: string, email: string, input: string): boolean {
-  return same(input.replace(/[\s-]/g, "").toUpperCase(), editCode(cohort, email))
+export function editCodeMatches(cohort: string, participantId: string, entryKey: string | null, input: string): boolean {
+  return same(input.replace(/[\s-]/g, "").toUpperCase(), editCode(cohort, participantId, entryKey))
+}
+
+export interface EntrySession {
+  participantId: string
+  /** The row's key when this cookie was made. The caller checks it still is. */
+  entryKey: string | null
 }
 
 /** Cookie value for one person's entry in one cohort. */
-export function encodeEntrySession(cohort: string, participantId: string, now = Date.now()): string {
+export function encodeEntrySession(
+  cohort: string,
+  participantId: string,
+  entryKey: string | null,
+  now = Date.now()
+): string {
   const body = Buffer.from(
-    JSON.stringify({ cohort, participantId, iat: Math.floor(now / 1000) }),
+    JSON.stringify({ cohort, participantId, entryKey, iat: Math.floor(now / 1000) }),
     "utf8"
   ).toString("base64url")
   return `${body}.${mac("session", body).toString("base64url")}`
 }
 
-/** The participant id a cookie value vouches for in this cohort, or null. */
-export function decodeEntrySession(raw: string | undefined, cohort: string, now = Date.now()): string | null {
+/** What a cookie value vouches for in this cohort, or null. */
+export function decodeEntrySession(raw: string | undefined, cohort: string, now = Date.now()): EntrySession | null {
   if (!raw) return null
   const [body, signature] = raw.split(".")
   if (!body || !signature) return null
@@ -81,14 +104,16 @@ export function decodeEntrySession(raw: string | undefined, cohort: string, now 
     if (parsed.cohort !== cohort || typeof parsed.participantId !== "string") return null
     if (typeof parsed.iat !== "number") return null
     const age = now / 1000 - parsed.iat
-    return age >= -60 && age <= ENTRY_SESSION_MAX_AGE_SECONDS ? parsed.participantId : null
+    if (age < -60 || age > ENTRY_SESSION_MAX_AGE_SECONDS) return null
+    const entryKey = typeof parsed.entryKey === "string" ? parsed.entryKey : null
+    return { participantId: parsed.participantId, entryKey }
   } catch {
     return null
   }
 }
 
-/** Who this phone is signed in as for a cohort, or null. */
-export async function readEntrySession(cohort: string): Promise<string | null> {
+/** Who this phone says it is for a cohort, or null. */
+export async function readEntrySession(cohort: string): Promise<EntrySession | null> {
   const store = await cookies()
   return decodeEntrySession(store.get(ENTRY_COOKIE)?.value, cohort)
 }

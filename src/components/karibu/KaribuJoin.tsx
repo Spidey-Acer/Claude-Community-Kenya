@@ -5,7 +5,7 @@
 
 import type { SocialLinks } from "@/lib/social-links-schema";
 import { SiteImage } from "./kit/SiteImage";
-import { Button, LEAD, Masthead, Section, SlabMotion, SUBHEAD, WRAP } from "@/components/karibu/kit";
+import { BTN_GROUP, Button, LEAD, Masthead, Section, SlabMotion, SUBHEAD, WRAP } from "@/components/karibu/kit";
 import { CtaBand } from "@/components/karibu/CtaBand";
 import { FaqList } from "@/components/karibu/inner/FaqList";
 import inner from "@/components/karibu/inner/Inner.module.css";
@@ -61,7 +61,7 @@ export function KaribuJoin({
           />
         }
       >
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className={`mt-6 ${BTN_GROUP}`}>
           {whatsapp && (
             <Button href={whatsapp} external>
               Join on WhatsApp

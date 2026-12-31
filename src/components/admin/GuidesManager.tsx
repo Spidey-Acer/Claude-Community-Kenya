@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { Pencil, Plus, Upload } from "lucide-react"
 import { DataTable } from "@/components/admin/ui/DataTable"
@@ -94,7 +94,7 @@ const audienceOptions = GUIDE_AUDIENCES.map((a) => ({ value: a, label: GUIDE_AUD
 const audienceLabel = (a: string) => GUIDE_AUDIENCE_LABELS[a as GuideAudience] ?? a
 const inOrder = (list: AdminGuide[]) => [...list].sort((a, b) => a.sortOrder - b.sortOrder)
 
-export function GuidesManager({ initialGuides }: { initialGuides: AdminGuide[] }) {
+export function GuidesManager({ initialGuides, band }: { initialGuides: AdminGuide[]; band?: ReactNode }) {
   const router = useRouter()
   const [guides, setGuides] = useState(initialGuides)
   /** null: the list only; "new" or a guide id: its form is open. */
@@ -141,6 +141,7 @@ export function GuidesManager({ initialGuides }: { initialGuides: AdminGuide[] }
         />
       ) : (
         <>
+          {band}
           <FilterBar search={search} onSearch={setSearch} placeholder="Search guides" onClear={() => setSearch("")} />
           <p className="text-[13px]" role="status">{found.length} of {guides.length} guides</p>
           <Panel title="Guides" flush>

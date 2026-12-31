@@ -10,6 +10,8 @@ export interface Account {
   phone: string | null;
   imageUrl: string | null;
   emailVerified: boolean;
+  /** Proof of the address. Solo events read this, never `emailVerified`. */
+  emailConfirmedAt: Date | null;
   createdAt: Date;
   role: string;
 }
@@ -19,7 +21,7 @@ export async function loadAccount(sessionEmail: string): Promise<Account | null>
     where: { email: sessionEmail },
     select: {
       id: true, firstName: true, lastName: true, email: true, phone: true,
-      imageUrl: true, emailVerified: true, createdAt: true, role: true,
+      imageUrl: true, emailVerified: true, emailConfirmedAt: true, createdAt: true, role: true,
     },
   });
 }

@@ -1,6 +1,3 @@
-/**
- * The Tailwind utility the attending page uses for its display type. The page
- * heading and the hidden font probe that feeds the canvas card both import
- * this one constant, so the card is drawn in the face the heading really has.
- */
-export const DISPLAY_FONT_CLASS = "font-display"
+/** The hidden probes that tell the canvas which faces to draw the card in: the site's own. */
+export const CARD_DISPLAY_CLASS = "font-display"
+export const CARD_BODY_CLASS = "font-inter"

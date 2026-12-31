@@ -26,6 +26,8 @@ import { Reveal } from "@/components/karibu/motion/Reveal";
 import {
   BADGE_CLAY,
   BADGE_SAND,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
   Button,
   EventTicket,
   LEAD,
@@ -233,22 +235,24 @@ export function KaribuEventDetail({
       )}
 
       {/* "I'm attending" card — upcoming events only. A plain anchor, not next/link:
-          the page needs a full document load so the analytics script, which the
-          root layout mounts once per document, never starts on that route. */}
+          the card page needs a full document load so the analytics script, which
+          the root layout mounts once per document, never starts on that route. */}
       {canMakeAttendingCard && (
         <div className="mt-9 rounded-card border border-sand bg-paper-card p-5">
           <p className="font-display text-subtitle font-medium text-ink">
             Registered for this event?
           </p>
           <p className="mt-1 font-inter text-body sm:text-small text-ink-soft">
-            Make an &ldquo;I&rsquo;m attending&rdquo; card from your photo to share.
+            Sign in to make your &ldquo;I&rsquo;m attending&rdquo; card and find your dashboard.
           </p>
-          <a
-            href={`/events/${event.slug}/attending`}
-            className="mt-3 inline-flex min-h-ctl items-center justify-center rounded-card bg-band-bg px-5 font-inter text-body font-semibold text-on-band transition-colors hover:bg-band-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2"
-          >
-            Make my card
-          </a>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <a href="/dashboard/card" className={BTN_PRIMARY}>
+              Make my card
+            </a>
+            <Link href="/login?callbackUrl=/dashboard" className={BTN_OUTLINE}>
+              Sign in
+            </Link>
+          </div>
         </div>
       )}
 

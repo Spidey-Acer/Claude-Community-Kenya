@@ -30,14 +30,17 @@ const entry = vi.hoisted(() => vi.fn(async (_event: unknown, participantId: stri
 vi.mock("@/app/dashboard/solo-state", () => ({ loadSoloState: entry }));
 vi.mock("@/lib/impact-lab/short-entry", () => ({ loadEntryRun: async () => null }));
 
+const guest = vi.hoisted(() => vi.fn(async () => "guest"));
+vi.mock("@/lib/guest/guest-status", () => ({ loadGuestStatus: guest }));
+
 import type { Account } from "../account";
 import { loadCommunity } from "../community";
 import type { LabEntry } from "../labs";
 import { loadNextEvent } from "../next-event";
 import { loadSoloNight } from "../solo";
 
-const account = (emailVerified: boolean): Account => ({
-  id: "me", firstName: "A", lastName: "B", email: "a@example.test", phone: null, imageUrl: null, emailVerified, createdAt: new Date(), role: "MEMBER",
+const account = (emailVerified: boolean, emailConfirmedAt: Date | null = emailVerified ? new Date() : null): Account => ({
+  id: "me", firstName: "A", lastName: "B", email: "a@example.test", phone: null, imageUrl: null, emailVerified, emailConfirmedAt, createdAt: new Date(), role: "MEMBER",
 });
 const lab = { cohort: "impact-lab-season-finale-2026-12", participantId: "p", solo: true, live: true, over: false, checkedIn: false } as LabEntry;
 const at = (local: string) => vi.setSystemTime(new Date(`${local}:00+03:00`));
@@ -54,6 +57,19 @@ describe("an unconfirmed address", () => {
     expect((await loadNextEvent(account(true), []))?.mine).toBe("registered");
     expect((await loadNextEvent(account(false), []))?.mine).toBe("unknown");
   });
+  it("is not called registered on the strength of emailVerified alone", async () => {
+    for (const status of ["confirm-email", "not-listed"]) {
+      guest.mockResolvedValueOnce(status);
+      expect((await loadNextEvent(account(true), []))?.mine).toBe("unknown");
+    }
+    guest.mockRejectedValueOnce(new Error("down"));
+    expect((await loadNextEvent(account(true), []))?.mine).toBe("unknown");
+  });
+  it("is shut out of the solo night when only emailVerified is set", async () => {
+    const old = account(true, null)
+    await loadSoloNight(old, [lab], await loadNextEvent(old, []))
+    expect(entry).toHaveBeenLastCalledWith(expect.anything(), "p", true)
+  })
   it("is shut out of the solo night's records", async () => {
     const coming = await loadNextEvent(account(false), []);
     expect((await loadSoloNight(account(false), [lab], coming))?.registered).toBe(false);
@@ -78,5 +94,18 @@ describe("the night", () => {
     expect(await night("2026-12-31T16:00")).toEqual({ checkIn: true, night: false });
     expect(await night("2026-12-31T17:00")).toEqual({ checkIn: true, night: true });
     expect(await night("2027-01-01T06:00")).toEqual({ checkIn: true, night: true });
+  });
+});
+
+describe("a visitor who is not on the list", () => {
+  it("is offered no card, in the event block or the top block", async () => {
+    guest.mockResolvedValue("not-listed");
+    const coming = await loadNextEvent(account(true), []);
+    expect(coming).toMatchObject({ onList: false });
+    expect((await loadSoloNight(account(true), [lab], coming))?.cardOpen).toBe(false);
+    guest.mockResolvedValue("guest");
+    const listed = await loadNextEvent(account(true), []);
+    expect(listed).toMatchObject({ onList: true });
+    expect((await loadSoloNight(account(true), [lab], listed))?.cardOpen).toBe(true);
   });
 });

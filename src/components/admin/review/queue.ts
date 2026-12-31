@@ -1,5 +1,6 @@
 import { age, heat } from "@/components/admin/ui/dashboard-format"
 import { formatDate } from "@/lib/utils"
+import { decodeStored } from "@/lib/input-sanitization"
 
 export const WAITING_STATUSES = ["PENDING", "UNDER_REVIEW"] as const
 export const isWaiting = (status: string) => (WAITING_STATUSES as readonly string[]).includes(status)
@@ -22,7 +23,7 @@ export function toReviewItem(
 ): ReviewItem {
   const { createdAt, ...rest } = row
   return {
-    ...rest,
+    ...decodeStored(rest),
     date: formatDate(createdAt.toISOString()),
     age: age(createdAt, now),
     heat: heat(createdAt, now),

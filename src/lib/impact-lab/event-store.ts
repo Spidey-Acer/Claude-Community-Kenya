@@ -8,6 +8,8 @@
  * verified without a database.
  */
 
+import { isAddressProven } from "@/lib/guest/proof"
+import { formatForCohort } from "@/lib/impact-lab/event-format"
 import { prisma } from "@/lib/prisma"
 import { DEFAULT_COHORT } from "./constants"
 import {
@@ -247,8 +249,11 @@ export async function resolveAdminCohort(
  * then newest. Pre-migration, degrades to "member of DEFAULT_COHORT if a
  * participant row exists there" so existing behaviour survives an
  * un-migrated environment.
+ *
+ * A solo event is left out until the address is proven: its records are one
+ * person's own, and an account can be opened with someone else's address.
  */
-export async function resolveMemberEvents(email: string): Promise<MemberEvent[]> {
+export async function resolveMemberEvents(email: string, userId: string): Promise<MemberEvent[]> {
   const participants = await prisma.impactLabParticipant.findMany({
     where: { email },
     select: { id: true, cohort: true },
@@ -293,15 +298,18 @@ export async function resolveMemberEvents(email: string): Promise<MemberEvent[]>
     const event = byCohort.get(participant.cohort)
     if (event) memberEvents.push({ ...event, participantId: participant.id })
   }
-  return orderMemberEvents(memberEvents)
+  const solo = (e: MemberEvent) => Boolean(formatForCohort(e.cohort).shortEntry)
+  const hidden = memberEvents.some(solo) && !(await isAddressProven(userId, email))
+  return orderMemberEvents(hidden ? memberEvents.filter((e) => !solo(e)) : memberEvents)
 }
 
 /** The single event a member request operates on — see pickMemberEvent. */
 export async function resolveMemberEvent(
   email: string,
+  userId: string,
   requested?: string | null
 ): Promise<MemberEvent | null> {
-  return pickMemberEvent(await resolveMemberEvents(email), requested)
+  return pickMemberEvent(await resolveMemberEvents(email, userId), requested)
 }
 
 /** Whether anyone has ever been registered into this cohort. */

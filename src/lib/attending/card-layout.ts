@@ -226,6 +226,14 @@ export interface CardContent {
   eventUrl: string
 }
 
+/**
+ * The address printed on the card. A picture has no link to tap and a full event
+ * address is cut off at the footer's width, so the card names the events page.
+ */
+export function cardAddress(eventUrl: string): string {
+  return `${new URL(eventUrl).host.replace(/^www\./, "")}/events`
+}
+
 /** The caption the Copy caption button offers. */
 export function buildCaption(eventTitle: string, city: string, dateLabel: string, eventUrl: string): string {
   return `I'm attending ${eventTitle} in ${city} on ${dateLabel}, with Claude Community Kenya. ${eventUrl}`

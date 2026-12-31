@@ -65,7 +65,7 @@ export function Navbar() {
             {isPro ? (
               <span className="flex items-center gap-1.5 text-sm tracking-tight lg:hidden">
                 <Image
-                  src="/images/cck-logo.webp"
+                  src="/images/cck-globe.webp"
                   alt=""
                   width={20}
                   height={20}
@@ -89,7 +89,7 @@ export function Navbar() {
             {isPro ? (
               <span className="hidden items-center gap-2 tracking-tight text-lg lg:inline-flex">
                 <Image
-                  src="/images/cck-logo.webp"
+                  src="/images/cck-globe.webp"
                   alt=""
                   width={28}
                   height={28}

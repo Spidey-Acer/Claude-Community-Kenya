@@ -1,23 +1,17 @@
 // A sold-out event is still an event people are going to: it stays listed, its
-// card and guest lookup keep working, and nothing asks anyone to register.
+// card stays open, and nothing asks anyone to register.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { NextRequest } from "next/server"
-import { POST } from "@/app/api/events/[slug]/attending/lookup/route"
-import AttendingPage from "@/app/events/[slug]/attending/page"
 import { buildBandCopy } from "@/components/karibu/band-copy"
-import { getNextEvent, getUpcomingEvents } from "@/lib/data"
+import { findCardEvent } from "@/lib/member/guest-night"
+import { getEventBySlug, getNextEvent, getUpcomingEvents } from "@/lib/data"
 
-const db = vi.hoisted(() => ({ findMany: vi.fn(), findUnique: vi.fn(), guest: vi.fn() }))
+const db = vi.hoisted(() => ({ findMany: vi.fn(), findUnique: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({
-  prisma: { event: { findMany: db.findMany, findUnique: db.findUnique }, eventGuest: { findUnique: db.guest } },
+  prisma: { event: { findMany: db.findMany, findUnique: db.findUnique } },
 }))
-vi.mock("@/lib/rate-limit", () => ({ getRedisClient: () => null, rateLimit: async () => ({ success: true }) }))
-vi.mock("@/lib/attending/hmac-email", () => ({
-  hmacEmail: () => "hash",
-  MAX_EMAIL_LENGTH: 254,
-  MissingHmacKeyError: class extends Error {},
-}))
+
+vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: async () => null }))
 
 const row = (status: string) => ({
   slug: "finale",
@@ -35,20 +29,10 @@ const row = (status: string) => ({
 })
 
 const serve = (status: string) => {
-  db.findMany.mockImplementation(async ({ where }: { where: { status: { in: string[] } } }) =>
-    where.status.in.includes(status) ? [row(status)] : [],
+  db.findMany.mockImplementation(async ({ where }: { where?: { status: { in: string[] } } }) =>
+    !where || where.status.in.includes(status) ? [row(status)] : [],
   )
   db.findUnique.mockResolvedValue(row(status))
-  db.guest.mockResolvedValue({ approvalStatus: "approved" })
-}
-
-const lookup = async () => {
-  const request = new NextRequest("http://localhost/api/events/finale/attending/lookup", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "a@example.test" }),
-  })
-  return (await POST(request, { params: Promise.resolve({ slug: "finale" }) })).json()
 }
 
 beforeEach(() => {
@@ -74,21 +58,18 @@ describe("a sold-out event", () => {
     expect(copy.linkText).not.toBe("Save your seat")
   })
 
-  it("keeps its attending page", async () => {
-    await expect(AttendingPage({ params: Promise.resolve({ slug: "finale" }) })).resolves.toBeTruthy()
-  })
-
-  it("keeps its guest lookup", async () => {
-    expect(await lookup()).toEqual({ found: true })
+  it("keeps its card open", async () => {
+    expect((await getEventBySlug("finale"))?.cardOpen).toBe(true)
+    expect((await findCardEvent())?.slug).toBe("finale")
   })
 })
 
 describe.each(["CANCELLED", "COMPLETED"])("a %s event", (status) => {
   beforeEach(() => serve(status))
 
-  it("has no attending page and no guest lookup", async () => {
+  it("has no open card", async () => {
     expect(await getUpcomingEvents()).toEqual([])
-    await expect(AttendingPage({ params: Promise.resolve({ slug: "finale" }) })).rejects.toThrow()
-    expect(await lookup()).toEqual({ found: false })
+    expect((await getEventBySlug("finale"))?.cardOpen ?? false).toBe(false)
+    expect(await findCardEvent()).toBeNull()
   })
 })

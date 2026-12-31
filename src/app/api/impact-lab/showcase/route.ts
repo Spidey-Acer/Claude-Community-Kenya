@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const memberEvent = await resolveMemberEvent(check.email, validCohort(parsed.data.cohort))
+  const memberEvent = await resolveMemberEvent(check.email, check.userId, validCohort(parsed.data.cohort))
   if (!memberEvent) {
     return NextResponse.json(
       { success: false, error: "No hackathon registration found for your account.", code: "NO_TEAM" },

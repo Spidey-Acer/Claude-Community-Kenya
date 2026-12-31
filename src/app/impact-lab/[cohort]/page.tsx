@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const url = `${SITE_CONFIG.url}${recapPath(recap.cohort)}`
   const title = `${recap.event.name} — Impact Lab`
-  const description = `${recap.numbers.teamsFormed} teams, ${recap.numbers.projectsSubmitted} projects, ${recap.numbers.tracksCount} tracks — the results of ${recap.event.name}, hosted by Claude Community Kenya.`
+  const description = `${recap.numbers.teamsFormed} teams, ${recap.numbers.projectsSubmitted} projects${recap.numbers.tracksCount > 0 ? `, ${recap.numbers.tracksCount} tracks` : ""} — the results of ${recap.event.name}, hosted by Claude Community Kenya.`
 
   return {
     title,
@@ -133,7 +133,7 @@ export default async function ImpactLabRecapPage({ params }: Params) {
               <Fact value={String(recap.numbers.teamsFormed)} label="Teams formed" />
               <Fact value={String(recap.numbers.projectsSubmitted)} label="Projects submitted" />
               <Fact value={String(recap.numbers.judges)} label="Judges" />
-              <Fact value={String(recap.numbers.tracksCount)} label="Tracks" />
+              {recap.numbers.tracksCount > 0 && <Fact value={String(recap.numbers.tracksCount)} label="Tracks" />}
             </dl>
           </section>
 

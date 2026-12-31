@@ -1,13 +1,11 @@
-// A readable same-day end ends the event for visitors. The attending card and
-// the guest lookup keep their hours: until the event's day is over.
+// A readable same-day end ends the event for visitors. The attending card keeps
+// its hours: until the event's day is over.
 
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { NextRequest } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { POST } from "@/app/api/events/[slug]/attending/lookup/route"
-import AttendingPage from "@/app/events/[slug]/attending/page"
 import { EventTicket } from "@/components/karibu/kit/EventTicket"
+import { findCardEvent } from "@/lib/member/guest-night"
 import { getEventBySlug, getLatestPastEvent, getUpcomingEvents } from "@/lib/data"
 import { eventEnd, isEventOnNow, isEventPast } from "@/lib/event-dates"
 import { eventAction, splitEvents } from "@/lib/events/event-list"
@@ -23,15 +21,9 @@ vi.mock("@/lib/prisma", () => ({
         return (!where?.date?.gte || date >= where.date.gte) && (!where?.date?.lt || date < where.date.lt) ? [db.row] : []
       },
     },
-    eventGuest: { findUnique: async () => ({ approvalStatus: "approved" }) },
   },
 }))
-vi.mock("@/lib/rate-limit", () => ({ getRedisClient: () => null, rateLimit: async () => ({ success: true }) }))
-vi.mock("@/lib/attending/hmac-email", () => ({
-  hmacEmail: () => "hash",
-  MAX_EMAIL_LENGTH: 254,
-  MissingHmacKeyError: class extends Error {},
-}))
+vi.mock("@/lib/impact-lab/event-store", () => ({ linkedCohortForPublicEvent: async () => null }))
 
 const TIME = "4 PM to 7 PM EAT"
 
@@ -43,16 +35,6 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] })
 })
 afterEach(() => vi.useRealTimers())
-
-const lookup = async () => {
-  const request = new NextRequest("http://localhost/api/events/meetup/attending/lookup", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "a@example.test" }),
-  })
-  return (await POST(request, { params: Promise.resolve({ slug: "meetup" }) })).json()
-}
-const cardPage = () => AttendingPage({ params: Promise.resolve({ slug: "meetup" }) })
 
 describe("a 4 PM to 7 PM event", () => {
   it.each([
@@ -71,17 +53,15 @@ describe("a 4 PM to 7 PM event", () => {
     expect(splitEvents([event]).past.length).toBe(over ? 1 : 0)
     expect(seasonProgress([event], "2026-12-20").held.length).toBe(over ? 1 : 0)
     expect(renderToStaticMarkup(createElement(EventTicket, { event, href: "/e" })).includes("On now")).toBe(action === "on-now")
-    // The card and the lookup are open all day.
+    // The card is open all day.
     expect(event.cardOpen).toBe(true)
-    await expect(cardPage()).resolves.toBeTruthy()
-    expect(await lookup()).toEqual({ found: true })
+    expect((await findCardEvent())?.slug).toBe("meetup")
   })
 
-  it("closes the card and the lookup when its day is over", async () => {
+  it("closes the card when its day is over", async () => {
     vi.setSystemTime(new Date("2026-12-21T00:00:00+03:00"))
     expect((await getEventBySlug("meetup"))!.cardOpen).toBe(false)
-    await expect(cardPage()).rejects.toThrow()
-    expect(await lookup()).toEqual({ found: false })
+    expect(await findCardEvent()).toBeNull()
   })
 })
 
