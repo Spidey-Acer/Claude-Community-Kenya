@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
       const participantId = await findBuilder(event.cohort, email)
       const team = participantId ? teams.find((t) => t.memberIds.includes(participantId)) : undefined
       if (!participantId || !team || !(await loadEntered(context)).some((entry) => entry.teamId === team.id)) return
-      const sent = await sendEmail(buildVoteEmail({ ...context, vote }, "link", email, participantId, true))
+      const sent = await sendEmail(buildVoteEmail({ ...context, vote }, "link", email, participantId, { hasProof: true, answered: true }))
       if (!sent) console.error(`[vote-link] not sent for participant ${participantId}`)
     } catch (error) {
       console.error("[vote-link] failed", error)

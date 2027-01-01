@@ -16,11 +16,13 @@ import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karib
 import { csrfHeaders } from "@/lib/csrf-client";
 import { nextChange, phaseAt, serverNow, type EntryClock } from "./entry-clock";
 import { ANSWER_KEYS, draftForAccount, draftOverSaved } from "@/lib/impact-lab/entry-draft";
+import { linkWarning } from "@/lib/impact-lab/link-warning";
+import { SHARE_NO, SHARE_TITLE, SHARE_YES, ShareChoice } from "@/components/karibu/vote/ShareChoice";
 import { nairobiTime, nairobiWhen, type EntryProof, type EntryQuestion } from "@/lib/impact-lab/event-format";
 
 /** The same, once the builders choose the winner among themselves. */
 export const VOTED_ENTRY_PRIVACY =
-  "The builders choose the winner. Your name and your build's name are in the vote. The other builders read your answers and open your links only if you say yes after you save. Share only what you are comfortable with.";
+  "The builders choose the winner. Your name and your build's name are in the vote. The other builders read your answers and open your links only if you say yes. Share only what you are comfortable with.";
 
 /** Said beside the form and right above the button, in the same words. */
 export const SHORT_ENTRY_PRIVACY =
@@ -34,6 +36,8 @@ interface Mine {
   name: string;
   email: string;
   editCode: string;
+  /** Whether the other builders may read the saved entry. Null until they have answered. */
+  shared?: boolean | null;
   entry: (Record<EntryQuestion["key"], string> & Partial<Record<EntryProof["key"], string | null>> & { projectName: string; updatedAt: string }) | null;
 }
 
@@ -56,6 +60,8 @@ interface Reply {
   /** This phone's cookie no longer holds the entry. */
   openedElsewhere?: boolean;
   mine?: Mine | null;
+  /** The answer just saved about who may read the entry. */
+  shared?: boolean;
 }
 
 /** A full room must not ask again in the same second. */
@@ -137,12 +143,15 @@ export function ShortEntryForm({
   questions,
   proofs,
   voted = false,
+  voteOver = false,
 }: {
   cohort: string;
   questions: readonly EntryQuestion[];
   proofs: readonly EntryProof[];
   /** The builders vote on the entries, so an entry needs proof and its builder a say in who reads it. */
   voted?: boolean;
+  /** Once it is, nobody can be shown an entry any more, so there is nothing left to choose. */
+  voteOver?: boolean;
 }) {
   const url = `/api/impact-lab/entry?cohort=${encodeURIComponent(cohort)}`;
   const draftKey = `cck.entry.${cohort}`;
@@ -172,6 +181,8 @@ export function ShortEntryForm({
   /** What is in the fields now, for a save that answers after more typing. */
   const latest = useRef<Values>({});
   const [changedSince, setChangedSince] = useState(false);
+  /** Who may read a first entry, sent along with it. A saved entry's answer is kept on the server. */
+  const [share, setShare] = useState<boolean | null>(null);
   const closedRef = useRef<HTMLParagraphElement>(null);
   const reopeningRef = useRef(false);
   const lastPhase = useRef<EntryClock["state"] | null>(null);
@@ -232,6 +243,9 @@ export function ShortEntryForm({
       blind.current.clear();
       const offered = adopted ?? draft;
       const own = reply.signedInAs ? draftForAccount(offered, reply.signedInAs) : offered;
+      // Someone else's draft on this phone: left where it is, never laid over this entry.
+      const typedBy = own.email?.trim().toLowerCase();
+      const theirs = Boolean(reply.mine && typedBy && typedBy !== reply.mine.email.toLowerCase());
       if (own !== offered) keep(null);
       else if (adopted) keep(adopted);
       // A draft on the phone is newer than the saved entry: it is cleared on
@@ -242,10 +256,10 @@ export function ShortEntryForm({
         const unkept = reopeningRef.current ? ["eventCode", "email", "editCode"] : ["eventCode", ...(reply.mine ? [] : ["name", "email"])];
         for (const key of unkept) {
           // Beside an adopted draft, a name or half an email from an older draft is someone else's.
-          const theirs = own === offered && (!adopted || key === "eventCode" || typedBlind.has(key));
-          if (theirs && current[key] !== undefined) typed[key] = current[key];
+          const fromHere = own === offered && (!adopted || key === "eventCode" || typedBlind.has(key));
+          if (fromHere && current[key] !== undefined) typed[key] = current[key];
         }
-        return { ...(reply.mine ? entryValues(reply.mine) : {}), ...own, ...typed };
+        return { ...(reply.mine ? entryValues(reply.mine) : {}), ...(theirs ? {} : own), ...typed };
       });
       return true;
     } catch {
@@ -327,7 +341,7 @@ export function ShortEntryForm({
     if (errors[key]) setErrors(Object.fromEntries(Object.entries(errors).filter(([k]) => k !== key)));
   }
 
-  async function send(method: "PUT" | "POST" | "DELETE", body?: Values): Promise<Reply> {
+  async function send(method: "PUT" | "POST" | "PATCH" | "DELETE", body?: object): Promise<Reply> {
     const response = await fetch(url, {
       method,
       headers: await csrfHeaders(),
@@ -382,6 +396,8 @@ export function ShortEntryForm({
     }
     if (!values.projectName?.trim()) missing.projectName = "Give your build a name.";
     for (const q of questions) if (!values[q.key]?.trim()) missing[q.key] = "This one needs an answer.";
+    const asksShare = voted && !mine?.entry;
+    if (asksShare && share === null) missing.share = "Choose yes or no. You can change it later.";
     if (Object.keys(missing).length > 0) {
       setErrors(missing);
       setMessage("Check the fields marked above.");
@@ -403,8 +419,11 @@ export function ShortEntryForm({
         setMine(signedIn.mine ?? null);
         setAccount(Boolean(signedIn.account));
       }
-      const saved = await send("POST", values);
+      // Whose entry this page shows: another window may have opened someone else's since.
+      const actingAs = mine ? mine.email : values.email;
+      const saved = await send("POST", { ...values, ...(asksShare ? { share } : {}), actingAs });
       if (!accept(saved) || !saved.mine) return;
+      setShare(null);
       changes.current += 1;
       setShown(null);
       setElsewhere(false);
@@ -447,6 +466,15 @@ export function ShortEntryForm({
     });
   }
 
+  function chooseShare(next: boolean) {
+    void run(async () => {
+      const reply = await send("PATCH", { share: next, actingAs: mine?.email });
+      if (!accept(reply)) return;
+      changes.current += 1;
+      setMine((current) => current && { ...current, shared: next });
+    });
+  }
+
   function signOut() {
     void run(async () => {
       if (!accept(await send("DELETE"))) return;
@@ -454,6 +482,7 @@ export function ShortEntryForm({
       keep(null);
       setMine(null);
       setValues({});
+      setShare(null);
       setJustSaved(false);
       // A guest signed in to their account is still known after this.
       await load();
@@ -540,18 +569,10 @@ export function ShortEntryForm({
             {mine.entry ? `Sent at ${nairobiTime(mine.entry.updatedAt)}. ` : ""}
             {voted ? "You" : "The judges can see your entry. You"} can change it below until entries close.
           </p>
-          {voted && (
-            <div className="mt-4 space-y-3">
-              {!proofs.some(({ key }) => mine.entry?.[key]) && (
-                <p className="font-inter text-body font-semibold text-ink">
-                  It is not in the vote yet. Add at least one video or link below.
-                </p>
-              )}
-              <p className="font-inter text-body text-ink-soft">
-                Next, say whether the other builders can read your answers and open your links.
-              </p>
-              <Button href={`/vote/${cohort}`}>Choose who sees it</Button>
-            </div>
+          {voted && !proofs.some(({ key }) => mine.entry?.[key]) && (
+            <p className="mt-3 font-inter text-body font-semibold text-ink">
+              It is not in the vote yet. Add at least one video or link below.
+            </p>
           )}
           <p className="mt-3 font-inter text-body text-ink-soft">
             {account ? (
@@ -564,6 +585,11 @@ export function ShortEntryForm({
             )}
           </p>
         </section>
+      )}
+
+      {/* First thing under a saved entry: hidden from the voters is the state nobody would guess. */}
+      {voted && !voteOver && mine?.entry && (
+        <ShareChoice shared={mine.shared ?? null} busy={busy} onShare={chooseShare} />
       )}
 
       {reopened && !justSaved && mine && (
@@ -705,12 +731,53 @@ export function ShortEntryForm({
           </p>
         </div>
         {proofs.map((proof) => (
-          <Field key={proof.key} label={proof.label} hint={proof.hint} error={errors[proof.key]}>
-            {(field) => (
-              <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" placeholder="https://" maxLength={500} readOnly={!isOpen} value={fields[proof.key] ?? ""} onChange={(e) => change(proof.key, e.target.value)} className={CONTROL} />
-            )}
-          </Field>
+          <div key={proof.key} className="space-y-2">
+            <Field label={proof.label} hint={proof.hint} error={errors[proof.key]}>
+              {(field) => (
+                <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" placeholder="https://" maxLength={500} readOnly={!isOpen} value={fields[proof.key] ?? ""} onChange={(e) => change(proof.key, e.target.value)} className={CONTROL} />
+              )}
+            </Field>
+            <p role="status" className="font-inter text-small font-semibold text-ink empty:hidden">
+              {isOpen ? linkWarning(fields[proof.key]) : null}
+            </p>
+          </div>
         ))}
+        {voted && isOpen && !mine?.entry && (
+          <fieldset
+            role="radiogroup"
+            tabIndex={-1}
+            aria-describedby={errors.share ? "share-about share-error" : "share-about"}
+            aria-invalid={errors.share ? true : undefined}
+            className="space-y-2 pt-2 outline-none"
+          >
+            <legend className={SUBHEAD}>{SHARE_TITLE}</legend>
+            <p id="share-about" className="font-inter text-body text-ink-soft">
+              The other builders choose the winner. Can they read your answers and open your links? If not, they see only your
+              name and your build&apos;s name.
+            </p>
+            {([[true, SHARE_YES], [false, SHARE_NO]] as const).map(([answer, label]) => (
+              <label
+                key={label}
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-ctl border border-sand-2 bg-paper px-4 font-inter text-body font-semibold text-ink has-[:checked]:border-ink"
+              >
+                <input
+                  type="radio"
+                  name="share"
+                  checked={share === answer}
+                  onChange={() => {
+                    setShare(answer);
+                    setErrors((was) => Object.fromEntries(Object.entries(was).filter(([k]) => k !== "share")));
+                  }}
+                  className="size-5 accent-clay"
+                />
+                {label}
+              </label>
+            ))}
+            {errors.share && (
+              <p id="share-error" className="font-inter text-small text-error">{errors.share}</p>
+            )}
+          </fieldset>
+        )}
         </>
         )}
 

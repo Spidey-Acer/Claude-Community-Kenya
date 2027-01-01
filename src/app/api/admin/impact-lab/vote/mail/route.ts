@@ -5,13 +5,14 @@ import { withCsrfProtection } from "@/lib/csrf"
 import { sendEmailBatchTracked } from "@/lib/email"
 import { extractVote, voteMailTargets, votePhase } from "@/lib/impact-lab/peer-vote"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
-import { buildVoteEmail, voteRecipients } from "@/lib/impact-lab/vote-mail"
+import { buildVoteEmail, voteMailVersions, voteRecipients } from "@/lib/impact-lab/vote-mail"
 import { loadEntered, loadVoteContext } from "@/lib/impact-lab/vote-store"
 import { rateLimit } from "@/lib/rate-limit"
 import { checkApiPermission } from "@/lib/rbac"
 
 /**
- * The vote's emails: a call to add to an entry while entries are open again,
+ * The vote's emails: a call to add to an entry while entries are open again, a
+ * nudge about what is still missing from it,
  * each builder's own link once voting opens, and a reminder to those who have
  * not voted. Nothing is ever sent by itself; an organiser presses for each.
  *
@@ -21,12 +22,19 @@ import { checkApiPermission } from "@/lib/rbac"
 
 export const maxDuration = 60
 
-const kindSchema = z.enum(["finish", "invite", "reminder"])
+const kindSchema = z.enum(["finish", "nudge", "invite", "reminder"])
 const bodySchema = z.object({
   kind: kindSchema,
   to: z.enum(["me", "builders"]),
   replyTo: z.string().max(254).transform((v) => v.trim()).pipe(z.email()),
 })
+
+/** One version of an email, and who gets that one. */
+export interface VoteMailPreview {
+  who: string
+  subject: string
+  html: string
+}
 
 function fail(status: number, error: string): NextResponse {
   return NextResponse.json({ success: false, error }, { status })
@@ -45,8 +53,11 @@ export async function GET(request: NextRequest) {
   if (loaded instanceof NextResponse) return loaded
   const kind = kindSchema.safeParse(request.nextUrl.searchParams.get("kind"))
   if (!kind.success) return fail(400, "Choose which email to see.")
-  const { subject, html } = buildVoteEmail(loaded.context, kind.data, "builder@example.com", null, false)
-  return NextResponse.json({ success: true, data: { subject, html } })
+  const data: VoteMailPreview[] = voteMailVersions(kind.data).map(({ who, state }) => {
+    const { subject, html } = buildVoteEmail(loaded.context, kind.data, "builder@example.com", null, state)
+    return { who, subject, html }
+  })
+  return NextResponse.json({ success: true, data })
 }
 
 export async function POST(request: NextRequest) {
@@ -68,9 +79,11 @@ export async function POST(request: NextRequest) {
 
   if (to === "me") {
     if (!user.email) return fail(400, "Your account has no email address.")
-    const [result] = await sendEmailBatchTracked([buildVoteEmail(context, kind, user.email, null, false, replyTo)])
-    return result.ok
-      ? NextResponse.json({ success: true, data: { sent: 1, failed: 0 } })
+    const address = user.email
+    const tests = voteMailVersions(kind).map(({ state }) => buildVoteEmail(context, kind, address, null, state, replyTo))
+    const results = await sendEmailBatchTracked(tests)
+    return results.every((result) => result.ok)
+      ? NextResponse.json({ success: true, data: { sent: results.length, failed: 0 } })
       : fail(502, "The mail service refused that email. Try again in a moment.")
   }
 
@@ -80,8 +93,10 @@ export async function POST(request: NextRequest) {
     return fail(409, "Builders cannot open the page while this event is a draft or archived.")
   }
   if (phase === "closed") return fail(409, "Voting is closed.")
-  if (kind === "finish" && phase === "open") return fail(409, "Entries are closed, so nobody can add to one.")
-  if (kind !== "finish" && phase === "before") return fail(409, "Voting is not open yet.")
+  const beforeVoting = kind === "finish" || kind === "nudge"
+  const entriesOpen = context.event.status === "LIVE" && context.entriesCloseAt !== null && context.entriesCloseAt > new Date()
+  if (beforeVoting && !entriesOpen) return fail(409, "Entries are closed, so nobody can add to one.")
+  if (!beforeVoting && phase === "before") return fail(409, "Voting is not open yet.")
 
   // Marked as sent before sending, under the lock, so a second press while the
   // first is still going out finds nobody left to mail. Refused ones are
@@ -89,24 +104,31 @@ export async function POST(request: NextRequest) {
   // they can still ask the page for their link.
   const at = new Date()
   const entered = await loadEntered(context)
+  // Each builder's own answer as it was when they were picked, so the version matches the reason.
+  const answered = new Set<string>()
   const teamIds = await withRunLock(context.runId, async (tx) => {
     const fresh = await readLockedRun(tx, context.runId)
     const vote = extractVote(fresh?.result)
     if (!fresh || !vote) return []
     const targets = voteMailTargets(kind, vote, entered, at)
     if (targets.length === 0) return []
+    for (const id of targets) if (vote.shared[id] !== undefined) answered.add(id)
     for (const id of targets) vote.mailed[id] = { ...vote.mailed[id], [kind]: at.toISOString() }
     await writeRunResult(tx, context.runId, { ...(fresh.result as object), vote })
     return targets
   })
   if (teamIds.length === 0) {
-    return fail(409, kind === "reminder" ? "Nobody is due a reminder right now." : "Everyone already has this email.")
+    return fail(409, kind === "reminder" || kind === "nudge" ? "Nobody is due this email right now." : "Everyone already has this email.")
   }
 
   const people = await voteRecipients(context, teamIds)
-  const proven = new Set(entered.filter((entry) => entry.hasProof).map((entry) => entry.teamId))
+  // Where the event asks for no proof, a nudge must not say an entry is out for lack of it.
+  const proofOptional = kind === "nudge" && !context.vote.needsProof
+  const proven = new Set(entered.filter((entry) => entry.hasProof || proofOptional).map((entry) => entry.teamId))
   const results = await sendEmailBatchTracked(
-    people.map((person) => buildVoteEmail(context, kind, person.email, person.participantId, proven.has(person.teamId), replyTo))
+    people.map(({ teamId, participantId, email }) =>
+      buildVoteEmail(context, kind, email, participantId, { hasProof: proven.has(teamId), answered: answered.has(teamId) }, replyTo)
+    )
   )
   const reached = new Set(people.filter((_, i) => results[i]?.ok).map((person) => person.teamId))
   const missed = teamIds.filter((id) => !reached.has(id))

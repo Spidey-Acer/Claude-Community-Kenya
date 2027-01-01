@@ -178,6 +178,22 @@ describe("voteMailTargets", () => {
     expect(voteMailTargets("finish", v, entered, now)).toEqual(["c", "d", "e"])
   })
 
+  it("nudges once whoever still has something missing, hours after their first email", () => {
+    const due = { finish: ago(REMINDER_GAP_MS) }
+    const mailed = { a: due, b: due, c: { finish: ago(REMINDER_GAP_MS - 1) }, e: due }
+    const v = { ...vote({}), shared: { a: true }, mailed }
+    // a has done both, c only just heard, d never had the first email, which has to come before this.
+    expect(voteMailTargets("nudge", v, entered, now)).toEqual(["b", "e"])
+    expect(voteMailTargets("nudge", { ...v, mailed: { ...mailed, b: { ...due, nudge: ago(1) } } }, entered, now)).toEqual(["e"])
+  })
+
+  it("takes a no for an answer", () => {
+    const due = { finish: ago(REMINDER_GAP_MS) }
+    const v = { ...vote({}), shared: { a: false, e: false }, mailed: { a: due, e: due } }
+    expect(voteMailTargets("nudge", v, entered, now)).toEqual(["e"])
+    expect(voteMailTargets("nudge", { ...v, needsProof: false }, entered, now)).toEqual([])
+  })
+
   it("reminds only those who have not voted, and not again within a few hours", () => {
     const v = { ...vote({ a: ["b", "c", "d"] }), mailed: { b: { reminder: ago(REMINDER_GAP_MS - 1) }, c: { reminder: ago(REMINDER_GAP_MS) } } }
     expect(voteMailTargets("reminder", v, entered, now)).toEqual(["c", "d"])

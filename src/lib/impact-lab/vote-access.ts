@@ -17,7 +17,12 @@ export const VOTE_COOKIE = "il_vote"
 /** Long enough for a vote over a few days, whenever the link was asked for. */
 export const VOTE_ACCESS_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
 
-export type VoteAccessKind = "vote-link" | "vote-session"
+/**
+ * "vote-link" is the key in an email. The other two are the cookie: one from
+ * such a link, one from an edit code. Only the first proves a mailbox, and only
+ * it may reopen the entry after its code has been used on another phone.
+ */
+export type VoteAccessKind = "vote-link" | "vote-session" | "vote-session-by-link"
 
 export function encodeVoteAccess(kind: VoteAccessKind, cohort: string, participantId: string, now = Date.now()): string {
   const body = Buffer.from(JSON.stringify({ cohort, participantId, iat: Math.floor(now / 1000) }), "utf8").toString("base64url")
@@ -43,8 +48,15 @@ export function decodeVoteAccess(
   }
 }
 
+/** Whoever this phone may vote as, however it signed in. */
 export async function readVoteSession(cohort: string): Promise<string | null> {
-  return decodeVoteAccess("vote-session", (await cookies()).get(VOTE_COOKIE)?.value, cohort)
+  const raw = (await cookies()).get(VOTE_COOKIE)?.value
+  return decodeVoteAccess("vote-session-by-link", raw, cohort) ?? decodeVoteAccess("vote-session", raw, cohort)
+}
+
+/** The same, only when it came from an emailed link. */
+export async function readLinkedSession(cohort: string): Promise<string | null> {
+  return decodeVoteAccess("vote-session-by-link", (await cookies()).get(VOTE_COOKIE)?.value, cohort)
 }
 
 /**

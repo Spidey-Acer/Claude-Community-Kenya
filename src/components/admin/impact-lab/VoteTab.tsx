@@ -92,7 +92,9 @@ export function VoteTab({ cohort }: { cohort: string }) {
   const noProof = data.rows.filter((row) => !row.hasProof && !row.excluded)
   const waiting = onBallot.filter((row) => !row.voted)
   const hidden = onBallot.filter((row) => row.shared !== true)
-  const twins = onBallot.filter((row) => row.sameNameAs.length > 0)
+  // Before they have proof as well: both could be in the vote by the time it opens.
+  const twins = data.rows.filter((row) => !row.excluded && row.sameNameAs.length > 0)
+  const toCheck = data.rows.filter((row) => !row.excluded && row.linksToCheck.length > 0)
   const places = data.points.map((_, i) => ["1st", "2nd", "3rd"][i] ?? `${i + 1}th`)
   const pageHidden = data.eventStatus === "DRAFT" || data.eventStatus === "ARCHIVED"
 
@@ -166,7 +168,7 @@ export function VoteTab({ cohort }: { cohort: string }) {
         )}
         {twins.length > 0 && (
           <p className="lab-warn mx-3 mb-2">
-            Maybe the same person entered twice, which is two votes: {twins.map((row) => `${row.name} (${row.projectName})`).join(", ")}.
+            Maybe the same person entered twice, which would be two votes: {twins.map((row) => `${row.name} (${row.projectName}${row.onBallot ? "" : ", not in the vote yet"})`).join(", ")}. Ask them, then leave one off below.
           </p>
         )}
         <ul className="adm-rows">
@@ -177,6 +179,7 @@ export function VoteTab({ cohort }: { cohort: string }) {
                 <p className="lab-note truncate">
                   {row.name} · {row.excluded ? "left off the vote" : !row.onBallot ? "not in the vote: no video or link" : row.voted ? "voted" : "has not voted"}
                 </p>
+                <p className="lab-note">First sent {nairobiWhen(row.firstSentAt, new Date(0))}</p>
               </div>
               {row.onBallot && (
                 <p className="shrink-0 text-right">
@@ -210,10 +213,32 @@ export function VoteTab({ cohort }: { cohort: string }) {
           <strong>Not voted ({waiting.length}):</strong> {waiting.map((row) => row.name).join(", ") || "nobody"}
         </p>
         <p className="lab-note mt-2">
-          <strong>Answers not shown to other builders ({hidden.length}):</strong>{" "}
-          {hidden.map((row) => `${row.name}${row.shared === false ? " (said no)" : ""}`).join(", ") || "nobody"}
+          <strong>In the vote, but voters see only a name ({hidden.length}):</strong>{" "}
+          {hidden.map((row) => `${row.name}${row.shared === false ? " (said no)" : " (hasn't answered)"}`).join(", ") || "nobody"}
         </p>
       </Panel>
+
+      {toCheck.length > 0 && (
+        <Panel title={`Links to try yourself (${toCheck.length})`}>
+          <p className="lab-note mb-2">
+            These kinds of link often open only for the person who made them. Open each in a private window. If it asks you to
+            sign in, voters cannot open it either.
+          </p>
+          <ul className="space-y-2">
+            {toCheck.map((row) =>
+              row.linksToCheck.map((link) => (
+                <li key={`${row.teamId}-${link.label}`} className="lab-note">
+                  <strong>{row.name}:</strong>{" "}
+                  <a className="underline" href={link.url} target="_blank" rel="noopener noreferrer nofollow">
+                    {link.label}
+                  </a>
+                  . {link.why}
+                </li>
+              ))
+            )}
+          </ul>
+        </Panel>
+      )}
 
       <ConfirmDialog
         open={closing}

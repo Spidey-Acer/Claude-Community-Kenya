@@ -6,6 +6,7 @@ import { EMAIL_TO_ADMIN } from "@/lib/email"
 import { checkApiPermission } from "@/lib/rbac"
 import { getRequestMetadata, logAudit } from "@/lib/audit-log"
 import { emptyVote, extractVote, onBallot, picksNeeded, sameNameGroups, tally, votePhase, voteMailTargets, voteTie, type PeerVote, type VotePhase } from "@/lib/impact-lab/peer-vote"
+import { linkWarning } from "@/lib/impact-lab/link-warning"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 import { hasProof, loadEntered, loadVoteContext, type VoteContext } from "@/lib/impact-lab/vote-store"
 
@@ -31,6 +32,10 @@ export interface VoteAdminRow {
   hasProof: boolean
   /** Taking part: not left off, and with proof where the event asks for it. */
   onBallot: boolean
+  /** When it was first sent. Entries reopened after the night, so late ones are worth a look. */
+  firstSentAt: string
+  /** Links that are often private or dead for everyone but their maker, and why. */
+  linksToCheck: { label: string; url: string; why: string }[]
   /** Other entries under what may be the same person's name. */
   sameNameAs: string[]
 }
@@ -52,6 +57,7 @@ export interface VoteAdminData {
   tied: string[]
   /** How many builders each email would go to if sent now. */
   toFinish: number
+  toNudge: number
   toInvite: number
   toRemind: number
   /** Where replies go unless the organiser types another address. */
@@ -72,7 +78,7 @@ function fail(status: number, error: string): NextResponse {
 async function load({ event, format, runId, teams, vote, entriesCloseAt }: VoteContext): Promise<VoteAdminData> {
   const submissions = await prisma.impactLabSubmission.findMany({
     where: { runId },
-    select: { teamId: true, projectName: true, videoUrl: true, demoUrl: true, repoUrl: true, slidesUrl: true },
+    select: { teamId: true, projectName: true, videoUrl: true, demoUrl: true, repoUrl: true, slidesUrl: true, createdAt: true },
     orderBy: { createdAt: "asc" },
   })
   const nameById = new Map(teams.map((team) => [team.id, team.name]))
@@ -80,6 +86,11 @@ async function load({ event, format, runId, teams, vote, entriesCloseAt }: VoteC
     teamId: s.teamId,
     projectName: s.projectName,
     hasProof: hasProof(s, format.shortEntry),
+    firstSentAt: s.createdAt.toISOString(),
+    linksToCheck: format.shortEntry.proofs.flatMap(({ field, open }) => {
+      const why = linkWarning(s[field])
+      return why ? [{ label: open, url: s[field]!, why }] : []
+    }),
     name: nameById.get(s.teamId) ?? "No longer in this event",
   }))
   const { points } = format.peerVote
@@ -114,6 +125,8 @@ async function load({ event, format, runId, teams, vote, entriesCloseAt }: VoteC
         excluded: current.excluded.includes(entry.teamId),
         hasProof: entry.hasProof,
         onBallot: standing.has(entry.teamId),
+        firstSentAt: entry.firstSentAt,
+        linksToCheck: entry.linksToCheck,
         sameNameAs: (twins.find((ids) => ids.includes(entry.teamId)) ?? [])
           .filter((id) => id !== entry.teamId)
           .map((id) => nameById.get(id) ?? ""),
@@ -121,6 +134,7 @@ async function load({ event, format, runId, teams, vote, entriesCloseAt }: VoteC
       .sort((a, b) => (place.get(a.teamId) ?? Infinity) - (place.get(b.teamId) ?? Infinity) || 0),
     tied: voteTie(table),
     toFinish: voteMailTargets("finish", current, entries, now).length,
+    toNudge: voteMailTargets("nudge", current, entries, now).length,
     toInvite: voteMailTargets("invite", current, entries, now).length,
     toRemind: voteMailTargets("reminder", current, entries, now).length,
     replyTo: EMAIL_TO_ADMIN,

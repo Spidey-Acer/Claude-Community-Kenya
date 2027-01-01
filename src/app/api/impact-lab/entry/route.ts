@@ -16,7 +16,10 @@ import { loadGuestStatus } from "@/lib/guest/guest-status"
 import { prisma } from "@/lib/prisma"
 import { formatForCohort, type ShortEntryFormat } from "@/lib/impact-lab/event-format"
 import { validCohort } from "@/lib/impact-lab/event-lifecycle"
+import { readLinkedSession, VOTE_COOKIE } from "@/lib/impact-lab/vote-access"
+import { loadVoteContext, setShared } from "@/lib/impact-lab/vote-store"
 import { getEventByCohort, type EventRecord } from "@/lib/impact-lab/event-store"
+import { findTeamFor } from "@/lib/impact-lab/submission-state"
 import {
   claimBuilder,
   createBuilder,
@@ -50,7 +53,7 @@ import {
  * one works; after that a join is refused.
  *
  * GET reads this phone's entry, PUT signs the phone in, POST saves the entry,
- * DELETE signs the phone out. Nobody can name an entry that is not
+ * PATCH saves only who may read it, DELETE signs the phone out. Nobody can name an entry that is not
  * theirs: the participant always comes from the cookie, from an email
  * together with its edit code, or from a confirmed guest's own account.
  */
@@ -147,6 +150,35 @@ async function signedInAccount(event: EventRecord): Promise<Account | null> {
   }
 }
 
+/**
+ * The account a request acts as. Null when this phone was last opened from the
+ * emailed link of another address: that link proves the entry is theirs, and
+ * an account they also hold here must not put an empty form in its place.
+ */
+async function actingAccount(event: EventRecord): Promise<Account | null> {
+  const account = await signedInAccount(event)
+  if (!account) return null
+  const linked = await readLinkedSession(event.cohort)
+  const held = linked ? await readEntrySession(event.cohort) : null
+  if (!linked || held?.participantId !== linked) return account
+  const row = await findBuilderById(event.cohort, linked)
+  return !row || row.entryKey !== held.entryKey || row.email.toLowerCase() === account.email ? account : null
+}
+
+/**
+ * Whose entry the page was showing when they pressed, when it says. Another
+ * window of the same browser can have signed someone else in since, and then
+ * neither an answer nor a save may land on that other person's entry.
+ */
+const actingSchema = z.object({ actingAs: z.string().max(254).transform((v) => v.trim().toLowerCase()) })
+
+function shownSomeoneElse(body: unknown, email: string): NextResponse | null {
+  const shown = actingSchema.safeParse(body)
+  return shown.success && shown.data.actingAs !== email.toLowerCase()
+    ? fail(409, "This browser has since opened another builder's entry. Nothing was saved. Reload the page to see whose it is.", { code: "ANOTHER_ENTRY" })
+    : null
+}
+
 /** The row this phone's cookie names. `staleId` instead when its key has since changed. */
 async function cookieBuilder(cohort: string, account: Account | null) {
   const session = await readEntrySession(cohort)
@@ -182,7 +214,7 @@ export async function GET(request: NextRequest) {
   if (!resolved.ok) return resolved.response
   const { event, format, run, state, now } = resolved.context
 
-  const account = await signedInAccount(event)
+  const account = await actingAccount(event)
   const owned = await accountEntry(event.cohort, account, format, run)
   let mine: (Awaited<ReturnType<typeof loadEntry>> & { editCode: string }) | null = null
   let openedOnAnother = false
@@ -192,7 +224,7 @@ export async function GET(request: NextRequest) {
     mine =
       owned.mine && row
         ? { ...owned.mine, name: owned.account.name, editCode: editCode(event.cohort, row.id, row.entryKey) }
-        : { name: owned.account.name, email: owned.account.email, entry: null, editCode: "" }
+        : { name: owned.account.name, email: owned.account.email, entry: null, shared: null, editCode: "" }
   } else {
     const { builder, staleId } = await cookieBuilder(event.cohort, account)
     openedOnAnother = staleId !== null
@@ -223,7 +255,7 @@ export async function POST(request: NextRequest) {
   const { event, format, run, state } = resolved.context
   if (state !== "open") return fail(403, NOT_SAVED[state], { code: "ENTRIES_CLOSED" })
 
-  const account = await signedInAccount(event)
+  const account = await actingAccount(event)
   const owned = await accountEntry(event.cohort, account, format, run)
   const cookie = owned ? null : await cookieBuilder(event.cohort, account)
   if (!owned && !cookie?.builder) {
@@ -232,7 +264,10 @@ export async function POST(request: NextRequest) {
       : fail(401, "Start with your name, email and the event code.", { code: "SIGNED_OUT" })
   }
 
-  const answers = entrySchema(format).safeParse(await request.json().catch(() => null))
+  const sent: unknown = await request.json().catch(() => null)
+  const mixedUp = shownSomeoneElse(sent, owned ? owned.account.email : cookie!.builder!.email)
+  if (mixedUp) return mixedUp
+  const answers = entrySchema(format).safeParse(sent)
   if (!answers.success) {
     return fail(400, "Check the fields marked below.", { fields: fieldErrors(answers.error) })
   }
@@ -262,16 +297,68 @@ export async function POST(request: NextRequest) {
       console.error("Entry: saved, but the team was not renamed", error)
     })
   }
+  const share = shareSchema.safeParse(sent)
+  // Absent from a page opened before the question was on it: that leaves their answer as it is.
+  const shared = share.success
+    ? await saveShare(event.cohort, builder.id, share.data.share)
+    : (run?.vote?.shared[findTeamFor(run.teams, builder.id)?.teamId ?? ""] ?? null)
   return NextResponse.json({
     success: true,
     mine: {
       name: builder.name,
       email: builder.email,
       entry,
+      shared,
       editCode: editCode(event.cohort, builder.id, "set" in key ? key.set : key.held),
     },
     ...(account ? { account: true } : {}),
   })
+}
+
+const shareSchema = z.object({ share: z.boolean() })
+
+/**
+ * Save a builder's answer beside their entry. The entry is saved by then, so a
+ * failure is not theirs to hear about as one: null means "not answered", and
+ * the page asks again.
+ */
+async function saveShare(cohort: string, participantId: string, share: boolean): Promise<boolean | null> {
+  try {
+    const context = await loadVoteContext(cohort)
+    const team = context?.vote && findTeamFor(context.teams, participantId)
+    return team && (await setShared(context, team.teamId, share)) === null ? share : null
+  } catch (error) {
+    console.error("Entry: saved, but not who may read it", error)
+    return null
+  }
+}
+
+/**
+ * Who may read a saved entry, on its own: it works after entries close too,
+ * until the vote does.
+ */
+export async function PATCH(request: NextRequest) {
+  const csrfError = withCsrfProtection(request)
+  if (csrfError) return csrfError
+  const resolved = await resolveContext(request)
+  if (!resolved.ok) return resolved.response
+  const { event, format, run } = resolved.context
+  const sent: unknown = await request.json().catch(() => null)
+  const body = shareSchema.safeParse(sent)
+  if (!body.success) return fail(400, "That did not save. Reload the page and try again.")
+
+  const account = await actingAccount(event)
+  const owned = await accountEntry(event.cohort, account, format, run)
+  const builder = owned ? { id: owned.id, email: owned.account.email } : (await cookieBuilder(event.cohort, account)).builder
+  const mixedUp = builder && shownSomeoneElse(sent, builder.email)
+  if (mixedUp) return mixedUp
+  const context = await loadVoteContext(event.cohort)
+  const team = builder?.id && context ? findTeamFor(context.teams, builder.id) : null
+  if (!context || !team) return fail(401, "Open your entry first.", { code: "SIGNED_OUT" })
+  const refused = await setShared(context, team.teamId, body.data.share)
+  if (refused === "closed") return fail(403, "Voting is closed, so this can no longer be shown.")
+  if (refused) return fail(409, "Save your entry first.")
+  return NextResponse.json({ success: true, shared: body.data.share })
 }
 
 /** Joining again is refused once an entry is saved, so it is only offered before that. */
@@ -398,6 +485,7 @@ export async function DELETE(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
   const response = NextResponse.json({ success: true })
-  response.cookies.set(ENTRY_COOKIE, "", { path: "/", maxAge: 0 })
+  // The voting cookie too, or the voting page would sign the same builder straight back in.
+  for (const name of [ENTRY_COOKIE, VOTE_COOKIE]) response.cookies.set(name, "", { path: "/", maxAge: 0 })
   return response
 }

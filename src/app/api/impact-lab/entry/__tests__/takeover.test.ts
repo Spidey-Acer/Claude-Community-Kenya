@@ -227,7 +227,7 @@ describe("once an entry is saved", () => {
 
 it("writes nothing when the key changed between the check and the save", async () => {
   await phone().join()
-  const run = { id: "r", openAt: null, closeAt: null, teams: [], winner: null }
+  const run = { id: "r", openAt: null, closeAt: null, teams: [], winner: null, vote: null }
   const format = formatForCohort(NIGHT).shortEntry!
   const result = await saveEntry(NIGHT, "p1", EMAIL, { ...answers("late"), link: null }, format, run, { held: "old" })
   expect(result).toBe("elsewhere")

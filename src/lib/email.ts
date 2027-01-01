@@ -530,10 +530,10 @@ export async function sendPasswordResetEmail(data: {
 
 /**
  * What a vote email is for: adding to an entry while entries are open again,
- * voting being open, a nudge to someone who has not voted, or a link they
- * asked for.
+ * what is still missing from it before the vote, voting being open, a nudge to
+ * someone who has not voted, or a link they asked for.
  */
-export type VoteEmailKind = "finish" | "invite" | "reminder" | "link"
+export type VoteEmailKind = "finish" | "nudge" | "invite" | "reminder" | "link"
 
 /**
  * The builders' vote emails, in the Season Finale's dark and orange. The link
@@ -553,6 +553,8 @@ export function voteEmail(data: {
   voteCloses: string
   /** Whether their entry already has a video or link. */
   hasProof: boolean
+  /** Whether they have said yes or no to the other builders reading it. */
+  answered: boolean
   replyTo?: string
 }): BatchEmailItem {
   const event = esc(data.eventName)
@@ -571,6 +573,49 @@ export function voteEmail(data: {
       : `Paste a link under <strong>A video of it working</strong> or <strong>A live link</strong>. ${whereToPutIt}`,
     "Press <strong>Save changes</strong>, then <strong>Choose who sees it</strong>. Voters can read your answers and open your links only if you pick <strong>Yes, show them</strong>.",
   ]
+  const opens = esc(data.entriesClose)
+  const choose =
+    "Under <strong>Choose who sees it</strong>, press <strong>Yes, show them</strong> or <strong>No, keep them private</strong>. It's your call, and you can change it later."
+  const paste = `paste a link under <strong>A video of it working</strong> or <strong>A live link</strong>. ${whereToPutIt}`
+  const notInYet =
+    "Your entry isn't in the vote yet, because it has no video or link that shows it working. Without one, nobody can vote for it and you can't vote either."
+  // One thing missing or both. Nobody gets this email with nothing missing.
+  const nudge = data.hasProof
+    ? {
+        subject: `Voters can't see your ${data.eventName} build yet`,
+        title: "Your build is still hidden.",
+        before: [
+          "Your entry is in the vote, but the builders who vote will see only your name and your build's name. Your answers and links stay hidden unless you say yes.",
+          `Voting starts ${opens}. Two steps, under a minute:`,
+        ],
+        steps: ["Press <strong>Open my page</strong>.", choose],
+      }
+    : data.answered
+      ? {
+          subject: `Your ${data.eventName} entry needs a video or link`,
+          title: "One thing is missing.",
+          before: [notInYet, `Entries close ${opens}, and voting starts then. Three steps:`],
+          steps: [
+            "Press <strong>Open my page</strong>, then <strong>Add to my entry</strong>.",
+            `${paste[0].toUpperCase()}${paste.slice(1)}`,
+            "Press <strong>Save changes</strong>.",
+          ],
+        }
+      : {
+          subject: `Two things your ${data.eventName} entry still needs`,
+          title: "Two things are missing.",
+          before: [
+            notInYet,
+            "Your answers and links are also hidden from the builders who vote, unless you say yes.",
+            `Entries close ${opens}, and voting starts then. Four steps:`,
+          ],
+          steps: [
+            "Press <strong>Open my page</strong>.",
+            choose,
+            `Press <strong>Add to my entry</strong>, then ${paste}`,
+            "Press <strong>Save changes</strong>.",
+          ],
+        }
   const copy: Record<
     VoteEmailKind,
     { subject: string; title: string; button: string; before: string[]; steps?: string[]; after: string[] }
@@ -589,6 +634,7 @@ export function voteEmail(data: {
       steps: finishSteps,
       after: [privacy, leaveOut],
     },
+    nudge: { ...nudge, button: "Open my page", after: ["If something doesn't work, reply to this email."] },
     invite: {
       subject: `Voting is open: you choose the ${data.eventName} winner`,
       title: "Your turn to judge.",

@@ -6,6 +6,7 @@ import { checkApiPermission } from "@/lib/rbac";
 import { clockLabel, formatForCohort } from "@/lib/impact-lab/event-format";
 import { validCohort } from "@/lib/impact-lab/event-lifecycle";
 import { getEventByCohort } from "@/lib/impact-lab/event-store";
+import { votePhase } from "@/lib/impact-lab/peer-vote";
 import { loadVoteContext } from "@/lib/impact-lab/vote-store";
 import { resolveRubric } from "@/lib/impact-lab/rubric-store";
 
@@ -35,6 +36,7 @@ export default async function EnterPage({ params }: { params: Promise<{ cohort: 
   const [rubric, context] = await Promise.all([resolveRubric(event.cohort), loadVoteContext(event.cohort)]);
   // Set up once the organisers set when the builders' vote closes.
   const voted = Boolean(context?.vote);
+  const voteOver = Boolean(context?.vote && votePhase(context.vote, new Date()) === "closed");
 
   return (
     <div className="bg-paper pb-16">
@@ -49,7 +51,7 @@ export default async function EnterPage({ params }: { params: Promise<{ cohort: 
         )}
       </Masthead>
       <div className={`${WRAP} grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]`}>
-        <ShortEntryForm cohort={event.cohort} questions={format.shortEntry.questions} proofs={format.shortEntry.proofs} voted={voted} />
+        <ShortEntryForm cohort={event.cohort} questions={format.shortEntry.questions} proofs={format.shortEntry.proofs} voted={voted} voteOver={voteOver} />
         <aside className="space-y-3 font-inter text-body sm:text-small text-ink-soft">
           <h2 className="font-display text-title font-medium text-ink">{voted ? "What to judge by" : "How it is judged"}</h2>
           <ul className="space-y-2">

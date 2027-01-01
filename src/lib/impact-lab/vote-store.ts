@@ -2,13 +2,15 @@
 
 import { prisma } from "@/lib/prisma"
 import type { Team } from "@/lib/matching"
+import { batched } from "./batched"
 import { readEntrySession } from "./entry-access"
 import { formatForCohort, type EventFormat, type ShortEntryFormat } from "./event-format"
 import { validCohort } from "./event-lifecycle"
 import { getEventByCohort, type EventRecord } from "./event-store"
 import { extractFrozenTeams } from "./member"
-import { extractVote, voteOpensAt, type Entered, type PeerVote } from "./peer-vote"
-import { findBuilderById } from "./short-entry"
+import { extractVote, voteOpensAt, votePhase, type Entered, type PeerVote } from "./peer-vote"
+import { readLockedRun, withRunLock, writeRunResult } from "./run-lock"
+import { findBuilderById, retryWhenBusy } from "./short-entry"
 import { findTeamFor } from "./submission-state"
 import { readVoteSession } from "./vote-access"
 
@@ -80,4 +82,64 @@ export async function voterTeamId(cohort: string, teams: Team[]): Promise<string
   const builder = session ? await findBuilderById(cohort, session.participantId) : null
   if (!builder || builder.entryKey !== session?.entryKey) return null
   return findTeamFor(teams, builder.id)?.teamId ?? null
+}
+
+type ShareResult = "saved" | "no-vote" | "no-entry" | "closed"
+type ShareContext = Pick<VoteContext, "runId" | "format">
+
+/** Answers waiting to be written, per run: at the closing minute they go together, not one lock each. */
+const shareQueues = new Map<string, (key: string) => Promise<ShareResult | undefined>>()
+const asked = new Map<string, { teamId: string; share: boolean }>()
+let lastKey = 0
+
+function shareQueue(context: ShareContext) {
+  let queue = shareQueues.get(context.runId)
+  if (!queue) {
+    queue = batched((keys) => retryWhenBusy(() => writeShares(context, keys)))
+    shareQueues.set(context.runId, queue)
+  }
+  return queue
+}
+
+/** In the order they were asked, so a change of mind ends where it should. */
+async function writeShares(context: ShareContext, keys: string[]): Promise<Map<string, ShareResult>> {
+  return withRunLock(context.runId, async (tx) => {
+    const results = new Map<string, ShareResult>()
+    const fresh = await readLockedRun(tx, context.runId)
+    const vote = extractVote(fresh?.result)
+    if (!fresh || !vote) return new Map(keys.map((key) => [key, "no-vote"]))
+    const entered = new Set((await loadEntered(context, tx)).map((entry) => entry.teamId))
+    const over = votePhase(vote, new Date()) === "closed"
+    for (const key of keys) {
+      const answer = asked.get(key)
+      if (!answer || !entered.has(answer.teamId)) results.set(key, "no-entry")
+      // Taking answers back must always work. Showing them stops with the vote.
+      else if (answer.share && over) results.set(key, "closed")
+      else {
+        vote.shared[answer.teamId] = answer.share
+        results.set(key, "saved")
+      }
+    }
+    await writeRunResult(tx, context.runId, { ...(fresh.result as object), vote })
+    return results
+  })
+}
+
+/**
+ * Record one builder's own answer about who may read their entry. The caller
+ * proves who is asking. Returns why it was refused, or null once it is saved.
+ */
+export async function setShared(
+  context: ShareContext,
+  teamId: string,
+  share: boolean
+): Promise<Exclude<ShareResult, "saved"> | null> {
+  const key = String(++lastKey)
+  asked.set(key, { teamId, share })
+  try {
+    const result = (await shareQueue(context)(key)) ?? "no-vote"
+    return result === "saved" ? null : result
+  } finally {
+    asked.delete(key)
+  }
 }

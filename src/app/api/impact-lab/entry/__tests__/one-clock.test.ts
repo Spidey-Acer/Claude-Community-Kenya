@@ -19,7 +19,7 @@ vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ success: tr
 vi.mock("@/lib/impact-lab/event-store", () => ({ getEventByCohort: vi.fn(async () => ({ status: "LIVE" })) }))
 vi.mock("@/lib/impact-lab/short-entry", async (original) => ({
   ...(await original<typeof import("@/lib/impact-lab/short-entry")>()),
-  loadEntryRun: vi.fn(async () => ({ id: "r1", openAt: OPEN_AT, closeAt: null, teams: [], winner: null })),
+  loadEntryRun: vi.fn(async () => ({ id: "r1", openAt: OPEN_AT, closeAt: null, teams: [], winner: null, vote: null })),
 }))
 
 import { GET } from "../route"
