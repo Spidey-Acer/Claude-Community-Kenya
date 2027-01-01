@@ -207,21 +207,31 @@ want both.
 For a night with typed entries where no panel scored, the builders can vote on
 each other's builds at `/vote/<cohort>`. It needs `peerVote` in the cohort's
 format (`src/lib/impact-lab/event-format.ts`); the points there set how many
-picks a ballot has. Close the entries first: a late entry is also a late voter.
+picks a ballot has.
 
-1. **Admin → Impact Lab → Finals → Builders' vote**: set when it opens and
-   closes, and save. Until then the page is a 404. Set the opening a little
-   ahead to give builders time to say whether the others may read their answers.
-2. Send builders the page address. Each asks for a link by email (to the address
-   on their entry) or uses their edit code. One ballot each, never for their own
-   build, changeable until it closes.
-3. The same tab shows totals, who has not voted, ties at the top, and names that
-   look like one person entered twice. Leave an entry off the vote there.
-4. After it closes, the organisers make the final call and announce it through
+1. **Submissions tab:** set when entries close. A later time than now reopens
+   them, for people with the event code and for everyone who already sent one.
+2. **Finals → Builders' vote:** set when voting closes, and save. Until then the
+   page is a 404. Voting opens by itself when entries close, never before, so
+   every voter judges the same list. If entries are already closed, it opens at
+   once.
+3. **Emails to the builders**, same tab. "Add to your entry" while entries are
+   open, "Voting is open" once they close, "Reminder" for those who have not
+   voted. Read each one and send yourself a test first. Each goes out only when
+   you press, and nobody gets the same one twice by a second press.
+4. The same tab shows totals, who has not voted, ties at the top, who has no
+   video or link, and names that look like one person entered twice. Leave an
+   entry off the vote there.
+5. After it closes, the organisers make the final call and announce it through
    the Results tab. The vote publishes nothing by itself.
+
+An entry is in the vote when it has every answer and at least one video or link
+(that second part is a switch on the tab). One ballot for each, never for their
+own build, changeable until voting closes.
 
 Builders sent their entries on the promise that only judges and organisers read
 them, so answers and links stay hidden until each builder agrees on the page.
 
-Everything lives under `vote` in the final run's `result` JSON, with no table
-and no migration. To undo a vote, remove that key; nothing else reads it.
+Everything lives under `vote` in the final run's `result` JSON and in link
+columns every submission already has, so there is no table and no migration. To
+undo a vote, remove that key; nothing else reads it.

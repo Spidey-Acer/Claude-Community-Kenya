@@ -12,7 +12,7 @@ import { Field } from "@/components/admin/ui/Field"
 import { Panel } from "@/components/admin/ui/Panel"
 import { apiGet, apiSend } from "./api"
 
-type Kind = "invite" | "reminder"
+type Kind = "finish" | "invite" | "reminder"
 
 export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: VoteAdminData; onSent: () => void }) {
   const [replyTo, setReplyTo] = useState(data.replyTo)
@@ -53,10 +53,17 @@ export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: 
 
   const rows: { kind: Kind; title: string; about: string; count: number; label: string }[] = [
     {
+      kind: "finish",
+      title: "Add to your entry",
+      about: "While entries are open again. To everyone who sent one, once, with their own link.",
+      count: data.phase === "before" ? data.toFinish : 0,
+      label: `Email ${data.toFinish} builders`,
+    },
+    {
       kind: "invite",
-      title: "Voting link",
-      about: "Each builder's own link. Goes once to each.",
-      count: data.toInvite,
+      title: "Voting is open",
+      about: "To everyone in the vote, once, with their own link.",
+      count: data.phase === "open" ? data.toInvite : 0,
       label: `Email ${data.toInvite} builders`,
     },
     {
@@ -113,7 +120,7 @@ export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: 
       )}
       <ConfirmDialog
         open={asking !== null}
-        title={asking === "invite" ? `Email ${data.toInvite} builders their voting link?` : `Remind ${data.toRemind} builders who have not voted?`}
+        title={`${rows.find((row) => row.kind === asking)?.label ?? ""}?`}
         description={`It goes out now and cannot be taken back. Replies go to ${replyTo}.`}
         confirmLabel="Send"
         busy={busy}

@@ -3,7 +3,6 @@
 import { prisma } from "@/lib/prisma"
 import { APP_URL, voteEmail, type BatchEmailItem, type VoteEmailKind } from "@/lib/email"
 import { nairobiWhen } from "./event-format"
-import { votePhase } from "./peer-vote"
 import { encodeVoteAccess } from "./vote-access"
 import type { VoteContext } from "./vote-store"
 
@@ -21,10 +20,10 @@ export function buildVoteEmail(
   kind: VoteEmailKind,
   to: string,
   participantId: string | null,
+  hasProof: boolean,
   replyTo?: string
 ): BatchEmailItem {
   const { event, format, vote } = context
-  const now = new Date()
   const key = participantId ? `#key=${encodeVoteAccess("vote-link", event.cohort, participantId)}` : ""
   return voteEmail({
     kind,
@@ -32,8 +31,9 @@ export function buildVoteEmail(
     eventName: event.titleAccent || event.name,
     mark: format.peerVote.mark,
     voteUrl: `${APP_URL}/vote/${event.cohort}${key}`,
-    opens: votePhase(vote, now) === "before" ? nairobiDate(vote.openAt) : null,
-    closes: nairobiDate(vote.closeAt),
+    entriesClose: nairobiDate((context.entriesCloseAt ?? new Date(vote.openAt)).toISOString()),
+    voteCloses: nairobiDate(vote.closeAt),
+    hasProof,
     replyTo,
   })
 }

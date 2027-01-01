@@ -356,7 +356,7 @@ async function join(
     const wrong = await rateLimit(request, WRONG_CODE_LIMIT)
     if (!wrong.success) return fail(429, "Too many wrong codes from this network. Ask an organiser.")
     return fail(401, "That event code is not right.", {
-      fields: { eventCode: "That code is not right. It is on the screen in the room." },
+      fields: { eventCode: "That code is not right. It is eight digits, from the screen in the room or the message we sent you." },
     })
   }
 

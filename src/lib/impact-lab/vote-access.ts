@@ -3,7 +3,8 @@
  *
  * Two signed values, both naming one participant row and nothing else about
  * them: the key inside an emailed link, and the cookie it is exchanged for.
- * Neither opens the entry itself. Each has its own purpose in the HMAC, so a
+ * The link proves the mailbox on the entry, so it opens the entry form as well
+ * (see the vote route's PUT). Each has its own purpose in the HMAC, so a
  * key cannot be used as a cookie or the other way round.
  */
 

@@ -3,15 +3,16 @@ import { z } from "zod"
 import { getRequestMetadata, logAudit } from "@/lib/audit-log"
 import { withCsrfProtection } from "@/lib/csrf"
 import { sendEmailBatchTracked } from "@/lib/email"
-import { extractVote, onBallot, voteMailTargets, votePhase } from "@/lib/impact-lab/peer-vote"
+import { extractVote, voteMailTargets, votePhase } from "@/lib/impact-lab/peer-vote"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 import { buildVoteEmail, voteRecipients } from "@/lib/impact-lab/vote-mail"
-import { enteredTeamIds, loadVoteContext } from "@/lib/impact-lab/vote-store"
+import { loadEntered, loadVoteContext } from "@/lib/impact-lab/vote-store"
 import { rateLimit } from "@/lib/rate-limit"
 import { checkApiPermission } from "@/lib/rbac"
 
 /**
- * The vote's emails: each builder's own link, and a reminder to those who have
+ * The vote's emails: a call to add to an entry while entries are open again,
+ * each builder's own link once voting opens, and a reminder to those who have
  * not voted. Nothing is ever sent by itself; an organiser presses for each.
  *
  * GET shows the exact email without sending it. POST sends: a test to the
@@ -20,7 +21,7 @@ import { checkApiPermission } from "@/lib/rbac"
 
 export const maxDuration = 60
 
-const kindSchema = z.enum(["invite", "reminder"])
+const kindSchema = z.enum(["finish", "invite", "reminder"])
 const bodySchema = z.object({
   kind: kindSchema,
   to: z.enum(["me", "builders"]),
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
   if (loaded instanceof NextResponse) return loaded
   const kind = kindSchema.safeParse(request.nextUrl.searchParams.get("kind"))
   if (!kind.success) return fail(400, "Choose which email to see.")
-  const { subject, html } = buildVoteEmail(loaded.context, kind.data, "builder@example.com", null)
+  const { subject, html } = buildVoteEmail(loaded.context, kind.data, "builder@example.com", null, false)
   return NextResponse.json({ success: true, data: { subject, html } })
 }
 
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
   const { user, context } = loaded
   const limit = await rateLimit(request, {
     name: "impact-lab-vote-mail",
-    maxRequests: 10,
+    maxRequests: 20,
     windowInSeconds: 600,
     identifier: () => `impact-lab-vote-mail:${user.id}`,
   })
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
 
   if (to === "me") {
     if (!user.email) return fail(400, "Your account has no email address.")
-    const [result] = await sendEmailBatchTracked([buildVoteEmail(context, kind, user.email, null, replyTo)])
+    const [result] = await sendEmailBatchTracked([buildVoteEmail(context, kind, user.email, null, false, replyTo)])
     return result.ok
       ? NextResponse.json({ success: true, data: { sent: 1, failed: 0 } })
       : fail(502, "The mail service refused that email. Try again in a moment.")
@@ -79,30 +80,33 @@ export async function POST(request: NextRequest) {
     return fail(409, "Builders cannot open the page while this event is a draft or archived.")
   }
   if (phase === "closed") return fail(409, "Voting is closed.")
-  if (kind === "reminder" && phase !== "open") return fail(409, "Voting is not open yet, so nobody is late.")
+  if (kind === "finish" && phase === "open") return fail(409, "Entries are closed, so nobody can add to one.")
+  if (kind !== "finish" && phase === "before") return fail(409, "Voting is not open yet.")
 
   // Marked as sent before sending, under the lock, so a second press while the
   // first is still going out finds nobody left to mail. Refused ones are
   // unmarked below. If the server dies in between, a builder can go without;
   // they can still ask the page for their link.
   const at = new Date()
+  const entered = await loadEntered(context)
   const teamIds = await withRunLock(context.runId, async (tx) => {
     const fresh = await readLockedRun(tx, context.runId)
     const vote = extractVote(fresh?.result)
     if (!fresh || !vote) return []
-    const targets = voteMailTargets(kind, vote, onBallot(await enteredTeamIds(context.runId, tx), vote), at)
+    const targets = voteMailTargets(kind, vote, entered, at)
     if (targets.length === 0) return []
     for (const id of targets) vote.mailed[id] = { ...vote.mailed[id], [kind]: at.toISOString() }
     await writeRunResult(tx, context.runId, { ...(fresh.result as object), vote })
     return targets
   })
   if (teamIds.length === 0) {
-    return fail(409, kind === "invite" ? "Everyone already has this email." : "Nobody is due a reminder right now.")
+    return fail(409, kind === "reminder" ? "Nobody is due a reminder right now." : "Everyone already has this email.")
   }
 
   const people = await voteRecipients(context, teamIds)
+  const proven = new Set(entered.filter((entry) => entry.hasProof).map((entry) => entry.teamId))
   const results = await sendEmailBatchTracked(
-    people.map((person) => buildVoteEmail(context, kind, person.email, person.participantId, replyTo))
+    people.map((person) => buildVoteEmail(context, kind, person.email, person.participantId, proven.has(person.teamId), replyTo))
   )
   const reached = new Set(people.filter((_, i) => results[i]?.ok).map((person) => person.teamId))
   const missed = teamIds.filter((id) => !reached.has(id))

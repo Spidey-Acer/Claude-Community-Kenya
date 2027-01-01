@@ -10,7 +10,7 @@ export function draftForAccount(draft: Record<string, string>, email: string): R
 }
 
 /** The entry's own fields, as against who is typing and the codes. */
-export const ANSWER_KEYS = ["projectName", "story", "fix", "workflow", "works", "link"]
+export const ANSWER_KEYS = ["projectName", "story", "fix", "workflow", "works", "video", "link", "code", "more"]
 
 /**
  * What to show when a saved entry is opened on a phone that holds a draft, and

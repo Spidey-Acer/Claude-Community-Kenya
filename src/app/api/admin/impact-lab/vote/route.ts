@@ -7,7 +7,7 @@ import { checkApiPermission } from "@/lib/rbac"
 import { getRequestMetadata, logAudit } from "@/lib/audit-log"
 import { emptyVote, extractVote, onBallot, picksNeeded, sameNameGroups, tally, votePhase, voteMailTargets, voteTie, type PeerVote, type VotePhase } from "@/lib/impact-lab/peer-vote"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
-import { enteredTeamIds, loadVoteContext, type VoteContext } from "@/lib/impact-lab/vote-store"
+import { hasProof, loadEntered, loadVoteContext, type VoteContext } from "@/lib/impact-lab/vote-store"
 
 /**
  * The organisers' side of the builders' vote: its times, who has voted, and
@@ -28,6 +28,9 @@ export interface VoteAdminRow {
   /** Whether the other builders may read its answers. Null when its builder has not said. */
   shared: boolean | null
   excluded: boolean
+  hasProof: boolean
+  /** Taking part: not left off, and with proof where the event asks for it. */
+  onBallot: boolean
   /** Other entries under what may be the same person's name. */
   sameNameAs: string[]
 }
@@ -37,6 +40,8 @@ export interface VoteAdminData {
   phase: VotePhase | null
   openAt: string | null
   closeAt: string | null
+  entriesCloseAt: string | null
+  needsProof: boolean
   points: readonly number[]
   picksNeeded: number
   ballotSize: number
@@ -46,6 +51,7 @@ export interface VoteAdminData {
   /** Level on the most points. */
   tied: string[]
   /** How many builders each email would go to if sent now. */
+  toFinish: number
   toInvite: number
   toRemind: number
   /** Where replies go unless the organiser types another address. */
@@ -54,7 +60,7 @@ export interface VoteAdminData {
 
 const time = z.iso.datetime({ offset: true })
 const bodySchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("times"), openAt: time, closeAt: time }),
+  z.object({ action: z.literal("times"), closeAt: time, needsProof: z.boolean() }),
   z.object({ action: z.literal("close") }),
   z.object({ action: z.literal("exclude"), teamId: z.string().min(1).max(64), excluded: z.boolean() }),
 ])
@@ -63,18 +69,23 @@ function fail(status: number, error: string): NextResponse {
   return NextResponse.json({ success: false, error }, { status })
 }
 
-async function load({ event, format, runId, teams, vote }: VoteContext): Promise<VoteAdminData> {
+async function load({ event, format, runId, teams, vote, entriesCloseAt }: VoteContext): Promise<VoteAdminData> {
   const submissions = await prisma.impactLabSubmission.findMany({
     where: { runId },
-    select: { teamId: true, projectName: true },
+    select: { teamId: true, projectName: true, videoUrl: true, demoUrl: true, repoUrl: true, slidesUrl: true },
     orderBy: { createdAt: "asc" },
   })
   const nameById = new Map(teams.map((team) => [team.id, team.name]))
-  const entries = submissions.map((s) => ({ ...s, name: nameById.get(s.teamId) ?? "No longer in this event" }))
+  const entries = submissions.map((s) => ({
+    teamId: s.teamId,
+    projectName: s.projectName,
+    hasProof: hasProof(s, format.shortEntry),
+    name: nameById.get(s.teamId) ?? "No longer in this event",
+  }))
   const { points } = format.peerVote
   const now = new Date()
   const current: PeerVote = vote ?? emptyVote()
-  const ballot = onBallot(entries.map((e) => e.teamId), current)
+  const ballot = onBallot(entries, current)
   const table = tally(current, ballot, points)
   const standing = new Map(table.map((row) => [row.teamId, row]))
   const twins = sameNameGroups(entries)
@@ -85,6 +96,8 @@ async function load({ event, format, runId, teams, vote }: VoteContext): Promise
     phase: vote ? votePhase(vote, now) : null,
     openAt: vote?.openAt ?? null,
     closeAt: vote?.closeAt ?? null,
+    entriesCloseAt: entriesCloseAt?.toISOString() ?? null,
+    needsProof: current.needsProof,
     points,
     picksNeeded: picksNeeded(points.length, ballot.length),
     ballotSize: ballot.length,
@@ -98,15 +111,18 @@ async function load({ event, format, runId, teams, vote }: VoteContext): Promise
         places: standing.get(entry.teamId)?.places ?? points.map(() => 0),
         voted: Boolean(current.ballots[entry.teamId]),
         shared: current.shared[entry.teamId] ?? null,
-        excluded: !standing.has(entry.teamId),
+        excluded: current.excluded.includes(entry.teamId),
+        hasProof: entry.hasProof,
+        onBallot: standing.has(entry.teamId),
         sameNameAs: (twins.find((ids) => ids.includes(entry.teamId)) ?? [])
           .filter((id) => id !== entry.teamId)
           .map((id) => nameById.get(id) ?? ""),
       }))
       .sort((a, b) => (place.get(a.teamId) ?? Infinity) - (place.get(b.teamId) ?? Infinity) || 0),
     tied: voteTie(table),
-    toInvite: voteMailTargets("invite", current, ballot, now).length,
-    toRemind: voteMailTargets("reminder", current, ballot, now).length,
+    toFinish: voteMailTargets("finish", current, entries, now).length,
+    toInvite: voteMailTargets("invite", current, entries, now).length,
+    toRemind: voteMailTargets("reminder", current, entries, now).length,
     replyTo: EMAIL_TO_ADMIN,
   }
 }
@@ -129,10 +145,14 @@ export async function POST(request: NextRequest) {
   const context = await loadVoteContext(cohort)
   if (!context) return fail(404, "This event has no builders' vote.")
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return fail(400, "Set both an opening and a closing time.")
+  if (!parsed.success) return fail(400, "Set when voting closes.")
   const body = parsed.data
-  if (body.action === "times" && Date.parse(body.closeAt) <= Date.parse(body.openAt)) {
-    return fail(400, "The vote has to close after it opens.")
+  if (body.action === "times") {
+    // Without it entries never close, and a vote that waits for that never opens.
+    if (!context.entriesCloseAt) return fail(400, "First set when entries close, in the Submissions tab.")
+    if (Date.parse(body.closeAt) <= context.entriesCloseAt.getTime()) {
+      return fail(400, "Voting opens when entries close, so it has to close after that.")
+    }
   }
 
   const { runId } = context
@@ -142,13 +162,14 @@ export async function POST(request: NextRequest) {
     if (!fresh || (!vote && body.action !== "times")) return fail(409, "Set the times first.")
     const next: PeerVote = vote ?? emptyVote()
     if (body.action === "times") {
-      next.openAt = new Date(body.openAt).toISOString()
+      next.openAt = vote?.openAt || new Date().toISOString()
       next.closeAt = new Date(body.closeAt).toISOString()
+      next.needsProof = body.needsProof
     } else if (body.action === "close") {
       const now = new Date().toISOString()
       if (Date.parse(next.closeAt) > Date.parse(now)) next.closeAt = now
     } else {
-      if (!(await enteredTeamIds(runId, tx)).includes(body.teamId)) return fail(404, "That entry is not in this event.")
+      if (!(await loadEntered(context, tx)).some((entry) => entry.teamId === body.teamId)) return fail(404, "That entry is not in this event.")
       const rest = next.excluded.filter((id) => id !== body.teamId)
       next.excluded = body.excluded ? [...rest, body.teamId] : rest
     }

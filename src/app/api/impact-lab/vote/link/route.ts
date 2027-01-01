@@ -6,7 +6,7 @@ import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { votePhase } from "@/lib/impact-lab/peer-vote"
 import { findBuilder } from "@/lib/impact-lab/short-entry"
 import { buildVoteEmail } from "@/lib/impact-lab/vote-mail"
-import { enteredTeamIds, loadVoteContext } from "@/lib/impact-lab/vote-store"
+import { loadEntered, loadVoteContext } from "@/lib/impact-lab/vote-store"
 
 const bodySchema = z.object({
   email: z.string().max(254).transform((v) => v.trim().toLowerCase()).pipe(z.email()),
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (!body.success) return fail(400, "Enter an email address like you@example.com.")
 
   const { email } = body.data
-  const { event, runId, teams, vote } = context
+  const { event, teams, vote } = context
   const perEmail = await rateLimit(request, {
     ...RateLimits.PASSWORD_RESET_EMAIL,
     name: "impact-lab-vote-link-email",
@@ -51,8 +51,8 @@ export async function POST(request: NextRequest) {
     try {
       const participantId = await findBuilder(event.cohort, email)
       const team = participantId ? teams.find((t) => t.memberIds.includes(participantId)) : undefined
-      if (!participantId || !team || !(await enteredTeamIds(runId)).includes(team.id)) return
-      const sent = await sendEmail(buildVoteEmail({ ...context, vote }, "link", email, participantId))
+      if (!participantId || !team || !(await loadEntered(context)).some((entry) => entry.teamId === team.id)) return
+      const sent = await sendEmail(buildVoteEmail({ ...context, vote }, "link", email, participantId, true))
       if (!sent) console.error(`[vote-link] not sent for participant ${participantId}`)
     } catch (error) {
       console.error("[vote-link] failed", error)

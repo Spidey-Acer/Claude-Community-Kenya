@@ -208,6 +208,37 @@ export function VoteScreen({ cohort }: { cohort: string }) {
     </p>
   );
 
+  const entryUrl = `/enter/${cohort}`;
+
+  // Before the vote, the thing to do is the entry, whether or not it is ready.
+  if (view.entriesCloseAt) {
+    return (
+      <div className="space-y-8">
+        {alert}
+        {signOut}
+        <section className={`${CARD} space-y-3`}>
+          <h2 className={SUBHEAD}>{me.hasProof ? `${me.projectName} is ready for the vote` : "Show it working"}</h2>
+          <p className={TEXT}>
+            {me.hasProof
+              ? "You can still change it. The more people can see of it working, the easier it is to judge."
+              : me.onBallot
+                ? `Add a video or a link to ${me.projectName}, so people can see it working.`
+                : `${me.projectName} needs at least one video or link before it can be in the vote. A minute filmed on your phone is enough.`}{" "}
+            Entries close {nairobiWhen(view.entriesCloseAt, new Date(view.now))}.
+          </p>
+          <Button href={entryUrl}>{me.hasProof ? "Change my entry" : "Add to my entry"}</Button>
+        </section>
+        <Sharing view={view} busy={busy !== null} onShare={(share) => void send("share", "POST", { action: "share", share })} />
+        <section className={`${CARD} space-y-2`}>
+          <h2 className={SUBHEAD}>Then you vote</h2>
+          <p className={TEXT}>
+            Voting opens here when entries close, and closes {closes}. You pick your top {view.points.length}, never your own.
+          </p>
+        </section>
+      </div>
+    );
+  }
+
   if (!me.onBallot) {
     return (
       <div className="space-y-4">
@@ -215,7 +246,10 @@ export function VoteScreen({ cohort }: { cohort: string }) {
         {signOut}
         <section className={`${CARD} space-y-2`}>
           <h2 className={SUBHEAD}>Your entry is not part of this vote</h2>
-          <p className={TEXT}>So you cannot vote either. If that is a mistake, speak to an organiser.</p>
+          <p className={TEXT}>
+            {me.hasProof ? "So you cannot vote either." : "It had no video or link when entries closed, so you cannot vote either."}{" "}
+            If that is a mistake, speak to an organiser.
+          </p>
         </section>
       </div>
     );
@@ -350,12 +384,16 @@ function EntryCard({
       ) : (
         <p className="font-inter text-small text-ink-muted">This builder has not shared their answers.</p>
       )}
-      {entry.link && (
-        <a href={entry.link} target="_blank" rel="noopener noreferrer nofollow" className={`${LINK} gap-2`}>
-          <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-          Open the build
-          <NewTabNote />
-        </a>
+      {entry.links.length > 0 && (
+        <div className="flex flex-wrap gap-x-6">
+          {entry.links.map((link) => (
+            <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer nofollow" className={`${LINK} gap-2`}>
+              <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
+              {link.label}
+              <NewTabNote />
+            </a>
+          ))}
+        </div>
       )}
       <div role="group" aria-label={`Your pick for ${entry.projectName}`} className="flex gap-2">
         {PLACES.slice(0, places).map((label, i) => (
@@ -383,7 +421,8 @@ function Sharing({ view, busy, onShare }: { view: VoteView; busy: boolean; onSha
         <h2 className={SUBHEAD}>Can the other builders read your answers?</h2>
         <p className={TEXT}>
           When you sent {me.projectName}, we said only the judges and organisers would read it. The builders are choosing
-          now, so it is your call. If you say no, they see your name and your build&apos;s name only.
+          now, so it is your call. Yes shows them your answers and your links. No shows only your name and your build&apos;s
+          name.
         </p>
         <div className="flex flex-wrap gap-2 *:flex-auto sm:w-fit">
           <Button disabled={busy} onClick={() => onShare(true)}>Yes, show them</Button>
@@ -395,10 +434,10 @@ function Sharing({ view, busy, onShare }: { view: VoteView; busy: boolean; onSha
   return (
     <p className={TEXT}>
       {me.shared
-        ? "The other builders can read your answers and open your build."
+        ? "The other builders can read your answers and open your links."
         : "The other builders see your name and your build's name only."}{" "}
       <button type="button" className={LINK} disabled={busy} onClick={() => onShare(!me.shared)}>
-        {me.shared ? "Make them private" : "Show my answers"}
+        {me.shared ? "Make them private" : "Show my answers and links"}
       </button>
     </p>
   );

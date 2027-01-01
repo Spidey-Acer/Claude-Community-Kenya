@@ -3,7 +3,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
-import { editCodeMatches, ENTRY_COOKIE } from "@/lib/impact-lab/entry-access"
+import { editCodeMatches, encodeEntrySession, ENTRY_COOKIE, ENTRY_SESSION_MAX_AGE_SECONDS } from "@/lib/impact-lab/entry-access"
 import { ballotProblem, extractVote, onBallot, picksNeeded, votePhase, type VotePhase } from "@/lib/impact-lab/peer-vote"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 import { findBuilder, findBuilderById, loadEntryRun, retryWhenBusy } from "@/lib/impact-lab/short-entry"
@@ -14,7 +14,7 @@ import {
   VOTE_ACCESS_MAX_AGE_SECONDS,
   VOTE_COOKIE,
 } from "@/lib/impact-lab/vote-access"
-import { enteredTeamIds, loadVoteContext, voterTeamId, type VoteContext } from "@/lib/impact-lab/vote-store"
+import { hasProof, loadEntered, loadVoteContext, voterTeamId, type VoteContext } from "@/lib/impact-lab/vote-store"
 
 /**
  * The builders' vote, for a phone with no account.
@@ -49,7 +49,7 @@ export interface VoteEntry {
   projectName: string
   /** Null until this builder lets the other builders read them. */
   answers: { heading: string; text: string }[] | null
-  link: string | null
+  links: { label: string; url: string }[]
 }
 
 export interface VoteView {
@@ -57,12 +57,14 @@ export interface VoteView {
   now: string
   openAt: string
   closeAt: string
+  /** While entries can still be added to. */
+  entriesCloseAt: string | null
   /** Set once an organiser has published the result. */
   winner: { name: string; projectName: string } | null
   /** Points for first, second, third. */
   points: readonly number[]
   picksNeeded: number
-  me: { name: string; projectName: string; shared: boolean | null; onBallot: boolean } | null
+  me: { name: string; projectName: string; shared: boolean | null; onBallot: boolean; hasProof: boolean } | null
   /** Empty until the vote opens, and for anyone who cannot vote. */
   entries: VoteEntry[]
   picks: string[]
@@ -97,7 +99,7 @@ async function view(context: Ready, teamId: string | null): Promise<VoteView> {
         select: {
           teamId: true,
           projectName: true,
-          demoUrl: true,
+          ...Object.fromEntries(format.shortEntry.proofs.map((proof) => [proof.field, true])),
           ...Object.fromEntries(format.shortEntry.questions.map((q) => [q.field, true])),
         },
       })
@@ -105,7 +107,10 @@ async function view(context: Ready, teamId: string | null): Promise<VoteView> {
   const byId = new Map(rows.map((row) => [row.teamId, row as typeof row & Record<string, unknown>]))
   const nameById = new Map(teams.map((team) => [team.id, team.name]))
   const own = teamId ? byId.get(teamId) : undefined
-  const ballot = onBallot([...byId.keys()], vote)
+  const ballot = onBallot(
+    rows.map((row) => ({ teamId: row.teamId, hasProof: hasProof(row, format.shortEntry) })),
+    vote
+  )
   const canVote = own !== undefined && ballot.includes(own.teamId)
 
   const entries =
@@ -120,7 +125,12 @@ async function view(context: Ready, teamId: string | null): Promise<VoteView> {
             answers: open
               ? format.shortEntry.questions.map((q) => ({ heading: q.heading, text: String(row[q.field] ?? "") }))
               : null,
-            link: open ? row.demoUrl : null,
+            links: open
+              ? format.shortEntry.proofs.flatMap((proof) => {
+                  const url = row[proof.field]
+                  return typeof url === "string" && url !== "" ? [{ label: proof.open, url }] : []
+                })
+              : [],
           }
         })
       : []
@@ -130,12 +140,16 @@ async function view(context: Ready, teamId: string | null): Promise<VoteView> {
     now: now.toISOString(),
     openAt: vote.openAt,
     closeAt: vote.closeAt,
+    entriesCloseAt:
+      event.status === "LIVE" && context.entriesCloseAt && now < context.entriesCloseAt
+        ? context.entriesCloseAt.toISOString()
+        : null,
     winner: context.published ? ((await loadEntryRun(event.cohort))?.winner ?? null) : null,
     points: format.peerVote.points,
     picksNeeded: picksNeeded(format.peerVote.points.length, ballot.length),
     me:
       teamId && own
-        ? { name: nameById.get(teamId) ?? "", projectName: own.projectName, shared: vote.shared[teamId] ?? null, onBallot: canVote }
+        ? { name: nameById.get(teamId) ?? "", projectName: own.projectName, shared: vote.shared[teamId] ?? null, onBallot: canVote, hasProof: hasProof(own, format.shortEntry) }
         : null,
     entries,
     // A pick taken off the ballot since is dropped, so the page asks for another.
@@ -170,9 +184,11 @@ export async function PUT(request: NextRequest) {
   if (!body.success) return fail(400, "Enter your email and your edit code.")
 
   let participantId: string | null
+  let entryKey: string | null
   if ("key" in body.data) {
     participantId = decodeVoteAccess("vote-link", body.data.key, cohort)
     if (!participantId) return fail(401, "That link has expired or is not complete. Ask for a new one below.", "BAD_LINK")
+    entryKey = (await findBuilderById(cohort, participantId))?.entryKey ?? null
   } else {
     const { email, editCode } = body.data
     if (!(await rateLimit(request, editCodeLimit(cohort, email))).success) {
@@ -185,18 +201,23 @@ export async function PUT(request: NextRequest) {
       return fail(401, "That email and edit code do not match. Use the newest code, or ask for a link by email.")
     }
     participantId = row.id
+    entryKey = row.entryKey
   }
 
   const teamId = context.teams.find((team) => team.memberIds.includes(participantId))?.id ?? null
   const data = await view(context, teamId)
   if (!data.me) return fail(403, "Only builders who sent an entry can vote, and there is none under that email.")
   const response = ok(data)
+  const cookie = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const
   response.cookies.set(VOTE_COOKIE, encodeVoteAccess("vote-session", cohort, participantId), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
+    ...cookie,
     maxAge: VOTE_ACCESS_MAX_AGE_SECONDS,
+  })
+  // Both ways in prove the entry is theirs, so its form opens too, without a
+  // code to look for. The key is not changed: their other phone stays signed in.
+  response.cookies.set(ENTRY_COOKIE, encodeEntrySession(cohort, participantId, entryKey), {
+    ...cookie,
+    maxAge: ENTRY_SESSION_MAX_AGE_SECONDS,
   })
   return response
 }
@@ -225,9 +246,9 @@ export async function POST(request: NextRequest) {
       const fresh = await readLockedRun(tx, runId)
       const vote = extractVote(fresh?.result)
       if (!fresh || !vote) return fail(404, "There is no vote for this event.")
-      const phase = votePhase(vote, new Date())
-      const entered = await enteredTeamIds(runId, tx)
-      if (!entered.includes(teamId)) return fail(403, "Only builders who sent an entry can vote.")
+      const phase = votePhase({ openAt: context.vote.openAt, closeAt: vote.closeAt }, new Date())
+      const entered = await loadEntered(context, tx)
+      if (!entered.some((entry) => entry.teamId === teamId)) return fail(403, "Only builders who sent an entry can vote.")
 
       if (sent.action === "ballot") {
         if (phase !== "open") return fail(403, NOT_OPEN[phase], "NOT_OPEN")

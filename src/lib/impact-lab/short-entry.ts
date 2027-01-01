@@ -16,7 +16,7 @@ import {
   zodSanitizeUrl,
 } from "@/lib/input-sanitization"
 import type { Team } from "@/lib/matching"
-import type { EntryQuestion, ShortEntryFormat } from "./event-format"
+import type { EntryProof, EntryQuestion, ShortEntryFormat } from "./event-format"
 import type { EventRecord } from "./event-store"
 import { extractFrozenTeams } from "./member"
 import { batched } from "./batched"
@@ -33,8 +33,10 @@ export const LINK_MAX = 500
 
 export type EntryAnswers = Record<EntryQuestion["key"], string> & {
   projectName: string
-  link: string | null
-}
+} & ProofLinks
+
+/** Null is an empty field. Undefined is one the sender did not know about, and is left as saved. */
+export type ProofLinks = Partial<Record<EntryProof["key"], string | null>>
 
 /** What the builder sees when they come back to their entry. */
 export interface EntryView extends EntryAnswers {
@@ -73,17 +75,18 @@ export function entrySchema(format: ShortEntryFormat) {
         .refine((v) => v !== "", { message: "This one needs an answer." }),
     ])
   )
+  const link = z
+    .string()
+    .max(LINK_MAX, "That link is too long.")
+    .transform((v) => v.trim())
+    .transform((v) => (v === "" || /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`))
+    .transform((v) => (v === "" ? null : zodSanitizeUrl(v)))
+    .refine((v) => v !== "", { message: "That link does not look right. Leave it empty if you have none." })
+    .optional()
   return z.object({
     projectName: requiredLine(PROJECT_NAME_MAX, "Give your build a name."),
     ...answers,
-    link: z
-      .string()
-      .max(LINK_MAX)
-      .optional()
-      .transform((v) => (v ?? "").trim())
-      .transform((v) => (v === "" || /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`))
-      .transform((v) => (v === "" ? null : zodSanitizeUrl(v)))
-      .refine((v) => v !== "", { message: "That link does not look right. Leave it empty if you have none." }),
+    ...Object.fromEntries(format.proofs.map((proof) => [proof.key, link])),
   }) as unknown as z.ZodType<EntryAnswers>
 }
 
@@ -183,7 +186,7 @@ export async function loadEntry(
     entry: row
       ? {
           projectName: row.projectName,
-          link: row.demoUrl,
+          ...Object.fromEntries(format.proofs.map((proof) => [proof.key, row[proof.field] || null])),
           updatedAt: row.updatedAt.toISOString(),
           ...(Object.fromEntries(format.questions.map((q) => [q.key, row[q.field]])) as Record<
             EntryQuestion["key"],
@@ -364,6 +367,19 @@ function placeBuilder(cohort: string, participantId: string): Promise<SoloPlace 
  */
 export type SaveKey = { held: string | null } | { set: string }
 
+/** The links as columns. `repoUrl` cannot be null there, so an empty one is "". */
+function proofFields(
+  answers: ProofLinks,
+  format: ShortEntryFormat
+): Partial<Record<Exclude<EntryProof["field"], "repoUrl">, string | null>> & { repoUrl?: string } {
+  return Object.fromEntries(
+    format.proofs.flatMap(({ key, field }) => {
+      const value = answers[key]
+      return value === undefined ? [] : [[field, field === "repoUrl" ? (value ?? "") : value]]
+    })
+  )
+}
+
 /**
  * Create or update one builder's entry. Returns null when they could not be
  * placed, and "elsewhere" when the held key is no longer the row's.
@@ -389,7 +405,7 @@ export async function saveEntry(
     const data = {
       ...byField,
       projectName: answers.projectName,
-      demoUrl: answers.link,
+      ...proofFields(answers, format),
       lastEditedByEmail: email,
     }
     let saved: { updatedAt: Date }
@@ -411,7 +427,7 @@ export async function saveEntry(
             teamName: team.teamName,
             track: format.groupLabel,
             description: "",
-            repoUrl: "",
+            repoUrl: data.repoUrl ?? "",
             createdByEmail: email,
           },
           update: data,

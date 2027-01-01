@@ -3,11 +3,11 @@
 import { prisma } from "@/lib/prisma"
 import type { Team } from "@/lib/matching"
 import { readEntrySession } from "./entry-access"
-import { formatForCohort, type EventFormat } from "./event-format"
+import { formatForCohort, type EventFormat, type ShortEntryFormat } from "./event-format"
 import { validCohort } from "./event-lifecycle"
 import { getEventByCohort, type EventRecord } from "./event-store"
 import { extractFrozenTeams } from "./member"
-import { extractVote, type PeerVote } from "./peer-vote"
+import { extractVote, voteOpensAt, type Entered, type PeerVote } from "./peer-vote"
 import { findBuilderById } from "./short-entry"
 import { findTeamFor } from "./submission-state"
 import { readVoteSession } from "./vote-access"
@@ -18,7 +18,9 @@ export interface VoteContext {
   runId: string
   teams: Team[]
   published: boolean
-  /** Null until an organiser sets the times. */
+  /** When entries close. Voting waits for it. */
+  entriesCloseAt: Date | null
+  /** Null until an organiser sets the times. Its `openAt` is when voting can really start. */
   vote: PeerVote | null
 }
 
@@ -32,27 +34,38 @@ export async function loadVoteContext(raw: string | null): Promise<VoteContext |
     prisma.impactLabMatchRun.findFirst({
       where: { cohort, isFinal: true },
       orderBy: { createdAt: "desc" },
-      select: { id: true, result: true, resultsPublishedAt: true },
+      select: { id: true, result: true, resultsPublishedAt: true, submissionsCloseAt: true },
     }),
   ])
   if (!event || !run) return null
+  const vote = extractVote(run.result)
+  const openAt = vote && voteOpensAt(vote, run.submissionsCloseAt)
   return {
     event,
     format: { ...format, peerVote: format.peerVote, shortEntry: format.shortEntry },
     runId: run.id,
     teams: extractFrozenTeams(run.result) ?? [],
     published: run.resultsPublishedAt !== null,
-    vote: extractVote(run.result),
+    entriesCloseAt: run.submissionsCloseAt,
+    vote: vote && openAt ? { ...vote, openAt } : null,
   }
 }
 
-/** Team ids that sent an entry. A builder who only signed in has no row here. */
-export async function enteredTeamIds(
-  runId: string,
+/** Whether a saved entry has any of the event's proof links. */
+export function hasProof(row: Partial<Record<string, unknown>>, format: ShortEntryFormat): boolean {
+  return format.proofs.some((proof) => Boolean(row[proof.field]))
+}
+
+/** Every sent entry. A builder who only signed in has no row here. */
+export async function loadEntered(
+  { runId, format }: Pick<VoteContext, "runId" | "format">,
   client: Pick<typeof prisma, "impactLabSubmission"> = prisma
-): Promise<string[]> {
-  const rows = await client.impactLabSubmission.findMany({ where: { runId }, select: { teamId: true } })
-  return rows.map((row) => row.teamId)
+): Promise<Entered[]> {
+  const rows = await client.impactLabSubmission.findMany({
+    where: { runId },
+    select: { teamId: true, videoUrl: true, demoUrl: true, repoUrl: true, slidesUrl: true },
+  })
+  return rows.map((row) => ({ teamId: row.teamId, hasProof: hasProof(row, format.shortEntry) }))
 }
 
 /**

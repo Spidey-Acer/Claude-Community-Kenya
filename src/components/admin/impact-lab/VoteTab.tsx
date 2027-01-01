@@ -11,7 +11,7 @@ import { Loader2 } from "lucide-react"
 import type { VoteAdminData, VoteAdminRow } from "@/app/api/admin/impact-lab/vote/route"
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog"
 import { EmptyState } from "@/components/admin/ui/EmptyState"
-import { Field } from "@/components/admin/ui/Field"
+import { Field, Toggle } from "@/components/admin/ui/Field"
 import { Panel } from "@/components/admin/ui/Panel"
 import { nairobiWhen } from "@/lib/impact-lab/event-format"
 import { apiGet, apiSend } from "./api"
@@ -28,7 +28,7 @@ const PHASE = { before: "Not open yet", open: "Open", closed: "Closed" } as cons
 
 export function VoteTab({ cohort }: { cohort: string }) {
   const [data, setData] = useState<VoteAdminData | null>(null)
-  const [openAt, setOpenAt] = useState("")
+  const [needsProof, setNeedsProof] = useState(true)
   const [closeAt, setCloseAt] = useState("")
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -39,7 +39,7 @@ export function VoteTab({ cohort }: { cohort: string }) {
 
   const show = useCallback((next: VoteAdminData | null) => {
     setData(next)
-    setOpenAt(toLocalInput(next?.openAt ?? null))
+    setNeedsProof(next?.needsProof ?? true)
     setCloseAt(toLocalInput(next?.closeAt ?? null))
   }, [])
 
@@ -88,7 +88,8 @@ export function VoteTab({ cohort }: { cohort: string }) {
   }
 
   const nameById = new Map(data.rows.map((row) => [row.teamId, row.name]))
-  const onBallot = data.rows.filter((row) => !row.excluded)
+  const onBallot = data.rows.filter((row) => row.onBallot)
+  const noProof = data.rows.filter((row) => !row.hasProof && !row.excluded)
   const waiting = onBallot.filter((row) => !row.voted)
   const hidden = onBallot.filter((row) => row.shared !== true)
   const twins = onBallot.filter((row) => row.sameNameAs.length > 0)
@@ -108,7 +109,12 @@ export function VoteTab({ cohort }: { cohort: string }) {
 
       <Panel title={data.phase ? `Voting: ${PHASE[data.phase]}` : "Voting: not set up"}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Opens" type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} />
+          <p className="lab-note">
+            <strong>Opens:</strong>{" "}
+            {data.entriesCloseAt
+              ? `when entries close, ${nairobiWhen(data.entriesCloseAt)} Nairobi time. Change that in the Submissions tab.`
+              : "when entries close. Set that time first, in the Submissions tab."}
+          </p>
           <Field
             label="Closes"
             type="datetime-local"
@@ -117,17 +123,18 @@ export function VoteTab({ cohort }: { cohort: string }) {
             help={data.closeAt ? `Saved: closes ${nairobiWhen(data.closeAt)}, Nairobi time` : undefined}
           />
         </div>
+        <div className="mt-3">
+          <Toggle label="Only entries with a video or link" checked={needsProof} onChange={setNeedsProof} disabled={busy} />
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
             className="adm-btn"
             data-variant="primary"
-            disabled={busy || !openAt || !closeAt}
-            onClick={() =>
-              void post({ action: "times", openAt: new Date(openAt).toISOString(), closeAt: new Date(closeAt).toISOString() })
-            }
+            disabled={busy || !closeAt || !data.entriesCloseAt}
+            onClick={() => void post({ action: "times", closeAt: new Date(closeAt).toISOString(), needsProof })}
           >
-            Save times
+            Save
           </button>
           {data.phase === "open" && (
             <button type="button" className="adm-btn" disabled={busy} onClick={() => setClosing(true)}>
@@ -168,10 +175,10 @@ export function VoteTab({ cohort }: { cohort: string }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{row.projectName}</p>
                 <p className="lab-note truncate">
-                  {row.name} · {row.excluded ? "left off the vote" : row.voted ? "voted" : "has not voted"}
+                  {row.name} · {row.excluded ? "left off the vote" : !row.onBallot ? "not in the vote: no video or link" : row.voted ? "voted" : "has not voted"}
                 </p>
               </div>
-              {!row.excluded && (
+              {row.onBallot && (
                 <p className="shrink-0 text-right">
                   <span className="font-semibold tabular-nums">{row.points} points</span>
                   <span className="lab-note block tabular-nums">
@@ -196,6 +203,9 @@ export function VoteTab({ cohort }: { cohort: string }) {
       </Panel>
 
       <Panel title="Who to nudge">
+        <p className="lab-note mb-2">
+          <strong>No video or link yet ({noProof.length}):</strong> {noProof.map((row) => row.name).join(", ") || "nobody"}
+        </p>
         <p className="lab-note">
           <strong>Not voted ({waiting.length}):</strong> {waiting.map((row) => row.name).join(", ") || "nobody"}
         </p>

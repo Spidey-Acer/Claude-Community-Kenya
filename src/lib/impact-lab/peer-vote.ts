@@ -29,11 +29,16 @@ export interface PeerVote {
   shared: Record<string, boolean>
   /** Entries an organiser took off the ballot. Their builders cannot vote either. */
   excluded: string[]
+  /** Only entries with a video, link or other proof are voted on. */
+  needsProof: boolean
   /** When each builder was last sent each email, so nobody is mailed twice by a second press. */
   mailed: Record<string, VoteMailed>
 }
 
 export interface VoteMailed {
+  /** Add to your entry, sent while entries are open again. */
+  finish?: string
+  /** Voting is open. */
   invite?: string
   reminder?: string
 }
@@ -61,31 +66,35 @@ export function extractVote(result: unknown): PeerVote | null {
   for (const [id, sent] of Object.entries(isObject(raw.mailed) ? raw.mailed : {})) {
     if (!isObject(sent)) continue
     mailed[id] = {
+      ...(isTime(sent.finish) ? { finish: sent.finish } : {}),
       ...(isTime(sent.invite) ? { invite: sent.invite } : {}),
       ...(isTime(sent.reminder) ? { reminder: sent.reminder } : {}),
     }
   }
-  return { ...emptyVote(), openAt: raw.openAt, closeAt: raw.closeAt, ballots, shared, mailed, excluded: isIds(raw.excluded) ? raw.excluded : [] }
+  return { ...emptyVote(), openAt: raw.openAt, closeAt: raw.closeAt, ballots, shared, mailed, excluded: isIds(raw.excluded) ? raw.excluded : [], needsProof: raw.needsProof !== false }
 }
 
 /** A vote nobody has set the times for. */
 export function emptyVote(): PeerVote {
-  return { openAt: "", closeAt: "", ballots: {}, shared: {}, excluded: [], mailed: {} }
+  return { openAt: "", closeAt: "", ballots: {}, shared: {}, excluded: [], needsProof: true, mailed: {} }
 }
 
 /** How long before the same builder can be reminded again. */
 export const REMINDER_GAP_MS = 3 * 60 * 60 * 1000
 
 /**
- * Who an email goes to. The first one goes once to everybody on the ballot; a
- * reminder goes to those who have not voted, and not twice in a few hours.
+ * Who an email goes to. "finish" goes once to everybody who sent an entry and
+ * was not left off, proof or not; "invite" once to everybody on the ballot; a
+ * reminder to those who have not voted, and not twice in a few hours.
  */
 export function voteMailTargets(
-  kind: "invite" | "reminder",
-  vote: Pick<PeerVote, "ballots" | "mailed">,
-  ballot: readonly string[],
+  kind: "finish" | "invite" | "reminder",
+  vote: Pick<PeerVote, "ballots" | "mailed" | "excluded" | "needsProof">,
+  entered: readonly Entered[],
   now: Date
 ): string[] {
+  if (kind === "finish") return onBallot(entered, { ...vote, needsProof: false }).filter((id) => !vote.mailed[id]?.finish)
+  const ballot = onBallot(entered, vote)
   if (kind === "invite") return ballot.filter((id) => !vote.mailed[id]?.invite)
   return ballot.filter((id) => {
     const last = vote.mailed[id]?.reminder
@@ -98,10 +107,26 @@ export function votePhase(vote: Pick<PeerVote, "openAt" | "closeAt">, now: Date)
   return now.getTime() < Date.parse(vote.openAt) ? "before" : "open"
 }
 
+/** A sent entry. Every answer is required to send one, so only proof is left to ask about. */
+export interface Entered {
+  teamId: string
+  hasProof: boolean
+}
+
 /** Entries that can be voted for, and whose builders can vote. */
-export function onBallot(entered: readonly string[], vote: Pick<PeerVote, "excluded">): string[] {
+export function onBallot(entered: readonly Entered[], vote: Pick<PeerVote, "excluded" | "needsProof">): string[] {
   const out = new Set(vote.excluded)
-  return entered.filter((id) => !out.has(id))
+  return entered.filter((e) => !out.has(e.teamId) && (e.hasProof || !vote.needsProof)).map((e) => e.teamId)
+}
+
+/**
+ * When voting can really start: never while entries can still come in or
+ * change, or early voters would judge a shorter list than late ones. Null
+ * while entries have no closing time at all.
+ */
+export function voteOpensAt(vote: Pick<PeerVote, "openAt">, entriesCloseAt: Date | null): string | null {
+  if (!entriesCloseAt) return null
+  return entriesCloseAt.getTime() > Date.parse(vote.openAt) ? entriesCloseAt.toISOString() : vote.openAt
 }
 
 /** How many picks a full ballot has. Fewer only when there are not enough other entries. */

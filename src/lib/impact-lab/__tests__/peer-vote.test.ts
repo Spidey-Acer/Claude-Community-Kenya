@@ -8,6 +8,7 @@ import {
   tally,
   votePhase,
   voteMailTargets,
+  voteOpensAt,
   voteTie,
   REMINDER_GAP_MS,
   type PeerVote,
@@ -20,11 +21,13 @@ const vote = (ballots: Record<string, string[]>, excluded: string[] = []): PeerV
   openAt,
   closeAt,
   excluded,
+  needsProof: true,
   shared: {},
   mailed: {},
   ballots: Object.fromEntries(Object.entries(ballots).map(([id, picks]) => [id, { picks, at }])),
 })
 const ids = ["a", "b", "c", "d", "e"]
+const proven = (list: string[]) => list.map((teamId) => ({ teamId, hasProof: true }))
 
 describe("extractVote", () => {
   it("is null until both times are set", () => {
@@ -49,6 +52,7 @@ describe("extractVote", () => {
       ballots: { a: { picks: ["b", "c", "d"], at } },
       shared: { a: true, b: false },
       excluded: [],
+      needsProof: true,
       mailed: { a: { invite: at } },
     })
   })
@@ -86,7 +90,24 @@ describe("ballotProblem", () => {
 
   it("refuses someone with no entry, or whose entry was left off", () => {
     expect(problem(["b", "c", "d"], "stranger")).toMatch(/not on the ballot/)
-    expect(problem(["b", "c", "d"], "a", onBallot(ids, { excluded: ["a"] }))).toMatch(/not on the ballot/)
+    expect(problem(["b", "c", "d"], "a", onBallot(proven(ids), { excluded: ["a"], needsProof: true }))).toMatch(/not on the ballot/)
+  })
+})
+
+describe("onBallot", () => {
+  const entered = [{ teamId: "a", hasProof: true }, { teamId: "b", hasProof: false }, { teamId: "c", hasProof: true }]
+  it("takes entries with proof that were not left off, or all of those when proof is not asked for", () => {
+    expect(onBallot(entered, { excluded: ["c"], needsProof: true })).toEqual(["a"])
+    expect(onBallot(entered, { excluded: ["c"], needsProof: false })).toEqual(["a", "b"])
+  })
+})
+
+describe("voteOpensAt", () => {
+  it("waits for entries to close, and never opens while they have no closing time", () => {
+    const later = "2030-01-01T17:00:00.000Z"
+    expect(voteOpensAt({ openAt }, new Date(later))).toBe(later)
+    expect(voteOpensAt({ openAt }, new Date("2029-12-31T00:00:00Z"))).toBe(openAt)
+    expect(voteOpensAt({ openAt }, null)).toBeNull()
   })
 })
 
@@ -115,7 +136,7 @@ describe("tally", () => {
 
   it("counts neither votes for an entry left off nor its builder's ballot", () => {
     const v = vote({ a: ["b", "c", "d"], b: ["c", "d", "a"] }, ["b"])
-    const table = tally(v, onBallot(ids, v), points)
+    const table = tally(v, onBallot(proven(ids), v), points)
     expect(table.map((r) => [r.teamId, r.points])).toEqual([["c", 2], ["d", 1], ["a", 0], ["e", 0]])
   })
 
@@ -145,15 +166,20 @@ describe("sameNameGroups", () => {
 describe("voteMailTargets", () => {
   const now = new Date("2030-01-01T18:00:00.000Z")
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString()
-  const ballot = ["a", "b", "c", "d"]
+  const entered = [...proven(["a", "b", "c", "d"]), { teamId: "e", hasProof: false }]
 
   it("sends the first email once to everyone on the ballot", () => {
     const v = { ...vote({ a: ["b", "c", "d"] }), mailed: { b: { invite: ago(1000) }, c: { reminder: ago(1000) } } }
-    expect(voteMailTargets("invite", v, ballot, now)).toEqual(["a", "c", "d"])
+    expect(voteMailTargets("invite", v, entered, now)).toEqual(["a", "c", "d"])
+  })
+
+  it("asks for more on every entry, with proof or not, but not one left off", () => {
+    const v = { ...vote({}, ["a"]), mailed: { b: { finish: ago(1000) } } }
+    expect(voteMailTargets("finish", v, entered, now)).toEqual(["c", "d", "e"])
   })
 
   it("reminds only those who have not voted, and not again within a few hours", () => {
     const v = { ...vote({ a: ["b", "c", "d"] }), mailed: { b: { reminder: ago(REMINDER_GAP_MS - 1) }, c: { reminder: ago(REMINDER_GAP_MS) } } }
-    expect(voteMailTargets("reminder", v, ballot, now)).toEqual(["c", "d"])
+    expect(voteMailTargets("reminder", v, entered, now)).toEqual(["c", "d"])
   })
 })

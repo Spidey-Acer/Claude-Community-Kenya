@@ -44,8 +44,20 @@ export interface JudgeBriefCopy {
   panelRules: string[]
 }
 
+/** A link that shows the build is real. Stored in columns every submission already has. */
+export interface EntryProof {
+  key: "video" | "link" | "code" | "more"
+  field: "videoUrl" | "demoUrl" | "repoUrl" | "slidesUrl"
+  /** On the entry form. */
+  label: string
+  hint: string
+  /** On the button other builders press to open it. */
+  open: string
+}
+
 export interface ShortEntryFormat {
   questions: readonly EntryQuestion[]
+  proofs: readonly EntryProof[]
   /** The one group every solo entry sits in, shown where a track would be. */
   groupLabel: string
 }
@@ -90,6 +102,36 @@ const DEFAULT_FORMAT: EventFormat = {
 const SEASON_FINALE: EventFormat = {
   shortEntry: {
     groupLabel: "Solo builds",
+    proofs: [
+      {
+        key: "video",
+        field: "videoUrl",
+        label: "A video of it working",
+        hint: "A minute on your phone is enough. YouTube, TikTok or Drive all work. On Drive, let anyone with the link watch.",
+        open: "Watch the video",
+      },
+      {
+        key: "link",
+        field: "demoUrl",
+        label: "A live link",
+        hint: "Where people can try it themselves.",
+        open: "Open the build",
+      },
+      {
+        key: "code",
+        field: "repoUrl",
+        label: "The code",
+        hint: "GitHub or wherever it lives, if you are happy for people to see it.",
+        open: "See the code",
+      },
+      {
+        key: "more",
+        field: "slidesUrl",
+        label: "Anything else that shows it",
+        hint: "Screenshots, slides or a post about it.",
+        open: "See more",
+      },
+    ],
     questions: [
       {
         key: "story",
