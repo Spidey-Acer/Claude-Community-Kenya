@@ -3,7 +3,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
 import { rateLimit, type RateLimitConfig } from "@/lib/rate-limit"
-import { editCodeMatches, encodeEntrySession, ENTRY_COOKIE, ENTRY_SESSION_MAX_AGE_SECONDS } from "@/lib/impact-lab/entry-access"
+import { editCodeMatches, encodeEntrySession, ENTRY_COOKIE, ENTRY_SESSION_MAX_AGE_SECONDS, readEntrySession } from "@/lib/impact-lab/entry-access"
 import { ballotProblem, extractVote, onBallot, picksNeeded, votePhase, type VotePhase } from "@/lib/impact-lab/peer-vote"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 import { findBuilder, findBuilderById, loadEntryRun, retryWhenBusy } from "@/lib/impact-lab/short-entry"
@@ -11,10 +11,11 @@ import {
   decodeVoteAccess,
   encodeVoteAccess,
   orderForVoter,
+  readVoteSession,
   VOTE_ACCESS_MAX_AGE_SECONDS,
   VOTE_COOKIE,
 } from "@/lib/impact-lab/vote-access"
-import { hasProof, loadEntered, loadVoteContext, voterTeamId, type VoteContext } from "@/lib/impact-lab/vote-store"
+import { hasProof, loadEntered, loadVoteContext, setShared, voterTeamId, type VoteContext } from "@/lib/impact-lab/vote-store"
 
 /**
  * The builders' vote, for a phone with no account.
@@ -163,7 +164,26 @@ const ok = (data: VoteView) => NextResponse.json({ success: true, data })
 export async function GET(request: NextRequest) {
   const context = await resolve(request)
   if (context instanceof NextResponse) return context
-  return ok(await view(context, await voterTeamId(context.event.cohort, context.teams)))
+  const { cohort } = context.event
+  const data = await view(context, await voterTeamId(cohort, context.teams))
+  const response = ok(data)
+  // The entry cookie lasts a day and the voting one a week. Without this, "Change
+  // my entry" would open an empty form the day after the link was first used.
+  const linked = data.me ? await readVoteSession(cohort) : null
+  if (linked) {
+    const [held, row] = await Promise.all([readEntrySession(cohort), findBuilderById(cohort, linked)])
+    if (row && (held?.participantId !== row.id || held.entryKey !== row.entryKey)) setEntryCookie(response, cohort, row.id, row.entryKey)
+  }
+  return response
+}
+
+const COOKIE = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const
+
+function setEntryCookie(response: NextResponse, cohort: string, participantId: string, entryKey: string | null) {
+  response.cookies.set(ENTRY_COOKIE, encodeEntrySession(cohort, participantId, entryKey), {
+    ...COOKIE,
+    maxAge: ENTRY_SESSION_MAX_AGE_SECONDS,
+  })
 }
 
 const signInSchema = z.union([
@@ -208,17 +228,13 @@ export async function PUT(request: NextRequest) {
   const data = await view(context, teamId)
   if (!data.me) return fail(403, "Only builders who sent an entry can vote, and there is none under that email.")
   const response = ok(data)
-  const cookie = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const
   response.cookies.set(VOTE_COOKIE, encodeVoteAccess("vote-session", cohort, participantId), {
-    ...cookie,
+    ...COOKIE,
     maxAge: VOTE_ACCESS_MAX_AGE_SECONDS,
   })
   // Both ways in prove the entry is theirs, so its form opens too, without a
   // code to look for. The key is not changed: their other phone stays signed in.
-  response.cookies.set(ENTRY_COOKIE, encodeEntrySession(cohort, participantId, entryKey), {
-    ...cookie,
-    maxAge: ENTRY_SESSION_MAX_AGE_SECONDS,
-  })
+  setEntryCookie(response, cohort, participantId, entryKey)
   return response
 }
 
@@ -239,9 +255,15 @@ export async function POST(request: NextRequest) {
   if (!body.success) return fail(400, "That did not send. Reload the page and try again.")
   const sent = body.data
 
+  if (sent.action === "share") {
+    const refused = await setShared(context, teamId, sent.share)
+    if (refused === "closed") return fail(403, NOT_OPEN.closed, "NOT_OPEN")
+    if (refused) return fail(403, "Only builders who sent an entry can choose this.")
+  }
+
   // Everything is checked again under the lock: an organiser may have closed
   // the vote or taken an entry off it while this phone was open.
-  const refused = await retryWhenBusy(() =>
+  const refused = sent.action === "ballot" && await retryWhenBusy(() =>
     withRunLock(runId, async (tx) => {
       const fresh = await readLockedRun(tx, runId)
       const vote = extractVote(fresh?.result)
@@ -250,17 +272,11 @@ export async function POST(request: NextRequest) {
       const entered = await loadEntered(context, tx)
       if (!entered.some((entry) => entry.teamId === teamId)) return fail(403, "Only builders who sent an entry can vote.")
 
-      if (sent.action === "ballot") {
-        if (phase !== "open") return fail(403, NOT_OPEN[phase], "NOT_OPEN")
-        const ballot = onBallot(entered, vote)
-        const problem = ballotProblem(teamId, sent.picks, ballot, picksNeeded(format.peerVote.points.length, ballot.length))
-        if (problem) return fail(400, problem)
-        vote.ballots[teamId] = { picks: sent.picks, at: new Date().toISOString() }
-      } else {
-        // Taking answers back must always work. Showing them stops with the vote.
-        if (sent.share && phase === "closed") return fail(403, NOT_OPEN.closed, "NOT_OPEN")
-        vote.shared[teamId] = sent.share
-      }
+      if (phase !== "open") return fail(403, NOT_OPEN[phase], "NOT_OPEN")
+      const ballot = onBallot(entered, vote)
+      const problem = ballotProblem(teamId, sent.picks, ballot, picksNeeded(format.peerVote.points.length, ballot.length))
+      if (problem) return fail(400, problem)
+      vote.ballots[teamId] = { picks: sent.picks, at: new Date().toISOString() }
       await writeRunResult(tx, runId, { ...(fresh.result as object), vote })
       return null
     })

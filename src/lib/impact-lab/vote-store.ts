@@ -7,8 +7,9 @@ import { formatForCohort, type EventFormat, type ShortEntryFormat } from "./even
 import { validCohort } from "./event-lifecycle"
 import { getEventByCohort, type EventRecord } from "./event-store"
 import { extractFrozenTeams } from "./member"
-import { extractVote, voteOpensAt, type Entered, type PeerVote } from "./peer-vote"
-import { findBuilderById } from "./short-entry"
+import { extractVote, voteOpensAt, votePhase, type Entered, type PeerVote } from "./peer-vote"
+import { readLockedRun, withRunLock, writeRunResult } from "./run-lock"
+import { findBuilderById, retryWhenBusy } from "./short-entry"
 import { findTeamFor } from "./submission-state"
 import { readVoteSession } from "./vote-access"
 
@@ -80,4 +81,29 @@ export async function voterTeamId(cohort: string, teams: Team[]): Promise<string
   const builder = session ? await findBuilderById(cohort, session.participantId) : null
   if (!builder || builder.entryKey !== session?.entryKey) return null
   return findTeamFor(teams, builder.id)?.teamId ?? null
+}
+
+/**
+ * Record one builder's own answer about who may read their entry. The caller
+ * proves who is asking. Returns why it was refused, or null once it is saved.
+ *
+ * Taking answers back must always work. Showing them stops with the vote.
+ */
+export async function setShared(
+  context: Pick<VoteContext, "runId" | "format">,
+  teamId: string,
+  share: boolean
+): Promise<"no-vote" | "no-entry" | "closed" | null> {
+  return retryWhenBusy(() =>
+    withRunLock(context.runId, async (tx) => {
+      const fresh = await readLockedRun(tx, context.runId)
+      const vote = extractVote(fresh?.result)
+      if (!fresh || !vote) return "no-vote"
+      if (!(await loadEntered(context, tx)).some((entry) => entry.teamId === teamId)) return "no-entry"
+      if (share && votePhase(vote, new Date()) === "closed") return "closed"
+      vote.shared[teamId] = share
+      await writeRunResult(tx, context.runId, { ...(fresh.result as object), vote })
+      return null
+    })
+  )
 }

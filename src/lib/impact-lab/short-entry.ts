@@ -24,6 +24,7 @@ import { readLockedRun, RUN_TRANSACTION, withRunLock, writeRunResult } from "./r
 import { newEntryKey } from "./entry-access"
 import { ensureSoloTeams, type SoloPlace } from "./solo-team"
 import { isResultsSnapshot } from "./results"
+import { extractVote, type PeerVote } from "./peer-vote"
 import { findTeamFor, submissionWindow } from "./submission-state"
 import { nextFreeTeamName } from "./team-names"
 
@@ -108,6 +109,8 @@ export interface EntryRun {
   teams: Team[]
   /** Set once results are published and the announcement named someone. */
   winner: Winner | null
+  /** Set once the builders are to choose the winner among themselves. */
+  vote: PeerVote | null
 }
 
 export interface Winner {
@@ -145,6 +148,7 @@ export async function loadEntryRun(cohort: string): Promise<EntryRun | null> {
     closeAt: run.submissionsCloseAt,
     teams,
     winner: run.resultsPublishedAt ? announcedWinner(run.resultsSnapshot, teams) : null,
+    vote: extractVote(run.result),
   }
 }
 
@@ -169,7 +173,7 @@ export async function loadEntry(
   participantId: string,
   format: ShortEntryFormat,
   run: EntryRun | null
-): Promise<{ name: string; email: string; entry: EntryView | null } | null> {
+): Promise<{ name: string; email: string; entry: EntryView | null; shared: boolean | null } | null> {
   const team = run && findTeamFor(run.teams, participantId)
   const [builder, row] = await Promise.all([
     findBuilderById(cohort, participantId),
@@ -183,6 +187,8 @@ export async function loadEntry(
   return {
     name: builder.name,
     email: builder.email,
+    // Null until they say whether the other builders may read it.
+    shared: (row && run?.vote?.shared[row.teamId]) ?? null,
     entry: row
       ? {
           projectName: row.projectName,

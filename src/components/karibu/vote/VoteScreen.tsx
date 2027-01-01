@@ -15,6 +15,7 @@ import { FormAlert, looksLikeEmail, revealMessage } from "@/components/karibu/au
 import { Button, Field, INPUT, INPUT_INVALID, LINK, NewTabNote, SUBHEAD } from "@/components/karibu/kit";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { nairobiWhen } from "@/lib/impact-lab/event-format";
+import { ShareChoice } from "./ShareChoice";
 
 const PLACES = ["1st", "2nd", "3rd", "4th", "5th"];
 const CARD = "rounded-card border border-sand bg-paper-card p-5 [overflow-wrap:anywhere]";
@@ -209,6 +210,9 @@ export function VoteScreen({ cohort }: { cohort: string }) {
   );
 
   const entryUrl = `/enter/${cohort}`;
+  const choice = (
+    <ShareChoice shared={me.shared} busy={busy !== null} onShare={(share) => void send("share", "POST", { action: "share", share })} />
+  );
 
   // Before the vote, the thing to do is the entry, whether or not it is ready.
   if (view.entriesCloseAt) {
@@ -216,6 +220,7 @@ export function VoteScreen({ cohort }: { cohort: string }) {
       <div className="space-y-8">
         {alert}
         {signOut}
+        {me.shared === null && choice}
         <section className={`${CARD} space-y-3`}>
           <h2 className={SUBHEAD}>{me.hasProof ? `${me.projectName} is ready for the vote` : "Show it working"}</h2>
           <p className={TEXT}>
@@ -228,7 +233,7 @@ export function VoteScreen({ cohort }: { cohort: string }) {
           </p>
           <Button href={entryUrl}>{me.hasProof ? "Change my entry" : "Add to my entry"}</Button>
         </section>
-        <Sharing view={view} busy={busy !== null} onShare={(share) => void send("share", "POST", { action: "share", share })} />
+        {me.shared !== null && choice}
         <section className={`${CARD} space-y-2`}>
           <h2 className={SUBHEAD}>Then you vote</h2>
           <p className={TEXT}>
@@ -263,13 +268,17 @@ export function VoteScreen({ cohort }: { cohort: string }) {
   const choosing = view.phase === "open" && (!view.sentAt || changing || view.picks.length < view.picksNeeded);
   // Said out loud rather than left to be noticed: their vote no longer counts in full.
   const lostPick = view.sentAt !== null && view.picks.length < view.picksNeeded;
+  const hidden = view.entries.filter((entry) => !entry.answers).length;
+  // Asked first, and either answer opens the ballot: a builder who votes and
+  // leaves would otherwise never notice that nobody can read their own entry.
+  const askFirst = choosing && me.shared === null;
 
   return (
     <div className="space-y-8">
       {alert}
       {signOut}
 
-      <Sharing view={view} busy={busy !== null} onShare={(share) => void send("share", "POST", { action: "share", share })} />
+      {choice}
 
       {view.phase === "before" && (
         <section className={`${CARD} space-y-2`}>
@@ -296,11 +305,13 @@ export function VoteScreen({ cohort }: { cohort: string }) {
         </section>
       )}
 
-      {choosing && view.picksNeeded === 0 && (
+      {askFirst && <p className={TEXT}>Answer that first, yes or no, and the builds to vote on open here. Voting closes {closes}.</p>}
+
+      {choosing && !askFirst && view.picksNeeded === 0 && (
         <p className={TEXT}>There is nothing to vote for yet. Check back later.</p>
       )}
 
-      {choosing && view.picksNeeded > 0 && (
+      {choosing && !askFirst && view.picksNeeded > 0 && (
         <section className="space-y-4">
           <div className="space-y-1">
             <h2 className={SUBHEAD}>Pick your top {view.picksNeeded}</h2>
@@ -309,6 +320,12 @@ export function VoteScreen({ cohort }: { cohort: string }) {
               builds in a different order, and yours is left out. Voting closes {closes}. Only the organisers see the totals
               and who has voted.
             </p>
+            {hidden > 0 && (
+              <p className={TEXT}>
+                {hidden} of these {view.entries.length} builds {hidden === 1 ? "shows" : "show"} only a name so far. Their
+                builders can still choose to show more, and you can change your vote until voting closes.
+              </p>
+            )}
             {lostPick && (
               <p className="font-inter text-body font-semibold text-ink">
                 One of your picks is no longer in the vote. Choose another and send your vote again.
@@ -382,7 +399,9 @@ function EntryCard({
           </dl>
         </details>
       ) : (
-        <p className="font-inter text-small text-ink-muted">This builder has not shared their answers.</p>
+        <p className="font-inter text-small text-ink-soft">
+          Only the names show here, because this builder hasn&apos;t chosen to show their answers and links.
+        </p>
       )}
       {entry.links.length > 0 && (
         <div className="flex flex-wrap gap-x-6">
@@ -409,36 +428,6 @@ function EntryCard({
         ))}
       </div>
     </li>
-  );
-}
-
-/** Entries were sent for judges' eyes only, so this is asked before anything is shown, and can be undone. */
-function Sharing({ view, busy, onShare }: { view: VoteView; busy: boolean; onShare: (share: boolean) => void }) {
-  const me = view.me!;
-  if (me.shared === null) {
-    return (
-      <section className="space-y-3 rounded-card border border-clay bg-paper-card p-5 [overflow-wrap:anywhere]">
-        <h2 className={SUBHEAD}>Can the other builders read your answers?</h2>
-        <p className={TEXT}>
-          Until you say yes, only the organisers can read them. The builders are choosing the winner, so this is your
-          call. Yes shows them your answers and your links. No shows only your name and your build&apos;s name.
-        </p>
-        <div className="flex flex-wrap gap-2 *:flex-auto sm:w-fit">
-          <Button disabled={busy} onClick={() => onShare(true)}>Yes, show them</Button>
-          <Button variant="outline" disabled={busy} onClick={() => onShare(false)}>No, keep them private</Button>
-        </div>
-      </section>
-    );
-  }
-  return (
-    <p className={TEXT}>
-      {me.shared
-        ? "The other builders can read your answers and open your links."
-        : "The other builders see your name and your build's name only."}{" "}
-      <button type="button" className={LINK} disabled={busy} onClick={() => onShare(!me.shared)}>
-        {me.shared ? "Make them private" : "Show my answers and links"}
-      </button>
-    </p>
   );
 }
 

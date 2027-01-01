@@ -3,8 +3,35 @@
 import { prisma } from "@/lib/prisma"
 import { APP_URL, voteEmail, type BatchEmailItem, type VoteEmailKind } from "@/lib/email"
 import { nairobiWhen } from "./event-format"
+import type { VoteMailKind } from "./peer-vote"
 import { encodeVoteAccess } from "./vote-access"
 import type { VoteContext } from "./vote-store"
+
+/** What decides which version of an email a builder gets. */
+export interface EntryState {
+  hasProof: boolean
+  /** Whether they have said yes or no to the other builders reading their entry. */
+  answered: boolean
+}
+
+/** Every version of an email that somebody can get, for reading and testing before it goes. */
+export function voteMailVersions(kind: VoteMailKind): { who: string; state: EntryState }[] {
+  const ready = { hasProof: true, answered: true }
+  if (kind === "finish") {
+    return [
+      { who: "No video or link yet", state: { ...ready, hasProof: false } },
+      { who: "Already has a video or link", state: ready },
+    ]
+  }
+  if (kind === "nudge") {
+    return [
+      { who: "In the vote, but hasn't said whether voters can see it", state: { hasProof: true, answered: false } },
+      { who: "No video or link yet", state: { hasProof: false, answered: true } },
+      { who: "Both are missing", state: { hasProof: false, answered: false } },
+    ]
+  }
+  return [{ who: "Everyone it goes to", state: ready }]
+}
 
 type Ready = VoteContext & { vote: NonNullable<VoteContext["vote"]> }
 
@@ -20,7 +47,7 @@ export function buildVoteEmail(
   kind: VoteEmailKind,
   to: string,
   participantId: string | null,
-  hasProof: boolean,
+  { hasProof, answered }: EntryState,
   replyTo?: string
 ): BatchEmailItem {
   const { event, format, vote } = context
@@ -34,6 +61,7 @@ export function buildVoteEmail(
     entriesClose: nairobiDate((context.entriesCloseAt ?? new Date(vote.openAt)).toISOString()),
     voteCloses: nairobiDate(vote.closeAt),
     hasProof,
+    answered,
     replyTo,
   })
 }

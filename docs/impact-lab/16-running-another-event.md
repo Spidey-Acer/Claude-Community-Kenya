@@ -216,11 +216,14 @@ picks a ballot has.
    every voter judges the same list. If entries are already closed, it opens at
    once.
 3. **Emails to the builders**, same tab. "Add to your entry" while entries are
-   open, "Voting is open" once they close, "Reminder" for those who have not
-   voted. Read each one and send yourself a test first. Each goes out only when
+   open, "What is still missing" at least three hours later, "Voting is open"
+   once they close, "Reminder" for those who have not voted. Someone who enters
+   late still gets "Add to your entry": press it again and only they are mailed.
+   Read each one and send yourself a test first. Each goes out only when
    you press, and nobody gets the same one twice by a second press.
 4. The same tab shows totals, who has not voted, ties at the top, who has no
-   video or link, and names that look like one person entered twice. Leave an
+   video or link, names that look like one person entered twice, when each entry
+   was first sent, and links that often open only for their maker. Leave an
    entry off the vote there.
 5. After it closes, the organisers make the final call and announce it through
    the Results tab. The vote publishes nothing by itself.
@@ -230,7 +233,10 @@ An entry is in the vote when it has every answer and at least one video or link
 own build, changeable until voting closes.
 
 Builders sent their entries on the promise that only judges and organisers read
-them, so answers and links stay hidden until each builder agrees on the page.
+them, so answers and links stay hidden until each builder agrees. They are
+asked, with neither answer chosen for them, inside a first entry, at the top of
+a saved one, and on the voting page before they can vote. A no is an answer and
+nobody is asked again.
 
 Everything lives under `vote` in the final run's `result` JSON and in link
 columns every submission already has, so there is no table and no migration. To

@@ -25,6 +25,7 @@ let serverStart: number
 let offline: boolean
 let gets: number
 let posts: Body[]
+let patches: boolean[]
 let written: Body | null
 let held: ((value: Response) => void) | null
 let holdPost: boolean
@@ -57,6 +58,7 @@ beforeEach(() => {
   offline = false
   gets = 0
   posts = []
+  patches = []
   written = null
   held = null
   holdPost = false
@@ -74,7 +76,12 @@ beforeEach(() => {
       if (!holdPost) return reply
       return new Promise<Response>((resolve) => { held = () => resolve(reply) })
     }
-    return json({ success: true, mine: entry() })
+    if (init.method === "PATCH") {
+      const { share } = JSON.parse(String(init.body)) as { share: boolean }
+      patches.push(share)
+      return json({ success: true, shared: share })
+    }
+    return json({ success: true, mine: init.method === "PUT" ? { ...entry(), entry: null } : entry() })
   }))
   box = document.body.appendChild(document.createElement("div"))
   root = createRoot(box)
@@ -90,8 +97,8 @@ afterEach(() => {
 
 const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 
-async function show() {
-  await act(async () => { root.render(createElement(ShortEntryForm, { cohort: COHORT, questions, proofs })) })
+async function show(more: { voted?: boolean; voteOver?: boolean } = {}) {
+  await act(async () => { root.render(createElement(ShortEntryForm, { cohort: COHORT, questions, proofs, ...more })) })
   await wait(50)
 }
 
@@ -457,5 +464,77 @@ describe("small things at the edges", () => {
     await wait(59_952)
     await wait(600_000)
     expect(field("Story")!.readOnly).toBe(false)
+  })
+})
+
+describe("who may read an entry the builders vote on", () => {
+  const open = at(OPEN_AT, 3600)
+  const choice = (label: string) =>
+    [...box.querySelectorAll("label")].find((l) => l.textContent === label)?.querySelector<HTMLInputElement>("input")
+  const firstEntry = async () => {
+    serve(open, { state: "open" })
+    await show({ voted: true })
+    for (const [label, value] of [["Your name", "Amani Test"], ["Your email", "amani@example.com"], ["Event code", "12345678"], ["What is your build", "Tracker"], ["Story", "A"], ["Fix", "B"]]) {
+      await type(label, value)
+    }
+  }
+
+  it("asks inside a first entry, chooses nothing for them, and waits for an answer", async () => {
+    await firstEntry()
+    expect(choice("Yes, show them")!.checked || choice("No, keep them private")!.checked).toBe(false)
+    await press("Send my entry")
+    expect(posts).toHaveLength(0)
+    expect(text()).toContain("Choose yes or no.")
+    await act(async () => { choice("No, keep them private")!.click() })
+    expect(text()).not.toContain("Choose yes or no.")
+    await press("Send my entry")
+    expect(posts).toHaveLength(1)
+    expect(posts[0].share).toBe(false)
+  })
+
+  it("says at the top of a saved entry that it is hidden, and one press saves the answer", async () => {
+    serve(open, { state: "open", mine: { ...entry(), shared: null } })
+    await show({ voted: true })
+    expect(text()).toContain("Your answers and links are hidden from the voters.")
+    await press("Yes, show them")
+    expect(patches).toEqual([true])
+    expect(text()).toContain("The voters can read your answers and open your links.")
+    expect(button("Yes, show them")).toBeUndefined()
+  })
+
+  it("lets a saved entry be changed without an answer, and asks right after", async () => {
+    serve(open, { state: "open", mine: { ...entry(), shared: null } })
+    await show({ voted: true })
+    await type("Story", "better")
+    await press("Save changes")
+    expect(posts).toHaveLength(1)
+    expect("share" in posts[0]).toBe(false)
+    expect(text()).toContain("You are in")
+    expect(button("Yes, show them")).toBeDefined()
+  })
+
+  it("does not ask again after a no, and leaves the way back", async () => {
+    serve(open, { state: "open", mine: { ...entry(), shared: false } })
+    await show({ voted: true })
+    expect(button("Yes, show them")).toBeUndefined()
+    await press("Show my answers and links")
+    expect(patches).toEqual([true])
+  })
+
+  it("still asks once entries are closed, but not once the vote is over, nor on a judged night", async () => {
+    serve(at(CLOSE_AT, 60), { state: "closed", mine: { ...entry(), shared: null } })
+    await show({ voted: true })
+    expect(button("Yes, show them")).toBeDefined()
+    await show({ voted: true, voteOver: true })
+    expect(button("Yes, show them")).toBeUndefined()
+    await show()
+    expect(button("Yes, show them")).toBeUndefined()
+  })
+
+  it("warns about a link that only its maker can open", async () => {
+    serve(open, { state: "open", mine: { ...entry(), shared: true } })
+    await show({ voted: true })
+    await type("A live link", "http://localhost:3000")
+    expect(text()).toContain("works only on your own computer")
   })
 })
