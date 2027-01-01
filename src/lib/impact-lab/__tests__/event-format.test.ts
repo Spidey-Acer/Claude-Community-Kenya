@@ -10,6 +10,7 @@ describe("formatForCohort", () => {
       pitchSeconds: 300,
       pitchSegments: [],
       brief: null,
+      peerVote: null,
     })
   })
 

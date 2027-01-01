@@ -29,13 +29,14 @@ export const ENTRY_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24
 const EDIT_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 const EDIT_CODE_LENGTH = 6
 
-function mac(purpose: string, value: string): Buffer {
+/** Shared with vote-access.ts, which has purposes of its own. */
+export function mac(purpose: string, value: string): Buffer {
   const key = process.env.AUTH_SECRET || process.env.CSRF_SECRET
   if (!key) throw new Error("Entry access is not configured: AUTH_SECRET is not set")
   return createHmac("sha256", key).update(`il-entry:${purpose}:${value}`).digest()
 }
 
-function same(a: string, b: string): boolean {
+export function same(a: string, b: string): boolean {
   const left = Buffer.from(a)
   const right = Buffer.from(b)
   return left.length === right.length && timingSafeEqual(left, right)

@@ -525,6 +525,24 @@ export async function sendPasswordResetEmail(data: {
   })
 }
 
+/** A builder's own way in to their event's vote. Sent only when they ask for it. */
+export async function sendVoteLinkEmail(data: { to: string; eventName: string; voteUrl: string }): Promise<boolean> {
+  const html = `
+    <div style="font-family:monospace;background:#0a0a0a;color:#e0e0e0;padding:24px;border-radius:8px;border:1px solid #00ff41;">
+      <h2 style="color:#00ff41;">Your voting link</h2>
+      <p>Hi there,</p>
+      <p>This link opens the builders' vote for ${esc(data.eventName)}. It is yours alone: whoever opens it votes as you, so please do not forward it.</p>
+      <p style="margin:24px 0;">
+        <a href="${esc(data.voteUrl)}" style="display:inline-block;background:#00ff41;color:#0a0a0a;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;">Open the vote</a>
+      </p>
+      <p style="color:#8a8a8a;font-size:12px;">If the button doesn't work, paste this URL into your browser:<br>${esc(data.voteUrl)}</p>
+      <p style="color:#8a8a8a;font-size:12px;">If you didn't ask for this, you can ignore it. Nothing happens unless the link is opened.</p>
+      <p style="color:#8a8a8a;font-size:12px;">Claude Community Kenya · ${APP_URL}</p>
+    </div>
+  `
+  return sendEmail({ to: data.to, subject: "Your voting link", html })
+}
+
 /**
  * Impact Lab: how to reach your team. Optional backup for the Luma
  * announcement — teams are published to the dashboard, never emailed. The

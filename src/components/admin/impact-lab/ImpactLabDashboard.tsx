@@ -14,6 +14,7 @@ import { CheckInTab } from "./CheckInTab"
 import { LeaderboardTab } from "./LeaderboardTab"
 import { JudgesTab } from "./JudgesTab"
 import { FinalsTab } from "./FinalsTab"
+import { VoteTab } from "./VoteTab"
 import { ResultsTab } from "./ResultsTab"
 import { RubricTab } from "./RubricTab"
 import { EventsTab } from "./EventsTab"
@@ -154,6 +155,7 @@ export function ImpactLabDashboard({ cohort: initialCohort }: { cohort: string }
         {tab === "leaderboard" && <LeaderboardTab cohort={cohort} />}
         {tab === "judges" && <JudgesTab cohort={cohort} />}
         {tab === "finals" && <FinalsTab cohort={cohort} />}
+        {tab === "vote" && <VoteTab cohort={cohort} />}
         {tab === "results" && <ResultsTab cohort={cohort} />}
         {tab === "cards" && <CardsTab cohort={cohort} />}
       </div>

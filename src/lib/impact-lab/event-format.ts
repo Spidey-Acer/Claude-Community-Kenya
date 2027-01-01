@@ -50,6 +50,14 @@ export interface ShortEntryFormat {
   groupLabel: string
 }
 
+/**
+ * Builders choosing the winner among themselves on `/vote/<cohort>`.
+ * `points[0]` goes to a first pick, and there are as many picks as points.
+ */
+export interface PeerVoteFormat {
+  points: readonly number[]
+}
+
 export interface EventFormat {
   /** Set when builders enter on `/enter/<cohort>` with no account. */
   shortEntry: ShortEntryFormat | null
@@ -61,6 +69,8 @@ export interface EventFormat {
   /** Adds up to `pitchSeconds`, or empty for a plain countdown. */
   pitchSegments: readonly PitchSegment[]
   brief: JudgeBriefCopy | null
+  /** Set when this event's builders may vote. An organiser still has to open the vote. */
+  peerVote: PeerVoteFormat | null
 }
 
 const DEFAULT_FORMAT: EventFormat = {
@@ -70,6 +80,7 @@ const DEFAULT_FORMAT: EventFormat = {
   pitchSeconds: 300,
   pitchSegments: [],
   brief: null,
+  peerVote: null,
 }
 
 const SEASON_FINALE: EventFormat = {
@@ -111,6 +122,7 @@ const SEASON_FINALE: EventFormat = {
     ],
   },
   privateEntries: true,
+  peerVote: { points: [3, 2, 1] },
   finalistCount: 15,
   pitchSeconds: 120,
   pitchSegments: [

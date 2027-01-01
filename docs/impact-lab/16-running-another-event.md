@@ -201,3 +201,27 @@ names and build names only. Announcing in the room needs nothing more.
 Pressing **Publish** on the Results tab also puts up a public recap naming the
 winning build and queues an email to every builder, so leave it unless you
 want both.
+
+## When the builders choose the winner
+
+For a night with typed entries where no panel scored, the builders can vote on
+each other's builds at `/vote/<cohort>`. It needs `peerVote` in the cohort's
+format (`src/lib/impact-lab/event-format.ts`); the points there set how many
+picks a ballot has. Close the entries first: a late entry is also a late voter.
+
+1. **Admin → Impact Lab → Finals → Builders' vote**: set when it opens and
+   closes, and save. Until then the page is a 404. Set the opening a little
+   ahead to give builders time to say whether the others may read their answers.
+2. Send builders the page address. Each asks for a link by email (to the address
+   on their entry) or uses their edit code. One ballot each, never for their own
+   build, changeable until it closes.
+3. The same tab shows totals, who has not voted, ties at the top, and names that
+   look like one person entered twice. Leave an entry off the vote there.
+4. After it closes, the organisers make the final call and announce it through
+   the Results tab. The vote publishes nothing by itself.
+
+Builders sent their entries on the promise that only judges and organisers read
+them, so answers and links stay hidden until each builder agrees on the page.
+
+Everything lives under `vote` in the final run's `result` JSON, with no table
+and no migration. To undo a vote, remove that key; nothing else reads it.
