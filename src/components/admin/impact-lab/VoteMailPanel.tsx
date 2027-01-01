@@ -57,21 +57,21 @@ export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: 
       title: "Add to your entry",
       about: "While entries are open again. To everyone who sent one, once, with their own link.",
       count: data.phase === "before" ? data.toFinish : 0,
-      label: `Email ${data.toFinish} builders`,
+      label: data.toFinish === 0 ? "All sent" : `Email ${data.toFinish} builders`,
     },
     {
       kind: "invite",
       title: "Voting is open",
       about: "To everyone in the vote, once, with their own link.",
       count: data.phase === "open" ? data.toInvite : 0,
-      label: `Email ${data.toInvite} builders`,
+      label: data.toInvite === 0 ? "All sent" : `Email ${data.toInvite} builders`,
     },
     {
       kind: "reminder",
       title: "Reminder",
       about: "Only to builders who have not voted, three hours apart at least.",
       count: data.phase === "open" ? data.toRemind : 0,
-      label: `Remind ${data.toRemind} builders`,
+      label: data.toRemind === 0 ? "Nobody to remind" : `Remind ${data.toRemind} builders`,
     },
   ]
 
@@ -89,7 +89,7 @@ export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: 
       <ul className="adm-rows">
         {rows.map((row) => (
           <li key={row.kind} className="lab-row">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 basis-full lg:flex-1 lg:basis-0">
               <p className="font-medium">{row.title}</p>
               <p className="lab-note">{row.about}</p>
             </div>

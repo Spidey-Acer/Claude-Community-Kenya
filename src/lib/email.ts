@@ -558,7 +558,7 @@ export function voteEmail(data: {
   const event = esc(data.eventName)
   const closes = esc(data.voteCloses)
   const privacy =
-    "We told you only the judges and organisers would read your answers, so the other builders can't see them or your links unless you say yes on the page. They do see your name and your build's name."
+    "The other builders can't read your answers or open your links unless you say yes on the page. They do see your name and your build's name."
   const leaveOut = "If you'd rather be left out of the vote, or something doesn't work, reply to this email."
   const copy: Record<
     VoteEmailKind,

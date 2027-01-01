@@ -420,9 +420,8 @@ function Sharing({ view, busy, onShare }: { view: VoteView; busy: boolean; onSha
       <section className="space-y-3 rounded-card border border-clay bg-paper-card p-5 [overflow-wrap:anywhere]">
         <h2 className={SUBHEAD}>Can the other builders read your answers?</h2>
         <p className={TEXT}>
-          When you sent {me.projectName}, we said only the judges and organisers would read it. The builders are choosing
-          now, so it is your call. Yes shows them your answers and your links. No shows only your name and your build&apos;s
-          name.
+          Until you say yes, only the organisers can read them. The builders are choosing the winner, so this is your
+          call. Yes shows them your answers and your links. No shows only your name and your build&apos;s name.
         </p>
         <div className="flex flex-wrap gap-2 *:flex-auto sm:w-fit">
           <Button disabled={busy} onClick={() => onShare(true)}>Yes, show them</Button>
