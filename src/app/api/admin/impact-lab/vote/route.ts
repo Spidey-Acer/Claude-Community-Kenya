@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { withCsrfProtection } from "@/lib/csrf"
+import { EMAIL_TO_ADMIN } from "@/lib/email"
 import { checkApiPermission } from "@/lib/rbac"
 import { getRequestMetadata, logAudit } from "@/lib/audit-log"
-import { extractVote, onBallot, picksNeeded, sameNameGroups, tally, votePhase, voteTie, type PeerVote, type VotePhase } from "@/lib/impact-lab/peer-vote"
+import { emptyVote, extractVote, onBallot, picksNeeded, sameNameGroups, tally, votePhase, voteMailTargets, voteTie, type PeerVote, type VotePhase } from "@/lib/impact-lab/peer-vote"
 import { readLockedRun, withRunLock, writeRunResult } from "@/lib/impact-lab/run-lock"
 import { enteredTeamIds, loadVoteContext, type VoteContext } from "@/lib/impact-lab/vote-store"
 
@@ -44,6 +45,11 @@ export interface VoteAdminData {
   rows: VoteAdminRow[]
   /** Level on the most points. */
   tied: string[]
+  /** How many builders each email would go to if sent now. */
+  toInvite: number
+  toRemind: number
+  /** Where replies go unless the organiser types another address. */
+  replyTo: string
 }
 
 const time = z.iso.datetime({ offset: true })
@@ -66,7 +72,8 @@ async function load({ event, format, runId, teams, vote }: VoteContext): Promise
   const nameById = new Map(teams.map((team) => [team.id, team.name]))
   const entries = submissions.map((s) => ({ ...s, name: nameById.get(s.teamId) ?? "No longer in this event" }))
   const { points } = format.peerVote
-  const current: PeerVote = vote ?? { openAt: "", closeAt: "", ballots: {}, shared: {}, excluded: [] }
+  const now = new Date()
+  const current: PeerVote = vote ?? emptyVote()
   const ballot = onBallot(entries.map((e) => e.teamId), current)
   const table = tally(current, ballot, points)
   const standing = new Map(table.map((row) => [row.teamId, row]))
@@ -75,7 +82,7 @@ async function load({ event, format, runId, teams, vote }: VoteContext): Promise
 
   return {
     eventStatus: event.status,
-    phase: vote ? votePhase(vote, new Date()) : null,
+    phase: vote ? votePhase(vote, now) : null,
     openAt: vote?.openAt ?? null,
     closeAt: vote?.closeAt ?? null,
     points,
@@ -98,6 +105,9 @@ async function load({ event, format, runId, teams, vote }: VoteContext): Promise
       }))
       .sort((a, b) => (place.get(a.teamId) ?? Infinity) - (place.get(b.teamId) ?? Infinity) || 0),
     tied: voteTie(table),
+    toInvite: voteMailTargets("invite", current, ballot, now).length,
+    toRemind: voteMailTargets("reminder", current, ballot, now).length,
+    replyTo: EMAIL_TO_ADMIN,
   }
 }
 
@@ -130,7 +140,7 @@ export async function POST(request: NextRequest) {
     const fresh = await readLockedRun(tx, runId)
     const vote = extractVote(fresh?.result)
     if (!fresh || (!vote && body.action !== "times")) return fail(409, "Set the times first.")
-    const next: PeerVote = vote ?? { openAt: "", closeAt: "", ballots: {}, shared: {}, excluded: [] }
+    const next: PeerVote = vote ?? emptyVote()
     if (body.action === "times") {
       next.openAt = new Date(body.openAt).toISOString()
       next.closeAt = new Date(body.closeAt).toISOString()

@@ -272,7 +272,8 @@ export function VoteScreen({ cohort }: { cohort: string }) {
             <h2 className={SUBHEAD}>Pick your top {view.picksNeeded}</h2>
             <p className={TEXT}>
               {view.points.slice(0, view.picksNeeded).map((n, i) => `${PLACES[i]} gets ${n}`).join(", ")}. Everyone sees the
-              builds in a different order, and yours is left out. Voting closes {closes}.
+              builds in a different order, and yours is left out. Voting closes {closes}. Only the organisers see the totals
+              and who has voted.
             </p>
             {lostPick && (
               <p className="font-inter text-body font-semibold text-ink">

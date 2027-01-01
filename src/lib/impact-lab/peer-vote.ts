@@ -29,6 +29,13 @@ export interface PeerVote {
   shared: Record<string, boolean>
   /** Entries an organiser took off the ballot. Their builders cannot vote either. */
   excluded: string[]
+  /** When each builder was last sent each email, so nobody is mailed twice by a second press. */
+  mailed: Record<string, VoteMailed>
+}
+
+export interface VoteMailed {
+  invite?: string
+  reminder?: string
 }
 
 export type VotePhase = "before" | "open" | "closed"
@@ -50,7 +57,40 @@ export function extractVote(result: unknown): PeerVote | null {
   const shared = Object.fromEntries(
     Object.entries(isObject(raw.shared) ? raw.shared : {}).filter((e): e is [string, boolean] => typeof e[1] === "boolean")
   )
-  return { openAt: raw.openAt, closeAt: raw.closeAt, ballots, shared, excluded: isIds(raw.excluded) ? raw.excluded : [] }
+  const mailed: Record<string, VoteMailed> = {}
+  for (const [id, sent] of Object.entries(isObject(raw.mailed) ? raw.mailed : {})) {
+    if (!isObject(sent)) continue
+    mailed[id] = {
+      ...(isTime(sent.invite) ? { invite: sent.invite } : {}),
+      ...(isTime(sent.reminder) ? { reminder: sent.reminder } : {}),
+    }
+  }
+  return { ...emptyVote(), openAt: raw.openAt, closeAt: raw.closeAt, ballots, shared, mailed, excluded: isIds(raw.excluded) ? raw.excluded : [] }
+}
+
+/** A vote nobody has set the times for. */
+export function emptyVote(): PeerVote {
+  return { openAt: "", closeAt: "", ballots: {}, shared: {}, excluded: [], mailed: {} }
+}
+
+/** How long before the same builder can be reminded again. */
+export const REMINDER_GAP_MS = 3 * 60 * 60 * 1000
+
+/**
+ * Who an email goes to. The first one goes once to everybody on the ballot; a
+ * reminder goes to those who have not voted, and not twice in a few hours.
+ */
+export function voteMailTargets(
+  kind: "invite" | "reminder",
+  vote: Pick<PeerVote, "ballots" | "mailed">,
+  ballot: readonly string[],
+  now: Date
+): string[] {
+  if (kind === "invite") return ballot.filter((id) => !vote.mailed[id]?.invite)
+  return ballot.filter((id) => {
+    const last = vote.mailed[id]?.reminder
+    return !vote.ballots[id] && (!last || now.getTime() - Date.parse(last) >= REMINDER_GAP_MS)
+  })
 }
 
 export function votePhase(vote: Pick<PeerVote, "openAt" | "closeAt">, now: Date): VotePhase {

@@ -7,7 +7,9 @@ import {
   sameNameGroups,
   tally,
   votePhase,
+  voteMailTargets,
   voteTie,
+  REMINDER_GAP_MS,
   type PeerVote,
 } from "../peer-vote"
 
@@ -19,6 +21,7 @@ const vote = (ballots: Record<string, string[]>, excluded: string[] = []): PeerV
   closeAt,
   excluded,
   shared: {},
+  mailed: {},
   ballots: Object.fromEntries(Object.entries(ballots).map(([id, picks]) => [id, { picks, at }])),
 })
 const ids = ["a", "b", "c", "d", "e"]
@@ -38,6 +41,7 @@ describe("extractVote", () => {
       ballots: { a: { picks: ["b", "c", "d"], at }, b: { picks: "c", at }, c: null },
       shared: { a: true, b: false, c: "yes" },
       excluded: "a",
+      mailed: { a: { invite: at, reminder: "later" }, b: "yes" },
     }
     expect(extractVote({ vote: stored })).toEqual({
       openAt,
@@ -45,6 +49,7 @@ describe("extractVote", () => {
       ballots: { a: { picks: ["b", "c", "d"], at } },
       shared: { a: true, b: false },
       excluded: [],
+      mailed: { a: { invite: at } },
     })
   })
 })
@@ -134,5 +139,21 @@ describe("sameNameGroups", () => {
     const named = (names: string[]) => names.map((name, i) => ({ teamId: String(i), name }))
     expect(sameNameGroups(named(["Made Up", "up  MADE", "Madé Up", "Made Up 2", "Made Other", "Made"]))).toEqual([["0", "1", "2", "3"]])
     expect(sameNameGroups(named(["", "  "]))).toEqual([])
+  })
+})
+
+describe("voteMailTargets", () => {
+  const now = new Date("2030-01-01T18:00:00.000Z")
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString()
+  const ballot = ["a", "b", "c", "d"]
+
+  it("sends the first email once to everyone on the ballot", () => {
+    const v = { ...vote({ a: ["b", "c", "d"] }), mailed: { b: { invite: ago(1000) }, c: { reminder: ago(1000) } } }
+    expect(voteMailTargets("invite", v, ballot, now)).toEqual(["a", "c", "d"])
+  })
+
+  it("reminds only those who have not voted, and not again within a few hours", () => {
+    const v = { ...vote({ a: ["b", "c", "d"] }), mailed: { b: { reminder: ago(REMINDER_GAP_MS - 1) }, c: { reminder: ago(REMINDER_GAP_MS) } } }
+    expect(voteMailTargets("reminder", v, ballot, now)).toEqual(["c", "d"])
   })
 })

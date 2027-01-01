@@ -1,11 +1,11 @@
 import { after, NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { withCsrfProtection } from "@/lib/csrf"
-import { APP_URL, sendVoteLinkEmail } from "@/lib/email"
+import { sendEmail } from "@/lib/email"
 import { rateLimit, RateLimits } from "@/lib/rate-limit"
 import { votePhase } from "@/lib/impact-lab/peer-vote"
 import { findBuilder } from "@/lib/impact-lab/short-entry"
-import { encodeVoteAccess } from "@/lib/impact-lab/vote-access"
+import { buildVoteEmail } from "@/lib/impact-lab/vote-mail"
 import { enteredTeamIds, loadVoteContext } from "@/lib/impact-lab/vote-store"
 
 const bodySchema = z.object({
@@ -21,8 +21,7 @@ function fail(status: number, error: string): NextResponse {
  *
  * The answer is the same whether or not the address has an entry, in words and
  * in time (the lookup and the send run after it), so this cannot be used to
- * learn who entered. The key travels after the `#`, which browsers never send,
- * so it stays out of server logs and a mail scanner opening it uses nothing up.
+ * learn who entered.
  */
 export async function POST(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
@@ -37,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (!body.success) return fail(400, "Enter an email address like you@example.com.")
 
   const { email } = body.data
-  const { event, runId, teams } = context
+  const { event, runId, teams, vote } = context
   const perEmail = await rateLimit(request, {
     ...RateLimits.PASSWORD_RESET_EMAIL,
     name: "impact-lab-vote-link-email",
@@ -53,12 +52,7 @@ export async function POST(request: NextRequest) {
       const participantId = await findBuilder(event.cohort, email)
       const team = participantId ? teams.find((t) => t.memberIds.includes(participantId)) : undefined
       if (!participantId || !team || !(await enteredTeamIds(runId)).includes(team.id)) return
-      const key = encodeVoteAccess("vote-link", event.cohort, participantId)
-      const sent = await sendVoteLinkEmail({
-        to: email,
-        eventName: `${event.titleLead} ${event.titleAccent}`.trim(),
-        voteUrl: `${APP_URL}/vote/${event.cohort}#key=${key}`,
-      })
+      const sent = await sendEmail(buildVoteEmail({ ...context, vote }, "link", email, participantId))
       if (!sent) console.error(`[vote-link] not sent for participant ${participantId}`)
     } catch (error) {
       console.error("[vote-link] failed", error)

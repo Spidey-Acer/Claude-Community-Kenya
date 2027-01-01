@@ -56,6 +56,10 @@ export interface ShortEntryFormat {
  */
 export interface PeerVoteFormat {
   points: readonly number[]
+  /** Large figure on the page and its emails. */
+  mark: string
+  title: string
+  lead: string
 }
 
 export interface EventFormat {
@@ -122,7 +126,12 @@ const SEASON_FINALE: EventFormat = {
     ],
   },
   privateEntries: true,
-  peerVote: { points: [3, 2, 1] },
+  peerVote: {
+    points: [3, 2, 1],
+    mark: "2027",
+    title: "You pick the winner.",
+    lead: "We didn't get to the judging on the night, so the builders choose. Pick the three builds you would take into 2027.",
+  },
   finalistCount: 15,
   pitchSeconds: 120,
   pitchSegments: [

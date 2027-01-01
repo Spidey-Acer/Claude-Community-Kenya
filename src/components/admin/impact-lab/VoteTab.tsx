@@ -15,6 +15,7 @@ import { Field } from "@/components/admin/ui/Field"
 import { Panel } from "@/components/admin/ui/Panel"
 import { nairobiWhen } from "@/lib/impact-lab/event-format"
 import { apiGet, apiSend } from "./api"
+import { VoteMailPanel } from "./VoteMailPanel"
 
 /** ISO to what a datetime-local input shows, in this computer's time zone. */
 function toLocalInput(iso: string | null): string {
@@ -144,6 +145,10 @@ export function VoteTab({ cohort }: { cohort: string }) {
         </div>
         {pageHidden && <p className="lab-warn mt-3">Builders cannot open the page while this event is a draft or archived.</p>}
       </Panel>
+
+      {data.phase && data.phase !== "closed" && !pageHidden && (
+        <VoteMailPanel cohort={cohort} data={data} onSent={() => void load()} />
+      )}
 
       <Panel title={`Result so far: ${data.ballotsIn} of ${data.ballotSize} builders voted`} flush>
         {data.tied.length > 0 && (
