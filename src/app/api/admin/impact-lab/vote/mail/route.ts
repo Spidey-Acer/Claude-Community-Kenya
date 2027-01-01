@@ -104,15 +104,12 @@ export async function POST(request: NextRequest) {
   // they can still ask the page for their link.
   const at = new Date()
   const entered = await loadEntered(context)
-  // Each builder's own answer as it was when they were picked, so the version matches the reason.
-  const answered = new Set<string>()
   const teamIds = await withRunLock(context.runId, async (tx) => {
     const fresh = await readLockedRun(tx, context.runId)
     const vote = extractVote(fresh?.result)
     if (!fresh || !vote) return []
     const targets = voteMailTargets(kind, vote, entered, at)
     if (targets.length === 0) return []
-    for (const id of targets) if (vote.shared[id] !== undefined) answered.add(id)
     for (const id of targets) vote.mailed[id] = { ...vote.mailed[id], [kind]: at.toISOString() }
     await writeRunResult(tx, context.runId, { ...(fresh.result as object), vote })
     return targets
@@ -127,7 +124,7 @@ export async function POST(request: NextRequest) {
   const proven = new Set(entered.filter((entry) => entry.hasProof || proofOptional).map((entry) => entry.teamId))
   const results = await sendEmailBatchTracked(
     people.map(({ teamId, participantId, email }) =>
-      buildVoteEmail(context, kind, email, participantId, { hasProof: proven.has(teamId), answered: answered.has(teamId) }, replyTo)
+      buildVoteEmail(context, kind, email, participantId, { hasProof: proven.has(teamId) }, replyTo)
     )
   )
   const reached = new Set(people.filter((_, i) => results[i]?.ok).map((person) => person.teamId))

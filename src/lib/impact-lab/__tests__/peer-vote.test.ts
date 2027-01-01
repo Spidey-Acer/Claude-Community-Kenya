@@ -10,7 +10,7 @@ import {
   voteMailTargets,
   voteOpensAt,
   voteTie,
-  REMINDER_GAP_MS,
+  NUDGE_GAP_MS,
   type PeerVote,
 } from "../peer-vote"
 
@@ -179,23 +179,28 @@ describe("voteMailTargets", () => {
   })
 
   it("nudges once whoever still has something missing, hours after their first email", () => {
-    const due = { finish: ago(REMINDER_GAP_MS) }
-    const mailed = { a: due, b: due, c: { finish: ago(REMINDER_GAP_MS - 1) }, e: due }
+    const due = { finish: ago(NUDGE_GAP_MS) }
+    const mailed = { a: due, b: due, c: { finish: ago(NUDGE_GAP_MS - 1) }, e: due }
     const v = { ...vote({}), shared: { a: true }, mailed }
-    // a has done both, c only just heard, d never had the first email, which has to come before this.
-    expect(voteMailTargets("nudge", v, entered, now)).toEqual(["b", "e"])
-    expect(voteMailTargets("nudge", { ...v, mailed: { ...mailed, b: { ...due, nudge: ago(1) } } }, entered, now)).toEqual(["e"])
+    // a has done both, c only just heard, d entered after the first email went and needs only this one.
+    expect(voteMailTargets("nudge", v, entered, now)).toEqual(["b", "d", "e"])
+    expect(voteMailTargets("nudge", { ...v, mailed: { ...mailed, b: { ...due, nudge: ago(1) } } }, entered, now)).toEqual(["d", "e"])
+  })
+
+  it("never asks for the same things again in the first email after a nudge", () => {
+    const v = { ...vote({}), mailed: { a: { nudge: ago(1000) }, b: { finish: ago(1000) } } }
+    expect(voteMailTargets("finish", v, entered, now)).toEqual(["c", "d", "e"])
   })
 
   it("takes a no for an answer", () => {
-    const due = { finish: ago(REMINDER_GAP_MS) }
-    const v = { ...vote({}), shared: { a: false, e: false }, mailed: { a: due, e: due } }
+    const due = { finish: ago(NUDGE_GAP_MS) }
+    const v = { ...vote({}), shared: { a: false, b: false, c: false, d: false, e: false }, mailed: { a: due, e: due } }
     expect(voteMailTargets("nudge", v, entered, now)).toEqual(["e"])
     expect(voteMailTargets("nudge", { ...v, needsProof: false }, entered, now)).toEqual([])
   })
 
-  it("reminds only those who have not voted, and not again within a few hours", () => {
-    const v = { ...vote({ a: ["b", "c", "d"] }), mailed: { b: { reminder: ago(REMINDER_GAP_MS - 1) }, c: { reminder: ago(REMINDER_GAP_MS) } } }
-    expect(voteMailTargets("reminder", v, entered, now)).toEqual(["c", "d"])
+  it("reminds only those who have not voted, and only ever once", () => {
+    const v = { ...vote({ a: ["b", "c", "d"] }), mailed: { b: { reminder: ago(1) }, c: { reminder: ago(10 * NUDGE_GAP_MS) } } }
+    expect(voteMailTargets("reminder", v, entered, now)).toEqual(["d"])
   })
 })

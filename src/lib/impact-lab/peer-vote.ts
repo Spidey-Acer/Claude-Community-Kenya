@@ -82,8 +82,8 @@ export function emptyVote(): PeerVote {
   return { openAt: "", closeAt: "", ballots: {}, shared: {}, excluded: [], needsProof: true, mailed: {} }
 }
 
-/** How long before the same builder can be reminded again, or nudged after their first email. */
-export const REMINDER_GAP_MS = 3 * 60 * 60 * 1000
+/** How long a builder has to act on their first email before they are nudged. */
+export const NUDGE_GAP_MS = 3 * 60 * 60 * 1000
 
 /**
  * What a builder still has to do before the vote. Someone who said no to
@@ -96,11 +96,12 @@ export function missingFrom(entry: Entered, vote: Pick<PeerVote, "shared" | "nee
 export type VoteMailKind = "finish" | "nudge" | "invite" | "reminder"
 
 /**
- * Who an email goes to. "finish" goes once to everybody who sent an entry and
- * was not left off, proof or not; "nudge" once to those who had that email a
- * few hours ago and still have something missing; "invite" once to everybody
- * on the ballot; a reminder to those who have not voted, and not twice in a
- * few hours.
+ * Who an email goes to, and nobody gets the same one twice. "finish" goes to
+ * everybody who sent an entry and was not left off, proof or not; "nudge" to
+ * those with something missing, a few hours after "finish" or without it: who
+ * entered after that one went needs only the nudge, so "finish" skips whoever
+ * had it. "invite" goes to everybody on the ballot, and a reminder to those of
+ * them who have not voted.
  */
 export function voteMailTargets(
   kind: VoteMailKind,
@@ -109,21 +110,19 @@ export function voteMailTargets(
   now: Date
 ): string[] {
   const everyone = onBallot(entered, { ...vote, needsProof: false })
-  if (kind === "finish") return everyone.filter((id) => !vote.mailed[id]?.finish)
+  if (kind === "finish") return everyone.filter((id) => !vote.mailed[id]?.finish && !vote.mailed[id]?.nudge)
   if (kind === "nudge") {
     const byId = new Map(entered.map((entry) => [entry.teamId, entry]))
     return everyone.filter((id) => {
       const { finish, nudge } = vote.mailed[id] ?? {}
       const missing = missingFrom(byId.get(id)!, vote)
-      return finish && !nudge && now.getTime() - Date.parse(finish) >= REMINDER_GAP_MS && (missing.answer || missing.proof)
+      const settled = !finish || now.getTime() - Date.parse(finish) >= NUDGE_GAP_MS
+      return !nudge && settled && (missing.answer || missing.proof)
     })
   }
   const ballot = onBallot(entered, vote)
   if (kind === "invite") return ballot.filter((id) => !vote.mailed[id]?.invite)
-  return ballot.filter((id) => {
-    const last = vote.mailed[id]?.reminder
-    return !vote.ballots[id] && (!last || now.getTime() - Date.parse(last) >= REMINDER_GAP_MS)
-  })
+  return ballot.filter((id) => !vote.ballots[id] && !vote.mailed[id]?.reminder)
 }
 
 export function votePhase(vote: Pick<PeerVote, "openAt" | "closeAt">, now: Date): VotePhase {
