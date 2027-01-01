@@ -243,6 +243,9 @@ export function ShortEntryForm({
       blind.current.clear();
       const offered = adopted ?? draft;
       const own = reply.signedInAs ? draftForAccount(offered, reply.signedInAs) : offered;
+      // Someone else's draft on this phone: left where it is, never laid over this entry.
+      const typedBy = own.email?.trim().toLowerCase();
+      const theirs = Boolean(reply.mine && typedBy && typedBy !== reply.mine.email.toLowerCase());
       if (own !== offered) keep(null);
       else if (adopted) keep(adopted);
       // A draft on the phone is newer than the saved entry: it is cleared on
@@ -253,10 +256,10 @@ export function ShortEntryForm({
         const unkept = reopeningRef.current ? ["eventCode", "email", "editCode"] : ["eventCode", ...(reply.mine ? [] : ["name", "email"])];
         for (const key of unkept) {
           // Beside an adopted draft, a name or half an email from an older draft is someone else's.
-          const theirs = own === offered && (!adopted || key === "eventCode" || typedBlind.has(key));
-          if (theirs && current[key] !== undefined) typed[key] = current[key];
+          const fromHere = own === offered && (!adopted || key === "eventCode" || typedBlind.has(key));
+          if (fromHere && current[key] !== undefined) typed[key] = current[key];
         }
-        return { ...(reply.mine ? entryValues(reply.mine) : {}), ...own, ...typed };
+        return { ...(reply.mine ? entryValues(reply.mine) : {}), ...(theirs ? {} : own), ...typed };
       });
       return true;
     } catch {
@@ -416,8 +419,11 @@ export function ShortEntryForm({
         setMine(signedIn.mine ?? null);
         setAccount(Boolean(signedIn.account));
       }
-      const saved = await send("POST", asksShare ? { ...values, share } : values);
+      // Whose entry this page shows: another window may have opened someone else's since.
+      const actingAs = mine ? mine.email : values.email;
+      const saved = await send("POST", { ...values, ...(asksShare ? { share } : {}), actingAs });
       if (!accept(saved) || !saved.mine) return;
+      setShare(null);
       changes.current += 1;
       setShown(null);
       setElsewhere(false);
@@ -462,7 +468,7 @@ export function ShortEntryForm({
 
   function chooseShare(next: boolean) {
     void run(async () => {
-      const reply = await send("PATCH", { share: next });
+      const reply = await send("PATCH", { share: next, actingAs: mine?.email });
       if (!accept(reply)) return;
       changes.current += 1;
       setMine((current) => current && { ...current, shared: next });

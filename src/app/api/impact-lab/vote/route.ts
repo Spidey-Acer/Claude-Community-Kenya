@@ -11,7 +11,7 @@ import {
   decodeVoteAccess,
   encodeVoteAccess,
   orderForVoter,
-  readVoteSession,
+  readLinkedSession,
   VOTE_ACCESS_MAX_AGE_SECONDS,
   VOTE_COOKIE,
 } from "@/lib/impact-lab/vote-access"
@@ -169,10 +169,12 @@ export async function GET(request: NextRequest) {
   const response = ok(data)
   // The entry cookie lasts a day and the voting one a week. Without this, "Change
   // my entry" would open an empty form the day after the link was first used.
-  const linked = data.me ? await readVoteSession(cohort) : null
-  if (linked) {
-    const [held, row] = await Promise.all([readEntrySession(cohort), findBuilderById(cohort, linked)])
-    if (row && (held?.participantId !== row.id || held.entryKey !== row.entryKey)) setEntryCookie(response, cohort, row.id, row.entryKey)
+  // Never in place of another builder's entry open on the same phone.
+  const linked = data.me ? await readLinkedSession(cohort) : null
+  const held = linked ? await readEntrySession(cohort) : null
+  if (linked && (!held || held.participantId === linked)) {
+    const row = await findBuilderById(cohort, linked)
+    if (row && held?.entryKey !== row.entryKey) setEntryCookie(response, cohort, row.id, row.entryKey)
   }
   return response
 }
@@ -228,7 +230,7 @@ export async function PUT(request: NextRequest) {
   const data = await view(context, teamId)
   if (!data.me) return fail(403, "Only builders who sent an entry can vote, and there is none under that email.")
   const response = ok(data)
-  response.cookies.set(VOTE_COOKIE, encodeVoteAccess("vote-session", cohort, participantId), {
+  response.cookies.set(VOTE_COOKIE, encodeVoteAccess("key" in body.data ? "vote-session-by-link" : "vote-session", cohort, participantId), {
     ...COOKIE,
     maxAge: VOTE_ACCESS_MAX_AGE_SECONDS,
   })

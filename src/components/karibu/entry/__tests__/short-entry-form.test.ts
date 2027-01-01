@@ -531,6 +531,16 @@ describe("who may read an entry the builders vote on", () => {
     expect(button("Yes, show them")).toBeUndefined()
   })
 
+  it("never lays another builder's draft over the entry a link opened", async () => {
+    window.localStorage.setItem(DRAFT, JSON.stringify({ email: "other@example.com", story: "private words", savedAt: "1" }))
+    serve(open, { state: "open", mine: { ...entry(), shared: true } })
+    await show({ voted: true })
+    expect(field("Story")!.value).toBe("A")
+    expect(window.localStorage.getItem(DRAFT)).toContain("private words")
+    await press("Save changes")
+    expect(posts[0].actingAs).toBe("amani@example.com")
+  })
+
   it("warns about a link that only its maker can open", async () => {
     serve(open, { state: "open", mine: { ...entry(), shared: true } })
     await show({ voted: true })

@@ -16,7 +16,7 @@ import { loadGuestStatus } from "@/lib/guest/guest-status"
 import { prisma } from "@/lib/prisma"
 import { formatForCohort, type ShortEntryFormat } from "@/lib/impact-lab/event-format"
 import { validCohort } from "@/lib/impact-lab/event-lifecycle"
-import { readVoteSession } from "@/lib/impact-lab/vote-access"
+import { readLinkedSession, VOTE_COOKIE } from "@/lib/impact-lab/vote-access"
 import { loadVoteContext, setShared } from "@/lib/impact-lab/vote-store"
 import { getEventByCohort, type EventRecord } from "@/lib/impact-lab/event-store"
 import { findTeamFor } from "@/lib/impact-lab/submission-state"
@@ -158,10 +158,25 @@ async function signedInAccount(event: EventRecord): Promise<Account | null> {
 async function actingAccount(event: EventRecord): Promise<Account | null> {
   const account = await signedInAccount(event)
   if (!account) return null
-  const linked = await readVoteSession(event.cohort)
-  if (!linked || (await readEntrySession(event.cohort))?.participantId !== linked) return account
+  const linked = await readLinkedSession(event.cohort)
+  const held = linked ? await readEntrySession(event.cohort) : null
+  if (!linked || held?.participantId !== linked) return account
   const row = await findBuilderById(event.cohort, linked)
-  return !row || row.email.toLowerCase() === account.email ? account : null
+  return !row || row.entryKey !== held.entryKey || row.email.toLowerCase() === account.email ? account : null
+}
+
+/**
+ * Whose entry the page was showing when they pressed, when it says. Another
+ * window of the same browser can have signed someone else in since, and then
+ * neither an answer nor a save may land on that other person's entry.
+ */
+const actingSchema = z.object({ actingAs: z.string().max(254).transform((v) => v.trim().toLowerCase()) })
+
+function shownSomeoneElse(body: unknown, email: string): NextResponse | null {
+  const shown = actingSchema.safeParse(body)
+  return shown.success && shown.data.actingAs !== email.toLowerCase()
+    ? fail(409, "This browser has since opened another builder's entry. Nothing was saved. Reload the page to see whose it is.", { code: "ANOTHER_ENTRY" })
+    : null
 }
 
 /** The row this phone's cookie names. `staleId` instead when its key has since changed. */
@@ -250,6 +265,8 @@ export async function POST(request: NextRequest) {
   }
 
   const sent: unknown = await request.json().catch(() => null)
+  const mixedUp = shownSomeoneElse(sent, owned ? owned.account.email : cookie!.builder!.email)
+  if (mixedUp) return mixedUp
   const answers = entrySchema(format).safeParse(sent)
   if (!answers.success) {
     return fail(400, "Check the fields marked below.", { fields: fieldErrors(answers.error) })
@@ -326,14 +343,17 @@ export async function PATCH(request: NextRequest) {
   const resolved = await resolveContext(request)
   if (!resolved.ok) return resolved.response
   const { event, format, run } = resolved.context
-  const body = shareSchema.safeParse(await request.json().catch(() => null))
+  const sent: unknown = await request.json().catch(() => null)
+  const body = shareSchema.safeParse(sent)
   if (!body.success) return fail(400, "That did not save. Reload the page and try again.")
 
   const account = await actingAccount(event)
   const owned = await accountEntry(event.cohort, account, format, run)
-  const id = owned ? owned.id : (await cookieBuilder(event.cohort, account)).builder?.id
+  const builder = owned ? { id: owned.id, email: owned.account.email } : (await cookieBuilder(event.cohort, account)).builder
+  const mixedUp = builder && shownSomeoneElse(sent, builder.email)
+  if (mixedUp) return mixedUp
   const context = await loadVoteContext(event.cohort)
-  const team = id && context ? findTeamFor(context.teams, id) : null
+  const team = builder?.id && context ? findTeamFor(context.teams, builder.id) : null
   if (!context || !team) return fail(401, "Open your entry first.", { code: "SIGNED_OUT" })
   const refused = await setShared(context, team.teamId, body.data.share)
   if (refused === "closed") return fail(403, "Voting is closed, so this can no longer be shown.")
@@ -465,6 +485,7 @@ export async function DELETE(request: NextRequest) {
   const csrfError = withCsrfProtection(request)
   if (csrfError) return csrfError
   const response = NextResponse.json({ success: true })
-  response.cookies.set(ENTRY_COOKIE, "", { path: "/", maxAge: 0 })
+  // The voting cookie too, or the voting page would sign the same builder straight back in.
+  for (const name of [ENTRY_COOKIE, VOTE_COOKIE]) response.cookies.set(name, "", { path: "/", maxAge: 0 })
   return response
 }

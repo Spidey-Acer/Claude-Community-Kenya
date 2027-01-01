@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }))
 
+import { cookies } from "next/headers"
+import { readLinkedSession, readVoteSession } from "../vote-access"
 import { decodeVoteAccess, encodeVoteAccess, orderForVoter, VOTE_ACCESS_MAX_AGE_SECONDS } from "../vote-access"
 
 const cohort = "test-event-2030-01"
@@ -29,6 +31,18 @@ describe("vote access values", () => {
     for (const bad of [`${forged}.${signature}`, key().slice(0, -3), forged, "", ".", undefined]) {
       expect(decodeVoteAccess("vote-link", bad, cohort, now)).toBeNull()
     }
+  })
+})
+
+describe("the voting cookie", () => {
+  const holding = (kind: "vote-session" | "vote-session-by-link") =>
+    vi.mocked(cookies).mockResolvedValue({ get: () => ({ value: encodeVoteAccess(kind, cohort, "person-1") }) } as never)
+
+  it("votes however it was made, but only an emailed link may reopen an entry", async () => {
+    holding("vote-session-by-link")
+    expect([await readVoteSession(cohort), await readLinkedSession(cohort)]).toEqual(["person-1", "person-1"])
+    holding("vote-session")
+    expect([await readVoteSession(cohort), await readLinkedSession(cohort)]).toEqual(["person-1", null])
   })
 })
 

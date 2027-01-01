@@ -94,7 +94,8 @@ export async function POST(request: NextRequest) {
   }
   if (phase === "closed") return fail(409, "Voting is closed.")
   const beforeVoting = kind === "finish" || kind === "nudge"
-  if (beforeVoting && phase === "open") return fail(409, "Entries are closed, so nobody can add to one.")
+  const entriesOpen = context.event.status === "LIVE" && context.entriesCloseAt !== null && context.entriesCloseAt > new Date()
+  if (beforeVoting && !entriesOpen) return fail(409, "Entries are closed, so nobody can add to one.")
   if (!beforeVoting && phase === "before") return fail(409, "Voting is not open yet.")
 
   // Marked as sent before sending, under the lock, so a second press while the
