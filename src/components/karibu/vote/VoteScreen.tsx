@@ -290,9 +290,14 @@ export function VoteScreen({ cohort }: { cohort: string }) {
             className="fixed inset-x-0 bottom-[calc(var(--spacing-tabs)+env(safe-area-inset-bottom))] z-30 border-t border-sand bg-paper px-5 py-3 lg:sticky lg:bottom-0 lg:px-0"
           >
             <div className="mx-auto flex max-w-[1180px] items-center gap-3">
-              <p role="status" className="min-w-0 flex-1 font-inter text-small text-ink-soft lg:text-body">
-                {full ? "Ready to send" : `${picks.filter(Boolean).length} of ${view.picksNeeded} picked`}
-              </p>
+              <div role="status" className="min-w-0 flex-1 font-inter text-small text-ink-soft">
+                {/* Named here because the picks scroll away on a long list. */}
+                {picks.map((id, i) => (
+                  <p key={PLACES[i]} className="truncate">
+                    <span className="font-semibold text-ink">{PLACES[i]}</span> {nameOf(id) ?? "not picked"}
+                  </p>
+                ))}
+              </div>
               {changing && (
                 <Button variant="quiet" disabled={busy !== null} onClick={() => { setChanging(false); void load(true); }}>
                   Keep

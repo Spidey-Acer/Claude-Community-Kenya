@@ -25,7 +25,9 @@ const entries: VoteEntry[] = BUILDS.map((projectName, i) => ({
 
 export function VoteDemo() {
   const [ready, setReady] = useState(false);
+  const [phone, setPhone] = useState(false);
   useEffect(() => {
+    queueMicrotask(() => setPhone(window.location.search === "?phone"));
     const real = window.fetch;
     let signedIn = false;
     let shared: boolean | null = null;
@@ -61,11 +63,12 @@ export function VoteDemo() {
       }
       return Response.json({ success: true, data: view() });
     };
-    setReady(true);
+    queueMicrotask(() => setReady(true));
     return () => {
       window.fetch = real;
     };
   }, []);
+  if (phone) return <iframe title="Phone size" src="/vote/demo" width={390} height={780} className="border border-sand" />;
   return (
     <>
       <p className="mb-6 font-inter text-small text-ink-muted">To get in here, press Use my edit code instead and type any email and code.</p>
