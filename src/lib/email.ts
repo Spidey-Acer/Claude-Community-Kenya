@@ -560,9 +560,20 @@ export function voteEmail(data: {
   const privacy =
     "The other builders can't read your answers or open your links unless you say yes on the page. They do see your name and your build's name."
   const leaveOut = "If you'd rather be left out of the vote, or something doesn't work, reply to this email."
+  // In the exact words of the vote page's and the entry form's own buttons and
+  // fields, so nobody has to guess which one is meant. A test holds them together.
+  const whereToPutIt =
+    "A minute filmed on your phone is enough, on YouTube, TikTok or Drive. On Drive, let anyone with the link watch."
+  const finishSteps = [
+    `Press <strong>Open my entry</strong>, then <strong>${data.hasProof ? "Change my entry" : "Add to my entry"}</strong>.`,
+    data.hasProof
+      ? `If you have a video, paste its link under <strong>A video of it working</strong>. ${whereToPutIt}`
+      : `Paste a link under <strong>A video of it working</strong> or <strong>A live link</strong>. ${whereToPutIt}`,
+    "Press <strong>Save changes</strong>, then <strong>Choose who sees it</strong>. Voters can read your answers and open your links only if you pick <strong>Yes, show them</strong>.",
+  ]
   const copy: Record<
     VoteEmailKind,
-    { subject: string; title: string; button: string; before: string[]; after: string[] }
+    { subject: string; title: string; button: string; before: string[]; steps?: string[]; after: string[] }
   > = {
     finish: {
       subject: `Add to your ${data.eventName} entry, then vote`,
@@ -572,9 +583,10 @@ export function voteEmail(data: {
         "We didn't get to the judging on the night, so no winner has been picked yet. You get more time on your entry, then the builders choose the winner.",
         data.hasProof
           ? "Your entry already has a link, so it will be in the vote. A short video of it working helps people judge it."
-          : "Your entry needs at least one thing that shows it working before it can be in the vote. A one minute video on your phone is enough, or a live link.",
+          : "Your entry needs at least one video or link that shows it working before it can be in the vote.",
         `Entries close ${esc(data.entriesClose)}. Voting starts then and closes ${closes}.`,
       ],
+      steps: finishSteps,
       after: [privacy, leaveOut],
     },
     invite: {
@@ -604,9 +616,15 @@ export function voteEmail(data: {
       after: ["If you didn't ask for this, you can ignore it."],
     },
   }
-  const { subject, title, button, before, after } = copy[data.kind]
+  const { subject, title, button, before, steps, after } = copy[data.kind]
   const p = (text: string) =>
     `<p style="margin:0 0 16px;color:${DARK.text};font-family:${BODY_FONT};font-size:16px;line-height:1.55;">${text}</p>`
+  const stepList = steps
+    ? `
+        <ol style="margin:0 0 16px;padding-left:24px;color:${DARK.text};font-family:${BODY_FONT};font-size:16px;line-height:1.55;">
+          ${steps.map((step) => `<li style="margin:0 0 10px;">${step}</li>`).join("\n          ")}
+        </ol>`
+    : ""
   const html = `
 <meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${DARK.bg}" style="background-color:${DARK.bg};">
@@ -616,7 +634,7 @@ export function voteEmail(data: {
         <p style="margin:0;color:${DARK.orange};font-family:${DISPLAY_FONT};font-size:56px;line-height:1;font-weight:600;">${esc(data.mark)}</p>
         <p style="margin:8px 0 24px;color:${DARK.muted};font-family:${BODY_FONT};font-size:14px;">${esc(data.eventName)}</p>
         <h1 style="margin:0 0 16px;color:${DARK.text};font-family:${DISPLAY_FONT};font-size:28px;line-height:1.2;font-weight:600;">${title}</h1>
-        ${before.map(p).join("\n        ")}
+        ${before.map(p).join("\n        ")}${stepList}
         <p style="margin:24px 0;"><a href="${esc(data.voteUrl)}" style="display:inline-block;background-color:${DARK.orange};color:${DARK.ink};font-family:${BODY_FONT};font-size:16px;font-weight:700;text-decoration:none;padding:14px 24px;border-radius:8px;">${button}</a></p>
         ${after.map(p).join("\n        ")}
         <p style="margin:0;color:${DARK.muted};font-family:${BODY_FONT};font-size:13px;line-height:1.5;">This link opens your entry and votes as you, so please don't forward it. If the button doesn't work, open this address:<br><a href="${esc(data.voteUrl)}" style="color:${DARK.orange};word-break:break-all;">${esc(data.voteUrl)}</a></p>
