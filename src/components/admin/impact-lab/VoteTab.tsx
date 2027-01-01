@@ -177,8 +177,9 @@ export function VoteTab({ cohort }: { cohort: string }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{row.projectName}</p>
                 <p className="lab-note truncate">
-                  {row.name} · {row.excluded ? "left off the vote" : !row.onBallot ? "not in the vote: no video or link" : row.voted ? "voted" : "has not voted"} · first sent {nairobiWhen(row.firstSentAt, new Date(0))}
+                  {row.name} · {row.excluded ? "left off the vote" : !row.onBallot ? "not in the vote: no video or link" : row.voted ? "voted" : "has not voted"}
                 </p>
+                <p className="lab-note">First sent {nairobiWhen(row.firstSentAt, new Date(0))}</p>
               </div>
               {row.onBallot && (
                 <p className="shrink-0 text-right">
@@ -218,7 +219,7 @@ export function VoteTab({ cohort }: { cohort: string }) {
       </Panel>
 
       {toCheck.length > 0 && (
-        <Panel title={`Links to try yourself (${toCheck.length} builders)`}>
+        <Panel title={`Links to try yourself (${toCheck.length})`}>
           <p className="lab-note mb-2">
             These kinds of link often open only for the person who made them. Open each in a private window. If it asks you to
             sign in, voters cannot open it either.

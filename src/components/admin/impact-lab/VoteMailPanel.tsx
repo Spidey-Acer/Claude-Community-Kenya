@@ -14,6 +14,8 @@ import { Panel } from "@/components/admin/ui/Panel"
 import type { VoteMailKind as Kind } from "@/lib/impact-lab/peer-vote"
 import { apiGet, apiSend } from "./api"
 
+const builders = (n: number) => `${n} ${n === 1 ? "builder" : "builders"}`
+
 export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: VoteAdminData; onSent: () => void }) {
   const [replyTo, setReplyTo] = useState(data.replyTo)
   const [preview, setPreview] = useState<VoteMailPreview[]>([])
@@ -57,7 +59,7 @@ export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: 
       title: "Add to your entry",
       about: "While entries are open again. To everyone who sent one, once, with their own link.",
       count: data.phase === "before" ? data.toFinish : 0,
-      label: data.toFinish === 0 ? "All sent" : `Email ${data.toFinish} builders`,
+      label: data.toFinish === 0 ? "All sent" : `Email ${builders(data.toFinish)}`,
     },
     {
       kind: "nudge",
@@ -65,21 +67,21 @@ export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: 
       about:
         "Once, before voting opens, to builders who haven't said whether voters can see their entry, or have no video or link. Each gets the version that fits. Three hours after \"Add to your entry\" at least.",
       count: data.phase === "before" ? data.toNudge : 0,
-      label: data.toNudge === 0 ? "Nobody due" : `Email ${data.toNudge} builders`,
+      label: data.toNudge === 0 ? "Nobody due" : `Email ${builders(data.toNudge)}`,
     },
     {
       kind: "invite",
       title: "Voting is open",
       about: "To everyone in the vote, once, with their own link.",
       count: data.phase === "open" ? data.toInvite : 0,
-      label: data.toInvite === 0 ? "All sent" : `Email ${data.toInvite} builders`,
+      label: data.toInvite === 0 ? "All sent" : `Email ${builders(data.toInvite)}`,
     },
     {
       kind: "reminder",
       title: "Reminder",
       about: "Only to builders who have not voted, three hours apart at least.",
       count: data.phase === "open" ? data.toRemind : 0,
-      label: data.toRemind === 0 ? "Nobody to remind" : `Remind ${data.toRemind} builders`,
+      label: data.toRemind === 0 ? "Nobody to remind" : `Remind ${builders(data.toRemind)}`,
     },
   ]
 
