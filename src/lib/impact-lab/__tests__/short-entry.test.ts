@@ -9,8 +9,9 @@ const schema = entrySchema(formatForCohort(SEASON_FINALE_COHORT).shortEntry as S
 const good = { projectName: "Shamba diary", story: "I forget.", fix: "It reminds me.", workflow: "I asked.", works: "The list." }
 
 describe("entrySchema", () => {
-  it("accepts an entry with no link", () => {
-    expect(schema.parse(good)).toEqual({ ...good, link: null })
+  it("accepts an entry with no links, and tells an emptied link from one not sent", () => {
+    expect(schema.parse(good)).toEqual(good)
+    expect(schema.parse({ ...good, video: " ", link: "" })).toEqual({ ...good, video: null, link: null })
   })
 
   it("names every field that needs an answer", () => {

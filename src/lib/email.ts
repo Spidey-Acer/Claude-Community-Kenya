@@ -39,7 +39,7 @@ function getResend(): Resend {
 const EMAIL_FROM = process.env.EMAIL_FROM || "noreply@claudekenya.org"
 const EMAIL_FROM_NAME =
   process.env.EMAIL_FROM_NAME || "Claude Community Kenya"
-const EMAIL_TO_ADMIN =
+export const EMAIL_TO_ADMIN =
   process.env.EMAIL_TO_ADMIN || "claudecommunitykenya@gmail.com"
 export const APP_URL = process.env.NEXTAUTH_URL || "https://www.claudekenya.org"
 
@@ -125,6 +125,8 @@ export interface BatchEmailItem {
   to: string
   subject: string
   html: string
+  /** Where a reply goes, when it should reach a person rather than the no-reply sender. */
+  replyTo?: string
 }
 
 /**
@@ -213,6 +215,7 @@ export async function sendEmailBatchTracked(
           subject: item.subject,
           html: item.html,
           text: stripHtml(item.html),
+          ...(item.replyTo ? { replyTo: item.replyTo } : {}),
         }))
       )
       const message = error ? error.message : undefined
@@ -523,6 +526,106 @@ export async function sendPasswordResetEmail(data: {
     subject: "Reset your CCK password",
     html,
   })
+}
+
+/**
+ * What a vote email is for: adding to an entry while entries are open again,
+ * voting being open, a nudge to someone who has not voted, or a link they
+ * asked for.
+ */
+export type VoteEmailKind = "finish" | "invite" | "reminder" | "link"
+
+/**
+ * The builders' vote emails, in the Season Finale's dark and orange. The link
+ * signs in whoever opens it, so every version says not to forward it. The
+ * address is written out as well: some mail apps hide buttons, and the plain
+ * text part has no links of its own.
+ */
+export function voteEmail(data: {
+  kind: VoteEmailKind
+  to: string
+  eventName: string
+  /** Large figure at the top, such as the year being built for. */
+  mark: string
+  voteUrl: string
+  /** Said after a verb, such as "on Sunday 3 January at 8 PM". */
+  entriesClose: string
+  voteCloses: string
+  /** Whether their entry already has a video or link. */
+  hasProof: boolean
+  replyTo?: string
+}): BatchEmailItem {
+  const event = esc(data.eventName)
+  const closes = esc(data.voteCloses)
+  const privacy =
+    "The other builders can't read your answers or open your links unless you say yes on the page. They do see your name and your build's name."
+  const leaveOut = "If you'd rather be left out of the vote, or something doesn't work, reply to this email."
+  const copy: Record<
+    VoteEmailKind,
+    { subject: string; title: string; button: string; before: string[]; after: string[] }
+  > = {
+    finish: {
+      subject: `Add to your ${data.eventName} entry, then vote`,
+      title: "Round two is open.",
+      button: "Open my entry",
+      before: [
+        "We didn't get to the judging on the night, so no winner has been picked yet. You get more time on your entry, then the builders choose the winner.",
+        data.hasProof
+          ? "Your entry already has a link, so it will be in the vote. A short video of it working helps people judge it."
+          : "Your entry needs at least one thing that shows it working before it can be in the vote. A one minute video on your phone is enough, or a live link.",
+        `Entries close ${esc(data.entriesClose)}. Voting starts then and closes ${closes}.`,
+      ],
+      after: [privacy, leaveOut],
+    },
+    invite: {
+      subject: `Voting is open: you choose the ${data.eventName} winner`,
+      title: "Your turn to judge.",
+      button: "Open my vote",
+      before: [
+        "Entries are closed and the builders are choosing the winner. Open your link and pick your top three. You can't vote for your own build.",
+        `You can change your picks until voting closes ${closes}.`,
+      ],
+      after: [privacy, leaveOut],
+    },
+    reminder: {
+      subject: `You haven't voted yet: ${data.eventName}`,
+      title: "Your vote is still missing.",
+      button: "Open my vote",
+      before: [
+        `The builders are choosing the ${event} winner and we don't have your top three yet. Voting closes ${closes}.`,
+      ],
+      after: ["If something doesn't work, reply to this email."],
+    },
+    link: {
+      subject: `Your ${data.eventName} link`,
+      title: "Here is your link.",
+      button: "Open my page",
+      before: [`It opens your ${event} entry and your vote. Voting closes ${closes}.`],
+      after: ["If you didn't ask for this, you can ignore it."],
+    },
+  }
+  const { subject, title, button, before, after } = copy[data.kind]
+  const p = (text: string) =>
+    `<p style="margin:0 0 16px;color:${DARK.text};font-family:${BODY_FONT};font-size:16px;line-height:1.55;">${text}</p>`
+  const html = `
+<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${DARK.bg}" style="background-color:${DARK.bg};">
+  <tr><td align="center" style="padding:24px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${DARK.card}" style="max-width:560px;background-color:${DARK.card};border:1px solid ${DARK.hairline};border-top:4px solid ${DARK.orange};border-radius:12px;">
+      <tr><td style="padding:28px 24px;">
+        <p style="margin:0;color:${DARK.orange};font-family:${DISPLAY_FONT};font-size:56px;line-height:1;font-weight:600;">${esc(data.mark)}</p>
+        <p style="margin:8px 0 24px;color:${DARK.muted};font-family:${BODY_FONT};font-size:14px;">${esc(data.eventName)}</p>
+        <h1 style="margin:0 0 16px;color:${DARK.text};font-family:${DISPLAY_FONT};font-size:28px;line-height:1.2;font-weight:600;">${title}</h1>
+        ${before.map(p).join("\n        ")}
+        <p style="margin:24px 0;"><a href="${esc(data.voteUrl)}" style="display:inline-block;background-color:${DARK.orange};color:${DARK.ink};font-family:${BODY_FONT};font-size:16px;font-weight:700;text-decoration:none;padding:14px 24px;border-radius:8px;">${button}</a></p>
+        ${after.map(p).join("\n        ")}
+        <p style="margin:0;color:${DARK.muted};font-family:${BODY_FONT};font-size:13px;line-height:1.5;">This link opens your entry and votes as you, so please don't forward it. If the button doesn't work, open this address:<br><a href="${esc(data.voteUrl)}" style="color:${DARK.orange};word-break:break-all;">${esc(data.voteUrl)}</a></p>
+        <p style="margin:20px 0 0;color:${DARK.muted};font-family:${BODY_FONT};font-size:13px;">Claude Community Kenya</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>`
+  return { to: data.to, subject, html, replyTo: data.replyTo }
 }
 
 /**

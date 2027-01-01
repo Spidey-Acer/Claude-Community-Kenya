@@ -44,10 +44,34 @@ export interface JudgeBriefCopy {
   panelRules: string[]
 }
 
+/** A link that shows the build is real. Stored in columns every submission already has. */
+export interface EntryProof {
+  key: "video" | "link" | "code" | "more"
+  field: "videoUrl" | "demoUrl" | "repoUrl" | "slidesUrl"
+  /** On the entry form. */
+  label: string
+  hint: string
+  /** On the button other builders press to open it. */
+  open: string
+}
+
 export interface ShortEntryFormat {
   questions: readonly EntryQuestion[]
+  proofs: readonly EntryProof[]
   /** The one group every solo entry sits in, shown where a track would be. */
   groupLabel: string
+}
+
+/**
+ * Builders choosing the winner among themselves on `/vote/<cohort>`.
+ * `points[0]` goes to a first pick, and there are as many picks as points.
+ */
+export interface PeerVoteFormat {
+  points: readonly number[]
+  /** Large figure on the page and its emails. */
+  mark: string
+  title: string
+  lead: string
 }
 
 export interface EventFormat {
@@ -61,6 +85,8 @@ export interface EventFormat {
   /** Adds up to `pitchSeconds`, or empty for a plain countdown. */
   pitchSegments: readonly PitchSegment[]
   brief: JudgeBriefCopy | null
+  /** Set when this event's builders may vote. An organiser still has to open the vote. */
+  peerVote: PeerVoteFormat | null
 }
 
 const DEFAULT_FORMAT: EventFormat = {
@@ -70,11 +96,42 @@ const DEFAULT_FORMAT: EventFormat = {
   pitchSeconds: 300,
   pitchSegments: [],
   brief: null,
+  peerVote: null,
 }
 
 const SEASON_FINALE: EventFormat = {
   shortEntry: {
     groupLabel: "Solo builds",
+    proofs: [
+      {
+        key: "video",
+        field: "videoUrl",
+        label: "A video of it working",
+        hint: "A minute on your phone is enough. YouTube, TikTok or Drive all work. On Drive, let anyone with the link watch.",
+        open: "Watch the video",
+      },
+      {
+        key: "link",
+        field: "demoUrl",
+        label: "A live link",
+        hint: "Where people can try it themselves.",
+        open: "Open the build",
+      },
+      {
+        key: "code",
+        field: "repoUrl",
+        label: "The code",
+        hint: "GitHub or wherever it lives, if you are happy for people to see it.",
+        open: "See the code",
+      },
+      {
+        key: "more",
+        field: "slidesUrl",
+        label: "Anything else that shows it",
+        hint: "Screenshots, slides or a post about it.",
+        open: "See more",
+      },
+    ],
     questions: [
       {
         key: "story",
@@ -111,6 +168,12 @@ const SEASON_FINALE: EventFormat = {
     ],
   },
   privateEntries: true,
+  peerVote: {
+    points: [3, 2, 1],
+    mark: "2027",
+    title: "You pick the winner.",
+    lead: "We didn't get to the judging on the night, so the builders choose. Pick the three builds you would take into 2027.",
+  },
   finalistCount: 15,
   pitchSeconds: 120,
   pitchSegments: [

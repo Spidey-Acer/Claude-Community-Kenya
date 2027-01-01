@@ -16,7 +16,7 @@ vi.mock("@/auth", () => ({
   auth: vi.fn(async () => (session.userId ? { user: { id: session.userId } } : null)),
 }))
 vi.mock("@/lib/prisma", () => ({
-  prisma: { user: { updateMany: vi.fn() } },
+  prisma: { user: { updateMany: vi.fn(), findUnique: vi.fn() } },
 }))
 
 import { prisma } from "@/lib/prisma"
@@ -52,6 +52,14 @@ beforeEach(() => {
     row.emailConfirmedAt = data.emailConfirmedAt
     return { count: 1 }
   }) as never)
+  // u1 is the row above; u2 is another account, already confirmed.
+  vi.mocked(prisma.user.findUnique).mockImplementation((async ({ where }: {
+    where: { id?: string; emailVerificationToken?: string }
+  }) => {
+    if (where.id === "u2") return { active: true, emailConfirmedAt: new Date() }
+    if (where.id === "u1" || where.emailVerificationToken === row.token) return { id: "u1", ...row }
+    return null
+  }) as never)
 })
 
 describe("POST /api/verify-email", () => {
@@ -83,9 +91,18 @@ describe("POST /api/verify-email", () => {
     expect(row.token).toBe(STORED)
   })
 
-  it("works once, even for two requests at the same moment", async () => {
+  it("answers a second tap or a refresh as confirmed, without confirming twice", async () => {
     const results = await Promise.all([POST(verify(RAW_TOKEN)), POST(verify(RAW_TOKEN))])
-    expect(results.map((r) => r.status).sort()).toEqual([200, 400])
+    const confirmedAt = row.emailConfirmedAt
+    results.push(await POST(verify(RAW_TOKEN)))
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200])
+    expect(row.emailConfirmedAt).toBe(confirmedAt)
+  })
+
+  it("refuses an older link while a newer one is waiting", async () => {
+    row.token = createHash("sha256").update("c".repeat(64)).digest("hex")
+    expect((await POST(verify(RAW_TOKEN))).status).toBe(400)
+    expect(row.emailConfirmedAt).toBeNull()
   })
 
   it.each([

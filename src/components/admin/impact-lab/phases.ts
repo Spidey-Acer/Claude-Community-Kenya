@@ -35,7 +35,14 @@ export const PHASES: { key: PhaseKey; label: string; tabs: { key: Tab; label: st
       { key: "judges", label: "Judges" },
     ],
   },
-  { key: "finals", label: "Finals", tabs: [{ key: "finals", label: "Finals" }] },
+  {
+    key: "finals",
+    label: "Finals",
+    tabs: [
+      { key: "finals", label: "Shortlist" },
+      { key: "vote", label: "Builders' vote" },
+    ],
+  },
   {
     key: "after",
     label: "After",

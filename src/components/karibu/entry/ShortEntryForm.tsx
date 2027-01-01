@@ -16,7 +16,11 @@ import { Button, Field, INPUT, INPUT_INVALID, SUBHEAD } from "@/components/karib
 import { csrfHeaders } from "@/lib/csrf-client";
 import { nextChange, phaseAt, serverNow, type EntryClock } from "./entry-clock";
 import { ANSWER_KEYS, draftForAccount, draftOverSaved } from "@/lib/impact-lab/entry-draft";
-import { nairobiTime, nairobiWhen, type EntryQuestion } from "@/lib/impact-lab/event-format";
+import { nairobiTime, nairobiWhen, type EntryProof, type EntryQuestion } from "@/lib/impact-lab/event-format";
+
+/** The same, once the builders choose the winner among themselves. */
+export const VOTED_ENTRY_PRIVACY =
+  "The builders choose the winner. Your name and your build's name are in the vote. The other builders read your answers and open your links only if you say yes after you save. Share only what you are comfortable with.";
 
 /** Said beside the form and right above the button, in the same words. */
 export const SHORT_ENTRY_PRIVACY =
@@ -30,7 +34,7 @@ interface Mine {
   name: string;
   email: string;
   editCode: string;
-  entry: (Record<EntryQuestion["key"], string> & { projectName: string; link: string | null; updatedAt: string }) | null;
+  entry: (Record<EntryQuestion["key"], string> & Partial<Record<EntryProof["key"], string | null>> & { projectName: string; updatedAt: string }) | null;
 }
 
 interface Reply {
@@ -85,8 +89,9 @@ function restore(key: string): Values {
 
 function entryValues(mine: Mine): Values {
   if (!mine.entry) return {};
-  const { projectName, story, fix, workflow, works, link } = mine.entry;
-  return { projectName, story, fix, workflow, works, link: link ?? "" };
+  return Object.fromEntries(
+    Object.entries(mine.entry).flatMap(([key, value]) => (key === "updatedAt" ? [] : [[key, value ?? ""]])),
+  );
 }
 
 /** At the closing minute the whole room saves at once; without this people reload and wait again. */
@@ -127,7 +132,18 @@ function Unsent({ answers }: { answers: { key: string; label: string; text: stri
   );
 }
 
-export function ShortEntryForm({ cohort, questions }: { cohort: string; questions: readonly EntryQuestion[] }) {
+export function ShortEntryForm({
+  cohort,
+  questions,
+  proofs,
+  voted = false,
+}: {
+  cohort: string;
+  questions: readonly EntryQuestion[];
+  proofs: readonly EntryProof[];
+  /** The builders vote on the entries, so an entry needs proof and its builder a say in who reads it. */
+  voted?: boolean;
+}) {
   const url = `/api/impact-lab/entry?cohort=${encodeURIComponent(cohort)}`;
   const draftKey = `cck.entry.${cohort}`;
 
@@ -362,7 +378,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
     if (!mine) {
       if (!values.name?.trim()) missing.name = "Enter your name.";
       if (!values.email?.trim()) missing.email = "Enter your email.";
-      if (!values.eventCode?.trim()) missing.eventCode = "Enter the code on the screen in the room.";
+      if (!values.eventCode?.trim()) missing.eventCode = "Enter the event code.";
     }
     if (!values.projectName?.trim()) missing.projectName = "Give your build a name.";
     for (const q of questions) if (!values[q.key]?.trim()) missing[q.key] = "This one needs an answer.";
@@ -506,7 +522,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
   const newer = !mine?.entry || Number(values.savedAt ?? 0) > Date.parse(mine.entry.updatedAt);
   const unsent =
     closed && newer && !saving
-      ? [{ key: "projectName", label: "What is your build called?" }, ...questions, { key: "link", label: "Link" }]
+      ? [{ key: "projectName", label: "What is your build called?" }, ...questions, ...proofs]
           .map(({ key, label }) => ({ key, label, text: values[key] ?? "" }))
           .filter(({ key, text }) => text.trim() !== "" && text.trim() !== (saved[key] ?? ""))
       : [];
@@ -521,9 +537,22 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
             You are in, {mine.name.split(" ")[0]}.
           </h2>
           <p className="mt-2 font-inter text-body text-ink-soft">
-            {mine.entry ? `Sent at ${nairobiTime(mine.entry.updatedAt)}. ` : ""}The judges can see your entry. You can change
-            it below until entries close.
+            {mine.entry ? `Sent at ${nairobiTime(mine.entry.updatedAt)}. ` : ""}
+            {voted ? "You" : "The judges can see your entry. You"} can change it below until entries close.
           </p>
+          {voted && (
+            <div className="mt-4 space-y-3">
+              {!proofs.some(({ key }) => mine.entry?.[key]) && (
+                <p className="font-inter text-body font-semibold text-ink">
+                  It is not in the vote yet. Add at least one video or link below.
+                </p>
+              )}
+              <p className="font-inter text-body text-ink-soft">
+                Next, say whether the other builders can read your answers and open your links.
+              </p>
+              <Button href={`/vote/${cohort}`}>Choose who sees it</Button>
+            </div>
+          )}
           <p className="mt-3 font-inter text-body text-ink-soft">
             {account ? (
               "Sign in on any phone to change your entry."
@@ -590,7 +619,9 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
               ? `Entries open ${nairobiWhen(openAt, new Date(now))}. You can read the questions now.`
               : "Entries are not open yet."
             : mine?.entry
-              ? "Entries are closed. The judges have yours, as it reads below."
+              ? voted
+                ? "Entries are closed. Yours is saved as it reads below."
+                : "Entries are closed. The judges have yours, as it reads below."
               : "Entries are closed. Speak to an organiser if you need help."}
         </p>
       )}
@@ -628,12 +659,12 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
                 <input {...field} type="text" autoComplete="name" maxLength={80} readOnly={closed} value={values.name ?? ""} onChange={(e) => change("name", e.target.value)} className={CONTROL} />
               )}
             </Field>
-            <Field label="Your email" hint="The one you used on Luma. We use it for your entry and tonight's result." error={errors.email}>
+            <Field label="Your email" hint="The one you used on Luma. We use it for your entry and the result." error={errors.email}>
               {(field) => (
                 <input {...field} type="email" inputMode="email" autoComplete="email" maxLength={254} readOnly={closed} value={values.email ?? ""} onChange={(e) => change("email", e.target.value)} className={CONTROL} />
               )}
             </Field>
-            <Field label="Event code" hint="Eight digits, on the screen in the room." error={errors.eventCode}>
+            <Field label="Event code" hint={voted ? "Eight digits, in the message we sent you." : "Eight digits, on the screen in the room."} error={errors.eventCode}>
               {(field) => (
                 <input {...field} type="text" inputMode="numeric" autoComplete="off" maxLength={12} readOnly={closed} value={values.eventCode ?? ""} onChange={(e) => change("eventCode", e.target.value)} className={CONTROL} />
               )}
@@ -665,11 +696,21 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
           </Field>
         ))}
 
-        <Field label="A link, if you have one" hint="Leave it empty if it only runs on your laptop." error={errors.link}>
-          {(field) => (
-            <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" maxLength={500} readOnly={!isOpen} value={fields.link ?? ""} onChange={(e) => change("link", e.target.value)} className={CONTROL} />
-          )}
-        </Field>
+        <div className="space-y-1 pt-2">
+          <h2 className={SUBHEAD}>Show it working</h2>
+          <p className="font-inter text-body text-ink-soft">
+            {voted
+              ? "Your entry needs at least one of these to be in the vote. Add all you have: people judge what they can see."
+              : "Add any of these you have. Leave the rest empty."}
+          </p>
+        </div>
+        {proofs.map((proof) => (
+          <Field key={proof.key} label={proof.label} hint={proof.hint} error={errors[proof.key]}>
+            {(field) => (
+              <input {...field} type="text" inputMode="url" autoComplete="off" autoCapitalize="none" placeholder="https://" maxLength={500} readOnly={!isOpen} value={fields[proof.key] ?? ""} onChange={(e) => change(proof.key, e.target.value)} className={CONTROL} />
+            )}
+          </Field>
+        ))}
         </>
         )}
 
@@ -678,7 +719,7 @@ export function ShortEntryForm({ cohort, questions }: { cohort: string; question
 
         {isOpen && (
           <>
-            <p className="font-inter text-small text-ink-soft">{SHORT_ENTRY_PRIVACY}</p>
+            <p className="font-inter text-small text-ink-soft">{voted ? VOTED_ENTRY_PRIVACY : SHORT_ENTRY_PRIVACY}</p>
             <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
               <FormAlert message={message} />
               {changedSince && (

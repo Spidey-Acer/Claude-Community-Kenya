@@ -15,6 +15,7 @@ export type Tab =
   | "leaderboard"
   | "judges"
   | "finals"
+  | "vote"
   | "results"
   | "cards"
 
@@ -33,6 +34,7 @@ const TAB_KEYS: readonly Tab[] = [
   "leaderboard",
   "judges",
   "finals",
+  "vote",
   "results",
   "cards",
 ]

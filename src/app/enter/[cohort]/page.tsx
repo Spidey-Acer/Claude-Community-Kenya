@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SHORT_ENTRY_PRIVACY, ShortEntryForm } from "@/components/karibu/entry/ShortEntryForm";
+import { SHORT_ENTRY_PRIVACY, ShortEntryForm, VOTED_ENTRY_PRIVACY } from "@/components/karibu/entry/ShortEntryForm";
 import { Masthead, WRAP } from "@/components/karibu/kit";
 import { checkApiPermission } from "@/lib/rbac";
 import { clockLabel, formatForCohort } from "@/lib/impact-lab/event-format";
 import { validCohort } from "@/lib/impact-lab/event-lifecycle";
 import { getEventByCohort } from "@/lib/impact-lab/event-store";
+import { loadVoteContext } from "@/lib/impact-lab/vote-store";
 import { resolveRubric } from "@/lib/impact-lab/rubric-store";
 
 /**
@@ -31,13 +32,15 @@ export default async function EnterPage({ params }: { params: Promise<{ cohort: 
   const isPreview = event.status === "DRAFT";
   if (isPreview && !(await checkApiPermission("impact-lab", "view")).authorized) notFound();
 
-  const rubric = await resolveRubric(event.cohort);
+  const [rubric, context] = await Promise.all([resolveRubric(event.cohort), loadVoteContext(event.cohort)]);
+  // Set up once the organisers set when the builders' vote closes.
+  const voted = Boolean(context?.vote);
 
   return (
     <div className="bg-paper pb-16">
       <Masthead
         title="Tell us what you built."
-        lead={`${event.titleLead} ${event.titleAccent}. Five short answers, a few minutes on your phone. The judges read these first.`}
+        lead={`${event.titleLead} ${event.titleAccent}. Five short answers, a few minutes on your phone. ${voted ? "Then the builders choose the winner." : "The judges read these first."}`}
       >
         {isPreview && (
           <p className="mt-4 rounded-ctl border border-sand-2 bg-paper-card p-3 font-inter text-small text-ink-soft">
@@ -46,9 +49,9 @@ export default async function EnterPage({ params }: { params: Promise<{ cohort: 
         )}
       </Masthead>
       <div className={`${WRAP} grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]`}>
-        <ShortEntryForm cohort={event.cohort} questions={format.shortEntry.questions} />
+        <ShortEntryForm cohort={event.cohort} questions={format.shortEntry.questions} proofs={format.shortEntry.proofs} voted={voted} />
         <aside className="space-y-3 font-inter text-body sm:text-small text-ink-soft">
-          <h2 className="font-display text-title font-medium text-ink">How it is judged</h2>
+          <h2 className="font-display text-title font-medium text-ink">{voted ? "What to judge by" : "How it is judged"}</h2>
           <ul className="space-y-2">
             {rubric.criteria.map((criterion) => (
               <li key={criterion.key} className="flex justify-between gap-4 border-b border-sand pb-2">
@@ -57,7 +60,7 @@ export default async function EnterPage({ params }: { params: Promise<{ cohort: 
               </li>
             ))}
           </ul>
-          {format.finalistCount && (
+          {format.finalistCount && !voted && (
             <>
               <h2 className="pt-3 font-display text-title font-medium text-ink">
                 If you make the top {format.finalistCount}
@@ -74,7 +77,7 @@ export default async function EnterPage({ params }: { params: Promise<{ cohort: 
             </>
           )}
           <h2 className="pt-3 font-display text-title font-medium text-ink">Who sees this</h2>
-          <p>{SHORT_ENTRY_PRIVACY}</p>
+          <p>{voted ? VOTED_ENTRY_PRIVACY : SHORT_ENTRY_PRIVACY}</p>
         </aside>
       </div>
     </div>

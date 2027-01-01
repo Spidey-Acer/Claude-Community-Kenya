@@ -6,8 +6,8 @@ import { tabFromQuery } from "../tabUrl"
 describe("phases", () => {
   it("places every tab in exactly one phase", () => {
     const keys = PHASES.flatMap((p) => p.tabs.map((t) => t.key))
-    expect(new Set(keys).size).toBe(13)
-    expect(keys.length).toBe(13)
+    expect(new Set(keys).size).toBe(14)
+    expect(keys.length).toBe(14)
     for (const k of keys) expect(tabFromQuery(k)).toBe(k)
     expect(phaseOf("checkin")).toBe("doors")
   })

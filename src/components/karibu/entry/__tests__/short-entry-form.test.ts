@@ -13,6 +13,7 @@ const questions = [
   { key: "story", label: "Story", hint: "", maxLength: 300 },
   { key: "fix", label: "Fix", hint: "", maxLength: 300 },
 ] as unknown as NonNullable<ReturnType<typeof formatForCohort>["shortEntry"]>["questions"]
+const proofs = formatForCohort("impact-lab-season-finale-2026-12").shortEntry!.proofs
 
 const OPEN_AT = "2026-12-31T14:00:00.000Z"
 const CLOSE_AT = "2026-12-31T17:30:00.000Z"
@@ -90,7 +91,7 @@ afterEach(() => {
 const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 
 async function show() {
-  await act(async () => { root.render(createElement(ShortEntryForm, { cohort: COHORT, questions })) })
+  await act(async () => { root.render(createElement(ShortEntryForm, { cohort: COHORT, questions, proofs })) })
   await wait(50)
 }
 
