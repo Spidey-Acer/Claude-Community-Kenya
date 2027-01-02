@@ -66,11 +66,17 @@ async function readEnvelope<T>(res: Response): Promise<ApiEnvelope<T>> {
   }
 }
 
+/** The routes answer a role without the permission with a bare "Forbidden". */
+export function reason(res: Response, error?: string): string {
+  if (res.status === 403 && error === "Forbidden") return "Your role cannot see this."
+  return error || "Request failed"
+}
+
 export async function apiGet<T>(url: string): Promise<T> {
   const res = await fetch(url)
   const json = await readEnvelope<T>(res)
   if (!res.ok || !json.success) {
-    throw new ApiError(json.error || "Request failed", json.issues, json.code)
+    throw new ApiError(reason(res, json.error), json.issues, json.code)
   }
   return json.data as T
 }
@@ -87,7 +93,7 @@ export async function apiSend<T>(
   })
   const json = await readEnvelope<T>(res)
   if (!res.ok || !json.success) {
-    throw new ApiError(json.error || "Request failed", json.issues, json.code)
+    throw new ApiError(reason(res, json.error), json.issues, json.code)
   }
   return json.data as T
 }

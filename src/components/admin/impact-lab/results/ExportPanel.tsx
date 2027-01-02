@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { AlertTriangle, FileSpreadsheet, FileText, Loader2 } from "lucide-react"
-import { apiGet } from "../api"
+import { apiGet, reason } from "../api"
 import { CheckedInField } from "./CheckedInField"
 
 /**
@@ -108,7 +108,7 @@ export function ExportPanel({ cohort }: { cohort: string }) {
       if (!res.ok || !res.body) {
         const body = await res.json().catch(() => null)
         throw new Error(
-          (body && typeof body.error === "string" && body.error) ||
+          (body && typeof body.error === "string" && reason(res, body.error)) ||
             `Could not build the ${format === "xlsx" ? "Excel workbook" : "PDF"}.`
         )
       }
