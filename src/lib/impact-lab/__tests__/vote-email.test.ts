@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it, vi } from "vitest"
-import { voteEmail } from "@/lib/email"
+import { voteEmail, type VoteEmailKind } from "@/lib/email"
 import { formatForCohort } from "../event-format"
 import { voteMailVersions } from "../vote-mail"
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }))
 
-const mail = (kind: "finish" | "nudge", state: { hasProof: boolean; answered: boolean }) =>
+const mail = (kind: VoteEmailKind, state = { hasProof: true }) =>
   voteEmail({
     kind,
     to: "builder@example.com",
@@ -17,12 +17,19 @@ const mail = (kind: "finish" | "nudge", state: { hasProof: boolean; answered: bo
     voteCloses: "on Sunday 3 January at 8 PM",
     ...state,
   })
-const finish = (hasProof: boolean) => mail("finish", { hasProof, answered: true }).html
+const finish = (hasProof: boolean) => mail("finish", { hasProof }).html
 
 const steps = (html: string) => [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1])
-const named = (html: string) => steps(html).flatMap((s) => [...s.matchAll(/<strong>(.*?)<\/strong>/g)].map((m) => m[1]))
+const named = (html: string) => [...html.matchAll(/<strong>(.*?)<\/strong>/g)].map((m) => m[1])
+const button = (html: string) => html.match(/padding:14px[^>]*>(.*?)<\/a>/)?.[1]
+/** What the builder reads, without the footer every email ends with. */
+const sentences = (html: string) =>
+  [...html.split("Anyone with this link")[0].matchAll(/<(?:p|li|h1)[^>]*>(.*?)<\/(?:p|li|h1)>/g)]
+    .flatMap((m) => m[1].replace(/<[^>]+>/g, "").split(/(?<=[.?:])\s+/))
+    .filter((sentence) => sentence.split(" ").length > 3)
 
-const nudges = voteMailVersions("nudge").map(({ state }) => mail("nudge", state))
+const [hidden, noLink] = voteMailVersions("nudge").map(({ state }) => mail("nudge", state))
+const [invite, reminder, link] = (["invite", "reminder", "link"] as const).map((kind) => mail(kind))
 
 /** Every button and field a step names has to be on a page, in those words. */
 function expectRealNames(html: string) {
@@ -49,21 +56,36 @@ describe("the 'add to your entry' email", () => {
   })
 })
 
-describe("the nudge about what is still missing", () => {
-  const [hidden, noProof, both] = nudges
-
-  it("asks each builder only for what they have not done", () => {
-    expect(named(hidden.html)).toEqual(["Open my page", "Choose who sees it", "Yes, show them", "No, keep them private"])
-    expect(named(noProof.html)).toEqual(["Open my page", "Add to my entry", "A video of it working", "A live link", "Save changes"])
-    expect(named(both.html)).toEqual([...named(hidden.html), ...named(noProof.html).slice(1)])
-    expect(new Set(nudges.map((n) => n.subject)).size).toBe(3)
+describe("the emails after the first one", () => {
+  it("asks a builder only for the one thing they have not done", () => {
+    expect(named(hidden.html)).toEqual(["Yes, show them", "No, keep them private"])
+    expect(named(noLink.html)).toEqual(["Add to my entry", "Show it working", "Save changes"])
   })
 
-  it("names real buttons, and leaves no gap or dash in any version", () => {
-    for (const { subject, html } of nudges) {
+  it("says how to send a vote, and asks for nothing else once voting is open", () => {
+    expect(named(invite.html)).toEqual(["1st", "2nd", "3rd", "Send my vote"])
+    expect(named(reminder.html)).toEqual([])
+  })
+
+  it("has one button name before voting and one after", () => {
+    expect([finish(true), hidden.html, noLink.html, link.html].map(button)).toEqual(Array(4).fill("Open my entry"))
+    expect([invite.html, reminder.html].map(button)).toEqual(["Open my vote", "Open my vote"])
+  })
+
+  it("never says a sentence twice to one builder, the offer of help aside", () => {
+    for (const inbox of [
+      [finish(true), hidden.html, invite.html, reminder.html],
+      [finish(false), noLink.html, invite.html, reminder.html],
+    ]) {
+      const all = inbox.flatMap(sentences).filter((s) => !s.startsWith("If something doesn't work"))
+      expect(all.filter((s, i) => all.indexOf(s) !== i)).toEqual([])
+    }
+  })
+
+  it("names real buttons, and leaves no gap or dash in any of them", () => {
+    for (const { subject, html } of [hidden, noLink, invite, reminder, link]) {
       expectRealNames(html)
       expect(subject + html).not.toMatch(/[\u2013\u2014]|undefined|null|\[[a-z]/i)
-      expect(html).toContain("on Saturday 2 January at 8 PM")
     }
   })
 })

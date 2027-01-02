@@ -218,9 +218,11 @@ picks a ballot has.
 3. **Emails to the builders**, same tab. "Add to your entry" while entries are
    open, "What is still missing" at least three hours later, "Voting is open"
    once they close, "Reminder" for those who have not voted. Someone who enters
-   late still gets "Add to your entry": press it again and only they are mailed.
-   Read each one and send yourself a test first. Each goes out only when
-   you press, and nobody gets the same one twice by a second press.
+   after the first one went needs only "What is still missing", and only if
+   something is. Who gets each is worked out at the press, not before, so a
+   builder who has acted in the meantime gets nothing. Read each one and send
+   yourself a test first. Each goes out only when you press, and nobody is ever
+   sent the same one twice.
 4. The same tab shows totals, who has not voted, ties at the top, who has no
    video or link, names that look like one person entered twice, when each entry
    was first sent, and links that often open only for their maker. Leave an

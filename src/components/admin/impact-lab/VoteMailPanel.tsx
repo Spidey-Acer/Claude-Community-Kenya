@@ -65,7 +65,7 @@ export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: 
       kind: "nudge",
       title: "What is still missing",
       about:
-        "Once, before voting opens, to builders who haven't said whether voters can see their entry, or have no video or link. Each gets the version that fits. Three hours after \"Add to your entry\" at least.",
+        "Once, before voting opens, to builders who haven't said whether voters can see their entry, or have no video or link. Each gets the version that fits, and anyone who entered late needs only this one.",
       count: data.phase === "before" ? data.toNudge : 0,
       label: data.toNudge === 0 ? "Nobody due" : `Email ${builders(data.toNudge)}`,
     },
@@ -79,7 +79,7 @@ export function VoteMailPanel({ cohort, data, onSent }: { cohort: string; data: 
     {
       kind: "reminder",
       title: "Reminder",
-      about: "Only to builders who have not voted, three hours apart at least.",
+      about: "Once, only to builders who have not voted.",
       count: data.phase === "open" ? data.toRemind : 0,
       label: data.toRemind === 0 ? "Nobody to remind" : `Remind ${builders(data.toRemind)}`,
     },

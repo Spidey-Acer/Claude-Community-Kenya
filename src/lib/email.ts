@@ -553,14 +553,13 @@ export function voteEmail(data: {
   voteCloses: string
   /** Whether their entry already has a video or link. */
   hasProof: boolean
-  /** Whether they have said yes or no to the other builders reading it. */
-  answered: boolean
   replyTo?: string
 }): BatchEmailItem {
   const event = esc(data.eventName)
   const closes = esc(data.voteCloses)
   const privacy =
     "The other builders can't read your answers or open your links unless you say yes on the page. They do see your name and your build's name."
+  const help = "If something doesn't work, reply to this email."
   const leaveOut = "If you'd rather be left out of the vote, or something doesn't work, reply to this email."
   // In the exact words of the vote page's and the entry form's own buttons and
   // fields, so nobody has to guess which one is meant. A test holds them together.
@@ -574,48 +573,27 @@ export function voteEmail(data: {
     "Press <strong>Save changes</strong>, then <strong>Choose who sees it</strong>. Voters can read your answers and open your links only if you pick <strong>Yes, show them</strong>.",
   ]
   const opens = esc(data.entriesClose)
-  const choose =
-    "Under <strong>Choose who sees it</strong>, press <strong>Yes, show them</strong> or <strong>No, keep them private</strong>. It's your call, and you can change it later."
-  const paste = `paste a link under <strong>A video of it working</strong> or <strong>A live link</strong>. ${whereToPutIt}`
-  const notInYet =
-    "Your entry isn't in the vote yet, because it has no video or link that shows it working. Without one, nobody can vote for it and you can't vote either."
-  // One thing missing or both. Nobody gets this email with nothing missing.
+  // Asks for one thing only: a builder with no link is not asked who may see it
+  // as well, because the page asks that by itself. It can be the first email a
+  // late entrant gets, so each version also says what is being decided.
   const nudge = data.hasProof
     ? {
-        subject: `Voters can't see your ${data.eventName} build yet`,
-        title: "Your build is still hidden.",
+        subject: `Can voters see your ${data.eventName} build?`,
+        title: "One question before voting.",
         before: [
-          "Your entry is in the vote, but the builders who vote will see only your name and your build's name. Your answers and links stay hidden unless you say yes.",
-          `Voting starts ${opens}. Two steps, under a minute:`,
+          `The builders choose the winner, and voting opens ${opens}. Right now they'd see your name and your build's name, and nothing else.`,
+          "Can they read your answers and open your links too? Press <strong>Yes, show them</strong> or <strong>No, keep them private</strong> at the top of the page. Either is fine, and you can change it later.",
         ],
-        steps: ["Press <strong>Open my page</strong>.", choose],
       }
-    : data.answered
-      ? {
-          subject: `Your ${data.eventName} entry needs a video or link`,
-          title: "One thing is missing.",
-          before: [notInYet, `Entries close ${opens}, and voting starts then. Three steps:`],
-          steps: [
-            "Press <strong>Open my page</strong>, then <strong>Add to my entry</strong>.",
-            `${paste[0].toUpperCase()}${paste.slice(1)}`,
-            "Press <strong>Save changes</strong>.",
-          ],
-        }
-      : {
-          subject: `Two things your ${data.eventName} entry still needs`,
-          title: "Two things are missing.",
-          before: [
-            notInYet,
-            "Your answers and links are also hidden from the builders who vote, unless you say yes.",
-            `Entries close ${opens}, and voting starts then. Four steps:`,
-          ],
-          steps: [
-            "Press <strong>Open my page</strong>.",
-            choose,
-            `Press <strong>Add to my entry</strong>, then ${paste}`,
-            "Press <strong>Save changes</strong>.",
-          ],
-        }
+    : {
+        subject: `Your ${data.eventName} entry isn't in the vote yet`,
+        title: "One link gets you in.",
+        before: [
+          "The builders choose the winner, and a build needs a link before anyone can vote for it. It doesn't have to be a video. Your code, a live page or a post about it counts too.",
+          "Open your entry and press <strong>Add to my entry</strong>. Scroll down to <strong>Show it working</strong>, paste your link in any box there and press <strong>Save changes</strong>.",
+          `Do it before entries close ${opens}, or your build stays out and you can't vote either.`,
+        ],
+      }
   const copy: Record<
     VoteEmailKind,
     { subject: string; title: string; button: string; before: string[]; steps?: string[]; after: string[] }
@@ -634,31 +612,34 @@ export function voteEmail(data: {
       steps: finishSteps,
       after: [privacy, leaveOut],
     },
-    nudge: { ...nudge, button: "Open my page", after: ["If something doesn't work, reply to this email."] },
+    nudge: { ...nudge, button: "Open my entry", after: [help] },
     invite: {
-      subject: `Voting is open: you choose the ${data.eventName} winner`,
+      subject: "Voting is open: pick your top three",
       title: "Your turn to judge.",
       button: "Open my vote",
       before: [
-        "Entries are closed and the builders are choosing the winner. Open your link and pick your top three. You can't vote for your own build.",
-        `You can change your picks until voting closes ${closes}.`,
+        "If the page first asks who sees your entry, answer yes or no and the builds open.",
+        "Press <strong>1st</strong>, <strong>2nd</strong> and <strong>3rd</strong> on your three favourites, then press <strong>Send my vote</strong>. It only counts once you've sent it.",
+        `You can change your picks until voting closes ${closes}. Then we check the result and announce the winner.`,
       ],
-      after: [privacy, leaveOut],
+      after: [help],
     },
     reminder: {
-      subject: `You haven't voted yet: ${data.eventName}`,
-      title: "Your vote is still missing.",
+      subject: `Last call to vote on the ${data.eventName}`,
+      title: "Voting closes soon.",
       button: "Open my vote",
       before: [
-        `The builders are choosing the ${event} winner and we don't have your top three yet. Voting closes ${closes}.`,
+        `If you'd like a say in who wins, send your top three before voting closes ${closes}. If not, no problem. This is the only reminder.`,
       ],
-      after: ["If something doesn't work, reply to this email."],
+      after: [help],
     },
     link: {
       subject: `Your ${data.eventName} link`,
       title: "Here is your link.",
-      button: "Open my page",
-      before: [`It opens your ${event} entry and your vote. Voting closes ${closes}.`],
+      button: "Open my entry",
+      before: [
+        `It opens your ${event} entry. If your entry is in the vote, you vote there too, until voting closes ${closes}.`,
+      ],
       after: ["If you didn't ask for this, you can ignore it."],
     },
   }
@@ -683,7 +664,7 @@ export function voteEmail(data: {
         ${before.map(p).join("\n        ")}${stepList}
         <p style="margin:24px 0;"><a href="${esc(data.voteUrl)}" style="display:inline-block;background-color:${DARK.orange};color:${DARK.ink};font-family:${BODY_FONT};font-size:16px;font-weight:700;text-decoration:none;padding:14px 24px;border-radius:8px;">${button}</a></p>
         ${after.map(p).join("\n        ")}
-        <p style="margin:0;color:${DARK.muted};font-family:${BODY_FONT};font-size:13px;line-height:1.5;">This link opens your entry and votes as you, so please don't forward it. If the button doesn't work, open this address:<br><a href="${esc(data.voteUrl)}" style="color:${DARK.orange};word-break:break-all;">${esc(data.voteUrl)}</a></p>
+        <p style="margin:0;color:${DARK.muted};font-family:${BODY_FONT};font-size:13px;line-height:1.5;">Anyone with this link can open your entry and vote as you, so please don't forward it. If the button doesn't work, open this address:<br><a href="${esc(data.voteUrl)}" style="color:${DARK.orange};word-break:break-all;">${esc(data.voteUrl)}</a></p>
         <p style="margin:20px 0 0;color:${DARK.muted};font-family:${BODY_FONT};font-size:13px;">Claude Community Kenya</p>
       </td></tr>
     </table>
